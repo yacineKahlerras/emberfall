@@ -526,7 +526,6 @@ export function spawnCritters() {
   add('chicken', 5, { x: 30, z: 82, r: 6 }); // near the fields
   add('sheep', 9, { x: -42, z: 87, r: 10 }); // pasture
   add('cow', 3, { x: -42, z: 87, r: 8 });
-  add('dog', 1, { x: 4, z: 58, r: 8 });
   add('deer', 5, { x: -80, z: 30, r: 14 }); // edge of the western woods
   add('deer', 4, { x: 75, z: -30, r: 14 });
   flocks.push(new Flock(0, 55, 7, 30, 28, 0.12));
