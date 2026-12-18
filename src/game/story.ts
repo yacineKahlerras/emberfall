@@ -8,14 +8,17 @@ import { interactables, setReadHandler, rewards, type Interactable } from './int
 import { fx, damageNumber } from './fx';
 import { game } from './state';
 import { ui } from './ui';
-import { CAMP, CASTLE, CITY, FOREST_W, LAKE, POI } from '../world/layout';
+import { CAMP, CASTLE, CITY, FOREST_W, LAKE, POI, HAMLET, GRAVEYARD, BANDITS, CHAPEL } from '../world/layout';
+import { addGold, upgradeFlask } from './progress';
 import { interiors } from '../world/interiors';
 import { questTarget, openShop } from './menus';
 
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
 // → 5 skeletons → 6 return Brann → 7 defeat the Warden → 8 return elder → 9 done
-export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false };
+export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false };
+// 9 go south to Millbrook → 10 defeat Varg Redcap → 11 return to the reeve → 12 find Brother Osric
+// → 13 destroy the Hollow King → 14 return to Osric → 15 free roam
 const WOLVES_NEEDED = 5;
 const SLIMES_NEEDED = 6, SKELETONS_NEEDED = 5;
 
@@ -24,6 +27,8 @@ const ELDER = new THREE.Vector3(C.x + 2, 0, C.z - 6);
 const SMITH = new THREE.Vector3(C.x + 15.5, 0, C.z - 2);
 const HEALER = new THREE.Vector3(C.x - 15, 0, C.z - 1);
 const BRANN = new THREE.Vector3(CAMP.x - 1, 0, CAMP.z + 1);
+const REEVE = new THREE.Vector3(HAMLET.x + 4.5, 0, HAMLET.z - 3);
+const OSRIC = new THREE.Vector3(GRAVEYARD.x - 27, 0, GRAVEYARD.z - 5);
 
 function objective(): { title: string; text: string; at: THREE.Vector3 | null } {
   switch (quest.stage) {
@@ -36,6 +41,12 @@ function objective(): { title: string; text: string; at: THREE.Vector3 | null } 
     case 6: return { title: 'Bones at the Gate', text: 'Report back to Captain Brann.', at: BRANN };
     case 7: return { title: 'The Stone Warden', text: 'Defeat the Stone Warden in the castle courtyard. Get close to wake it.', at: new THREE.Vector3(CASTLE.x, 0, CASTLE.z + 6) };
     case 8: return { title: 'Hero of Emberfall', text: 'Return to Elder Maren.', at: ELDER };
+    case 9: return { title: 'Word from the South', text: 'Take the south road to Millbrook and find Reeve Holt.', at: REEVE };
+    case 10: return { title: 'Redcap Hollow', text: 'Defeat Varg Redcap in the bandit stockade, west of Millbrook.', at: new THREE.Vector3(BANDITS.x, 0, BANDITS.z) };
+    case 11: return { title: 'Redcap Hollow', text: 'Return to Reeve Holt in Millbrook.', at: REEVE };
+    case 12: return { title: 'The Restless Dead', text: 'Find Brother Osric at the Fenwatch shrine, east of Millbrook.', at: OSRIC };
+    case 13: return { title: 'The Drowned Chapel', text: 'Destroy the Hollow King in the drowned chapel at the heart of Gloamfen.', at: new THREE.Vector3(CHAPEL.x, 0, CHAPEL.z) };
+    case 14: return { title: 'The Drowned Chapel', text: 'Return to Brother Osric.', at: OSRIC };
     default: return { title: 'Free Roam', text: 'Emberfall is safe. Explore, fight, enjoy the sunset.', at: null };
   }
 }
@@ -64,6 +75,16 @@ function onKill(kind: Kind) {
   if (kind === 'wolf' && quest.wolves >= 0 && quest.wolves < WOLVES_NEEDED) {
     quest.wolves++;
     if (quest.wolves >= WOLVES_NEEDED) ui.toast('Wolf hunt done: return to Garrick');
+  }
+  if (kind === 'chief') {
+    quest.chief = true;
+    ui.banner('Varg Redcap Falls', 'The south road is safe again');
+    if (quest.stage === 10) advance(11);
+  }
+  if (kind === 'lich') {
+    quest.lich = true;
+    ui.banner('The Hollow King is Destroyed', 'The dead of Gloamfen rest at last');
+    if (quest.stage === 13) advance(14);
   }
   if (kind === 'treant') {
     quest.mossroot = true;
@@ -102,11 +123,13 @@ const elderTalk = (): Talk => {
     case 8: return {
       lines: [
         'The Warden... destroyed? Then the keep is ours again.',
-        'Emberfall owes you everything, knight. Stay as long as you like. The sunsets here are worth it.',
+        'Emberfall owes you everything, knight. But I fear the dark has only moved south.',
+        'A rider came from Millbrook this morning. Bandits on the roads, and worse in the fens. Reeve Holt asks for help.',
       ],
       onEnd: () => { advance(9); ui.victory(true); document.exitPointerLock?.(); },
     };
-    case 9: return { lines: ['Hero of Emberfall! The children are already telling stories about you.'] };
+    case 9: return { lines: ['Millbrook lies south, down the road past the farms. Reeve Holt will be waiting.'] };
+    case 15: return { lines: ['Hero of Emberfall, and of Millbrook, and of the fens! The children have run out of stories to tell.'] };
     default: return { lines: ['Be careful out there. Talk to Captain Brann on the north road if you need direction.'] };
   }
 };
@@ -193,11 +216,69 @@ export function buildPeople() {
       [W(C.x - 4, C.z + 22), W(C.x + 10, C.z + 20), W(C.x + 12, C.z + 12), W(C.x - 6, C.z + 14)]),
     new Npc('Old Wen', { skin: 0xd9a989, shirt: 0x4a6a7a, pants: 0x3b3027, boots: 0x2a1f18, hair: 0xcccccc, hairStyle: 'bald', beard: 0xcccccc, hat: 'cap', hatColor: 0x3a5a6a }, LAKE.x - LAKE.r - 3, LAKE.z, Math.PI / 2, () => ({ lines: ["Fish aren't biting. They never bite. I just like the view."] })),
   ];
-  game.npcs.push(...npcs, ...villagers(), ...forestFolk(), ...indoorFolk());
+  game.npcs.push(...npcs, ...villagers(), ...forestFolk(), ...indoorFolk(), ...southFolk());
 
   setKillHandler(onKill);
   setBossIntroHandler((name, sub) => ui.banner(name, sub));
   setReadHandler((text) => openRead(text));
+}
+
+// ---------- Folk of the south ----------
+function southFolk() {
+  const reeve = (): Talk => {
+    if (quest.stage < 9) return { lines: ['Reeve Holt, at your service. Millbrook\'s a quiet place... or it was, before the Redcaps.', 'Help Emberfall first, knight. When you\'re done there, come back. We could use a sword.'] };
+    if (quest.stage === 9) return {
+      lines: [
+        'You came! Maren\'s rider made it, then. Thank the mill-spirits.',
+        'A gang calling themselves the Redcaps has built a stockade in the hollow to the west. They rob every cart on the road.',
+        'Their chief, Varg, wears his victims\' coin around his neck. End him, and the road is ours again.',
+      ],
+      onEnd: () => advance(quest.chief ? 11 : 10, 'New quest: Redcap Hollow'),
+    };
+    if (quest.stage === 10) return { lines: ['The stockade is west of here, along the road. Mind the archers on the platforms.'] };
+    if (quest.stage === 11) return {
+      lines: [
+        'Varg is dead? Ha! The millers will be singing about this for a year.',
+        'Take this purse. It\'s mostly his coin anyway, and a whetted edge from our smith.',
+        'One more thing. Brother Osric keeps watch at the Fenwatch shrine, east of here. He says the dead in Hollow Rest are walking. Go to him.',
+      ],
+      onEnd: () => { addGold(150); rewards.might(1.1)(); advance(12, 'New quest: The Restless Dead'); },
+    };
+    return { lines: [pick(['Bread\'s rising, the mill\'s turning, and no one\'s been robbed all week. Your doing.', 'If you need supplies, Marta at the stall has the best prices south of Emberfall.'])] };
+  };
+  const osric = (): Talk => {
+    if (quest.stage < 12) return { lines: ['The dead of Hollow Rest do not stay buried, traveler. Keep your sword close and your prayers closer.'] };
+    if (quest.stage === 12) return {
+      lines: [
+        'Holt sent you? Good. Listen closely.',
+        'The old chapel in the fen drowned a century ago. Its last lord made a bargain with something under the water.',
+        'Now he calls himself the Hollow King, and he raises the dead of Hollow Rest to do his bidding.',
+        'Cross the boardwalk into Gloamfen and destroy him. Pray at my shrine first; you will need every potion you can carry.',
+      ],
+      onEnd: () => advance(quest.lich ? 14 : 13, 'New quest: The Drowned Chapel'),
+    };
+    if (quest.stage === 13) return { lines: ['The chapel stands at the heart of the fen. Follow the boardwalk past the graves. His frost burns; keep moving.'] };
+    if (quest.stage === 14) return {
+      lines: [
+        'The fog is lifting... You\'ve done it. The Hollow King is no more.',
+        'Take this flask. It was blessed at the chapel before the waters rose. It holds more than any common bottle.',
+      ],
+      onEnd: () => { upgradeFlask(); rewards.vitality(25)(); advance(15, 'The valley is at peace'); },
+    };
+    return { lines: ['The graves are quiet. For the first time in a hundred years, I can hear the frogs.'] };
+  };
+  const W = (x: number, z: number) => new THREE.Vector3(x, 0, z);
+  const H = HAMLET;
+  return [
+    new Npc('Reeve Holt', { skin: 0xc58c6a, shirt: 0x5a6a3a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x8a8a8a, beard: 0x8a8a8a, hat: 'cap', hatColor: 0x3a4a2a, belt: 0x6a4a2a }, REEVE.x, REEVE.z, Math.PI, reeve),
+    new Npc('Brother Osric', { skin: 0xe0ac8a, shirt: 0x4a3a2a, pants: 0x3a2a1e, boots: 0x2a1f18, hair: 0x6a6a6a, hairStyle: 'bald', hood: 0x3a2a1e, dress: 0x4a3a2a, dressLength: 0.95, belt: 0x8a6a3a }, OSRIC.x, OSRIC.z, -Math.PI / 2, osric),
+    new Npc('Wilma', { skin: 0xf0c8a8, shirt: 0xd8b56a, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xc07030, hairStyle: 'bun', dress: 0x8a3a2a, dressLength: 0.75, apron: 0xf3ead8, blush: true }, H.x - 6, H.z + 4, 0,
+      () => ({ lines: [pick(['The windmill creaks all night. You get used to it. Mostly.', 'My husband went to sell flour in Emberfall. The Redcaps took the cart and the flour. Left him the donkey, at least.'])] }),
+      [W(H.x - 6, H.z + 4), W(H.x + 2, H.z + 8), W(H.x + 8, H.z + 2), W(H.x - 2, H.z - 6)]),
+    new Npc('Tobias', { skin: 0xc58c6a, shirt: 0x7a5a3a, pants: 0x4a4a3a, boots: 0x3a2a1e, hair: 0x2a1a10, hat: 'straw', beard: 0x2a1a10 }, H.x + 9, H.z + 9, Math.PI,
+      () => ({ lines: [pick(['Wheat\'s good this year. If the bandits don\'t burn it.', 'Lights in the fen at night. Blue ones. My nan said never follow them.'])] }),
+      [W(H.x + 9, H.z + 9), W(H.x + 14, H.z - 2), W(H.x + 4, H.z - 10)]),
+  ];
 }
 
 // ---------- Folk of the woods ----------
@@ -369,6 +450,12 @@ export function updateStory(dt: number) {
   if (quest.stage === 3) smith.markerKind = 'new';
   if (quest.stage === 4) brann.markerKind = 'new';
   if (quest.stage === 6) brann.markerKind = 'turnin';
+  const reeveN = game.npcs.find((n) => n.name === 'Reeve Holt');
+  const osricN = game.npcs.find((n) => n.name === 'Brother Osric');
+  if (reeveN) reeveN.markerKind = quest.stage === 9 ? 'new' : quest.stage === 11 ? 'turnin' : 'none';
+  if (osricN) osricN.markerKind = quest.stage === 12 ? 'new' : quest.stage === 14 ? 'turnin' : 'none';
+  if (quest.stage === 10 && quest.chief) advance(11);
+  if (quest.stage === 13 && quest.lich) advance(14);
   const hunter = game.npcs.find((n) => n.name === 'Garrick the Hunter');
   if (hunter) hunter.markerKind = quest.wolves < 0 ? 'new' : quest.wolves === WOLVES_NEEDED ? 'turnin' : 'none';
   if (quest.stage === 7 && quest.warden) advance(8);
