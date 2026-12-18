@@ -24,7 +24,11 @@ interface Proj {
   homing: Hittable | null;
   source: unknown;
   stuck: number; // arrows stay stuck in the ground for a while
+  dud: boolean; // knocked aside by a shield: tumbles away harmlessly
+  quiver: THREE.Quaternion | null; // resting orientation of a stuck arrow (it shivers around it)
 }
+const ARROW_STREAK = new THREE.Color(1.1, 1.05, 0.95), DUST_STREAK = new THREE.Color(0.5, 0.45, 0.4);
+const X_AXIS = new THREE.Vector3(1, 0, 0), _q = new THREE.Quaternion(), _w = new THREE.Vector3();
 
 const projs: Proj[] = [];
 const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
@@ -109,7 +113,7 @@ export function spawnProjectile(o: ProjOpts) {
   projs.push({
     kind: o.kind, owner: o.owner, pos: o.from.clone(), vel: o.vel.clone(), damage: o.damage,
     radius: o.radius ?? size * 0.6, splash: o.splash ?? 0, gravity: o.gravity ?? 0, life: o.life ?? 4, obj,
-    spin: new THREE.Vector3(range(-12, 12), range(-12, 12), range(-12, 12)), homing: o.homing ?? null, source: o.source, stuck: 0,
+    spin: new THREE.Vector3(range(-12, 12), range(-12, 12), range(-12, 12)), homing: o.homing ?? null, source: o.source, stuck: 0, dud: false, quiver: null,
   });
   if (o.kind === 'fire' || o.kind === 'bolt' || o.kind === 'arcane') sfx.fire();
   if (o.kind === 'arrow') sfx.arrow();
@@ -149,7 +153,14 @@ function impact(pr: Proj, where: THREE.Vector3, hitTarget: Hittable | null, hitC
       fx.burst(where, new THREE.Color(2, 2, 1.9), 16, 3, 0.1, 4);
       break;
     case 'arrow':
-      if (!hitTarget && !hitChar) { pr.stuck = 4; return false; }
+      if (!hitTarget && !hitChar) {
+        // thunk: bury the head a little, kick up dust, shiver
+        pr.stuck = pr.dud ? 2.5 : 4;
+        if (pr.vel.lengthSq() > 1) pr.obj.position.addScaledVector(_w.copy(pr.vel).normalize(), 0.12);
+        pr.quiver = pr.obj.quaternion.clone();
+        fx.dust(where, 3);
+        return false;
+      }
       break;
   }
   // splash damage
@@ -179,6 +190,12 @@ export function updateProjectiles(dt: number) {
     const pr = projs[i];
     if (pr.stuck > 0) {
       pr.stuck -= dt;
+      if (pr.quiver) {
+        const age = (pr.dud ? 2.5 : 4) - pr.stuck;
+        const amp = age < 0.5 ? 0.12 * (1 - age / 0.5) : 0;
+        pr.obj.quaternion.copy(pr.quiver).multiply(_q.setFromAxisAngle(X_AXIS, Math.sin(age * 55) * amp));
+        if (pr.stuck < 0.3) pr.obj.scale.setScalar(Math.max(0.01, pr.stuck / 0.3));
+      }
       if (pr.stuck <= 0) { scene.remove(pr.obj); projs.splice(i, 1); }
       continue;
     }
@@ -208,7 +225,7 @@ export function updateProjectiles(dt: number) {
     if (!done && where.y < heightAt(where.x, where.z)) { where.y = heightAt(where.x, where.z) + 0.05; done = true; }
 
     // characters
-    if (pr.owner === 'enemy' && p.alive) {
+    if (pr.dud) { /* harmless */ } else if (pr.owner === 'enemy' && p.alive) {
       const c = new THREE.Vector3(p.position.x, THREE.MathUtils.clamp(where.y, p.position.y + 0.2, p.position.y + 1.7), p.position.z);
       if (c.distanceTo(where) < pr.radius + 0.42) {
         const res = p.takeDamage(pr.damage, pr.pos, { ranged: true, projectile: pr.kind });
@@ -224,6 +241,14 @@ export function updateProjectiles(dt: number) {
         }
         if (res === 'blocked') {
           fx.sparks(where, undefined, 14, 6);
+          if (pr.kind === 'arrow' || pr.kind === 'bone') {
+            // glances off the shield and clatters away
+            pr.dud = true;
+            pr.vel.multiplyScalar(-0.18).add(_w.set((rng() - 0.5) * 4, 4.5, (rng() - 0.5) * 4));
+            pr.gravity = 16;
+            pr.life = 2;
+            continue;
+          }
           if (pr.kind !== 'fire' && pr.kind !== 'arcane') { scene.remove(pr.obj); projs.splice(i, 1); continue; }
         }
         if (pr.kind === 'web' && res === 'hit') p.slow(3);
@@ -247,7 +272,12 @@ export function updateProjectiles(dt: number) {
     pr.pos.copy(where);
     pr.obj.position.copy(where);
     // orientation and trails
-    if (pr.kind === 'arrow') pr.obj.lookAt(where.clone().add(pr.vel));
+    if (pr.kind === 'arrow' && pr.dud) pr.obj.rotation.set(pr.obj.rotation.x + 14 * dt, pr.obj.rotation.y + 3 * dt, pr.obj.rotation.z);
+    else if (pr.kind === 'arrow') {
+      pr.obj.lookAt(_w.copy(where).add(pr.vel));
+      // a thin pale streak behind the shaft so you can see it coming
+      fx.streak(_w.copy(where).addScaledVector(pr.vel, -0.012), ARROW_STREAK, 0.022, 0.14);
+    } else if (pr.kind === 'rock' && rng() < 0.5) fx.streak(where, DUST_STREAK, 0.12 * pr.obj.scale.x, 0.3);
     else if (pr.kind === 'bone' || pr.kind === 'rock') pr.obj.rotation.set(pr.obj.rotation.x + pr.spin.x * dt, pr.obj.rotation.y + pr.spin.y * dt, pr.obj.rotation.z + pr.spin.z * dt);
     const pal = PALETTE[pr.kind];
     if (pal) {
@@ -256,6 +286,7 @@ export function updateProjectiles(dt: number) {
     }
 
     if (done) {
+      if (pr.dud && pr.kind !== 'arrow') { fx.debris(where, new THREE.Color(0xe6dcc4), 4, 3, 0.1); scene.remove(pr.obj); projs.splice(i, 1); continue; }
       if (!impact(pr, where, hitT, hitChar || !!hitT)) continue; // arrow stuck in the ground
       scene.remove(pr.obj);
       projs.splice(i, 1);

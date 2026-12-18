@@ -15,6 +15,14 @@ export const lock = { target: null as Enemy | null, flick: 0 };
 const MAX_PICK = 24, MAX_KEEP = 32;
 const reticle = document.getElementById('lock-reticle')!;
 const v = new THREE.Vector3();
+// screen position of the reticle: glides to a new target instead of teleporting
+let sx = 0, sy = 0, shown: Enemy | null = null, glide = 0, lastT = performance.now();
+/** Restart a one-shot CSS animation on the reticle. */
+function play(cls: 'acquire' | 'switch') {
+  reticle.classList.remove('acquire', 'switch');
+  void reticle.offsetWidth;
+  reticle.classList.add(cls);
+}
 
 function candidates() {
   const p = game.player.position;
@@ -52,7 +60,7 @@ export function updateLock(mouseDX: number) {
     if (lock.target) release();
     else {
       lock.target = pick();
-      if (lock.target) sfx.pick();
+      if (lock.target) { sfx.pick(); play('acquire'); }
     }
   }
   // flick to switch
@@ -60,20 +68,32 @@ export function updateLock(mouseDX: number) {
     lock.flick = lock.flick * 0.8 + mouseDX;
     if (Math.abs(lock.flick) > 90) {
       const next = pick(lock.target, lock.flick > 0 ? -1 : 1);
-      if (next) { lock.target = next; sfx.pick(); }
+      if (next) { lock.target = next; sfx.pick(); play('switch'); }
       lock.flick = 0;
     }
   }
   // reticle on the target's chest
   const e = lock.target;
+  const now = performance.now();
   reticle.classList.toggle('hidden', !e);
   if (e) {
     v.copy(e.position).setY(e.position.y + e.height * 0.62).project(camera);
     const vis = v.z < 1;
     reticle.style.display = vis ? '' : 'none';
-    reticle.style.transform = `translate(-50%, -50%) translate(${(v.x * 0.5 + 0.5) * innerWidth}px, ${(-v.y * 0.5 + 0.5) * innerHeight}px)`;
+    const tx = (v.x * 0.5 + 0.5) * innerWidth, ty = (-v.y * 0.5 + 0.5) * innerHeight;
+    if (shown !== e) { glide = shown ? 1 : 0; shown = e; }
+    if (glide > 0) {
+      // ease across to the new target over ~0.15 s
+      glide = Math.max(0, glide - Math.min(0.05, (performance.now() - lastT) / 1000) * 7);
+      const f = 1 - glide * glide;
+      sx += (tx - sx) * f; sy += (ty - sy) * f;
+    } else { sx = tx; sy = ty; }
+    reticle.style.transform = `translate(-50%, -50%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
     reticle.classList.toggle('boss', e.isBoss);
-  }
+    // the target is winding up: the reticle tightens and burns red
+    reticle.classList.toggle('danger', e.state === 'windup');
+  } else shown = null;
+  lastT = now;
 }
 
 function release() {

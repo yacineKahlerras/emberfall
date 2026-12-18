@@ -14,7 +14,7 @@ export interface StrikeDef { damage: number; reach: number; arc: number; knock: 
 /** Resolve one sword swing against everything nearby. Returns number of things hit. */
 export function playerStrike(origin: THREE.Vector3, facing: number, def: StrikeDef, mult: number) {
   const fwd = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
-  let hits = 0;
+  let hits = 0, best = 0, anyCrit = false;
   for (const t of game.targets) {
     if (!t.canBeHit()) continue;
     const to = new THREE.Vector3(t.position.x - origin.x, 0, t.position.z - origin.z);
@@ -28,17 +28,22 @@ export function playerStrike(origin: THREE.Vector3, facing: number, def: StrikeD
     const dmg = Math.round(def.damage * mult * (crit ? 1.8 : 1) * range(0.9, 1.1));
     t.onHit({ damage: dmg, dir: to, knock: def.knock, crit, heavy: def.heavy });
     hits++;
+    best = Math.max(best, dmg);
+    anyCrit ||= crit;
   }
   if (hits) {
-    feel.freeze(def.heavy ? 0.12 : 0.065);
-    feel.addShake(def.heavy ? 0.45 : 0.2);
+    // hit-stop grows with the blow: chip hits barely hitch, crits and heavies bite
+    feel.freeze((def.heavy ? 0.11 : 0.055) + Math.min(0.04, best / 900) + (anyCrit ? 0.04 : 0) + Math.min(0.03, (hits - 1) * 0.012));
+    feel.addShake((def.heavy ? 0.4 : 0.16) + (anyCrit ? 0.15 : 0));
+    // the camera nudges along the swing, as if the blade pulled it
+    feel.kick(fwd, (def.heavy ? 0.16 : 0.07) + (anyCrit ? 0.06 : 0));
   }
   return hits;
 }
 
 // ---------- Pickups: health orbs, gold coins, flask charges ----------
 type PickKind = 'heal' | 'gold' | 'potion';
-const orbs: { mesh: THREE.Object3D; vel: THREE.Vector3; life: number; kind: PickKind; value: number }[] = [];
+const orbs: { mesh: THREE.Object3D; vel: THREE.Vector3; life: number; kind: PickKind; value: number; t: number; pull: number; bounces: number }[] = [];
 const orbGeo = new THREE.OctahedronGeometry(0.16, 0);
 const orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 4, 1.6), toneMapped: false });
 const coinGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.035, 14).rotateX(Math.PI / 2);
@@ -56,24 +61,27 @@ export function flaskMesh(s = 1) {
   g.add(body, neck, cork);
   return g;
 }
-export function dropOrb(pos: THREE.Vector3, kind: PickKind = 'heal', value = 15) {
+export function dropOrb(pos: THREE.Vector3, kind: PickKind = 'heal', value = 15, spread = 1) {
   const mesh = kind === 'heal' ? new THREE.Mesh(orbGeo, orbMat) : kind === 'gold' ? new THREE.Mesh(coinGeo, coinMat) : flaskMesh(1.4);
   mesh.position.copy(pos).add(new THREE.Vector3(0, 1, 0));
   scene.add(mesh);
-  orbs.push({ mesh, vel: new THREE.Vector3(range(-2, 2), 5 + (kind === 'gold' ? range(0, 2) : 0), range(-2, 2)), life: kind === 'heal' ? 20 : 90, kind, value });
+  const a = rng() * Math.PI * 2, r = range(0.6, 2.2) * spread;
+  orbs.push({ mesh, vel: new THREE.Vector3(Math.cos(a) * r, 5 + (kind === 'gold' ? range(0, 2.5) : 0) + (spread - 1) * 1.5, Math.sin(a) * r), life: kind === 'heal' ? 20 : 90, kind, value, t: 0, pull: 0, bounces: 0 });
 }
-/** Scatter a pile of coins worth `total` gold. */
-export function dropGold(pos: THREE.Vector3, total: number) {
+/** Scatter a pile of coins worth `total` gold; `spread` > 1 flings them wider (elites, bosses). */
+export function dropGold(pos: THREE.Vector3, total: number, spread = 1) {
   if (total <= 0) return;
-  const n = Math.min(8, Math.max(1, Math.ceil(total / 5)));
+  const n = Math.min(spread > 1 ? 14 : 8, Math.max(1, Math.ceil(total / 5)));
   let left = total;
   for (let i = 0; i < n; i++) {
     const v = i === n - 1 ? left : Math.max(1, Math.round(total / n));
     left -= v;
-    dropOrb(pos, 'gold', v);
+    if (v > 0) dropOrb(pos, 'gold', v, spread);
   }
 }
-let coinTally = 0, coinTallyT = 0;
+let coinTally = 0, coinTallyT = 0, coinChain = 0, coinChainT = 0;
+const _t = new THREE.Vector3(), _d = new THREE.Vector3();
+const GOLD_BURST = new THREE.Color(4, 2.8, 0.6), GOLD_SPARK = new THREE.Color(5, 3.6, 1.2), HEAL_BURST = new THREE.Color(1, 4, 1.6), FLASK_BURST = new THREE.Color(4, 0.6, 0.5);
 export function updateOrbs(dt: number) {
   const p = game.player;
   // coins picked up in a burst show one combined number
@@ -81,37 +89,58 @@ export function updateOrbs(dt: number) {
     damageNumber(p.position.clone().add(new THREE.Vector3(0, 2.2, 0)), `+${coinTally} gold`, 'gold');
     coinTally = 0;
   }
+  if (coinChainT > 0 && (coinChainT -= dt) <= 0) coinChain = 0;
+  _t.copy(p.position).y += 1;
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
     o.life -= dt;
-    const target = p.position.clone().add(new THREE.Vector3(0, 1, 0));
+    o.t += dt;
+    const target = _t;
     const d = o.mesh.position.distanceTo(target);
-    if (d < (o.kind === 'heal' ? 5 : 7) && p.alive && o.life < (o.kind === 'heal' ? 99 : 89.4)) {
-      // magnet toward the player
-      o.vel.lerp(target.clone().sub(o.mesh.position).normalize().multiplyScalar(14), 0.15);
+    const gold = o.kind === 'gold';
+    // let the loot land and settle a beat before it flies to you
+    if (d < (o.kind === 'heal' ? 5 : 7) && p.alive && o.t > (gold ? 0.75 : 0.6)) {
+      // magnet: accelerates the longer it pulls, curving in rather than snapping
+      o.pull = Math.min(1, o.pull + dt * 2.2);
+      _d.copy(target).sub(o.mesh.position).normalize().multiplyScalar(6 + o.pull * 18);
+      o.vel.lerp(_d, Math.min(1, dt * (6 + o.pull * 14)));
     } else {
-      o.vel.y -= 12 * dt;
+      o.pull = 0;
+      if (o.bounces >= 0) o.vel.y -= 14 * dt;
     }
     o.mesh.position.addScaledVector(o.vel, dt);
-    const g = heightAt(o.mesh.position.x, o.mesh.position.z) + 0.35;
-    if (o.mesh.position.y < g) { o.mesh.position.y = g; o.vel.set(0, 0, 0); }
-    o.mesh.rotation.y += dt * (o.kind === 'gold' ? 6 : 3);
-    o.mesh.position.y += Math.sin(game.time * 4 + i) * 0.003;
+    const g = heightAt(o.mesh.position.x, o.mesh.position.z) + (gold ? 0.16 : 0.35);
+    if (o.mesh.position.y < g) {
+      o.mesh.position.y = g;
+      // bounce a couple of times, then rest
+      if (o.vel.y < -2.5 && o.bounces < 3) { o.vel.y *= -0.42; o.vel.x *= 0.6; o.vel.z *= 0.6; o.bounces++; }
+      else { o.vel.set(0, 0, 0); o.bounces = -1; } // resting
+    }
+    if (gold) {
+      // spin fast in the air, idle slowly on the ground
+      o.mesh.rotation.y += dt * (o.vel.lengthSq() > 1 ? 14 : 4);
+      if (rng() < dt * 2.5) fx.twinkle(_d.copy(o.mesh.position).add(_t.set(range(-0.1, 0.1), range(0.05, 0.2), range(-0.1, 0.1))), GOLD_SPARK);
+      _t.copy(p.position).y += 1;
+    } else o.mesh.rotation.y += dt * 3;
+    if (o.bounces < 0 && o.pull === 0) o.mesh.position.y = g + 0.06 + Math.sin(game.time * 4 + i) * 0.05; // hover-bob at rest
+    else if (o.pull > 0) o.bounces = 3;
     if (d < 0.9 && p.alive) {
       if (o.kind === 'heal') {
         p.heal(o.value);
-        fx.burst(o.mesh.position, new THREE.Color(1, 4, 1.6), 14, 3, 0.08, 0);
-      } else if (o.kind === 'gold') {
+        fx.burst(o.mesh.position, HEAL_BURST, 14, 3, 0.08, 0);
+      } else if (gold) {
         addGold(o.value);
         sfx.coin();
-        fx.burst(o.mesh.position, new THREE.Color(4, 2.8, 0.6), 6, 2, 0.06, 0);
+        fx.burst(o.mesh.position, GOLD_BURST, 6 + Math.min(6, coinChain), 2, 0.06, 0);
         coinTally += o.value;
         coinTallyT = 0.35;
+        coinChain++;
+        coinChainT = 0.5;
       } else {
         sfx.pick();
         if (addPotion(1)) damageNumber(p.position.clone().add(new THREE.Vector3(0, 2.3, 0)), '+1 Potion', 'heal');
         else p.heal(30);
-        fx.burst(o.mesh.position, new THREE.Color(4, 0.6, 0.5), 14, 3, 0.08, 0);
+        fx.burst(o.mesh.position, FLASK_BURST, 14, 3, 0.08, 0);
       }
       o.life = 0;
     }

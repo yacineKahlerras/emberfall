@@ -13,6 +13,8 @@ const el = {
 };
 
 let hpGhost = 1, bossGhost = 1;
+// the purse counter rolls up to the real total instead of jumping
+let goldShown = -1, goldTarget = 0, goldTick = 0;
 let bannerTimer = 0, toastTimer = 0, bannerAge = 9;
 const bannerQueue: [string, string][] = [];
 
@@ -118,9 +120,12 @@ export const ui = {
       if (!first) { el.lvl.classList.remove('pop'); void el.lvl.offsetWidth; el.lvl.classList.add('pop'); }
     }
     el.xpFill.style.width = `${xpK * 100}%`;
-    if (el.goldN.textContent !== String(gold)) {
-      el.goldN.textContent = String(gold);
-      el.gold.classList.remove('pop'); void el.gold.offsetWidth; el.gold.classList.add('pop');
+    if (gold !== goldTarget || goldShown < 0) {
+      if (goldShown < 0 || gold < goldShown) {
+        goldShown = gold; // first draw or spending: snap
+        el.goldN.textContent = String(gold);
+      }
+      goldTarget = gold;
     }
     const slot = el.potionN.parentElement!;
     const before = Number(el.potionN.dataset.n ?? potions);
@@ -133,6 +138,18 @@ export const ui = {
   /** Draining sweep over the potion slot while drinking. */
   potionCd(k: number) { (el.potionN.parentElement as HTMLElement).style.setProperty('--cd', String(k)); },
   update(dt: number) {
+    if (goldShown >= 0 && goldShown < goldTarget) {
+      // count up: quick for a fistful, still brisk for a boss hoard
+      goldTick -= dt;
+      if (goldTick <= 0) {
+        const left = goldTarget - goldShown;
+        goldShown += Math.max(1, Math.ceil(left / 8));
+        goldTick = 0.035;
+        el.goldN.textContent = String(goldShown);
+        el.gold.classList.remove('pop'); void el.gold.offsetWidth; el.gold.classList.add('pop');
+      }
+      el.gold.classList.add('rolling');
+    } else el.gold.classList.remove('rolling');
     bannerAge += dt;
     if (bannerQueue.length && bannerAge >= 1.6) { const [t, s] = bannerQueue.shift()!; ui.banner(t, s); }
     else if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) el.banner.classList.remove('show');

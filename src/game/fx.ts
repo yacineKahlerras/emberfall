@@ -21,22 +21,30 @@ class Pool {
     this.mesh.setColorAt(0, new THREE.Color());
     scene.add(this.mesh);
   }
+  private free: P[] = [];
   spawn(p: Partial<P> & { pos: THREE.Vector3 }) {
-    if (this.items.length >= this.max) this.items.shift();
+    if (this.items.length >= this.max) this.free.push(this.items.shift()!);
     const life = p.life ?? 0.6;
-    this.items.push({
-      pos: p.pos.clone(), vel: p.vel?.clone() ?? new THREE.Vector3(), life, max: life, size: p.size ?? 0.1,
-      color: p.color?.clone() ?? new THREE.Color(1, 1, 1), gravity: p.gravity ?? 0,
-      spin: p.spin ?? new THREE.Vector3(range(-8, 8), range(-8, 8), range(-8, 8)), rot: new THREE.Euler(rng() * 6, rng() * 6, 0),
-      drag: p.drag ?? 1.5, floor: p.floor ?? false, grow: p.grow ?? false,
-    });
+    const o = this.free.pop() ?? { pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, max: 0, size: 0, color: new THREE.Color(), gravity: 0, spin: new THREE.Vector3(), rot: new THREE.Euler(), drag: 0, floor: false, grow: false };
+    o.pos.copy(p.pos);
+    if (p.vel) o.vel.copy(p.vel); else o.vel.set(0, 0, 0);
+    o.life = o.max = life;
+    o.size = p.size ?? 0.1;
+    if (p.color) o.color.copy(p.color); else o.color.setRGB(1, 1, 1);
+    o.gravity = p.gravity ?? 0;
+    if (p.spin) o.spin.copy(p.spin); else o.spin.set(range(-8, 8), range(-8, 8), range(-8, 8));
+    o.rot.set(rng() * 6, rng() * 6, 0);
+    o.drag = p.drag ?? 1.5;
+    o.floor = p.floor ?? false;
+    o.grow = p.grow ?? false;
+    this.items.push(o);
   }
   update(dt: number) {
     let n = 0;
     for (let i = this.items.length - 1; i >= 0; i--) {
       const p = this.items[i];
       p.life -= dt;
-      if (p.life <= 0) { this.items.splice(i, 1); continue; }
+      if (p.life <= 0) { this.free.push(p); this.items.splice(i, 1); continue; }
       p.vel.y -= p.gravity * dt;
       p.vel.multiplyScalar(Math.max(0, 1 - p.drag * dt));
       p.pos.addScaledVector(p.vel, dt);
@@ -69,6 +77,8 @@ const softPool = new Pool(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshSta
 const waterPool = new Pool(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ toneMapped: false }), 400);
 
 const tmp = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _c = new THREE.Color();
+const TWINKLE = new THREE.Color(5, 4, 1.8);
 const randDir = () => tmp.set(range(-1, 1), range(-1, 1), range(-1, 1)).normalize();
 
 export const fx = {
@@ -129,8 +139,37 @@ export const fx = {
       glowPool.spawn({ pos: pos.clone().addScaledVector(d, rng() * 0.4), vel: d.multiplyScalar(range(0.3, 1) * radius * 3).add(new THREE.Vector3(0, radius, 0)), life: range(0.25, 0.6), size: range(0.08, 0.2) * (0.6 + radius * 0.12), color: color[Math.floor(rng() * color.length)], gravity: -1, drag: 4 });
     }
     for (let i = 0; i < 14; i++) glowPool.spawn({ pos, vel: randDir().clone().multiplyScalar(range(4, 10)).add(new THREE.Vector3(0, 5, 0)), life: range(0.6, 1.2), size: range(0.03, 0.06), color: new THREE.Color(5, 2.4, 0.6), gravity: 12, drag: 1 });
-    for (let i = 0; i < 6; i++) softPool.spawn({ pos: pos.clone().add(new THREE.Vector3(range(-0.5, 0.5), range(0, 0.6), range(-0.5, 0.5))), vel: new THREE.Vector3(range(-1, 1), range(1, 2.4), range(-1, 1)), life: range(0.9, 1.5), size: range(0.3, 0.5) * (0.6 + radius * 0.15), color: new THREE.Color(0.22, 0.2, 0.19), gravity: -0.3, drag: 1.2, grow: true });
+    // smoke: kept small and quick (the puffs are opaque, so big ones read as boulders up close)
+    for (let i = 0; i < 5; i++) softPool.spawn({ pos: _v2.copy(pos).add(_v3.set(range(-0.5, 0.5), range(0.2, 0.8), range(-0.5, 0.5))), vel: _v.set(range(-1.2, 1.2), range(1.6, 3), range(-1.2, 1.2)), life: range(0.6, 0.9), size: range(0.16, 0.26) * (0.6 + radius * 0.12), color: _c.setRGB(0.3, 0.27, 0.25), gravity: -0.3, drag: 1.4, grow: true });
     shockwave(pos, radius * 1.2, color[0].clone().multiplyScalar(0.8));
+  },
+  /** Dissolving corpse: an ember or a flake of ash lifting off a body. */
+  ash(pos: THREE.Vector3, hot: THREE.Color, size = 1) {
+    if (rng() < 0.6) {
+      glowPool.spawn({ pos, vel: _v.set(range(-0.4, 0.4), range(1.2, 2.6), range(-0.4, 0.4)), life: range(0.7, 1.4), size: range(0.025, 0.055) * size, color: hot, gravity: -1.2, drag: 0.8 });
+    } else {
+      const g = range(0.12, 0.22);
+      solidPool.spawn({ pos, vel: _v.set(range(-0.5, 0.5), range(0.6, 1.6), range(-0.5, 0.5)), life: range(0.8, 1.4), size: range(0.04, 0.08) * size, color: _c.setRGB(g, g * 0.95, g * 0.9), gravity: -0.6, drag: 1.2, spin: _v2.set(range(-6, 6), range(-6, 6), range(-6, 6)) });
+    }
+  },
+  /** The last of a crumbling body: a low ring of embers and a flurry of ash flakes. */
+  ashPuff(pos: THREE.Vector3, hot: THREE.Color, n = 6, size = 1) {
+    for (let i = 0; i < n * 3; i++) {
+      const a = rng() * Math.PI * 2, sp = range(0.8, 2.4) * size;
+      glowPool.spawn({ pos, vel: _v.set(Math.cos(a) * sp, range(0.6, 2.2), Math.sin(a) * sp), life: range(0.5, 1.1), size: range(0.03, 0.06) * size, color: hot, gravity: -0.8, drag: 2.5 });
+    }
+    for (let i = 0; i < n * 2; i++) {
+      const g = range(0.1, 0.2);
+      solidPool.spawn({ pos: _v2.copy(pos).add(_v.set(range(-0.4, 0.4) * size, range(0, 0.3), range(-0.4, 0.4) * size)), vel: _v.set(range(-0.8, 0.8), range(0.8, 2), range(-0.8, 0.8)), life: range(0.8, 1.4), size: range(0.04, 0.08) * size, color: _c.setRGB(g, g * 0.95, g * 0.9), gravity: -0.4, drag: 1.5 });
+    }
+  },
+  /** Faint streak left behind a fast projectile. */
+  streak(pos: THREE.Vector3, color: THREE.Color, size = 0.03, life = 0.16) {
+    glowPool.spawn({ pos, life, size, color, drag: 0, spin: _v2.set(0, 0, 0) });
+  },
+  /** A single twinkle (coins on the ground, loot). */
+  twinkle(pos: THREE.Vector3, color = TWINKLE) {
+    glowPool.spawn({ pos, vel: _v.set(0, 0.4, 0), life: 0.35, size: 0.05, color, drag: 2, spin: _v2.set(0, 0, 0) });
   },
   heal(pos: THREE.Vector3) {
     for (let i = 0; i < 40; i++) {
@@ -148,6 +187,8 @@ export const fx = {
     updateTeles(dt);
     updateNumbers(dt);
     updateMotes(dt);
+    updateGlints(dt);
+    updateKick(dt);
   },
 };
 
@@ -167,7 +208,7 @@ export function flashLight(pos: THREE.Vector3, color: THREE.Color, intensity = 1
   slot.l.position.copy(pos);
   slot.l.color.copy(color).multiplyScalar(1 / Math.max(color.r, color.g, color.b));
   slot.l.distance = Math.max(8, intensity * 1.2);
-  slot.peak = intensity * 1.6;
+  slot.peak = intensity * 1.6 * feel.flashScale;
   slot.life = slot.max = life;
   slot.follow = null;
 }
@@ -193,32 +234,123 @@ function updateLights(dt: number) {
   }
 }
 
-// ---------- Ground telegraphs: a disc fills up, then the attack lands ----------
+// ---------- Ground telegraphs: a disc fills up behind a bright leading edge, then flashes as the attack lands ----------
 const teleGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 const teleRing = new THREE.RingGeometry(0.94, 1, 48).rotateX(-Math.PI / 2);
-const teles: { g: THREE.Group; fill: THREE.Mesh; life: number; max: number; radius: number }[] = [];
+const teleEdge = new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2);
+interface Tele { g: THREE.Group; base: THREE.Mesh; ring: THREE.Mesh; fill: THREE.Mesh; edge: THREE.Mesh; life: number; max: number; radius: number }
+const teles: Tele[] = [];
+const TELE_FLASH = 0.16;
 export function telegraph(pos: THREE.Vector3, radius: number, time: number, color = new THREE.Color(2.4, 0.35, 0.15)) {
   const mk = (geo: THREE.BufferGeometry, op: number) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   const g = new THREE.Group();
-  const base = mk(teleGeo, 0.12), ring = mk(teleRing, 0.7), fill = mk(teleGeo, 0.28);
-  g.add(base, ring, fill);
+  const base = mk(teleGeo, 0.12), ring = mk(teleRing, 0.7), fill = mk(teleGeo, 0.28), edge = mk(teleEdge, 0.9);
+  (edge.material as THREE.MeshBasicMaterial).color = color.clone().multiplyScalar(1.6);
+  g.add(base, ring, fill, edge);
   g.position.set(pos.x, heightAt(pos.x, pos.z) + 0.12, pos.z);
   g.scale.setScalar(radius);
   fill.scale.setScalar(0.01);
+  edge.scale.setScalar(0.01);
   scene.add(g);
-  teles.push({ g, fill, life: time, max: time, radius });
+  teles.push({ g, base, ring, fill, edge, life: time, max: time, radius });
 }
+const op = (m: THREE.Mesh, v: number) => { (m.material as THREE.MeshBasicMaterial).opacity = v; };
 function updateTeles(dt: number) {
   for (let i = teles.length - 1; i >= 0; i--) {
     const t = teles[i];
     t.life -= dt;
-    const k = 1 - Math.max(0, t.life) / t.max;
-    t.fill.scale.setScalar(Math.max(0.01, k));
-    if (t.life <= 0) {
+    if (t.life > 0) {
+      const k = 1 - t.life / t.max;
+      const e = 1 - (1 - k) * (1 - k) * 0.15; // nearly linear, eases into the edge
+      t.fill.scale.setScalar(Math.max(0.01, k * e));
+      t.edge.scale.setScalar(Math.max(0.01, k * e));
+      // the outline beats faster as the moment nears
+      const beat = 0.5 + 0.5 * Math.sin((t.max - t.life) * (8 + k * k * 30));
+      op(t.ring, 0.5 + beat * 0.4 * k);
+      op(t.edge, 0.5 + k * 0.5);
+    } else {
+      // the strike: the whole disc flashes and fades out
+      const f = Math.max(0, 1 + t.life / TELE_FLASH);
+      t.fill.scale.setScalar(1);
+      t.edge.visible = false;
+      op(t.fill, 0.3 * f);
+      op(t.base, 0.12 * f);
+      op(t.ring, f);
+      t.g.scale.setScalar(t.radius * (1 + (1 - f) * 0.08));
+    }
+    if (t.life <= -TELE_FLASH) {
       scene.remove(t.g);
       t.g.traverse((o) => { if ((o as THREE.Mesh).isMesh) ((o as THREE.Mesh).material as THREE.Material).dispose(); });
       teles.splice(i, 1);
     }
+  }
+}
+
+// ---------- Glints: a star flare on a weapon or eyes, a beat before the blow lands ----------
+function starTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 26);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.35, 'rgba(255,255,255,0.5)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  // four long thin rays, two short diagonal ones
+  g.globalCompositeOperation = 'lighter';
+  const ray = (ang: number, len: number, w: number) => {
+    g.save();
+    g.translate(64, 64);
+    g.rotate(ang);
+    const lg = g.createLinearGradient(0, -len, 0, len);
+    lg.addColorStop(0, 'rgba(255,255,255,0)');
+    lg.addColorStop(0.5, 'rgba(255,255,255,1)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg;
+    g.beginPath();
+    g.moveTo(0, -len); g.lineTo(w, 0); g.lineTo(0, len); g.lineTo(-w, 0); g.closePath();
+    g.fill();
+    g.restore();
+  };
+  ray(0, 62, 4); ray(Math.PI / 2, 62, 4); ray(Math.PI / 4, 30, 3); ray(-Math.PI / 4, 30, 3);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const starTex = starTexture();
+const glints = Array.from({ length: 12 }, () => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
+  s.renderOrder = 20;
+  s.visible = false;
+  scene.add(s);
+  return { s, life: 0, max: 1, size: 1, follow: null as THREE.Object3D | null, spin: 1 };
+});
+export const GLINT = new THREE.Color(3.2, 2.6, 1.6);
+export const GLINT_RED = new THREE.Color(4, 0.5, 0.25);
+/** Flare a star at `pos` (or riding on `follow`): the parry cue before an enemy blow. */
+export function glint(pos: THREE.Vector3, color = GLINT, size = 1.1, life = 0.32, follow: THREE.Object3D | null = null) {
+  const g = glints.reduce((a, b) => (a.life < b.life ? a : b));
+  g.s.position.copy(pos);
+  g.s.material.color.copy(color);
+  g.s.visible = true;
+  g.life = g.max = life;
+  g.size = size;
+  g.follow = follow;
+  g.spin = rng() < 0.5 ? 1 : -1;
+}
+function updateGlints(dt: number) {
+  for (const g of glints) {
+    if (g.life <= 0) continue;
+    g.life -= dt;
+    if (g.life <= 0) { g.s.visible = false; g.follow = null; continue; }
+    const u = 1 - g.life / g.max;
+    // snap open, hang, shrink away
+    const k = u < 0.2 ? u / 0.2 : 1 - ((u - 0.2) / 0.8) ** 2;
+    g.s.scale.setScalar(g.size * (0.2 + k * (1 + (u < 0.3 ? (0.3 - u) * 1.5 : 0))));
+    g.s.material.rotation = u * 1.2 * g.spin;
+    g.s.material.opacity = Math.min(1, k * 1.4) * (0.4 + 0.6 * feel.flashScale);
+    if (g.follow) g.follow.getWorldPosition(g.s.position);
   }
 }
 
@@ -300,28 +432,75 @@ export class SwordTrail {
 }
 
 // ---------- Floating damage numbers ----------
-const numbers: { el: HTMLDivElement; pos: THREE.Vector3; life: number; vy: number }[] = [];
+// Pop in with an overshoot, drift up and sideways, fade. Crits are larger, gold and shake.
+// Numbers spawned on top of each other stack upward instead of overlapping.
+type NumKind = 'hit' | 'crit' | 'hurt' | 'heal' | 'info' | 'gold' | 'xp' | 'alert';
+interface Num { el: HTMLDivElement; pos: THREE.Vector3; life: number; max: number; vy: number; dx: number; ox: number; big: number; kind: NumKind; born: number; key: unknown; sum: number }
+const numbers: Num[] = [];
+const numPool: HTMLDivElement[] = [];
 const layer = document.getElementById('numbers')!;
-export function damageNumber(pos: THREE.Vector3, text: string, kind: 'hit' | 'crit' | 'hurt' | 'heal' | 'info' | 'gold' | 'xp' = 'hit') {
-  const el = document.createElement('div');
+let numClock = 0, fanSide = 1;
+const NUM_LIFE: Record<NumKind, number> = { hit: 0.9, crit: 1.2, hurt: 1, heal: 1.1, info: 1.1, gold: 1.3, xp: 1.3, alert: 0.8 };
+/**
+ * Pop a floating number or word. Pass `key` (the creature hit) to merge rapid hits on the
+ * same target into one growing number instead of a pile.
+ */
+export function damageNumber(pos: THREE.Vector3, text: string, kind: NumKind = 'hit', key: unknown = null) {
+  const val = parseInt(text, 10);
+  if (key && (kind === 'hit' || kind === 'crit') && !Number.isNaN(val)) {
+    for (const n of numbers) {
+      if (n.key !== key || numClock - n.born > 0.45 || n.life < n.max - 0.45) continue;
+      n.sum += val;
+      if (kind === 'crit' && n.kind !== 'crit') { n.kind = 'crit'; n.big = 1; n.el.className = 'dmg crit'; }
+      n.el.textContent = n.kind === 'crit' ? `${n.sum}!` : `${n.sum}`;
+      n.born = numClock; // re-pop
+      n.life = n.max;
+      n.vy = Math.max(n.vy, 1.2);
+      return;
+    }
+  }
+  const el = numPool.pop() ?? document.createElement('div');
   el.className = `dmg ${kind}`;
   el.textContent = text;
-  layer.appendChild(el);
-  numbers.push({ el, pos: pos.clone().add(new THREE.Vector3(range(-0.4, 0.4), 0, range(-0.4, 0.4))), life: 1, vy: 1.6 });
+  el.style.display = 'none';
+  if (!el.parentNode) layer.appendChild(el);
+  const p = pos.clone();
+  const number = kind === 'hit' || kind === 'crit' || kind === 'hurt';
+  if (number) p.add(_v.set(range(-0.3, 0.3), 0, range(-0.3, 0.3)));
+  // stack above any fresh number in the same spot
+  for (const n of numbers) {
+    if (numClock - n.born < 0.4 && Math.abs(n.pos.x - p.x) < 0.9 && Math.abs(n.pos.z - p.z) < 0.9 && Math.abs(n.pos.y - p.y) < 0.4) p.y = n.pos.y + 0.42;
+  }
+  const life = NUM_LIFE[kind];
+  // hits fan out to alternating sides so a flurry reads as a spray, not a stack
+  fanSide = -fanSide;
+  const big = kind === 'crit' || kind === 'alert' ? 1 : 0;
+  numbers.push({ el, pos: p, life, max: life, vy: number ? 1.9 : kind === 'alert' ? 0.5 : 1.2, dx: number ? fanSide * range(25, 60) : 0, ox: 0, big, kind, born: numClock, key, sum: Number.isNaN(val) ? 0 : val });
 }
 const proj = new THREE.Vector3();
 function updateNumbers(dt: number) {
+  numClock += dt;
   for (let i = numbers.length - 1; i >= 0; i--) {
     const n = numbers[i];
     n.life -= dt;
     n.pos.y += n.vy * dt;
-    n.vy *= 0.95;
-    if (n.life <= 0) { n.el.remove(); numbers.splice(i, 1); continue; }
+    n.vy *= Math.max(0, 1 - 3.2 * dt);
+    n.ox += n.dx * dt;
+    n.dx *= Math.max(0, 1 - 4 * dt);
+    if (n.life <= 0) { n.el.style.display = 'none'; numPool.push(n.el); numbers.splice(i, 1); continue; }
     proj.copy(n.pos).project(camera);
-    const hidden = proj.z > 1;
-    n.el.style.display = hidden ? 'none' : 'block';
-    n.el.style.transform = `translate(-50%, -50%) translate(${(proj.x * 0.5 + 0.5) * innerWidth}px, ${(-proj.y * 0.5 + 0.5) * innerHeight}px) scale(${0.8 + Math.min(1, (1 - n.life) * 8) * 0.4})`;
-    n.el.style.opacity = String(Math.min(1, n.life * 2.5));
+    if (proj.z > 1) { n.el.style.display = 'none'; continue; }
+    n.el.style.display = 'block';
+    const age = Math.min(n.max - n.life, numClock - n.born);
+    // overshoot pop: 0 -> 1.45 -> 1 within ~0.18 s (crits punch harder and wobble)
+    const a = Math.min(1, age / 0.18);
+    let sc = a < 0.45 ? (a / 0.45) * (1.45 + n.big * 0.5) : 1 + (1 - (a - 0.45) / 0.55) * (0.45 + n.big * 0.5);
+    if (n.life < 0.25) sc *= 0.75 + n.life;
+    const shake = n.big && age < 0.3 ? Math.sin(age * 90) * 4 * (1 - age / 0.3) : 0;
+    const x = (proj.x * 0.5 + 0.5) * innerWidth + n.ox + shake;
+    const y = (-proj.y * 0.5 + 0.5) * innerHeight;
+    n.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+    n.el.style.opacity = String(Math.min(1, n.life * 3.5).toFixed(2));
   }
 }
 
@@ -355,9 +534,25 @@ function updateMotes(dt: number) {
 export const feel = {
   shake: 0,
   hitStop: 0,
-  addShake(a: number) { this.shake = Math.min(1.2, this.shake + a); },
+  /** Accessibility: scales every screen shake and camera kick (0 = off). */
+  shakeScale: 1,
+  /** Accessibility: scales flash lights and hit flashes (0 = off). */
+  flashScale: 1,
+  addShake(a: number) { this.shake = Math.min(1.2, this.shake + a * this.shakeScale); },
   freeze(sec: number) { this.hitStop = Math.max(this.hitStop, sec); },
   /** Slow motion (time scale) for a moment: the last foe of a fight falling. */
   slowT: 0,
   slowmo(sec: number) { this.slowT = Math.max(this.slowT, sec); },
+  /** Directional camera impulse: a short spring offset (metres) along `dir`. Read `kickOffset` in the camera. */
+  kickOffset: new THREE.Vector3(),
+  kickVel: new THREE.Vector3(),
+  kick(dir: THREE.Vector3, amount: number) { this.kickVel.addScaledVector(dir, amount * 3.2 * this.shakeScale); },
 };
+/** Underdamped spring back to rest: punches out along the hit, settles in ~0.25 s. */
+function updateKick(dt: number) {
+  const o = feel.kickOffset, v = feel.kickVel;
+  const h = Math.min(dt, 1 / 30);
+  v.addScaledVector(o, -260 * h).multiplyScalar(Math.max(0, 1 - 22 * h));
+  o.addScaledVector(v, h);
+  if (o.lengthSq() < 1e-8 && v.lengthSq() < 1e-6) { o.set(0, 0, 0); v.set(0, 0, 0); }
+}
