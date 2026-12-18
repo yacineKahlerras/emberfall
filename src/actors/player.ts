@@ -405,7 +405,7 @@ export class Player {
     if (this.flask) this.flask.visible = !!this.drink;
 
     // --- Shield (hold right mouse) ---
-    const wantBlock = fight && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
+    const wantBlock = input.blockHeld() && fight && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
     if (wantBlock && this.attack) this.attack = null;
     if (wantBlock && this.blockK < 0.5) this.blockAge = 0;
     this.blockAge += dt;
@@ -493,7 +493,7 @@ export class Player {
     }
 
     // --- Horizontal movement ---
-    const runKey = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
+    const runKey = input.sprintHeld(); // hold or toggle (pause menu)
     this.sprinting = !riding && !this.swimming && !this.mantle && runKey && wish.lengthSq() > 0 && !this.attack && !this.roll && !this.leap && this.grounded && this.blockK === 0 && this.press < 0;
     const slowK = this.slowT > 0 ? 0.45 : 1;
     let speed = (this.sprinting ? RUN : WALK) * slowK;

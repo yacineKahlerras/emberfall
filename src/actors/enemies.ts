@@ -1354,7 +1354,7 @@ export class Enemy implements Hittable {
     const k = this.kind;
     if (k === 'slime' || k === 'spiderling') return;
     if (a.windup < 0.3 && !a.danger) return; // quick follow-ups in a chain: the opener already warned you
-    const color = a.danger ? GLINT_RED : GLINT;
+    const color = a.danger ? feel.glintDanger : feel.glintParry; // [a11y] palette: fx.ts setGlintPalette
     if (this.distToPlayer < 25) sfx.glint(!!a.danger);
     const size = (a.danger ? 1.6 : 1.05) * (this.isBoss ? 1.9 : this.elite ? 1.25 : 1);
     const h = this.humanoid;

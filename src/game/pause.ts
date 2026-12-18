@@ -1,6 +1,8 @@
-import { input, bindings, rebind, resetBindings, captureKey } from '../core/input';
+import { input, access, bindings, rebind, resetBindings, captureKey } from '../core/input';
 import { volume } from '../core/audio';
-import { feel } from './fx';
+import { feel, setGlintPalette, type GlintPalette } from './fx';
+import { barkStyle } from './schedule';
+import { enterPhoto, photoActive, updatePhoto } from './photo';
 import { cam } from './camera';
 import { hudFade } from './hud';
 import { renderer, composer, sun, bloom, sunShafts } from '../core/engine';
@@ -18,9 +20,12 @@ import { setGrassDensity, probeFrameTime } from '../core/perf';
  */
 const KEY = 'emberfall-settings-v1';
 type Quality = 'high' | 'medium' | 'low' | 'custom';
-interface Settings { sens: number; invertY: boolean; quality: Quality; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; grass: number; vol: number; mus: number; shake: number; flash: number; fov: number; hudFade: boolean }
+interface Settings { sens: number; invertY: boolean; quality: Quality; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; grass: number; vol: number; mus: number; shake: number; flash: number; fov: number; hudFade: boolean;
+  /** accessibility */
+  sprintToggle: boolean; blockToggle: boolean; autoCentre: boolean; barkSize: number; glints: GlintPalette }
 const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
-const settings: Settings = { sens: 1, invertY: false, quality: 'high', shafts: true, bloom: true, shadows: 'high', scale: 1, grass: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, hudFade: true, ...stored };
+const settings: Settings = { sens: 1, invertY: false, quality: 'high', shafts: true, bloom: true, shadows: 'high', scale: 1, grass: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, hudFade: true,
+  sprintToggle: false, blockToggle: false, autoCentre: false, barkSize: 1, glints: 'classic', ...stored };
 
 /** Graphics presets: render scale, shadow map, grass density, bloom and sun shafts. */
 const PRESETS: Record<Exclude<Quality, 'custom'>, Pick<Settings, 'shafts' | 'bloom' | 'shadows' | 'scale' | 'grass'>> = {
@@ -50,6 +55,12 @@ function apply() {
   feel.flashScale = settings.flash;
   cam.baseFov = settings.fov;
   hudFade.enabled = settings.hudFade;
+  access.sprintToggle = settings.sprintToggle;
+  access.blockToggle = settings.blockToggle;
+  cam.autoCentre = settings.autoCentre;
+  barkStyle.scale = settings.barkSize;
+  document.body.classList.toggle('big-text', settings.barkSize > 1);
+  setGlintPalette(settings.glints);
   sunShafts.enabled = settings.shafts;
   bloom.enabled = settings.bloom;
   setGrassDensity(settings.grass);
@@ -114,6 +125,7 @@ function render() {
     <div class="pause-card wide" style="max-height: 94vh; overflow-y: auto">
       <h2>Paused</h2>
       <button class="pbtn primary" data-act="resume">Resume</button>
+      <button class="pbtn" data-act="photo">Photo mode <small>(P)</small></button>
       <div class="pause-cols"><div>
       <h3>Controls</h3>
       ${row('Mouse sensitivity', `<input type="range" min="0.3" max="2.5" step="0.05" value="${settings.sens}" data-set="sens"><em>${settings.sens.toFixed(2)}×</em>`)}
@@ -127,6 +139,12 @@ function render() {
       ${row('Screen shake', `<input type="range" min="0" max="1" step="0.05" value="${settings.shake}" data-set="shake"><em>${Math.round(settings.shake * 100)}%</em>`)}
       ${row('Flashes', `<input type="range" min="0" max="1" step="0.05" value="${settings.flash}" data-set="flash"><em>${Math.round(settings.flash * 100)}%</em>`)}
       ${row('Fade HUD while exploring', `<input type="checkbox" ${settings.hudFade ? 'checked' : ''} data-set="hudFade">`)}
+      <h3>Accessibility</h3>
+      ${row('Sprint', `<select data-set="sprintToggle"><option value="0" ${settings.sprintToggle ? '' : 'selected'}>Hold</option><option value="1" ${settings.sprintToggle ? 'selected' : ''}>Toggle</option></select>`)}
+      ${row('Block', `<select data-set="blockToggle"><option value="0" ${settings.blockToggle ? '' : 'selected'}>Hold</option><option value="1" ${settings.blockToggle ? 'selected' : ''}>Toggle</option></select>`)}
+      ${row('Camera re-centres behind you', `<input type="checkbox" ${settings.autoCentre ? 'checked' : ''} data-set="autoCentre">`)}
+      ${row('Speech text size', `<select data-set="barkSize">${[[1, 'Normal'], [1.4, 'Large'], [1.8, 'Largest']].map(([v, l]) => `<option value="${v}" ${settings.barkSize === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+      ${row('Attack warnings', `<select data-set="glints"><option value="classic" ${settings.glints === 'classic' ? 'selected' : ''}>Gold / red</option><option value="blueorange" ${settings.glints === 'blueorange' ? 'selected' : ''}>Blue / orange + shape</option></select>`)}
       <h3>Graphics</h3>
       ${row('Quality', `<select data-set="quality">${(['high', 'medium', 'low', 'custom'] as const).map((q) => `<option value="${q}" ${settings.quality === q ? 'selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select>`)}
       ${row('Sun shafts', `<input type="checkbox" ${settings.shafts ? 'checked' : ''} data-set="shafts">`)}
@@ -147,6 +165,8 @@ el.addEventListener('input', (e) => {
   if (!k) return;
   if (t instanceof HTMLInputElement && t.type === 'checkbox') (settings as unknown as Record<string, unknown>)[k] = t.checked;
   else if (k === 'shadows') settings.shadows = t.value as Settings['shadows'];
+  else if (k === 'sprintToggle' || k === 'blockToggle') settings[k] = t.value === '1';
+  else if (k === 'glints') settings.glints = t.value as GlintPalette;
   else if (k === 'quality') { usePreset(t.value as Quality); probing = false; }
   else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
   // a preset fills in the graphics rows; touching one of them by hand makes it Custom
@@ -161,6 +181,7 @@ el.addEventListener('input', (e) => {
 el.addEventListener('click', (e) => {
   const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
   if (act === 'resume') closePause();
+  if (act === 'photo') { open = false; el.classList.add('hidden'); enterPhoto(() => openPause()); }
   if (act === 'save') { saveGame(); location.reload(); }
   if (act === 'keys') keysOpen = !(e.target as HTMLElement).closest('details')?.open;
   if (act === 'rebind') {
@@ -198,11 +219,14 @@ export function closePause() {
 export const pauseOpen = () => open;
 
 export function updatePause() {
+  // photo mode owns the frame (its Esc / B leads back here or to play)
+  if (photoActive()) { updatePhoto(); wasLocked = input.locked; return; }
   // Esc frees the mouse (the browser eats the key itself): treat that as "pause"
   const victory = !document.getElementById('victory')?.classList.contains('hidden');
   if (wasLocked && !input.locked && game.mode === 'play' && !menuOpen() && !victory && input.lastDevice !== 'pad') openPause();
   else if (open && input.pressed('Escape')) closePause();
   else if (!open && game.mode === 'play' && input.pressed('Escape') && !menuOpen()) { document.exitPointerLock?.(); openPause(); }
+  else if (!open && game.mode === 'play' && input.pressed('KeyP') && !menuOpen() && !victory) enterPhoto(() => { game.mode = 'play'; input.requestLock(); });
   wasLocked = input.locked;
 }
 

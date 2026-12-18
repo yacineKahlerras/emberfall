@@ -320,6 +320,28 @@ function starTexture() {
   return t;
 }
 const starTex = starTexture();
+/** Colour-blind palette shape cue for "get away": a bold warning triangle with a bang, so it never reads as the parry star. */
+function warnTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(64, 70, 0, 64, 70, 40);
+  grd.addColorStop(0, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'white';
+  g.fillStyle = 'white';
+  g.lineJoin = 'round';
+  g.lineWidth = 10;
+  g.beginPath(); g.moveTo(64, 14); g.lineTo(116, 106); g.lineTo(12, 106); g.closePath(); g.stroke();
+  g.fillRect(58, 44, 12, 36);
+  g.beginPath(); g.arc(64, 92, 7, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+let warnTex: THREE.CanvasTexture | null = null;
 const glints = Array.from({ length: 12 }, () => {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
   s.renderOrder = 20;
@@ -329,16 +351,30 @@ const glints = Array.from({ length: 12 }, () => {
 });
 export const GLINT = new THREE.Color(3.2, 2.6, 1.6);
 export const GLINT_RED = new THREE.Color(4, 0.5, 0.25);
+/**
+ * Accessibility: the enemy cue colours. 'classic' is gold (parry it) / red (get away); 'blueorange' is
+ * blue / orange, safe for red-green colour blindness, and the unblockable cue becomes a warning triangle.
+ * enemies.ts reads feel.glintParry / feel.glintDanger.
+ */
+export type GlintPalette = 'classic' | 'blueorange';
+let glintPalette: GlintPalette = 'classic';
+export function setGlintPalette(p: GlintPalette) {
+  glintPalette = p;
+  if (p === 'blueorange') { feel.glintParry.setRGB(0.22, 0.75, 2.8); feel.glintDanger.setRGB(2.8, 0.85, 0.04); }
+  else { feel.glintParry.copy(GLINT); feel.glintDanger.copy(GLINT_RED); }
+}
 /** Flare a star at `pos` (or riding on `follow`): the parry cue before an enemy blow. */
 export function glint(pos: THREE.Vector3, color = GLINT, size = 1.1, life = 0.32, follow: THREE.Object3D | null = null) {
   const g = glints.reduce((a, b) => (a.life < b.life ? a : b));
   g.s.position.copy(pos);
   g.s.material.color.copy(color);
+  const warn = glintPalette === 'blueorange' && color === feel.glintDanger;
+  g.s.material.map = warn ? (warnTex ??= warnTexture()) : starTex;
   g.s.visible = true;
   g.life = g.max = life;
   g.size = size;
   g.follow = follow;
-  g.spin = rng() < 0.5 ? 1 : -1;
+  g.spin = warn ? 0 : rng() < 0.5 ? 1 : -1;
 }
 function updateGlints(dt: number) {
   for (const g of glints) {
@@ -551,6 +587,9 @@ export const feel = {
   kickOffset: new THREE.Vector3(),
   kickVel: new THREE.Vector3(),
   kick(dir: THREE.Vector3, amount: number) { this.kickVel.addScaledVector(dir, amount * 3.2 * this.shakeScale); },
+  /** Enemy attack cues (see setGlintPalette): a blow you can block or parry, and one you must dodge. */
+  glintParry: GLINT.clone(),
+  glintDanger: GLINT_RED.clone(),
 };
 /** Underdamped spring back to rest: punches out along the hit, settles in ~0.25 s. */
 function updateKick(dt: number) {

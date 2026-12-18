@@ -134,6 +134,14 @@ function playPad(pad: PadState, dt: number, ok: (i: number) => boolean, want: Se
 const loop = () => { poll(); requestAnimationFrame(loop); };
 requestAnimationFrame(loop);
 
+// ---------------------------------------------------------------- accessibility: hold or toggle
+/** Pause-menu settings: Shift (sprint) and block act on hold (default) or as a toggle. */
+export const access = { sprintToggle: false, blockToggle: false };
+let frameNo = 0;
+const sprintL = { on: false, f: -1, moving: false };
+const blockL = { on: false, f: -1 };
+const anyPressed = (codes: string[]) => codes.some((c) => pressedThisFrame.has(c));
+
 // ---------------------------------------------------------------- public API
 export const input = {
   locked: false,
@@ -180,9 +188,37 @@ export const input = {
     recentre = false;
     return r;
   },
+  /**
+   * Sprint wanted this frame: Shift held, or (toggle mode) Shift tapped once; the toggle lets go when
+   * you stop moving. The pad's L3 already latches, so a pad always reads the button as is.
+   */
+  sprintHeld(): boolean {
+    const held = isDown('ShiftLeft') || isDown('ShiftRight');
+    if (!access.sprintToggle || lastDevice() === 'pad') { sprintL.on = false; return held; }
+    if (sprintL.f !== frameNo) {
+      sprintL.f = frameNo;
+      const a = input.moveAxis, moving = Math.hypot(a.x, a.y) > 0.1;
+      if (anyPressed(['ShiftLeft', 'ShiftRight'])) sprintL.on = !sprintL.on;
+      else if (sprintL.moving && !moving) sprintL.on = false;
+      sprintL.moving = moving;
+    }
+    return sprintL.on;
+  },
+  /** Shield wanted this frame: right mouse / B / LB held, or (toggle mode) tapped on and tapped off. */
+  blockHeld(): boolean {
+    if (!access.blockToggle) { blockL.on = false; return isDown('Mouse2') || isDown('KeyB'); }
+    if (blockL.f !== frameNo) {
+      blockL.f = frameNo;
+      if (game.mode === 'dead' || game.mode === 'dialog') blockL.on = false;
+      else if (anyPressed(['Mouse2', 'KeyB'])) blockL.on = !blockL.on;
+    }
+    return blockL.on;
+  },
+  /** Drop a toggled sprint / shield (death, cutscenes). */
+  clearToggles() { sprintL.on = blockL.on = false; },
   /** Poll the gamepad now (idempotent per frame; normally automatic). */
   poll,
-  endFrame() { pressedThisFrame.clear(); releasedThisFrame.clear(); polled = false; },
+  endFrame() { pressedThisFrame.clear(); releasedThisFrame.clear(); polled = false; frameNo++; },
   requestLock() {
     const el = document.querySelector('canvas');
     if (el && !input.locked) el.requestPointerLock?.()?.catch?.(() => {});

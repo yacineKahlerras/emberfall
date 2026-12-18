@@ -23,7 +23,12 @@ export const cam = {
   /** Base field of view (pause-menu slider); sprint, dialog and gallop offsets add to it. */
   baseFov: 62,
   t: 0,
+  /** Accessibility (pause menu): swing gently back behind the player while moving and not steering the camera. */
+  autoCentre: false,
 };
+
+/** ---- photo hook: while set, photo.ts drives the camera instead of the follow logic. */
+export const camTakeover = { fn: null as ((dt: number) => void) | null };
 
 /** ---- rest hook: a scripted shot (rest.ts), blended over the follow camera by w (0..1). */
 export const camOverride = { w: 0, pos: new THREE.Vector3(), look: new THREE.Vector3() };
@@ -38,8 +43,11 @@ export function snapCamera() {
 
 let recentreT = 0;
 
+let idleLookT = 0;
+
 export function updateCamera(dt: number, snap = false) {
   cam.t += dt;
+  if (camTakeover.fn) { camTakeover.fn(dt); return; }
   const m = input.consumeMouse();
   updateLock(m.dx - m.padDx + (m.flick || (m.recentre && lock.target ? 1 : 0)) * 100);
   if (m.recentre && !lock.target) recentreT = 0.35;
@@ -58,6 +66,15 @@ export function updateCamera(dt: number, snap = false) {
     cam.yaw -= m.dx * SENS;
     cam.pitch = clamp(cam.pitch + m.dy * SENS, -0.35, 1.25);
     cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);
+    // auto-centre: after a moment without looking around, ease in behind the way you walk
+    // (not while walking back toward the camera, which would spin it around)
+    idleLookT = Math.abs(m.dx) + Math.abs(m.dy) > 0.5 ? 0 : idleLookT + dt;
+    const mv = input.moveAxis, mvK = Math.min(1, Math.hypot(mv.x, mv.y));
+    if (cam.autoCentre && game.mode === 'play' && idleLookT > 0.8 && mvK > 0.1 && mv.y > -0.5 && !game.player.attacking) {
+      const k = damp(1.1, dt) * mvK * Math.min(1, idleLookT - 0.8);
+      cam.yaw += angleDelta(cam.yaw, game.player.yaw) * k;
+      cam.pitch += (0.26 - cam.pitch) * k * 0.6;
+    }
   }
   // keyboard fallback for turning the camera
   if (input.isDown('KeyJ')) cam.yaw += dt * 2.2;

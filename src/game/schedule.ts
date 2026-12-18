@@ -284,6 +284,8 @@ function textTexture(text: string, style: 'bubble' | 'zz') {
   return out;
 }
 
+/** ---- a11y hook (pause menu): speech-bubble size; bigger bubbles also stay up a little longer. */
+export const barkStyle = { scale: 1 };
 interface Bubble { sprite: THREE.Sprite; follow: THREE.Object3D; y: number; life: number; max: number; w: number; h: number }
 const bubbles: Bubble[] = [];
 /** A short line of speech over someone's head (world space; faces the camera). */
@@ -292,7 +294,8 @@ export function bark(follow: THREE.Object3D, text: string, y = 2.25, life = 3.2)
   const { tex, aspect } = textTexture(text, 'bubble');
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }));
   sprite.renderOrder = 12;
-  const h = 0.46;
+  const h = 0.46 * barkStyle.scale; // ---- a11y hook
+  life *= 1 + (barkStyle.scale - 1) * 0.6;
   sprite.center.set(0.5, 0);
   scene.add(sprite);
   bubbles.push({ sprite, follow, y, life, max: life, w: h * aspect, h });
