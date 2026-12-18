@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene } from '../core/engine';
 import { RAPIER, world, staticBody, isScenery } from '../core/physics';
-import { sfx3d, footstep } from '../core/audio';
+import { sfx3d } from '../core/audio';
 import { mulberry32 } from '../core/math';
 import { fx } from './fx';
 import { game, type Hittable, type HitInfo } from './state';
@@ -153,10 +153,12 @@ interface Shard {
   on: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number;
   rx: number; ry: number; rz: number; wx: number; wy: number; wz: number;
   sx: number; sy: number; sz: number; life: number; max: number; grav: number; drag: number;
-  flutter: number; rest: boolean; ph: number;
+  flutter: number; rest: boolean; ph: number; tick: number; // tick: landing sound, 0 none, 1 wood, 2 clay
 }
-const shards: Shard[] = Array.from({ length: MAX_SHARDS }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, sx: 1, sy: 1, sz: 1, life: 0, max: 1, grav: 20, drag: 0.3, flutter: 0, rest: false, ph: 0 }));
+const shards: Shard[] = Array.from({ length: MAX_SHARDS }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, sx: 1, sy: 1, sz: 1, life: 0, max: 1, grav: 20, drag: 0.3, flutter: 0, rest: false, ph: 0, tick: 0 }));
 let shardMesh: THREE.InstancedMesh | null = null, nextShard = 0, liveShards = 0;
+/** What the next shards sound like when they land (set around a smash). */
+let shardTick = 0;
 const _c = new THREE.Color();
 
 function ensureShards() {
@@ -180,7 +182,7 @@ export function shard(x: number, y: number, z: number, vx: number, vy: number, v
   nextShard = (nextShard + 1) % MAX_SHARDS;
   const s = shards[i];
   if (!s.on) liveShards++;
-  Object.assign(s, { on: true, x, y, z, vx, vy, vz, sx, sy, sz, life, max: life, grav, drag, flutter, rest: false, ph: R() * 6.28 });
+  Object.assign(s, { on: true, x, y, z, vx, vy, vz, sx, sy, sz, life, max: life, grav, drag, flutter, rest: false, ph: R() * 6.28, tick: flutter > 0 ? 0 : shardTick });
   s.rx = R() * 6.28; s.ry = R() * 6.28; s.rz = R() * 6.28;
   const spin = flutter > 0 ? 4 : 14;
   s.wx = rr(-spin, spin); s.wy = rr(-spin, spin); s.wz = rr(-spin, spin);
@@ -218,6 +220,9 @@ function updateShards(dt: number) {
       if (s.y < floor) {
         s.y = floor;
         if (s.vy < -2.2 && s.flutter === 0) {
+          // now and then a piece is heard landing: rare, quiet, only the first hard bounce
+          if (s.tick && s.vy < -4 && R() < 0.08) { _at.set(s.x, s.y, s.z); sfx3d('debris', _at, s.tick === 2); }
+          s.tick = 0;
           s.vy *= -0.32; s.vx *= 0.55; s.vz *= 0.55;
           s.wx *= 0.5; s.wy *= 0.5; s.wz *= 0.5;
         } else { s.rest = true; s.vx = s.vy = s.vz = 0; }
@@ -269,25 +274,26 @@ function smash(p: Prop, info: HitInfo) {
   _dir.normalize();
   const push = 2.5 + info.knock * 0.35;
   _at.set(p.x, p.y + p.height * 0.5, p.z);
+  shardTick = p.kind === 'pot' ? 2 : 1;
   if (p.kind === 'crate') {
     burst(p, 8, push, [0.55, 0.8], [0.1, 0.15], [0.025, 0.04], [WOOD, WOOD, WOOD_D], 0.75);
     burst(p, 4, push, [0.07, 0.1], [0.5, 0.8], [0.06, 0.08], [WOOD_D], 0.6);
     burst(p, 8, push * 1.3, [0.04, 0.12], [0.08, 0.22], [0.02, 0.03], [WOOD, WOOD_D], 0.7);
     fx.dust(_at.setY(p.y + 0.2), 8, DUST);
-    sfx3d('break', _at);
+    sfx3d('splinter', _at, false);
   } else if (p.kind === 'barrel') {
     burst(p, 10, push, [0.13, 0.17], [0.7, 0.95], [0.035, 0.05], [STAVE, STAVE, WOOD_D], 0.6);
     burst(p, 3, push * 0.7, [0.4, 0.55], [0.06, 0.08], [0.025, 0.035], [HOOP], 0.9);
     burst(p, 6, push * 1.3, [0.04, 0.12], [0.08, 0.2], [0.02, 0.03], [STAVE], 0.7);
     fx.dust(_at.setY(p.y + 0.2), 8, DUST);
-    sfx3d('break', _at);
+    sfx3d('splinter', _at, true);
   } else {
     burst(p, 14, push * 0.9, [0.1, 0.2], [0.1, 0.2], [0.02, 0.03], [CLAY, CLAY, CLAY_IN, BAND], 0.6);
     burst(p, 8, push * 1.4, [0.03, 0.07], [0.03, 0.07], [0.02, 0.03], [CLAY, CLAY_IN], 0.5);
     fx.dust(_at.setY(p.y + 0.15), 6, CLAY_DUST);
-    sfx3d('impact', _at, 'bone', false);
-    sfx3d('impact', _at, 'shield', false);
+    sfx3d('shatter', _at);
   }
+  shardTick = 0;
   // what was inside
   const roll = R();
   _at.set(p.x, p.y, p.z);
@@ -364,8 +370,8 @@ export function updateBreakables(dt: number) {
   }
 }
 
-/** A soft rustle for cut grass (reuses the grass footstep bank). */
-export function rustle(pos: THREE.Vector3) { footstep('grass', 0.35, pos); }
+/** The swish of a blade through grass. k 0..1: how much was cut. */
+export function rustle(pos: THREE.Vector3, k = 1) { sfx3d('grassCut', pos, k); }
 
 /** Testing: every prop, and smash the nearest one. */
 export const propsDebug = {

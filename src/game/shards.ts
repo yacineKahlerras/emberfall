@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { scene } from '../core/engine';
 import { cullable } from '../core/cull';
-import { sfx } from '../core/audio';
+import { sfx, music } from '../core/audio';
 import { CASTLE, FOREST_E, FOREST_S, HAMLET, LAKE, PINES_W, POI, STONES, BANDITS, edgeRadius, heightAt } from '../world/layout';
 import { frontierSpots as FS } from '../world/frontier';
 import { chapelAltar } from '../world/fen';
@@ -100,7 +100,8 @@ export function updateShards(dt: number) {
       const n = shards.filter((x) => x.taken).length;
       shockwave(s.pos, 4, new THREE.Color(4, 1.8, 0.5));
       fx.burst(s.mesh.position.clone(), new THREE.Color(5, 2.2, 0.6), 40, 5, 0.16);
-      sfx.levelUp();
+      music.stinger('shrine');
+      sfx.shard();
       if (n % 3 === 0) {
         const [title, sub, apply] = MILESTONES[n / 3 - 1];
         apply();

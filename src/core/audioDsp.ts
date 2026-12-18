@@ -699,3 +699,129 @@ export function ash(sr: number, seed: number): Mono {
   crackle(out, sr, r, 900, 0.35, 0.5);
   return normalize(fadeEdges(out, sr, 5, 40), 0.89);
 }
+
+// ---------- breakables, cut grass, wading ----------
+/** A fired-clay pot shattering: a short hollow knock, bright ceramic clinks as it comes apart, then shards skittering out. */
+export function pottery(sr: number, seed: number): Mono {
+  const r = rng(seed * 41 + 9), out = alloc(sr, 1.0);
+  const body = 260 + r() * 80;
+  addModes(out, sr, 0, [{ f: body, a: 0.35, d: 0.018 }, { f: body * 2.3, a: 0.25, d: 0.012 }], 1, r);
+  thump(out, sr, 0, 210, 110, 0.008, 0.02, 0.35);
+  noiseBurst(out, sr, r, 0, { type: 'hp', f0: 3500, f1: 2200, q: 0.7, attack: 0.0003, decay: 0.006, amp: 0.9 });
+  const clink = (at: number, f: number, a: number, d: number) => {
+    const s = Math.floor(at * sr);
+    addModes(out, sr, s, [{ f, a, d }, { f: f * (1.47 + r() * 0.1), a: a * 0.6, d: d * 0.7 }, { f: f * (2.6 + r() * 0.3), a: a * 0.35, d: d * 0.45 }], 1, r);
+    noiseBurst(out, sr, r, s, { type: 'hp', f0: 6000, f1: 4500, q: 0.7, attack: 0.0002, decay: 0.0015, amp: a * 0.8 });
+  };
+  // the crack: a quick cluster of clinks
+  const nc = 4 + Math.floor(r() * 3);
+  for (let i = 0; i < nc; i++) clink(0.002 + r() * 0.05, 1800 + r() * 2600, 0.35 + r() * 0.25, 0.025 + r() * 0.03);
+  // the scatter: small pieces landing and skittering, bunched early and thinning out
+  const ns = 10 + Math.floor(r() * 6);
+  for (let i = 0; i < ns; i++) {
+    const x = Math.pow(r(), 1.6);
+    clink(0.09 + x * 0.6, 2600 + r() * 4200, (0.22 - x * 0.14) * (0.5 + r() * 0.5), 0.008 + r() * 0.018);
+  }
+  // grit and crumbs
+  const grit = new Float32Array(out.length), hp = new Biquad(sr, 'hp', 2500, 0.7);
+  crackle(grit, sr, r, 1800, 0.12, 0.35, Math.floor(sr * 0.01), Math.floor(sr * 0.45));
+  for (let i = 0; i < out.length; i++) out[i] += hp.run(grit[i]) * 0.6;
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** A crate or barrel giving way: the blow on a hollow box, fibres tearing, then planks (or staves and a hoop) clattering down. */
+export function splinter(sr: number, seed: number, barrel: boolean): Mono {
+  const r = rng(seed * 53 + (barrel ? 17 : 3)), out = alloc(sr, 1.1);
+  const f0 = barrel ? 120 + r() * 30 : 170 + r() * 50;
+  thump(out, sr, 0, f0 * 1.6, f0 * 0.7, 0.015, barrel ? 0.09 : 0.06, 0.8);
+  addModes(out, sr, 0, barrel
+    ? [{ f: f0, a: 0.5, d: 0.11 }, { f: f0 * 2.05, a: 0.35, d: 0.07 }, { f: f0 * 3.4, a: 0.2, d: 0.04 }]
+    : [{ f: f0 * 1.4, a: 0.45, d: 0.06 }, { f: f0 * 3.2, a: 0.35, d: 0.04 }, { f: f0 * 5.9, a: 0.2, d: 0.025 }], 1, r);
+  noiseBurst(out, sr, r, 0, { type: 'hp', f0: 2800, f1: 1400, q: 0.7, attack: 0.0004, decay: 0.007, amp: 1 });
+  // the splinter: a fast irregular burst of cracks rung through the wood
+  const tear = new Float32Array(out.length), tlen = 0.08 + r() * 0.1;
+  crackle(tear, sr, r, 9000, tlen * 0.6, 1, Math.floor(sr * 0.004), Math.floor(sr * tlen * 2));
+  const res = resonate(tear, sr, [{ f: 700 + r() * 300, a: 1, d: 0.006 }, { f: 1500 + r() * 400, a: 0.8, d: 0.005 }, { f: 2900 + r() * 600, a: 0.6, d: 0.003 }]);
+  for (let i = 0; i < out.length; i++) out[i] += res[i] * 0.9 + tear[i] * 0.25;
+  // the last board letting go
+  if (r() < 0.6) {
+    const s = Math.floor(sr * (0.05 + r() * 0.08));
+    noiseBurst(out, sr, r, s, { type: 'bp', f0: 2200, f1: 1200, q: 0.9, attack: 0.0005, decay: 0.012, amp: 0.5 });
+    crackle(out, sr, r, 5000, 0.03, 0.4, s, Math.floor(sr * 0.06));
+  }
+  // loose pieces knocking on the ground
+  const np = 3 + Math.floor(r() * 3);
+  for (let i = 0; i < np; i++) {
+    const at = Math.floor(sr * (0.16 + i * (0.07 + r() * 0.07) + r() * 0.03)), a = (0.35 - i * 0.05) * (0.6 + r() * 0.4);
+    const f = (barrel ? 380 : 520) + r() * 400;
+    addModes(out, sr, at, [{ f, a, d: 0.03 }, { f: f * 2.7, a: a * 0.5, d: 0.016 }, { f: f * 0.5, a: a * 0.4, d: 0.04 }], 1, r);
+    noiseBurst(out, sr, r, at, { type: 'hp', f0: 2400, f1: 1500, q: 0.7, attack: 0.0004, decay: 0.004, amp: a * 0.6 });
+  }
+  if (barrel) { // an iron hoop dropping
+    const at = Math.floor(sr * (0.22 + r() * 0.15)), f = 520 + r() * 120;
+    addModes(out, sr, at, [{ f, a: 0.12, d: 0.25 }, { f: f * 2.43, a: 0.09, d: 0.16 }, { f: f * 4.1, a: 0.06, d: 0.09 }, { f: f * 2.43 + 1.7, a: 0.06, d: 0.15 }], 1, r);
+  }
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** One small piece of debris landing: a dry wooden tick or a tiny clay clink. */
+export function debrisTick(sr: number, seed: number, clay: boolean): Mono {
+  const r = rng(seed * 61 + (clay ? 5 : 1)), out = alloc(sr, 0.12);
+  const f = clay ? 3000 + r() * 2500 : 900 + r() * 700;
+  addModes(out, sr, 0, [{ f, a: 0.5, d: clay ? 0.012 : 0.01 }, { f: f * 2.3, a: 0.3, d: 0.006 }], 1, r);
+  noiseBurst(out, sr, r, 0, { type: 'hp', f0: clay ? 6000 : 3000, f1: 2000, q: 0.7, attack: 0.0002, decay: 0.002, amp: 0.6 });
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** A blade through standing grass: an airy band of noise that swells and fades, brushed by the blades, with a few soft snips. */
+export function grassSwish(sr: number, seed: number): Mono {
+  const r = rng(seed * 71 + 2), dur = 0.3 + r() * 0.1, out = alloc(sr, dur), n = out.length;
+  const bp = new Biquad(sr), hp = new Biquad(sr, 'hp', 1000, 0.6), lp = new Biquad(sr, 'lp', 6500, 0.6);
+  const peakAt = 0.22 + r() * 0.12, fA = 1500 + r() * 500, fB = 3300 + r() * 900;
+  const src = pink(n, r);
+  let m = 0.8, mt = 0.8;
+  for (let i = 0; i < n; i++) {
+    const x = i / n;
+    const env = x < peakAt ? Math.pow(x / peakAt, 1.4) : Math.pow(1 - (x - peakAt) / (1 - peakAt), 2.2);
+    if ((i & 15) === 0) bp.set('bp', fA + (fB - fA) * Math.sin(Math.PI * Math.min(1, x * 1.15)), 0.55);
+    if (i % 900 === 0) mt = 0.55 + r() * 0.45; // blades brushing past: a soft irregular flutter
+    m += (mt - m) * 0.004;
+    out[i] = lp.run(hp.run(bp.run(src[i]))) * env * m;
+  }
+  const sn = new Float32Array(n), h2 = new Biquad(sr, 'bp', 4800, 1.2);
+  crackle(sn, sr, r, 220, 0.15, 0.5, Math.floor(n * peakAt * 0.6), Math.floor(n * 0.6));
+  const pk = peakOf(out) || 1;
+  for (let i = 0; i < n; i++) out[i] += h2.run(sn[i]) * pk * 0.5;
+  return normalize(fadeEdges(out, sr, 3, 30), 0.89);
+}
+
+/** Wading: a leg pushing through water, the slosh as it lifts, a gulp or two and droplets falling back. */
+export function wade(sr: number, seed: number): Mono {
+  const r = rng(seed * 83 + 4), out = alloc(sr, 0.7);
+  noiseBurst(out, sr, r, 0, { type: 'lp', f0: 900, f1: 260, q: 0.8, attack: 0.03, decay: 0.12, amp: 0.7 });
+  noiseBurst(out, sr, r, Math.floor(sr * 0.03), { type: 'bp', f0: 700, f1: 2000, q: 0.7, attack: 0.04, decay: 0.1, amp: 0.55 });
+  const ng = 1 + Math.floor(r() * 2);
+  for (let i = 0; i < ng; i++) bubble(out, sr, Math.floor(sr * (0.02 + r() * 0.13)), 250 + r() * 350, 0.03 + r() * 0.03, 0.3 * (0.5 + r() * 0.5));
+  const nd = 5 + Math.floor(r() * 6);
+  for (let i = 0; i < nd; i++) bubble(out, sr, Math.floor(sr * (0.12 + Math.pow(r(), 1.3) * 0.4)), 1200 + r() * 2200, 0.006 + r() * 0.008, 0.12 * (0.4 + r() * 0.6));
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** Water rushing round the legs (a bow wave), loopable: a churning low wash with a slow surge, fizz and small bubbles. */
+export function rushLoop(sr: number, seed: number, sec = 3): Mono {
+  const r = rng(seed * 91 + 6), n = Math.ceil(sr * (sec + 0.3)), out = new Float32Array(n);
+  const br = brown(n, r), pk = pink(n, r), lp = new Biquad(sr), bp = new Biquad(sr), hp = new Biquad(sr, 'hp', 3500, 0.7);
+  let m = 0.6, mt = 0.6;
+  for (let i = 0; i < n; i++) {
+    if (i % 4000 === 0) mt = 0.3 + r() * 0.7;
+    m += (mt - m) * 0.0006;
+    if ((i & 31) === 0) { lp.set('lp', 350 + 500 * m, 0.7); bp.set('bp', 800 + 900 * m, 0.6); }
+    out[i] = lp.run(br[i]) * 0.8 + bp.run(pk[i]) * 2.2 * m;
+  }
+  const fizz = new Float32Array(n);
+  crackle(fizz, sr, r, 500, 1e6, 0.25);
+  for (let i = 0; i < n; i++) out[i] += hp.run(fizz[i]);
+  const nb = Math.floor(sec * 22);
+  for (let i = 0; i < nb; i++) bubble(out, sr, Math.floor(r() * (n - sr * 0.06)), 500 + r() * 1600, 0.008 + r() * 0.012, 0.06 + r() * 0.06);
+  return normalize(loopable(out, sr, 0.3), 0.8);
+}

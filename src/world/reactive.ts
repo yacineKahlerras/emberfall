@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { scene, timeUniform } from '../core/engine';
-import { footstep } from '../core/audio';
+import { sfx3d, bowWave } from '../core/audio';
 import { fx } from '../game/fx';
 import { game } from '../game/state';
 import { dropOrb } from '../game/combat';
@@ -26,6 +26,7 @@ import {
 const WATER_Y = MARSH_WATER; // the lake surface sits at the same level as the fen pools
 const R = Math.random;
 const rr = (a: number, b: number) => a + R() * (b - a);
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 // ---------------------------------------------------------------------------------------------
 // Cut grass
@@ -69,7 +70,7 @@ export function strikeGrass(origin: THREE.Vector3, facing: number, reach: number
     _c.copy(GREEN[i % GREEN.length]).multiplyScalar(rr(0.85, 1.15));
     shard(x, y, z, vx, rr(2, 4.5), vz, rr(0.03, 0.045), rr(0.16, 0.3), 0.008, _c, rr(2, 3.2), 4.5, 2.2, rr(0.8, 1.6));
   }
-  rustle(_v.set(cx, gy, cz));
+  rustle(_v.set(cx, gy, cz), live / N);
   // something was hiding in there
   if (live >= 4) {
     const roll = R();
@@ -273,10 +274,14 @@ function inWater(x: number, z: number) {
   return distLake(x, z) < LAKE.r + 3 || (x - MARSH.x) ** 2 + (z - MARSH.z) ** 2 < (MARSH.r * 1.2) ** 2;
 }
 
+/** The bow wave's loudness this frame (player or ridden horse wading deep and fast), 0..1. */
+let bowK = 0;
+
 /**
- * kind: 0 player, 1 horse, 2 other walker. pos = feet.
+ * kind: 0 player, 1 horse, 2 other walker. pos = feet. steps: play a wading sound per stride (only for walkers
+ * without foot-plant events; the player, horse and NPCs get theirs from stepSound in core/audio.ts).
  */
-function track(key: object, pos: THREE.Vector3, kind: 0 | 1 | 2, dt: number, yawHint?: number) {
+function track(key: object, pos: THREE.Vector3, kind: 0 | 1 | 2, dt: number, yawHint?: number, steps = false) {
   let t = tracks.get(key);
   if (!t) { t = { x: pos.x, z: pos.z, acc: 0, foot: 0, idle: R() * 2, bow: 0, seen: 0, sound: 0 }; tracks.set(key, t); }
   t.seen = frameNo;
@@ -306,13 +311,15 @@ function track(key: object, pos: THREE.Vector3, kind: 0 | 1 | 2, dt: number, yaw
       for (let i = 0; i < n; i++) fx.splash(_v);
       if (speed > 4) for (let i = 0; i < 2 + kind; i++) fx.water(_v);
       waterRing(fxp, fzp, 0.12, kind === 1 ? 1.5 : 1.05 + deep * 0.3, 1.3 + deep * 0.4);
-      if (t.sound <= 0 && (kind !== 2 || pos.distanceToSquared(game.player.position) < 200)) {
+      if (steps && t.sound <= 0 && pos.distanceToSquared(game.player.position) < 200) {
         t.sound = 0.22;
-        footstep('water', kind === 1 ? 1.1 : 0.45 + Math.min(0.4, speed * 0.06), kind === 0 ? undefined : pos);
+        sfx3d('wade', pos, depth, 0.45 + Math.min(0.5, speed * 0.07));
       }
     }
     // a bow wave pushing ahead when wading deep and fast
     t.bow -= dt;
+    // ...and its sound, for you (on foot or riding)
+    if (kind !== 2 && (kind === 0) !== isMounted()) bowK = Math.max(bowK, clamp01((depth - 0.22) / 0.4) * clamp01((speed - 1.6) / (kind === 1 ? 6 : 3.5)));
     if (depth > 0.28 && speed > 2.2 && t.bow <= 0) {
       t.bow = 0.1;
       const ahead = kind === 1 ? 1.1 : 0.42;
@@ -354,6 +361,7 @@ let tidyT = 0;
 export function updateReactive(dt: number) {
   frameNo++;
   updateBreakables(dt);
+  bowK = 0;
   const p = game.player;
   const pp = p.position;
   if (!isMounted()) track(p, pp, 0, dt, p.yaw);
@@ -362,8 +370,9 @@ export function updateReactive(dt: number) {
   const nearWet = inWater(pp.x, pp.z) || distLake(pp.x, pp.z) < LAKE.r + 40 || (pp.x - MARSH.x) ** 2 + (pp.z - MARSH.z) ** 2 < (MARSH.r + 40) ** 2;
   if (nearWet) {
     for (const n of game.npcs) if (n.position.distanceToSquared(pp) < 900) track(n, n.position, 2, dt);
-    for (const e of game.enemies) if (e.alive && e.position.distanceToSquared(pp) < 900) track(e, e.position, 2, dt);
+    for (const e of game.enemies) if (e.alive && e.position.distanceToSquared(pp) < 900) track(e, e.position, 2, dt, undefined, true);
   }
+  bowWave(bowK);
   rings?.flush();
   prints?.flush();
   // forget walkers not seen for a while (dead, far away)

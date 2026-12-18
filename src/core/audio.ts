@@ -12,10 +12,10 @@ import {
 } from './audioEngine';
 import { Music, note, chord, warmNote, drumWarmJobs, type Stinger, type Region } from './music';
 import { Ambience, type Biome } from './ambience';
-import { surfaceAt, addSurface, type Surface } from './surface';
+import { surfaceAt, addSurface, waterDepthAt, type Surface } from './surface';
 
 export type { Biome, Surface, Stinger, Region, Vec };
-export { surfaceAt, addSurface };
+export { surfaceAt, addSurface, waterDepthAt };
 
 let ctx: AudioContext | null = null;
 let musicDir: Music | null = null;
@@ -71,7 +71,9 @@ function warm() {
   for (let i = 0; i < 2; i++) jobs.push(() => buf(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)), () => buf(`sfx:boom:${i}`, (sr) => D.boom(sr, i + 1)), () => gruntBuf('death', i),
     () => buf(`sfx:roar:${i}`, (sr) => D.roar(sr, i + 1), 24000), () => buf(`sfx:howl:${i}`, (sr) => D.howl(sr, i + 1), 24000));
   for (let i = 0; i < 4; i++) jobs.push(() => whooshBuf('heavy', i), () => whooshBuf('arrow', i));
-  jobs.push(tinkBuf);
+  jobs.push(tinkBuf, rushBuf);
+  for (let i = 0; i < 4; i++) jobs.push(() => potBuf(i), () => splBuf(false, i), () => splBuf(true, i), () => grassBuf(i), () => debBuf(false, i), () => debBuf(true, i));
+  for (let i = 0; i < 6; i++) jobs.push(() => wadeBuf(i));
   prewarm(jobs);
 }
 
@@ -92,6 +94,12 @@ const impactBuf = (m: D.Material, i: number, heavy: boolean) => buf(`sfx:${m}:${
 const coinBuf = (i: number) => buf(`sfx:coin:${i}`, (sr) => D.coin(sr, i + 1));
 const gruntBuf = (k: 'hurt' | 'death', i: number) => buf(`sfx:${k}:${i}`, (sr) => D.grunt(sr, i + 1, k));
 const tinkBuf = () => buf('sfx:tink', (sr) => D.tink(sr, 2093, 1)); // C7, pitched by rate
+const potBuf = (i: number) => buf(`sfx:pot:${i}`, (sr) => D.pottery(sr, i + 1));
+const splBuf = (barrel: boolean, i: number) => buf(`sfx:spl:${barrel ? 'b' : 'c'}:${i}`, (sr) => D.splinter(sr, i + 1, barrel));
+const debBuf = (clay: boolean, i: number) => buf(`sfx:deb:${clay ? 'c' : 'w'}:${i}`, (sr) => D.debrisTick(sr, i + 1, clay));
+const grassBuf = (i: number) => buf(`sfx:grass:${i}`, (sr) => D.grassSwish(sr, i + 1));
+const wadeBuf = (i: number) => buf(`sfx:wade:${i}`, (sr) => D.wade(sr, i + 1));
+const rushBuf = () => buf('sfx:rush', (sr) => D.rushLoop(sr, 1, 3));
 const noiseW = () => buf('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2));
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
@@ -111,6 +119,9 @@ function variant(name: string, n: number, get: (i: number) => AudioBuffer, o: Pl
 const V = (gain = 1, send = 0.12, cat: Cat = 'sfx') => mkVoice({ cat, gain, send });
 
 let coinStreak = 0, coinT = 0, lastSurface: Surface = 'grass', alertT = -9, glintT = -9;
+let debrisT = -9, grassT = -9, grassTire = 0, doorT = -9, readyT = -9;
+/** Rate limiting: true if `last` was less than `gap` seconds ago (a clock that went backwards, as in offline renders, never counts). */
+const recent = (t: number, last: number, gap: number) => t >= last && t - last < gap;
 const sinceStart = () => now();
 
 /** A note on the stinger bus (sfx that are little bits of music). */
@@ -150,6 +161,62 @@ export const sfx = {
     variant('rollLand', 6, (i) => stepBuf(lastSurface, i), { gain: 0.35, rate: 0.7, delay: 0.32 });
   },
   break: () => { sfx.impact('wood', true); variant('breakDeb', 2, (i) => buf(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)), { gain: 0.25, rate: 1.8 }); },
+  /** A crate (or a barrel) smashed: the crunch of the box, fibres splintering, planks or staves clattering down. */
+  splinter: (barrel = false) => {
+    variant(`spl:${barrel}`, 4, (i) => splBuf(barrel, i), { gain: barrel ? 0.75 : 0.7, send: 0.14, pj: 0.06, gj: 0.1 });
+    const v = V(0.4, 0);
+    if (v) tone(v, 'sine', barrel ? 85 : 105, 42, 0.14, 0.6);
+    duck(0.2, 0.25);
+  },
+  /** A clay pot shattering: a hollow knock, bright ceramic clinks and a scatter of shards. */
+  shatter: () => {
+    variant('pot', 4, potBuf, { gain: 0.55, send: 0.16, pj: 0.05, gj: 0.1 });
+    const v = V(0.25, 0);
+    if (v) tone(v, 'sine', 150, 75, 0.06, 0.5);
+  },
+  /** One piece of debris landing (clay: a potsherd). Meant to be rare and quiet; rate-limited. */
+  debris: (clay = false) => {
+    const t = now();
+    if (recent(t, debrisT, 0.09)) return;
+    debrisT = t;
+    variant(`deb:${clay}`, 4, (i) => debBuf(clay, i), { gain: clay ? 0.07 : 0.09, send: 0.04, pj: 0.12, gj: 0.3 });
+  },
+  /** A sword sweeping through standing grass. k 0..1: how much was cut. Tires off when it repeats swing after swing. */
+  grassCut: (k = 1) => {
+    const t = now(), gap = t < grassT ? 9 : t - grassT;
+    if (gap < 0.08) return;
+    grassTire = Math.max(0, grassTire - gap * 0.5) + 0.25; // a long run of swings settles back to a whisper
+    grassT = t;
+    const tire = 1 - 0.45 * Math.min(1, Math.max(0, grassTire - 0.25));
+    variant('grass', 4, grassBuf, { gain: 0.085 * (0.55 + 0.45 * Math.min(1, k)) * tire, rate: 0.95, pj: 0.08, gj: 0.15, send: 0.04, filter: { type: 'lowpass', f: 5200 + Math.random() * 1500 } });
+  },
+  /** One stride through water. depth in metres (0..~1.4); weight as for footsteps. */
+  wade: (depth = 0.3, weight = 0.6) => {
+    const d = Math.min(1, Math.max(0, depth / 0.8)), w = Math.max(0.1, Math.min(1.5, weight));
+    variant('wade', 6, wadeBuf, {
+      gain: (0.085 + 0.08 * d) * (0.45 + 0.55 * w), rate: (1.12 - 0.25 * d) * (w > 1.2 ? 0.82 : 1), pj: 0.07, gj: 0.15, send: 0.06,
+      filter: { type: 'lowpass', f: 5500 - 2600 * d },
+    });
+    // ankle deep: still some of the foot meeting the bottom
+    if (d < 0.4) variant('step:water', 6, (i) => stepBuf('water', i), { gain: 0.14 * (0.45 + 0.55 * Math.min(w, 1.2)) * (1 - d * 2.2), pj: 0.06 });
+  },
+  /** An ability ready again: a soft two-note glassy chime, a little higher for each slot. */
+  ready: (slot = 0) => {
+    const t = now();
+    if (recent(t, readyT, 0.12)) return;
+    readyT = t;
+    const up = [0, 2, 4][Math.abs(slot) % 3];
+    play(tinkBuf(), { cat: 'ui', gain: 0.06, rate: Math.pow(2, (up - 5) / 12) * jitter(0.004), send: 0.35 });
+    play(tinkBuf(), { cat: 'ui', gain: 0.048, rate: Math.pow(2, (up + 2) / 12) * jitter(0.004), delay: 0.075, send: 0.4 });
+    const v = V(0.03, 0.3, 'ui');
+    if (v) noise(v, noiseW(), 'highpass', 5500, 9000, 0.22, 0.5, 0.7, 0, 0.05);
+  },
+  /** An Ember Shard taken: an airy rising swell under the shrine stinger (play music.stinger('shrine') with it). */
+  shard: () => {
+    const v = V(0.16, 0.6);
+    if (v) noise(v, noiseW(), 'bandpass', 700, 5000, 0.6, 0.6, 1.2, 0, 0.3);
+    for (let i = 0; i < 4; i++) play(tinkBuf(), { gain: 0.07, rate: Math.pow(2, (PENTA[4 + i] - 12) / 12), delay: 0.35 + i * 0.09, send: 0.6 });
+  },
   /** A soft notification (new task, discovery of a minor thing). */
   chime: () => { mnote('bell', 0, 88, 0.35, 2); mnote('bell', 0.14, 95, 0.3, 2); mnote('harp', 0.02, 76, 0.3); mnote('harp', 0.16, 83, 0.3); },
   /** Dialogue blip with the default voice. Prefer voice(seed) per speaker. */
@@ -358,10 +425,19 @@ export const sfx = {
     variant(`land2:${s}`, 6, (i) => stepBuf(s, i), { gain: 0.25 + 0.25 * w, rate: 0.9, delay: 0.03 });
     if (w > 0.8) { const v = V(0.4 * w, 0); if (v) tone(v, 'sine', 110, 45, 0.15, 0.6); }
   },
-  /** A wooden door or gate swinging. */
+  /**
+   * A wooden door: the latch, the hinge creaking, the leaf knocking against its frame. open=false is the door
+   * swinging shut behind you (a shorter creak, then a firmer thud). Rate-limited so a doorway dither is one sound.
+   */
   door: (open = true) => {
-    variant('door', 3, (i) => buf(`sfx:door:${i}`, (sr) => D.creak(sr, i + 5, 0.9, 0.8)), { gain: 0.35, send: 0.25, rate: open ? 1 : 0.9 });
-    variant('doorThud', 3, (i) => impactBuf('wood', i, false), { gain: open ? 0.25 : 0.5, rate: 0.7, delay: open ? 0.05 : 0.75 });
+    const t = now();
+    if (recent(t, doorT, 1.2)) return;
+    doorT = t;
+    variant('latch', 3, (i) => impactBuf('wood', i, false), { gain: 0.1, rate: 2.6, dur: 0.08, send: 0.1 });
+    variant('door', 3, (i) => buf(`sfx:door:${i}`, (sr) => D.creak(sr, i + 5, 0.9, 0.8)), { gain: 0.17, send: 0.22, rate: open ? 1 : 0.92, delay: 0.04, dur: open ? undefined : 0.58 });
+    const at = open ? 0.07 : 0.6;
+    variant('doorThud', 3, (i) => impactBuf('wood', i, false), { gain: open ? 0.12 : 0.26, rate: 0.62, delay: at, send: 0.18 });
+    if (!open) { const v = V(0.22, 0); if (v) tone(v, 'sine', 95, 45, 0.14, 0.6, at); }
   },
   // ----- UI -----
   /** Pointer over a button: a barely-there tick. */
@@ -406,10 +482,52 @@ export function footstep(surface: Surface, weight = 0.6, pos?: Vec) {
  */
 export function stepSound(pos: Vec, weight: number, who: 'player' | 'npc' | 'horse' | 'dog') {
   const s = surfaceAt(pos.x, pos.z, pos.y);
+  if (s === 'water' && who !== 'dog') {
+    // wading: the one source of water steps for walkers with foot events (world/reactive.ts only draws the splash)
+    const depth = waterDepthAt(pos.x, pos.z), at = who === 'player' ? null : { x: pos.x, y: pos.y, z: pos.z };
+    if (who === 'player') lastSurface = s;
+    withPos(at, () => sfx.wade(depth, who === 'horse' ? 1.3 * Math.min(1, weight) + 0.3 : weight));
+    return;
+  }
   if (who === 'player') footstep(s, weight);
   else if (who === 'horse') withPos({ x: pos.x, y: pos.y, z: pos.z }, () => sfx.hoof(Math.min(1, weight), s));
   else if (who === 'dog') withPos({ x: pos.x, y: pos.y, z: pos.z }, () => variant(`paw:${s}`, 6, (i) => stepBuf(s, i), { gain: 0.25 * weight, rate: 1.5, pj: 0.08 }));
   else footstep(s, weight, { x: pos.x, y: pos.y, z: pos.z });
+}
+
+// ---------- bow wave ----------
+let rush: { v: Voice; g: GainNode; lp: BiquadFilterNode; s: AudioBufferSourceNode } | null = null, rushK = -1, rushOff = 0;
+/**
+ * Water rushing round the player's legs while wading deep and fast. Call every frame with k 0..1 (0 = none):
+ * one looping voice that swells, brightens and fades with k, and is released after a moment of silence.
+ */
+export function bowWave(k: number) {
+  if (!E) return;
+  const t = now();
+  if (rush && rush.v.dead) { rush = null; rushK = -1; }
+  k = Math.max(0, Math.min(1, k));
+  if (k > 0.01) {
+    rushOff = 0;
+    if (!rush) {
+      const v = mkVoice({ cat: 'sfx', gain: 1, send: 0.05, pos: null });
+      if (!v) return;
+      const c = v.e.ctx, g = v.add(c.createGain()), lp = v.add(c.createBiquadFilter()), s = c.createBufferSource();
+      g.gain.value = 0.0001;
+      lp.type = 'lowpass'; lp.frequency.value = 800; lp.Q.value = 0.6;
+      s.buffer = rushBuf(); s.loop = true;
+      s.connect(lp).connect(g).connect(v.out);
+      s.start(t, Math.random() * 2.5);
+      v.track(s, t + 3600);
+      rush = { v, g, lp, s };
+    }
+  } else if (rush) {
+    if (!rushOff) rushOff = t + 1.5;
+    else if (t > rushOff) { try { rush.s.stop(t + 0.05); } catch { /* stopped */ } rush = null; rushK = -1; rushOff = 0; return; }
+  }
+  if (!rush || Math.abs(k - rushK) < 0.01) return;
+  rush.g.gain.setTargetAtTime(0.0001 + k * k * 0.14, t, k > rushK ? 0.12 : 0.3);
+  rush.lp.frequency.setTargetAtTime(700 + 2800 * k, t, 0.2);
+  rushK = k;
 }
 
 // ---------- dialogue voices ----------

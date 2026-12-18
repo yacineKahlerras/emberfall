@@ -1,6 +1,6 @@
 // What is underfoot at a point of the world, for footstep sounds.
 import type { Surface } from './audioDsp';
-import { CASTLE, CITY, HAMLET, LAKE, MARSH, MARSH_WATER, RUINS, STONES, BANDITS, GRAVEYARD, heightAt, inCrypt, roadDistance, distCastle } from '../world/layout';
+import { CASTLE, CITY, HAMLET, LAKE, MARSH, MARSH_WATER, RUINS, STONES, BANDITS, GRAVEYARD, heightAt, inCrypt, roadDistance, distCastle, distLake } from '../world/layout';
 
 export type { Surface };
 
@@ -31,9 +31,9 @@ export function surfaceAt(x: number, z: number, y?: number): Surface {
   const h = heightAt(x, z);
   const near = (p: { x: number; z: number; r: number }, k = 1) => Math.hypot(x - p.x, z - p.z) < p.r * k;
   if (y !== undefined && y > h + 0.35) return near(CITY, 1.1) || distCastle(x, z) < CASTLE.half + 4 ? 'stone' : 'wood';
-  // wading
+  // wading (the lake rule matches world/reactive.ts, which draws the splashes and rings)
   if (near(MARSH, 1.15) && !near(GRAVEYARD) && h < MARSH_WATER + 0.04) return 'water';
-  if (near(LAKE, 1.05) && h < -1.1) return 'water';
+  if (distLake(x, z) < LAKE.r + 3 && h < MARSH_WATER - 0.02) return 'water';
   // built-up places
   if (near(CITY, 1.02)) return 'stone';
   if (distCastle(x, z) < CASTLE.half + 2) return 'stone';
@@ -41,4 +41,11 @@ export function surfaceAt(x: number, z: number, y?: number): Surface {
   if (roadDistance(x, z) < 2.6) return 'dirt';
   if (near(HAMLET, 0.7) || near(BANDITS, 0.75)) return 'dirt';
   return 'grass';
+}
+
+/** How deep the water stands at (x, z), in metres: 0 on dry land. The lake and the fen pools share one level. */
+export function waterDepthAt(x: number, z: number) {
+  if (inCrypt(x, z)) return 0;
+  const inside = distLake(x, z) < LAKE.r + 3 || Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.2;
+  return inside ? Math.max(0, MARSH_WATER - heightAt(x, z)) : 0;
 }

@@ -52,7 +52,6 @@ const nums = slots.slice(1, 4).map((s) => {
 const numTxt = ['', '', ''];
 const prevCd = [0, 0, 0];
 let locked: boolean | null = null;
-type Sfx = Record<string, ((...a: unknown[]) => void) | undefined>;
 
 function updateCooldowns() {
   const p = game.player;
@@ -66,8 +65,7 @@ function updateCooldowns() {
     if (prevCd[i] > 0 && prevCd[i] < 0.3 && c <= 0 && game.mode === 'play') {
       const s = slots[i + 1];
       s.classList.remove('ding'); void s.offsetWidth; s.classList.add('ding');
-      const fx = sfx as unknown as Sfx;
-      (fx.ready ?? fx.pick)?.();
+      sfx.ready(i);
     }
     prevCd[i] = c;
   }

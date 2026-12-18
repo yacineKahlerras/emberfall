@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { input } from '../core/input';
-import { sfx, installUiSounds } from '../core/audio';
+import { sfx, music, installUiSounds } from '../core/audio';
 import { angleDelta, smoothstep } from '../core/math';
 import { game } from './state';
 import { quest } from './story';
@@ -483,7 +483,7 @@ export function updateMenus(raw: number) {
     if (!s.found && Math.hypot(s.pos.x - p.position.x, s.pos.z - p.position.z) < 14) {
       s.found = true;
       ui.toast(`Shrine discovered: ${s.name}. Travel here from the map (M).`);
-      sfx.chime();
+      music.stinger('shrine');
     }
   }
   if (game.mode === 'play' || game.mode === 'menu') updateCompass();

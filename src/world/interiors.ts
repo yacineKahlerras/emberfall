@@ -5,6 +5,7 @@ import { staticBox, staticCylinder } from '../core/physics';
 import { damp } from '../core/math';
 import { flame } from './structures';
 import { chest, rewards } from '../game/interact';
+import { sfx } from '../core/audio';
 
 /**
  * Houses you can walk into. Walls are separate slabs with a door gap; the roof, gables and ceiling
@@ -356,6 +357,7 @@ export function updateInteriors(dt: number, p: THREE.Vector3) {
       m.colorWrite = !hidden; // still casts its shadow, so the room stays shaded
     }
   }
+  if (inside !== indoor.on) sfx.door(inside); // in through the door, or out again
   indoor.on = inside;
   indoor.k += ((inside ? 1 : 0) - indoor.k) * damp(4, dt);
 }
