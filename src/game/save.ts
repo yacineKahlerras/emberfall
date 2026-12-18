@@ -1,6 +1,7 @@
 import { game } from './state';
 import { progress } from './progress';
 import { quest, restoreSideQuests } from './story';
+import { restoreShards } from './shards';
 import { shrines } from './interact';
 import { bought } from './menus';
 import { ui } from './ui';
@@ -58,6 +59,7 @@ export function loadGame(): boolean {
   for (const e of game.enemies) if (e.isBoss && d.bosses.includes(e.kind)) e.vanish();
   p.teleport(d.player.x, d.player.z, d.player.yaw);
   restoreSideQuests();
+  restoreShards();
   ui.swordName(p.swordName, d.player.ember);
   progress.onChange?.();
   return true;

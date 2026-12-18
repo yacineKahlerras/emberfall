@@ -13,6 +13,7 @@ import { updateCulling } from './core/cull';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
 import { buildTrial, updateTrial } from './game/trials';
 import { updateTips } from './game/tips';
+import { buildShards, updateShards, shards } from './game/shards';
 import { buildHuntBoard, updateHunts, restoreHunt } from './game/hunts';
 import { buildFen, updateFen, graveSpots, chapelAltar } from './world/fen';
 import { buildFrontier, updateFrontier, frontierSpots as FS } from './world/frontier';
@@ -112,6 +113,7 @@ spawnEnemy('wraith', STONES.x + 8, STONES.z + 4);
 spawnEnemy('wraith', STONES.x - 6, STONES.z - 8);
 chest(FS.stonesCenter.x + 2.4, FS.stonesCenter.z + 1.5, 1.2, rewards.might(1.08), 'Take the offering');
 buildTrial(FS.stonesAltar, FS.stonesCenter);
+buildShards();
 // Hollow Rest: the dead claw out of the open graves as you pass; a wraith keeps watch
 for (const p of graveSpots.slice(0, 4)) spawnEnemy('ghoul', p.x, p.z, { buried: true });
 spawnEnemy('wraith', GRAVEYARD.x + 4, GRAVEYARD.z - 2);
@@ -325,6 +327,7 @@ function frame() {
   updateMenus(raw);
   updateHunts();
   updateTips(raw);
+  if (game.mode === 'play') updateShards(dt);
   if (game.mode === 'play') updateTrial(dt);
   // music: drums when something is fighting you nearby, a darker key in haunted places
   if (game.mode !== 'start') {
@@ -358,6 +361,7 @@ const debugView = { on: false };
   progress, save: saveGame,
   get mode() { return game.mode; },
   get player() { const p = game.player; return { x: p.position.x, y: p.position.y, z: p.position.z, hp: p.hp, alive: p.alive, attacking: p.attacking }; },
+  shards: () => shards.map((s) => [+s.pos.x.toFixed(1), +s.pos.y.toFixed(1), +s.pos.z.toFixed(1), s.taken]),
   enemies: () => game.enemies.map((e) => ({ kind: e.kind, state: e.state, hp: Math.round(e.hp), x: Math.round(e.position.x), z: Math.round(e.position.z) })),
   teleport(x: number, z: number, yaw = Math.PI) { game.player.teleport(x, z, yaw); cam.yaw = yaw; snapCamera(); },
   setQuest(stage: number) { quest.stage = stage; },
