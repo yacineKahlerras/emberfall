@@ -437,7 +437,7 @@ export function buildNature() {
     const x = range(-320, 320), z = range(-320, 320);
     if (!openGround(x, z) && Math.hypot(x, z) < edgeRadius(x, z) - 44) continue;
     if (KEEP_CLEAR().some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 4) || Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 0.8) continue;
-    if (!isFree(x, z, 1.5) || distCastle(x, z) < CASTLE.half + 8) continue;
+    if (!isFree(x, z, 1.5) || distCastle(x, z) < CASTLE.half + 8 || heightAt(x, z) > 18) continue;
     const s = range(0.5, 2.2);
     const y = heightAt(x, z);
     m.compose(new THREE.Vector3(x, y + s * 0.15, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(range(-0.3, 0.3), rng() * 6, range(-0.3, 0.3))), new THREE.Vector3(s * range(0.9, 1.4), s * range(0.55, 0.9), s));
