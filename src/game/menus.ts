@@ -194,10 +194,14 @@ function drawMapPins() {
     mapPins.appendChild(el);
     return el;
   };
-  for (const pl of places) add(pl.x, pl.z, `label ${pl.kind}`, `<span>${pl.name}</span>`);
+  // a place with a boss lair on it lifts its name above the lair's marker
+  for (const pl of places) {
+    const crowded = lairs.some((l) => l.alive() && Math.hypot(l.pos.x - pl.x, l.pos.z - pl.z) < 26);
+    add(pl.x, pl.z, `label ${pl.kind}${crowded ? ' above' : ''}`, `<span>${pl.name}</span>`);
+  }
   for (const [zone, at] of [['forestW', FOREST_W], ['forestE', FOREST_E]] as const) add(at.x, at.z, 'label region', `<span>${ZONE_NAMES[zone][0]}</span>`);
   add(MARSH.x + 18, MARSH.z - 22, 'label region', `<span>${ZONE_NAMES.marsh[0]}</span>`);
-  add(FOREST_S.x, FOREST_S.z, 'label region small', '<span>Bramblewood</span>');
+  add(FOREST_S.x + 6, FOREST_S.z + 16, 'label region small', '<span>Bramblewood</span>');
   add(PINES_W.x, PINES_W.z, 'label region small', '<span>The Dark Pines</span>');
   for (const l of lairs) if (l.alive()) add(l.pos.x, l.pos.z, 'boss', '<i></i>', l.name);
   const danger = nearEnemies();
