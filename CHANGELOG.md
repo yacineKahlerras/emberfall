@@ -14,6 +14,12 @@ The goal was a living, Zelda-like world: small details players notice, not just 
   - Dragonflies, songbirds that scatter as you pass, and fish that leap in the lake.
 - **Lake.** It has a sandy beach and a shallow, wadeable edge all the way round. The surface has shore foam, sun glints and rain rings.
 - **Rain.** It takes its colour from the time of day instead of a flat grey. Dusk is a deep blue twilight rather than black.
+- **Weather with moods.** Clear, cloudy, rain, storm, clearing and windy spells change gently over 30–90 s, and the weather is saved.
+  - Some dawns bring mist pooling in the valleys, over the lake and in the fen.
+  - Windy days bend the grass and fling leaves and petals.
+  - Storms bring forked lightning.
+  - A double rainbow can follow the rain.
+- **Rest by the fire.** At four safe campfires the knight sits down, lays his sword in the grass and rests until morning, noon, evening or night while the sky runs forward. He wakes healed, with the flask refilled and the game saved.
 - **Landmarks you can see from 150 m.** Each one has a reward.
   - The Emberheart, a giant dead tree with a living ember.
   - Kingsfall, a giant's sword over an old battlefield.
