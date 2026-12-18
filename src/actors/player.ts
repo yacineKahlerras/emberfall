@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { scene, grade } from '../core/engine';
-import { RAPIER, world, charController } from '../core/physics';
+import { RAPIER, world, charController, isScenery } from '../core/physics';
 import { input } from '../core/input';
 import { sfx } from '../core/audio';
 import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
@@ -12,6 +12,7 @@ import { lock } from '../game/lockon';
 import { spawnProjectile } from '../game/projectiles';
 import { game, type Hittable } from '../game/state';
 import { SPAWN, heightAt } from '../world/layout';
+import { ride, rideSteer, rideController, riderAction, knockOff } from './horse';
 
 /** One attack: which keyframed swing to play, when it hits, how it moves the body. */
 interface Move extends StrikeDef {
@@ -210,6 +211,8 @@ export class Player {
     feel.freeze(0.05);
     sfx.hurt();
     grade.uniforms.uHurt.value = 1;
+    // a heavy blow throws a rider from the saddle
+    if (ride.on && amount >= 20 && this.hp > 0) { knockOff(to.clone().negate()); this.roll = { t: 0.2, dir: to.clone().negate() }; }
     if (this.hp <= 0) this.die();
     return 'hit';
   }
@@ -230,8 +233,8 @@ export class Player {
     game.mode = 'play';
   }
 
-  teleport(x: number, z: number, yaw = this.yaw) {
-    this.position.set(x, heightAt(x, z) + 0.1, z);
+  teleport(x: number, z: number, yaw = this.yaw, y?: number) {
+    this.position.set(x, y ?? heightAt(x, z) + 0.1, z);
     this.vel.set(0, 0, 0);
     this.vy = 0;
     this.yaw = yaw;
@@ -285,6 +288,8 @@ export class Player {
     const fwd = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw));
     const right = new THREE.Vector3(-Math.cos(camYaw), 0, Math.sin(camYaw));
     const canAct = game.mode === 'play' && this.alive;
+    const riding = ride.on;
+    const act = canAct && !riding; // on horseback: no rolls, blocks, flask, abilities or combos
     const wish = new THREE.Vector3();
     if (canAct) {
       if (input.isDown('KeyW') || input.isDown('ArrowUp')) wish.add(fwd);
@@ -308,7 +313,7 @@ export class Player {
     const busy = !!(this.attack || this.roll || this.leap || this.drink);
 
     // --- Healing flask ---
-    if (canAct && (input.pressed('Digit4') || input.pressed('KeyH')) && !busy && this.grounded) {
+    if (act && (input.pressed('Digit4') || input.pressed('KeyH')) && !busy && this.grounded) {
       if (this.hp >= this.maxHp) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'Already healthy', 'info');
       else if (!usePotion()) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'No potions left', 'info');
       else {
@@ -336,14 +341,14 @@ export class Player {
     if (this.flask) this.flask.visible = !!this.drink;
 
     // --- Shield (hold right mouse) ---
-    const wantBlock = canAct && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
+    const wantBlock = act && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
     if (wantBlock && this.attack) this.attack = null;
     if (wantBlock && this.blockK < 0.5) this.blockAge = 0;
     this.blockAge += dt;
     this.blockK = wantBlock ? 1 : 0;
 
     // --- Dodge roll ---
-    const wantRoll = canAct && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC'));
+    const wantRoll = act && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC'));
     if (wantRoll && !this.roll && !this.leap && this.grounded && (!this.attack || this.attack.t > MOVES[this.attack.move].dur * 0.35)) {
       const dir = wish.lengthSq() ? wish.clone() : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       this.roll = { t: 0, dir };
@@ -357,8 +362,8 @@ export class Player {
     }
 
     // --- Attack button: tap = combo, hold = charge ---
-    const atkDown = canAct && (input.isDown('Mouse0') || input.isDown('KeyF'));
-    const atkPressed = canAct && (input.pressed('Mouse0') || input.pressed('KeyF'));
+    const atkDown = act && (input.isDown('Mouse0') || input.isDown('KeyF'));
+    const atkPressed = act && (input.pressed('Mouse0') || input.pressed('KeyF'));
     if (atkPressed && !this.roll && !this.leap && !this.drink && this.blockK === 0) {
       if (this.attack) {
         if (this.attack.t > MOVES[this.attack.move].dur * 0.2) this.attack.queued = true;
@@ -400,7 +405,7 @@ export class Player {
     }
 
     // --- Abilities ---
-    if (canAct && !busy && this.blockK === 0) {
+    if (act && !busy && this.blockK === 0) {
       if ((input.pressed('Digit1') || input.pressed('KeyR')) && this.cooldowns[0] <= 0) {
         this.cooldowns[0] = ABILITIES[0].cd * this.cdMult;
         this.startMove('cast', aimDir);
@@ -424,7 +429,7 @@ export class Player {
 
     // --- Horizontal movement ---
     const runKey = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
-    this.sprinting = runKey && wish.lengthSq() > 0 && !this.attack && !this.roll && !this.leap && this.grounded && this.blockK === 0 && this.press < 0;
+    this.sprinting = !riding && runKey && wish.lengthSq() > 0 && !this.attack && !this.roll && !this.leap && this.grounded && this.blockK === 0 && this.press < 0;
     const slowK = this.slowT > 0 ? 0.45 : 1;
     let speed = (this.sprinting ? RUN : WALK) * slowK;
     if (this.blockK > 0) speed = WALK * 0.45;
@@ -507,7 +512,7 @@ export class Player {
     }
 
     // facing: toward input while moving; while blocking or charging, square up to the camera / target
-    if (!this.attack && !this.roll && !this.leap && canAct) {
+    if (!this.attack && !this.roll && !this.leap && act) {
       if (this.drink) {
         if (wish.lengthSq() > 0) this.yaw += angleDelta(this.yaw, Math.atan2(wish.x, wish.z)) * damp(5, dt);
       } else if (this.blockK > 0 || this.charge > 0) {
@@ -520,13 +525,14 @@ export class Player {
     }
 
     if (this.hurtT > 0.6) accel = 2;
+    if (riding) accel = rideSteer(dt, wish, runKey, this);
     if (accel > 0) {
       this.vel.x = lerp(this.vel.x, targetVel.x, damp(accel, dt));
       this.vel.z = lerp(this.vel.z, targetVel.z, damp(accel, dt));
     }
 
     // --- Jump & gravity ---
-    if (canAct && input.pressed('Space') && this.grounded && !this.attack && !this.roll && !this.leap) {
+    if (act && input.pressed('Space') && this.grounded && !this.attack && !this.roll && !this.leap) {
       this.vy = JUMP;
       this.grounded = false;
       fx.dust(this.position, 6);
@@ -535,10 +541,12 @@ export class Player {
 
     // --- Collide & move ---
     const desired = { x: this.vel.x * dt, y: this.vy * dt, z: this.vel.z * dt };
-    charController.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
-    const mv = charController.computedMovement();
+    // mounted: a gentler slope limit, and the horse shoulders through people rather than snagging on them
+    const ctl = riding ? rideController : charController;
+    ctl.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, riding ? isScenery : undefined);
+    const mv = ctl.computedMovement();
     const wasGrounded = this.grounded;
-    this.grounded = charController.computedGrounded();
+    this.grounded = ctl.computedGrounded();
     if (this.grounded && this.vy < 0) {
       if (!wasGrounded && this.vy < -12 && !this.plunge) { fx.dust(this.position, 10); feel.addShake(0.1); }
       this.vy = -1;
@@ -569,7 +577,7 @@ export class Player {
 
     // footstep dust when sprinting
     const hspeed = Math.hypot(this.vel.x, this.vel.z);
-    if (this.grounded && hspeed > 7) {
+    if (this.grounded && hspeed > 7 && !riding) {
       this.footT -= dt;
       if (this.footT <= 0) { this.footT = 0.18; fx.dust(this.position, 2); }
     }
@@ -600,6 +608,7 @@ export class Player {
       action = samplePose(SWINGS.drink, u, IDLE_POSE);
       weight = 1;
     }
+    if (ride.k > 0 && !this.roll && this.alive) { action = riderAction(); weight = ride.k; }
     this.model.update(dt, {
       speed: this.roll ? 0 : hspeed,
       grounded: this.grounded || !!this.attack,
@@ -609,6 +618,7 @@ export class Player {
       dead: this.deadT !== null ? this.deadT : undefined,
       combat: true,
       block: this.blockK,
+      seated: ride.k,
     });
     this.syncModel();
 

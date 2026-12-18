@@ -609,7 +609,7 @@ export function spawnCritters() {
   add('chicken', 4, { x: 22, z: 40, r: 4 });
   add('pig', 4, { x: -48, z: 70, r: 5 });
   add('goat', 4, { x: -34, z: 98, r: 7 });
-  add('horse', 2, { x: 14, z: 12, r: 6 }); // by Brann's camp
+  add('horse', 2, { x: 30, z: 27, r: 5 }); // grazing east of Brann's camp (Bramble stands by the camp)
   add('horse', 2, { x: -30, z: 80, r: 6 });
   add('rabbit', 6, { x: 45, z: 110, r: 18 });
   add('rabbit', 5, { x: -60, z: 40, r: 15 });

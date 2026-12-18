@@ -90,6 +90,15 @@ export const sfx = {
   shop: () => [784, 988].forEach((f, i) => tone('triangle', f, f, 0.2, 0.12, i * 0.08)),
   warp: () => { tone('sine', 200, 1400, 0.9, 0.2); noiseBurst('bandpass', 400, 3000, 0.8, 0.25, 0.7); },
   death: () => { tone('sawtooth', 200, 40, 1.2, 0.25); noiseBurst('lowpass', 600, 80, 1.0, 0.3); },
+  /** One hoof striking the ground: a soft low thud with a little grit. k scales loudness (0..1). */
+  hoof: (k = 1) => {
+    const p = 0.85 + Math.random() * 0.3;
+    tone('sine', 150 * p, 55 * p, 0.07, 0.07 * k);
+    noiseBurst('lowpass', 900 * p, 180, 0.05, 0.05 * k, 0.8);
+  },
+  whistle: () => { tone('sine', 1500, 2300, 0.16, 0.12); tone('sine', 1900, 1250, 0.28, 0.12, 0.2); },
+  snort: () => noiseBurst('bandpass', 700, 260, 0.35, 0.16, 1.2),
+  neigh: () => { tone('sawtooth', 620, 880, 0.25, 0.05); tone('sawtooth', 900, 420, 0.7, 0.05, 0.22); noiseBurst('bandpass', 1400, 600, 0.6, 0.06, 2); },
 };
 
 // ---------- Generative music: a calm pad and plucked melody, drums when fighting ----------

@@ -9,6 +9,7 @@ import { dialogNpc } from './story';
 import { heightAt } from '../world/layout';
 import { indoor } from '../world/interiors';
 import { lock, updateLock } from './lockon';
+import { ride } from '../actors/horse';
 
 const SENS = 0.0024;
 
@@ -56,8 +57,9 @@ export function updateCamera(dt: number, snap = false) {
 
   const p = game.player;
   const npc = dialogNpc();
-  const focusTarget = new THREE.Vector3(p.position.x, p.position.y + 1.6, p.position.z);
-  let zoom = cam.zoom;
+  // on horseback the camera rises and pulls back to frame horse and rider
+  const focusTarget = new THREE.Vector3(p.position.x, p.position.y + 1.6 + ride.k * 0.85, p.position.z);
+  let zoom = cam.zoom + ride.k * 1.8;
   if (npc) {
     // over-the-shoulder conversation shot: look from behind the player toward the speaker,
     // from whichever side the camera is already on, at a calm eye-level angle
@@ -105,7 +107,7 @@ export function updateCamera(dt: number, snap = false) {
   camera.position.copy(pos);
   camera.lookAt(pivot.clone().addScaledVector(look, 1.5).add(new THREE.Vector3(0, -0.15, 0)));
 
-  const fov = 62 + (p.sprinting ? 9 : 0) + (npc ? -8 : 0);
+  const fov = 62 + (p.sprinting ? 9 : 0) + (npc ? -8 : 0) + ride.gallop * 8;
   cam.fov = lerp(cam.fov, fov, damp(5, dt));
   camera.fov = cam.fov;
   camera.updateProjectionMatrix();

@@ -5,6 +5,7 @@ import { restoreShards } from './shards';
 import { shrines } from './interact';
 import { bought } from './menus';
 import { ui } from './ui';
+import { horseSave, horseLoad } from '../actors/horse';
 
 /**
  * Autosave to localStorage: character, quests, discovered shrines and slain
@@ -20,6 +21,7 @@ interface Save {
   bought: typeof bought;
   shrines: string[];
   bosses: string[];
+  horse?: { x: number; z: number; yaw: number };
 }
 
 export const hasSave = () => !!localStorage.getItem(KEY);
@@ -36,6 +38,7 @@ export function saveGame() {
     bought: { ...bought },
     shrines: shrines.filter((s) => s.found).map((s) => s.name),
     bosses: game.enemies.filter((e) => e.isBoss && !e.alive).map((e) => e.kind),
+    horse: horseSave(),
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private mode: no saves */ }
 }
@@ -61,6 +64,7 @@ export function loadGame(): boolean {
   restoreSideQuests();
   restoreShards();
   ui.swordName(p.swordName, d.player.ember);
+  if (d.horse) horseLoad(d.horse);
   progress.onChange?.();
   return true;
 }

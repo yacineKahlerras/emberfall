@@ -23,6 +23,7 @@ import { buildFrontier, updateFrontier, frontierSpots as FS } from './world/fron
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
 import { spawnDog, updateDog, dog } from './actors/dog';
+import { buildHorse, updateHorse, horseDebug } from './actors/horse';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
 import { spawnEnemy, updateSpikes } from './actors/enemies';
@@ -56,6 +57,7 @@ game.player = new Player();
 buildPeople();
 spawnCritters();
 spawnDog(4, 60);
+buildHorse();
 
 // Slimes in the woods
 const scatter = (cx: number, cz: number, r: number, n: number, fn: (x: number, z: number) => void) => {
@@ -237,6 +239,7 @@ function frame() {
     updateStory(dt);
     updateCritters(dt);
     updateDog(dt);
+    updateHorse(dt);
     updateOrbs(dt);
     updateProjectiles(dt);
     updateSpikes(dt);
@@ -364,6 +367,7 @@ const debugView = { on: false };
   },
   game, quest, cam, engine: { bloom, scene, renderer, sun, grade, camera, composer },
   get dog() { return dog; },
+  horse: horseDebug,
   progress, save: saveGame,
   get mode() { return game.mode; },
   get player() { const p = game.player; return { x: p.position.x, y: p.position.y, z: p.position.z, hp: p.hp, alive: p.alive, attacking: p.attacking }; },

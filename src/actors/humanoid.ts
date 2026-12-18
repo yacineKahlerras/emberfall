@@ -265,7 +265,11 @@ export interface AnimState {
   combat?: boolean; // sword raised stance vs relaxed
   look?: number; // head yaw toward something interesting (radians, model space)
   block?: number; // 0..1 shield raised
+  seated?: number; // 0..1 sitting astride a horse (root placed on the saddle)
 }
+
+/** Riding seat: pelvis just above the saddle, thighs forward and out round the barrel, heels down. */
+const SEAT = { hip: 0.09, thigh: -0.82, spread: 0.7, knee: 1.4, shinIn: 0.6, foot: -0.5 };
 
 const THIGH = 0.42, SHIN = 0.4, ANKLE = 0.081, REST_HIP = 0.9;
 
@@ -777,10 +781,26 @@ export class Humanoid {
       }
     }
 
+    // riding: blend the legs into the seat (the root sits on the saddle)
+    const seat = s.dead === undefined && s.roll === undefined ? s.seated ?? 0 : 0;
+    if (seat > 0) {
+      body.position.set(body.position.x * (1 - seat), lerp(body.position.y, SEAT.hip, seat), 0);
+      body.rotation.set(0, 0, body.rotation.z * (1 - seat));
+      r.hips.rotation.set(0, r.hips.rotation.y * (1 - seat), r.hips.rotation.z * (1 - seat));
+      const legs = [[r.legR, r.kneeR, r.footR, -1], [r.legL, r.kneeL, r.footL, 1]] as const;
+      for (const [leg, knee, foot, sd] of legs) {
+        leg.rotation.set(lerp(leg.rotation.x, SEAT.thigh, seat), leg.rotation.y * (1 - seat), lerp(leg.rotation.z, sd * SEAT.spread, seat));
+        knee.rotation.x = lerp(knee.rotation.x, SEAT.knee, seat);
+        foot.rotation.x = lerp(foot.rotation.x, SEAT.foot, seat);
+      }
+    }
+    r.kneeR.rotation.z = SEAT.shinIn * seat;
+    r.kneeL.rotation.z = -SEAT.shinIn * seat;
+
     if (this.cape) {
       const moveAmt = Math.min(1, sp / 5);
       const flutter = Math.sin(this.t * 9) * 0.05 * (0.3 + moveAmt);
-      this.cape.rotation.x = lerp(this.cape.rotation.x, 0.08 + moveAmt * 0.35 + run * 0.35 + flutter + (s.grounded ? 0 : 0.6) - Math.min(0, P.tp) * 0.5, damp(8, dt));
+      this.cape.rotation.x = lerp(this.cape.rotation.x, 0.08 + moveAmt * 0.35 + run * 0.35 + flutter + (s.grounded ? 0 : 0.6) - Math.min(0, P.tp) * 0.5 + seat * 0.45, damp(8, dt));
     }
   }
 }
