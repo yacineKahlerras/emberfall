@@ -27,6 +27,7 @@ import { buildHorse, updateHorse, horseDebug } from './actors/horse';
 import { buildCrypt, updateCrypt, inCrypt } from './world/crypt';
 import { buildWeather, updateWeather, forceWeather, weather } from './world/weather';
 import { buildFishing, updateFishing } from './game/fishing';
+import { buildSecrets, updateSecrets, secrets } from './game/secrets';
 import { mausoleumDoor } from './world/fen/graveyard';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
@@ -54,6 +55,7 @@ buildFrontier();
 buildFen();
 buildWayside();
 buildFishing();
+buildSecrets(); // before nature: trees keep clear of the spirits' stones
 buildNature();
 buildGrass();
 batch.build();
@@ -349,6 +351,7 @@ function frame() {
   updatePurse(raw);
   updatePause();
   if (game.mode === 'play') updateShards(dt);
+  if (game.mode === 'play') updateSecrets(dt);
   if (game.mode === 'play') updateTrial(dt);
   // music: drums when something is fighting you nearby, a darker key in haunted places
   if (game.mode !== 'start') {
@@ -380,6 +383,7 @@ const debugView = { on: false };
   game, quest, cam, engine: { bloom, scene, renderer, sun, grade, camera, composer },
   get dog() { return dog; },
   horse: horseDebug,
+  get secrets() { return secrets.map((s) => [Math.round(s.pos.x), Math.round(s.pos.z), s.kind, s.found]); },
   weather, forceWeather,
   progress, save: saveGame,
   get mode() { return game.mode; },

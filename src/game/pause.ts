@@ -6,6 +6,7 @@ import { saveGame } from './save';
 import { menuOpen } from './menus';
 import { quest } from './story';
 import { progress } from './progress';
+import { secretsFound, SECRET_COUNT } from './secrets';
 
 /**
  * Pause menu with settings. Losing the mouse during play (Esc) opens it; the
@@ -65,6 +66,7 @@ function journal() {
       <h3>Deeds</h3>
       <ul class="jlist">
         ${tick(shards >= 12, 'Ember Shards', `${shards} / 12`)}
+        ${tick(secretsFound() >= SECRET_COUNT, 'Emberlings', `${secretsFound()} / ${SECRET_COUNT}`)}
         ${tick(quest.hunt >= 6, 'Hunt board bounties', `${Math.min(quest.hunt, 6)} / 6`)}
         ${tick(quest.trials > 0, 'Trial of the Stones', quest.trials ? `cleared ${quest.trials}×` : 'Ninefold Stones')}
         ${tick(quest.elsie >= 3, 'Lost in Bramblewood', 'Wilma, Millbrook')}
