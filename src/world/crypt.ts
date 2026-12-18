@@ -779,9 +779,10 @@ function spawnAll() {
   at('wraith', 0, -469.5);
   // Sir Aldric, the Unquiet: dormant before his broken tomb until you come close
   const e = at('shieldSkel', 0, -484.8, { elite: true, dormant: true });
-  e.def = { ...e.def, respawn: 0, boss: ['Sir Aldric', 'The Unquiet'] };
+  // a shield knight's moveset: keep the fight tight (800 hp) and unstaggerable like the other bosses
+  e.def = { ...e.def, respawn: 0, poise: 1, boss: ['Sir Aldric', 'The Unquiet'] };
   e.grow(1.45);
-  e.maxHp = e.hp = Math.round(e.maxHp * 5);
+  e.maxHp = e.hp = Math.round(e.maxHp * 4);
   e.dmgMult = 1.6;
   e.yaw = 0;
   aldric = e;
