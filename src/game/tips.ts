@@ -2,6 +2,8 @@ import { game } from './state';
 import { input } from '../core/input';
 import { progress } from './progress';
 import { shrines } from './interact';
+import { shards } from './shards';
+import { STONES, CITY } from '../world/layout';
 
 /**
  * One-time contextual tips: each lesson appears once, the first time it's
@@ -40,6 +42,10 @@ export function updateTips(dt: number) {
   if (gold0 < 0) gold0 = progress.gold;
   if (progress.gold >= gold0 + 40) tip('gold', 'Spend gold with <b>Odo the Peddler</b> in the town square, or take a contract from the <b>hunt board</b>.');
   if (shrines.some((s) => s.found)) tip('shrine', 'Pray at shrines with <kbd>E</kbd> to heal and refill your flask. Open the map with <kbd>M</kbd> to travel between them.');
+  if (shards.some((s) => !s.taken && s.pos.distanceTo(p.position) < 30)) tip('shard', 'That glow is an <b>Ember Shard</b>. Twelve lie hidden across the valley; every third you find makes you permanently stronger.');
+  if (Math.hypot(p.position.x - STONES.x, p.position.z - STONES.z) < 18) tip('trial', 'Kneel at the altar to begin the <b>Trial of the Stones</b>: three waves, a fat purse, and it can be repeated.');
+  if (progress.level >= 3 && Math.hypot(p.position.x - CITY.x, p.position.z - CITY.z) < 30) tip('hunts', 'The <b>hunt board</b> by the square posts bounties on named beasts out in the wilds.');
+  if (!p.alive) tip('purse', 'When you fall, part of your gold stays where you died. Walk back to the <b>golden light</b> to reclaim it.');
   if (progress.level >= 2) tip('abilities', 'Abilities: <kbd>1</kbd> Ember Bolt, <kbd>2</kbd> Leap Slam, <kbd>3</kbd> Flame Nova. Hold <kbd>Left-click</kbd> for a whirlwind.');
   lastHp = p.hp;
   // --- display: one at a time, with a breather between them ---
