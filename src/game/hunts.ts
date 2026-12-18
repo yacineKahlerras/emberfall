@@ -127,7 +127,8 @@ export function updateHunts() {
     // elites already lying dead when the standing bounty starts don't count
     if (!standingArmed) { standingArmed = true; for (const e of game.enemies) if (e.elite && !e.alive) deadElites.add(e); }
     for (const e of game.enemies) {
-      if (!e.elite || e.alive || deadElites.has(e)) continue;
+      if (e.alive) { deadElites.delete(e); continue; } // respawned: it can count again
+      if (!e.elite || deadElites.has(e)) continue;
       deadElites.add(e);
       eliteCount++;
       if (eliteCount >= ELITES_NEEDED) {
