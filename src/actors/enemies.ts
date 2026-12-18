@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { waterDepthAt } from '../core/surface';
 import { rumble } from '../core/input';
 import { camera, scene } from '../core/engine';
 import { RAPIER, world, charController, isScenery } from '../core/physics';
@@ -1190,6 +1191,12 @@ export class Enemy implements Hittable {
   private move(dt: number, v: THREE.Vector3) {
     this.vy -= 25 * dt;
     this.knock.multiplyScalar(Math.max(0, 1 - 6 * dt));
+    // enemies don't swim: stop at the edge of water too deep to wade (knockback can still shove them in)
+    if (v.x !== 0 || v.z !== 0) {
+      const sp = Math.hypot(v.x, v.z) || 1;
+      const ahead = waterDepthAt(this.position.x + (v.x / sp) * 1.2, this.position.z + (v.z / sp) * 1.2);
+      if (ahead > 1.2 && ahead > waterDepthAt(this.position.x, this.position.z)) { v.x = 0; v.z = 0; }
+    }
     const desired = { x: (v.x + this.knock.x) * dt, y: this.vy * dt, z: (v.z + this.knock.z) * dt };
     charController.computeColliderMovement(this.collider, desired);
     const mv = charController.computedMovement();

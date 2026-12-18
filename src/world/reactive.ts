@@ -276,6 +276,7 @@ function inWater(x: number, z: number) {
 
 /** The bow wave's loudness this frame (player or ridden horse wading deep and fast), 0..1. */
 let bowK = 0;
+const swimLast = { x: 0, z: 0 };
 
 /**
  * kind: 0 player, 1 horse, 2 other walker. pos = feet. steps: play a wading sound per stride (only for walkers
@@ -372,6 +373,12 @@ export function updateReactive(dt: number) {
     for (const n of game.npcs) if (n.position.distanceToSquared(pp) < 900) track(n, n.position, 2, dt);
     for (const e of game.enemies) if (e.alive && e.position.distanceToSquared(pp) < 900) track(e, e.position, 2, dt, undefined, true);
   }
+  // a swimmer pushes a bow wave too (the wading track bows out once the water is over the head)
+  if (p.swimming) {
+    const sp = dt > 0 ? Math.hypot(pp.x - swimLast.x, pp.z - swimLast.z) / dt : 0;
+    bowK = Math.max(bowK, clamp01((sp - 0.6) / 3.4) * 0.6);
+  }
+  swimLast.x = pp.x; swimLast.z = pp.z;
   bowWave(bowK);
   rings?.flush();
   prints?.flush();
