@@ -153,6 +153,78 @@ class ScenePass extends Pass {
   setSize(w: number, h: number) { sceneRT.setSize(w, h); }
 }
 composer.addPass(new ScenePass());
+
+/**
+ * Sun shafts: screen-space light scattering (GPU Gems 3, ch. 13). Bright pixels are smeared radially
+ * from the sun's screen position at half resolution, so trunks, roofs and the knight cut dark rays
+ * through the glow. Fades out when the sun is off screen or behind the camera.
+ */
+class SunShaftPass extends Pass {
+  private half = new THREE.WebGLRenderTarget(Math.ceil(window.innerWidth / 2), Math.ceil(window.innerHeight / 2), { type: THREE.HalfFloatType, depthBuffer: false });
+  private blur = new FullScreenQuad(new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uAspect; varying vec2 vUv;
+      void main() {
+        const int N = 40;
+        vec2 delta = (vUv - uSun) * (0.92 / float(N));
+        vec2 uv = vUv;
+        float decay = 1.0;
+        vec3 acc = vec3(0.0);
+        for (int i = 0; i < N; i++) {
+          uv -= delta;
+          vec3 c = texture2D(tDiffuse, uv).rgb;
+          float l = dot(c, vec3(0.299, 0.587, 0.114));
+          // only the brightest, sky-like pixels emit; a soft disc around the sun emits most
+          vec2 d = (uv - uSun) * vec2(uAspect, 1.0);
+          float near = exp(-dot(d, d) * 5.0);
+          acc += c * smoothstep(0.5, 1.25, l) * (0.12 + near * 1.4) * decay;
+          decay *= 0.955;
+        }
+        gl_FragColor = vec4(acc / float(N), 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  }));
+  private comp = new FullScreenQuad(new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, tShafts: { value: null }, uStrength: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tDiffuse, tShafts; uniform float uStrength; varying vec2 vUv;
+      void main() {
+        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        vec3 s = texture2D(tShafts, vUv).rgb;
+        gl_FragColor = vec4(c + s * vec3(1.0, 0.86, 0.62) * uStrength, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  }));
+  strength = 0.75;
+  private v = new THREE.Vector3();
+  render(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+    // where is the sun on screen, and how much is it in view?
+    this.v.copy(camera.position).addScaledVector(SUN_DIR, 1000).project(camera);
+    const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).dot(SUN_DIR);
+    const sx = this.v.x * 0.5 + 0.5, sy = this.v.y * 0.5 + 0.5;
+    const off = Math.max(0, Math.abs(this.v.x) - 1, Math.abs(this.v.y) - 1);
+    const k = this.strength * THREE.MathUtils.smoothstep(facing, 0.05, 0.45) * (1 - THREE.MathUtils.smoothstep(off, 0, 0.8));
+    const bm = this.blur.material as THREE.ShaderMaterial, cm = this.comp.material as THREE.ShaderMaterial;
+    if (k > 0.002) {
+      bm.uniforms.tDiffuse.value = readBuffer.texture;
+      bm.uniforms.uSun.value.set(sx, sy);
+      bm.uniforms.uAspect.value = camera.aspect;
+      r.setRenderTarget(this.half);
+      this.blur.render(r);
+    }
+    cm.uniforms.tDiffuse.value = readBuffer.texture;
+    cm.uniforms.tShafts.value = this.half.texture;
+    cm.uniforms.uStrength.value = k > 0.002 ? k : 0;
+    r.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    this.comp.render(r);
+  }
+  setSize(w: number, h: number) { this.half.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); }
+}
+export const sunShafts = new SunShaftPass();
+composer.addPass(sunShafts);
 export const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.38, 0.4, 1.0);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
