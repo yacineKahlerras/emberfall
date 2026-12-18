@@ -1,6 +1,6 @@
 import { game } from './state';
 import { progress } from './progress';
-import { quest } from './story';
+import { quest, restoreSideQuests } from './story';
 import { shrines } from './interact';
 import { bought } from './menus';
 import { ui } from './ui';
@@ -57,6 +57,7 @@ export function loadGame(): boolean {
   for (const s of shrines) if (d.shrines.includes(s.name)) s.found = true;
   for (const e of game.enemies) if (e.isBoss && d.bosses.includes(e.kind)) e.vanish();
   p.teleport(d.player.x, d.player.z, d.player.yaw);
+  restoreSideQuests();
   ui.swordName(p.swordName, d.player.ember);
   progress.onChange?.();
   return true;

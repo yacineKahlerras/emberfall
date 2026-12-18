@@ -3,13 +3,13 @@ import { input } from '../core/input';
 import { sfx } from '../core/audio';
 import { pick } from '../core/math';
 import { Npc, type Talk } from '../actors/npcs';
-import { setBossIntroHandler, setKillHandler, type Kind } from '../actors/enemies';
+import { setBossIntroHandler, setKillHandler, spawnEnemy, type Enemy, type Kind } from '../actors/enemies';
 import { interactables, setReadHandler, rewards, type Interactable } from './interact';
 import { fx, damageNumber } from './fx';
 import { game } from './state';
 import { ui } from './ui';
-import { CAMP, CASTLE, CITY, FOREST_W, LAKE, POI, HAMLET, GRAVEYARD, BANDITS, CHAPEL } from '../world/layout';
-import { addGold, upgradeFlask } from './progress';
+import { CAMP, CASTLE, CITY, FOREST_W, FOREST_S, LAKE, POI, HAMLET, GRAVEYARD, BANDITS, CHAPEL } from '../world/layout';
+import { addGold, addPotion, upgradeFlask } from './progress';
 import { dropOrb } from './combat';
 const dropOrbAt = (p: THREE.Vector3) => dropOrb(p.clone().add(new THREE.Vector3(0, 0, 1.5)), 'potion');
 import { saveGame } from './save';
@@ -21,7 +21,7 @@ import { questTarget, openShop } from './menus';
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
 // → 5 skeletons → 6 return Brann → 7 defeat the Warden → 8 return elder → 9 done
-export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false, cobbFree: false, hunt: 0, huntActive: false };
+export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false, cobbFree: false, hunt: 0, huntActive: false, elsie: 0 };
 // 9 go south to Millbrook → 10 defeat Varg Redcap → 11 return to the reeve → 12 find Brother Osric
 // → 13 destroy the Hollow King → 14 return to Osric → 15 free roam
 const WOLVES_NEEDED = 5;
@@ -230,6 +230,61 @@ export function buildPeople() {
 }
 
 // ---------- Folk of the south ----------
+// ---------- Side quest: the miller's daughter ----------
+const ELSIE = { x: FOREST_S.x - 6, z: FOREST_S.z + 7 };
+let elsieSpiders: Enemy[] = [];
+let elsieRunT = -1;
+function spawnElsieSpiders() {
+  elsieSpiders = [0, 1, 2].map((i) => {
+    const a = i * 2.1 + 0.4;
+    const e = spawnEnemy('spider', ELSIE.x + Math.sin(a) * 6, ELSIE.z + Math.cos(a) * 6, { elite: false });
+    e.summoned = true;
+    return e;
+  });
+}
+const wilma = (): Talk => {
+  if (quest.elsie === 0) return {
+    lines: ['Knight! Please, have you seen my Elsie? Ten years old, red hair, never listens.', 'She went berry-picking in Bramblewood at first light. The woods west of here. She should have been home by noon.', 'There are spiders in that wood now. Big ones. Please... bring her home.'],
+    onEnd: () => { quest.elsie = 1; spawnElsieSpiders(); ui.toast('New task: find Elsie in Bramblewood'); sfx.chime(); },
+  };
+  if (quest.elsie === 1) return { lines: ['Bramblewood is west of the village, past the road. Please hurry.'] };
+  if (quest.elsie === 2) return {
+    lines: ['Elsie! Oh, you wretched, wonderful girl. Come here.', 'Knight, I haven\'t much, but take this. The flour money, and my mother\'s healing draughts.'],
+    onEnd: () => { quest.elsie = 3; addGold(90); addPotion(); addPotion(); sfx.upgrade(); ui.banner('Elsie is home', '+90 gold · 2 potions'); saveGame(); },
+  };
+  return { lines: [pick(['Elsie\'s confined to the yard until midsummer. She\'s already planning her escape.', 'The windmill creaks all night. You get used to it. Mostly.'])] };
+};
+const elsieTalk = (): Talk => {
+  if (quest.elsie === 0) return { lines: ['Shh! Mum thinks I\'m at the well. These are the best blackberries in the whole valley.'] };
+  if (quest.elsie === 1) {
+    if (elsieSpiders.some((s) => s.alive)) return { lines: ['Help! They keep coming closer!'] };
+    return {
+      lines: ['You killed them! All of them! I was being very brave, I was only crying a little.', 'Mum sent you? Oh no. Oh no no no. I\'ll run straight home, I promise!'],
+      onEnd: () => { quest.elsie = 2; elsieRunT = 0; saveGame(); },
+    };
+  }
+  return { lines: [pick(['I\'m going to be a knight too. Mum says over her dead body.', 'Did you see the spiders\' legs? Hairy! Never going back. Probably.'])] };
+};
+/** Side-quest upkeep: Elsie runs home once rescued. */
+function updateElsie(dt: number) {
+  const elsie = game.npcs.find((n) => n.name === 'Elsie');
+  const wilmaN = game.npcs.find((n) => n.name === 'Wilma');
+  if (wilmaN) wilmaN.markerKind = quest.elsie === 0 ? 'new' : quest.elsie === 2 ? 'turnin' : 'none';
+  if (!elsie) return;
+  if (quest.elsie === 1 && !elsieSpiders.some((s) => s.alive)) elsie.markerKind = 'turnin';
+  if (elsieRunT >= 0) {
+    elsieRunT += dt;
+    const far = elsie.position.distanceTo(game.player.position) > 30;
+    if (elsieRunT > 12 || (elsieRunT > 3 && far)) { elsieRunT = -1; elsie.relocate(HAMLET.x - 4, HAMLET.z + 6, [new THREE.Vector3(HAMLET.x - 4, 0, HAMLET.z + 6), new THREE.Vector3(HAMLET.x + 3, 0, HAMLET.z + 9), new THREE.Vector3(HAMLET.x - 1, 0, HAMLET.z + 1)], 1.3); }
+  }
+}
+/** After loading: put Elsie where the story left her. */
+export function restoreSideQuests() {
+  const elsie = game.npcs.find((n) => n.name === 'Elsie');
+  if (quest.elsie === 1) spawnElsieSpiders();
+  if (quest.elsie >= 2 && elsie) elsie.relocate(HAMLET.x - 4, HAMLET.z + 6, [new THREE.Vector3(HAMLET.x - 4, 0, HAMLET.z + 6), new THREE.Vector3(HAMLET.x + 3, 0, HAMLET.z + 9)], 1.3);
+}
+
 function southFolk() {
   const reeve = (): Talk => {
     if (quest.stage < 9) return { lines: ['Reeve Holt, at your service. Millbrook\'s a quiet place... or it was, before the Redcaps.', 'Help Emberfall first, knight. When you\'re done there, come back. We could use a sword.'] };
@@ -286,13 +341,13 @@ function southFolk() {
       lines: [pick(['Potions, steel and stitching. Whatever keeps you breathing, I sell.', 'Since the Redcaps took the road, nobody comes to buy. You\'re a sight for sore eyes.'])],
       onEnd: () => openShop('Marta the Trader'),
     })),
+    new Npc('Elsie', { skin: 0xf4d4bc, shirt: 0x6a8a3a, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xc8501a, hairStyle: 'ponytail', dress: 0x6a8a3a, dressLength: 0.6, blush: true }, ELSIE.x, ELSIE.z, 0.5, elsieTalk, [], 1.6, 0.68),
     new Npc('Cobb the Carter', { skin: 0xc58c6a, shirt: 0x8a6a3a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x6a4a2a, beard: 0x6a4a2a, hairStyle: 'short' }, FS.prisoner.x, FS.prisoner.z, Math.PI, cobb),
     new Npc('Hamlet Child', { skin: 0xf0c8a8, shirt: 0x3a7aa0, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xe8c070, hairStyle: 'spiky', blush: true }, V[0].x, V[0].z, 0,
       () => ({ lines: [pick(['Are you here to fight the Redcaps? Can I watch? From really far away?', 'Brother Osric says the fen lights are souls. I think they\'re just big fireflies.'])] }), V.slice(0, 5).map((v) => v.clone()), 3.2, 0.7),
     new Npc('Reeve Holt', { skin: 0xc58c6a, shirt: 0x5a6a3a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x8a8a8a, beard: 0x8a8a8a, hat: 'cap', hatColor: 0x3a4a2a, belt: 0x6a4a2a }, REEVE.x, REEVE.z, Math.PI, reeve),
     new Npc('Brother Osric', { skin: 0xe0ac8a, shirt: 0x4a3a2a, pants: 0x3a2a1e, boots: 0x2a1f18, hair: 0x6a6a6a, hairStyle: 'bald', hood: 0x3a2a1e, dress: 0x4a3a2a, dressLength: 0.95, belt: 0x8a6a3a }, OSRIC.x, OSRIC.z, -Math.PI / 2, osric),
-    new Npc('Wilma', { skin: 0xf0c8a8, shirt: 0xd8b56a, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xc07030, hairStyle: 'bun', dress: 0x8a3a2a, dressLength: 0.75, apron: 0xf3ead8, blush: true }, H.x - 6, H.z + 4, 0,
-      () => ({ lines: [pick(['The windmill creaks all night. You get used to it. Mostly.', 'My husband went to sell flour in Emberfall. The Redcaps took the cart and the flour. Left him the donkey, at least.'])] }),
+    new Npc('Wilma', { skin: 0xf0c8a8, shirt: 0xd8b56a, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xc07030, hairStyle: 'bun', dress: 0x8a3a2a, dressLength: 0.75, apron: 0xf3ead8, blush: true }, H.x - 6, H.z + 4, 0, wilma,
       V.length > 6 ? [V[5], V[6], V[7], V[1]].map((v) => v.clone()) : [W(H.x - 6, H.z + 4), W(H.x + 2, H.z + 8)]),
     new Npc('Tobias', { skin: 0xc58c6a, shirt: 0x7a5a3a, pants: 0x4a4a3a, boots: 0x3a2a1e, hair: 0x2a1a10, hat: 'straw', beard: 0x2a1a10 }, H.x + 9, H.z + 9, Math.PI,
       () => ({ lines: [pick(['Wheat\'s good this year. If the bandits don\'t burn it.', 'Lights in the fen at night. Blue ones. My nan said never follow them.'])] }),
@@ -479,10 +534,12 @@ export function updateStory(dt: number) {
   const hunter = game.npcs.find((n) => n.name === 'Garrick the Hunter');
   if (hunter) hunter.markerKind = quest.wolves < 0 ? 'new' : quest.wolves === WOLVES_NEEDED ? 'turnin' : 'none';
   if (quest.stage === 7 && quest.warden) advance(8);
+  updateElsie(dt);
   const side = [
     quest.wolves >= 0 && quest.wolves < WOLVES_NEEDED ? `Wolf Hunt: ${quest.wolves}/${WOLVES_NEEDED} wolves` : quest.wolves === WOLVES_NEEDED ? 'Wolf Hunt: return to Garrick' : null,
     huntLine(),
     quest.chief && !quest.cobbFree ? 'Free Cobb from the Redcap cage' : null,
+    quest.elsie === 1 ? 'Find Elsie in Bramblewood' : quest.elsie === 2 ? 'Tell Wilma her daughter is safe' : null,
   ].filter(Boolean);
   ui.side(side.length ? side.join('\n') : null);
 

@@ -44,6 +44,16 @@ export class Npc {
     scene.add(this.marker);
   }
 
+  /** Move somewhere new (out of sight) and take up a new walking route. */
+  relocate(x: number, z: number, route: THREE.Vector3[] = [], speed = this.walkSpeed) {
+    this.position.set(x, heightAt(x, z), z);
+    this.waypoints = route;
+    this.wpIndex = 0;
+    this.walkSpeed = speed;
+    this.speed = 0;
+    this.body.setTranslation({ x, y: this.position.y + 0.85, z }, true);
+  }
+
   update(dt: number) {
     const p = game.player;
     // villagers out of range sleep, detached from the scene graph
