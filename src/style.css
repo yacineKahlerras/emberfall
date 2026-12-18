@@ -58,6 +58,17 @@ canvas { display: block; }
 .cpin.poi::before { background: #c8b4ff; }
 .cpin.town small, .cpin.poi small, .cpin.danger small { opacity: 0.6; }
 
+/* ---------- Lock-on reticle ---------- */
+#lock-reticle { position: fixed; left: 0; top: 0; width: 34px; height: 34px; pointer-events: none; z-index: 5; }
+#lock-reticle i { position: absolute; width: 10px; height: 10px; border: 2px solid #ffcf7a; filter: drop-shadow(0 0 4px #ff8a2a) drop-shadow(0 0 1px #000); animation: lockspin 2.4s linear infinite; }
+#lock-reticle i:nth-child(1) { left: 0; top: 0; border-right: none; border-bottom: none; }
+#lock-reticle i:nth-child(2) { right: 0; top: 0; border-left: none; border-bottom: none; }
+#lock-reticle i:nth-child(3) { left: 0; bottom: 0; border-right: none; border-top: none; }
+#lock-reticle i:nth-child(4) { right: 0; bottom: 0; border-left: none; border-top: none; }
+#lock-reticle.boss i { border-color: #ff5a3a; }
+#lock-reticle::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; background: #ffe2a0; transform: rotate(45deg); box-shadow: 0 0 6px #ff9a3a; }
+@keyframes lockspin { 50% { transform: scale(0.8); } }
+
 /* ---------- World map ---------- */
 #worldmap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(rgba(20,12,4,0.55), rgba(8,4,0,0.85)); z-index: 20; }
 .map-frame { position: relative; padding: 18px 22px 14px; background: linear-gradient(#3a2814, #24180c); border: 2px solid #b8873a; border-radius: 10px; box-shadow: 0 20px 80px rgba(0,0,0,0.7), inset 0 0 30px rgba(0,0,0,0.6); }

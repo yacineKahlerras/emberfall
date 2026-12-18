@@ -7,7 +7,8 @@ import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, type SwingName } from './humanoid';
 import { SwordTrail, fx, damageNumber, feel, shockwave, flashLight, FIRE } from '../game/fx';
 import { playerStrike, flaskMesh, type StrikeDef } from '../game/combat';
-import { levelDamage, usePotion, progress } from '../game/progress';
+import { levelDamage, usePotion } from '../game/progress';
+import { lock } from '../game/lockon';
 import { spawnProjectile } from '../game/projectiles';
 import { game, type Hittable } from '../game/state';
 import { SPAWN, heightAt } from '../world/layout';
@@ -230,6 +231,8 @@ export class Player {
 
   /** Soft lock: the closest enemy roughly in front, if any. */
   private softTarget(dir: THREE.Vector3, range = 6, cone = 1.4): Hittable | null {
+    const lt = lock.target;
+    if (lt && lt.canBeHit() && lt.position.distanceTo(this.position) < Math.max(range, 8) + lt.radius) return lt;
     let best: Hittable | null = null, bestScore = Infinity;
     for (const e of game.enemies) {
       if (!e.canBeHit()) continue;
@@ -330,7 +333,7 @@ export class Player {
     this.blockK = wantBlock ? 1 : 0;
 
     // --- Dodge roll ---
-    const wantRoll = canAct && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC') || input.pressed('Mouse1'));
+    const wantRoll = canAct && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC'));
     if (wantRoll && !this.roll && !this.leap && this.grounded && (!this.attack || this.attack.t > MOVES[this.attack.move].dur * 0.35)) {
       const dir = wish.lengthSq() ? wish.clone() : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       this.roll = { t: 0, dir };

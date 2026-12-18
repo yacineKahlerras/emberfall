@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { camera } from '../core/engine';
 import { RAPIER, world, blocksCamera } from '../core/physics';
 import { input } from '../core/input';
-import { clamp, damp, lerp, noise2 } from '../core/math';
+import { angleDelta, clamp, damp, lerp, noise2 } from '../core/math';
 import { feel } from './fx';
 import { game } from './state';
 import { dialogNpc } from './story';
 import { heightAt } from '../world/layout';
 import { indoor } from '../world/interiors';
+import { lock, updateLock } from './lockon';
 
 const SENS = 0.0024;
 
@@ -32,7 +33,18 @@ export function snapCamera() {
 export function updateCamera(dt: number, snap = false) {
   cam.t += dt;
   const m = input.consumeMouse();
-  if (game.mode === 'play' || game.mode === 'dead') {
+  updateLock(m.dx);
+  const locked = lock.target;
+  if (locked && game.mode === 'play') {
+    // keep the target framed: swing around behind the player, looking at the foe
+    const p0 = game.player.position;
+    const want = Math.atan2(locked.position.x - p0.x, locked.position.z - p0.z);
+    cam.yaw += angleDelta(cam.yaw, want) * damp(7, dt);
+    const dist = Math.hypot(locked.position.x - p0.x, locked.position.z - p0.z);
+    const wantPitch = clamp(0.18 + (locked.height - 2) * 0.04 + Math.max(0, 6 - dist) * 0.03, 0.1, 0.6);
+    cam.pitch += (wantPitch - cam.pitch) * damp(3, dt);
+    cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);
+  } else if (game.mode === 'play' || game.mode === 'dead') {
     cam.yaw -= m.dx * SENS;
     cam.pitch = clamp(cam.pitch + m.dy * SENS, -0.35, 1.25);
     cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);
