@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { input } from '../core/input';
 import { sfx } from '../core/audio';
+import { pick } from '../core/math';
 import { Npc, type Talk } from '../actors/npcs';
 import { setBossIntroHandler, setKillHandler, type Kind } from '../actors/enemies';
 import { interactables, setReadHandler, rewards, type Interactable } from './interact';
@@ -9,6 +10,7 @@ import { game } from './state';
 import { ui } from './ui';
 import { CAMP, CASTLE, CITY, FOREST_W, LAKE, POI } from '../world/layout';
 import { interiors } from '../world/interiors';
+import { questTarget, openShop } from './menus';
 
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
@@ -180,6 +182,10 @@ export function buildPeople() {
     new Npc('Lyra the Healer', { skin: 0xf0c8a8, shirt: 0xe9e2f5, pants: 0xb8a8d8, boots: 0x6a5a8a, hair: 0xd8a040, hairStyle: 'long', dress: 0xb8a8d8, dressLength: 0.8, blush: true, eyeColor: 0x2a6a4a }, HEALER.x, HEALER.z, Math.PI / 2, healerTalk),
     new Npc('Captain Brann', { skin: 0xb07a5a, shirt: 0x8e1f2b, pants: 0x3b3027, boots: 0x2a1f18, armor: 0x7d858f, helmet: 0x7d858f, cape: 0x8e1f2b, sword: 'iron' }, BRANN.x, BRANN.z, Math.PI, brannTalk),
     new Npc('Greta', { skin: 0xe8b896, shirt: 0xf3ead8, pants: 0x5a3d2b, boots: 0x2a1f18, hair: 0x8a4a20, hairStyle: 'bun', dress: 0xc0392b, dressLength: 0.75, apron: 0xf3ead8, blush: true }, C.x - 9, C.z + 10, Math.PI + 0.6, () => ({ lines: ['Fresh apples! Well... fresh-ish. The slimes got to the good ones.'] })),
+    new Npc('Odo the Peddler', { skin: 0xd9a989, shirt: 0x2e5a8a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x5a3a1a, hat: 'cap', hatColor: 0x8a2a2a, beard: 0x5a3a1a, belt: 0xd4af37, apron: 0x6a4a2a }, C.x + 9, C.z + 10, Math.PI - 0.6, () => ({
+      lines: [pick(['Potions, whetstones, padded coats! Coin first, questions later.', 'Back again? Bandits on the south road are hurting trade. Buy something, cheer me up.', 'Everything a hero needs, at prices a hero can... mostly afford.'])],
+      onEnd: () => openShop('Odo the Peddler'),
+    })),
     new Npc('Pip', { skin: 0xf0c8a8, shirt: 0x27ae60, pants: 0x3b5998, boots: 0x5a3d2b, hair: 0xc07030, hairStyle: 'spiky', blush: true }, C.x + 6, C.z, 0, () => ({ lines: ['Whoa, a real knight! Can I hold the sword? Just for a second? Pleeease?'] }),
       [W(C.x + 6, C.z), W(C.x, C.z + 7), W(C.x - 6, C.z), W(C.x, C.z - 7)], 4.2, 0.72),
     new Npc('Guard Hollis', { skin: 0xd9a989, shirt: 0x2c4a8a, pants: 0x3b3027, boots: 0x2a1f18, armor: 0x8a929c, helmet: 0x8a929c, sword: 'iron' }, C.x + 3, C.z - 36, Math.PI, () => ({ lines: ['North road leads to the keep. Nothing good comes down it lately.'] })),
@@ -369,6 +375,7 @@ export function updateStory(dt: number) {
   ui.side(quest.wolves >= 0 && quest.wolves < WOLVES_NEEDED ? `Wolf Hunt: ${quest.wolves}/${WOLVES_NEEDED} wolves` : quest.wolves === WOLVES_NEEDED ? 'Wolf Hunt: return to Garrick' : null);
 
   const o = objective();
+  questTarget.pos = o.at;
   ui.quest(o.title, o.text, o.at ? Math.hypot(o.at.x - p.position.x, o.at.z - p.position.z) : null);
 
   if (game.mode === 'dialog' && reading.text) {

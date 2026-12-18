@@ -25,6 +25,7 @@
         <div id="quest-side" class="hidden"></div>
       </div>
 
+      <div id="compass" class="hidden"><div id="compass-strip"></div><div class="compass-needle"></div></div>
       <div id="boss" class="hidden">
         <div id="boss-name"></div>
         <div class="bar boss"><div id="boss-ghost" class="ghost"></div><div id="boss-fill" class="fill"></div></div>
@@ -49,10 +50,26 @@
       <div id="combo"><span id="combo-n">0</span><small>hits</small></div>
 
       <div id="controls">
-        <b>WASD</b> move · <b>Click</b> combo · <b>Hold click</b> charge · <b>Right-click</b> shield (tap to parry) · <b>Q</b> dodge · <b>1 2 3</b> abilities · <b>4</b> potion · <b>Shift</b> sprint · <b>E</b> interact
+        <b>WASD</b> move · <b>Click</b> combo · <b>Hold click</b> charge · <b>Right-click</b> shield (tap to parry) · <b>Q</b> dodge · <b>1 2 3</b> abilities · <b>4</b> potion · <b>M</b> map · <b>Shift</b> sprint · <b>E</b> interact
       </div>
     </div>
 
+    <div id="worldmap" class="hidden">
+      <div class="map-frame">
+        <div class="map-title">The Emberfall Valley</div>
+        <div class="map-wrap"><canvas id="map-canvas"></canvas><div id="map-pins"></div></div>
+        <div id="map-hint"></div>
+        <button id="map-close">✕</button>
+      </div>
+    </div>
+    <div id="shop" class="hidden">
+      <div class="shop-card">
+        <div class="shop-head"><span id="shop-name">Merchant</span><span class="shop-purse"><i></i><b id="shop-gold">0</b></span></div>
+        <div id="shop-list"></div>
+        <div class="shop-hint">Click or press 1–5 to buy · E / Esc to leave</div>
+        <button id="shop-close">✕</button>
+      </div>
+    </div>
     <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
     <div id="toast"></div>
     <div id="death"><div>You have fallen</div><small>Returning to Emberfall…</small></div>
@@ -76,7 +93,7 @@
           <span><b>1 · 2 · 3</b> Bolt · Leap · Nova</span><span><b>Sprint + click</b> Dash strike</span>
           <span><b>Space</b> Jump (click in air: plunge)</span><span><b>Shift</b> Sprint</span>
           <span><b>E</b> Talk / interact</span><span><b>4 / H</b> Drink a potion</span>
-          <span><b>Scroll</b> Zoom</span><span><b>Shrines</b> Refill potions</span>
+          <span><b>M / Tab</b> World map · travel</span><span><b>Shrines</b> Refill potions</span>
         </div>
         <button id="play">Loading…</button>
       </div>

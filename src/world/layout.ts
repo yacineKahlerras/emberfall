@@ -6,9 +6,28 @@ export const CASTLE = { x: 0, z: -122, half: 34 };
 export const FOREST_W = { x: -100, z: -10, r: 58 };
 export const FOREST_E = { x: 105, z: -70, r: 45 };
 export const LAKE = { x: 92, z: 45, r: 26 };
+export const FOREST_S = { x: -92, z: 122, r: 34 }; // Bramblewood, between town and the bandits
+export const PINES_W = { x: -212, z: 46, r: 40 }; // the dark pines of the western moor
+/** Places where buildings and set pieces stand: trees and rocks keep out. */
+export const KEEP_CLEAR = (): { x: number; z: number; r: number }[] => [HAMLET, BANDITS, GRAVEYARD, CHAPEL, RUINS, STONES];
 export const CAMP = { x: 9, z: 6 }; // Captain Brann's camp on the north road
-export const WORLD_SIZE = 400;
-export const BOUNDARY = 172;
+// The wider world (south, east and west of the old valley)
+export const HAMLET = { x: 6, z: 188, r: 24 }; // Millbrook: a farming hamlet with a windmill
+export const BANDITS = { x: -172, z: 142, r: 28 }; // Redcap Hollow: the bandits' stockade
+export const MARSH = { x: 168, z: 150, r: 50 }; // Gloamfen: black pools and dead trees
+export const GRAVEYARD = { x: 122, z: 178, r: 15 }; // Hollow Rest: barrow graves on the marsh edge
+export const CHAPEL = { x: 182, z: 158, r: 12 }; // a drowned chapel in the heart of the fen
+export const RUINS = { x: -236, z: -46, r: 20 }; // Old Watch: a ruined tower held by the dead
+export const STONES = { x: 238, z: -8, r: 15 }; // the Ninefold Stones on the eastern heath
+export const MARSH_WATER = -0.55;
+export const WORLD_SIZE = 720;
+/** Radius where the walkable land ends, by direction: the valley narrows to the north around the keep. */
+export function edgeRadius(x: number, z: number) {
+  const r = Math.hypot(x, z) || 1;
+  const north = Math.max(0, -z / r);
+  return 318 - 128 * north * north;
+}
+export const BOUNDARY = 300; // legacy: the widest the walkable land gets
 export const SPAWN = { x: 0, z: 68 };
 
 /** Places in the wilds that need open ground: boss arenas, camps, shrines. Trees keep clear of them. */
@@ -28,6 +47,13 @@ export const ROADS: [number, number, number, number][] = [
   [0, 40, 0, -86], // city -> castle gate
   [-14, 52, -55, 30], // city -> west woods
   [14, 45, 60, 20], // city -> lake
+  [0, 90, 4, 166], // city south gate -> Millbrook
+  [-12, 192, -142, 150], // Millbrook -> Redcap Hollow
+  [24, 190, 108, 172], // Millbrook -> Hollow Rest and the fen
+  [-55, 30, -150, -24], // west woods -> Old Watch
+  [-150, -24, -214, -42],
+  [60, 20, 150, 6], // lake -> the eastern heath
+  [150, 6, 222, -4],
 ];
 
 export function roadDistance(x: number, z: number) {
@@ -49,15 +75,35 @@ export function heightAt(x: number, z: number) {
     smoothstep(3, 14, roadDistance(x, z)),
     smoothstep(6, 18, Math.hypot(x - CAMP.x, z - CAMP.z)),
   );
+  // flatten the hamlet, the stockade, the ruins and the stone circle
+  h *= Math.min(
+    smoothstep(HAMLET.r, HAMLET.r + 18, Math.hypot(x - HAMLET.x, z - HAMLET.z)),
+    smoothstep(BANDITS.r - 4, BANDITS.r + 14, Math.hypot(x - BANDITS.x, z - BANDITS.z)) * 0.8 + 0.2,
+    smoothstep(RUINS.r, RUINS.r + 14, Math.hypot(x - RUINS.x, z - RUINS.z)) * 0.7 + 0.3,
+    smoothstep(GRAVEYARD.r, GRAVEYARD.r + 10, Math.hypot(x - GRAVEYARD.x, z - GRAVEYARD.z)),
+  );
   h *= flat;
+  // Gloamfen: low, waterlogged ground broken into black pools
+  const dm = Math.hypot(x - MARSH.x, z - MARSH.z);
+  const fen = 1 - smoothstep(MARSH.r * 0.55, MARSH.r * 1.15, dm);
+  if (fen > 0) {
+    const pools = fbm(x * 0.045 + 21, z * 0.045 - 8, 3);
+    const chapel = smoothstep(CHAPEL.r, CHAPEL.r + 8, Math.hypot(x - CHAPEL.x, z - CHAPEL.z));
+    h = h * (1 - fen * 0.85) + fen * (MARSH_WATER + 0.25 - smoothstep(-0.1, 0.35, pools) * 1.2 * chapel);
+  }
+  // rolling heath to the east, raised moor around the old watch
+  h += smoothstep(150, 230, x) * fbm(x * 0.02 - 4, z * 0.02 + 2) * 6 * smoothstep(STONES.r, STONES.r + 30, Math.hypot(x - STONES.x, z - STONES.z));
   const r = Math.hypot(x, z);
+  const R = edgeRadius(x, z);
   // mountains ring the map, but open into a valley around the castle
-  h += smoothstep(135, 190, r) * (30 + fbm(x * 0.03, z * 0.03) * 22) * smoothstep(CASTLE.half + 6, CASTLE.half + 34, distCastle(x, z));
+  h += smoothstep(R - 62, R, r) * (30 + fbm(x * 0.03, z * 0.03) * 22) * smoothstep(CASTLE.half + 6, CASTLE.half + 34, distCastle(x, z));
+  // behind the keep the cliffs rise straight up, so its back wall stands against rock, not in it
+  h += smoothstep(CASTLE.z - CASTLE.half - 8, CASTLE.z - CASTLE.half - 40, z) * smoothstep(60, 20, Math.abs(x)) * 20;
   h -= (1 - smoothstep(LAKE.r * 0.35, LAKE.r, distLake(x, z))) * 3.4;
   return h;
 }
 
-export type Zone = 'city' | 'castle' | 'forestW' | 'forestE' | 'lake' | 'fields';
+export type Zone = 'city' | 'castle' | 'forestW' | 'forestE' | 'lake' | 'fields' | 'hamlet' | 'bandits' | 'marsh' | 'graveyard' | 'ruins' | 'stones';
 export const ZONE_NAMES: Record<Zone, [string, string]> = {
   city: ['Emberfall', 'A town at the edge of the wilds'],
   castle: ['Ravenhold Keep', 'Its stones remember the war'],
@@ -65,6 +111,12 @@ export const ZONE_NAMES: Record<Zone, [string, string]> = {
   forestE: ['Thornwood', 'Few travelers return the same'],
   lake: ['Mirrormere', 'Still water, still as glass'],
   fields: ['The Amber Fields', ''],
+  hamlet: ['Millbrook', 'Bread, beer and a creaking windmill'],
+  bandits: ['Redcap Hollow', 'Mind your purse'],
+  marsh: ['Gloamfen', 'The water whispers your name'],
+  graveyard: ['Hollow Rest', 'Here the dead do not stay buried'],
+  ruins: ['The Old Watch', 'A tower that fell, a garrison that did not'],
+  stones: ['The Ninefold Stones', 'Older than the kingdom'],
 };
 
 export function zoneAt(x: number, z: number): Zone {
@@ -73,5 +125,12 @@ export function zoneAt(x: number, z: number): Zone {
   if (Math.hypot(x - FOREST_W.x, z - FOREST_W.z) < FOREST_W.r) return 'forestW';
   if (Math.hypot(x - FOREST_E.x, z - FOREST_E.z) < FOREST_E.r) return 'forestE';
   if (distLake(x, z) < LAKE.r + 6) return 'lake';
+  const near = (p: { x: number; z: number; r: number }, pad = 6) => Math.hypot(x - p.x, z - p.z) < p.r + pad;
+  if (near(HAMLET, 10)) return 'hamlet';
+  if (near(BANDITS, 8)) return 'bandits';
+  if (near(GRAVEYARD, 4)) return 'graveyard';
+  if (near(MARSH, 0)) return 'marsh';
+  if (near(RUINS, 10)) return 'ruins';
+  if (near(STONES, 10)) return 'stones';
   return 'fields';
 }

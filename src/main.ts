@@ -14,7 +14,7 @@ import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structu
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
 import { spawnDog, updateDog, dog } from './actors/dog';
-import { CASTLE, CITY, FOREST_E, FOREST_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone } from './world/layout';
+import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
 import { spawnEnemy, updateSpikes } from './actors/enemies';
 import { updateProjectiles } from './game/projectiles';
@@ -26,6 +26,7 @@ import { ui } from './game/ui';
 import { buildPeople, updateStory, quest } from './game/story';
 import { updateCamera, snapCamera, cam } from './game/camera';
 import { progress, xpToNext, MAX_LEVEL, HP_PER_LEVEL } from './game/progress';
+import { updateMenus, setTravelHandler, lairs } from './game/menus';
 
 // ---------- Build the world ----------
 buildTerrain();
@@ -53,28 +54,41 @@ const scatter = (cx: number, cz: number, r: number, n: number, fn: (x: number, z
     placed++;
   }
 };
-scatter(FOREST_W.x + 25, FOREST_W.z + 8, 30, 10, (x, z) => spawnEnemy('slime', x, z));
-scatter(FOREST_E.x - 10, FOREST_E.z + 10, 25, 4, (x, z) => spawnEnemy('slime', x, z));
-// Wolves: a den in the Whispering Woods, a pack roaming Thornwood
-for (let i = 0; i < 4; i++) spawnEnemy('wolf', POI.wolfDen.x + rng() * 5 - 2.5, POI.wolfDen.z + rng() * 5 - 2.5);
-scatter(FOREST_E.x - 15, FOREST_E.z + 5, 14, 4, (x, z) => spawnEnemy('wolf', x, z));
-scatter(FOREST_W.x - 20, FOREST_W.z + 30, 10, 2, (x, z) => spawnEnemy('wolf', x, z));
-// Spiders lurk in Thornwood
-scatter(FOREST_E.x + 5, FOREST_E.z, 30, 8, (x, z) => spawnEnemy('spider', x, z));
-scatter(FOREST_W.x - 25, FOREST_W.z - 10, 14, 3, (x, z) => spawnEnemy('spider', x, z));
+// Encounters are small camps (2-4) with quiet stretches between them; the fields near town stay peaceful.
+const camp = (kind: Parameters<typeof spawnEnemy>[0], cx: number, cz: number, r: number, n: number) => scatter(cx, cz, r, n, (x, z) => spawnEnemy(kind, x, z));
+// The Whispering Woods: slimes in the glades, a wolf den, spiders in the deep shade
+camp('slime', FOREST_W.x + 30, FOREST_W.z + 14, 9, 3);
+camp('slime', FOREST_W.x - 8, FOREST_W.z + 34, 8, 3);
+for (let i = 0; i < 3; i++) spawnEnemy('wolf', POI.wolfDen.x + rng() * 5 - 2.5, POI.wolfDen.z + rng() * 5 - 2.5);
+camp('spider', FOREST_W.x - 28, FOREST_W.z - 6, 8, 2);
+// Thornwood: a wolf pack and spiders
+camp('wolf', FOREST_E.x - 18, FOREST_E.z + 10, 8, 3);
+camp('spider', FOREST_E.x + 18, FOREST_E.z - 4, 9, 3);
+camp('spider', FOREST_E.x - 6, FOREST_E.z - 26, 7, 2);
+camp('slime', FOREST_E.x - 30, FOREST_E.z + 30, 7, 2);
+// Bramblewood and the dark pines of the western moor
+camp('wolf', FOREST_S.x - 6, FOREST_S.z + 6, 7, 3);
+camp('slime', FOREST_S.x + 18, FOREST_S.z - 14, 6, 2);
+camp('spider', PINES_W.x + 8, PINES_W.z - 12, 9, 3);
+camp('wolf', PINES_W.x - 14, PINES_W.z + 20, 8, 3);
+// A wolf pack hunting on the eastern heath
+camp('wolf', STONES.x - 40, STONES.z + 34, 9, 3);
+// Skeleton stragglers on the moor road to the Old Watch
+camp('skeleton', RUINS.x + 62, RUINS.z + 22, 5, 2);
 // The undead garrison of Ravenhold: swordsmen, shield-bearers, archers on the walls, fire mages
 const C = CASTLE, gateZ = CASTLE.z + CASTLE.half;
-for (const [x, z] of [[-8, 12], [8, 14], [-14, 20], [14, 22], [-20, 4], [20, 6]]) spawnEnemy('skeleton', C.x + x, gateZ + z);
-for (const [x, z] of [[-3, 8], [3, 9]]) spawnEnemy('shieldSkel', C.x + x, gateZ + z);
-spawnEnemy('mage', C.x, gateZ + 26);
-for (const x of [-15, -24, 15, 24]) spawnEnemy('archer', C.x + x, gateZ - 0.6, { y: 9.05, sentry: true });
+for (const [x, z] of [[-8, 12], [8, 14], [-16, 21], [16, 22]]) spawnEnemy('skeleton', C.x + x, gateZ + z);
+for (const [x, z] of [[0, 8]]) spawnEnemy('shieldSkel', C.x + x, gateZ + z);
+spawnEnemy('mage', C.x, gateZ + 24);
+for (const x of [-15, 15, 24]) spawnEnemy('archer', C.x + x, gateZ - 0.6, { y: 9.05, sentry: true });
 for (const [x, z] of [[-22, -10], [22, -10]]) spawnEnemy('skeleton', C.x + x, C.z + z);
-for (const [x, z] of [[-20, 20], [20, 20], [-6, 24], [6, 24]]) spawnEnemy('shieldSkel', C.x + x, C.z + z);
+for (const [x, z] of [[-20, 20], [20, 20]]) spawnEnemy('shieldSkel', C.x + x, C.z + z);
 for (const [x, z] of [[-24, 4], [24, 4]]) spawnEnemy('mage', C.x + x, C.z + z);
 // Bosses: the Warden sleeps in the courtyard, Mossroot in its grove, the Broodmother in her web
-spawnEnemy('golem', C.x, C.z + 4, { dormant: true });
-spawnEnemy('treant', POI.treant.x, POI.treant.z, { dormant: true });
-spawnEnemy('brood', POI.brood.x, POI.brood.z, { dormant: true });
+const lair = (e: ReturnType<typeof spawnEnemy>) => lairs.push({ name: e.def.boss![0], pos: e.home, alive: () => e.alive });
+lair(spawnEnemy('golem', C.x, C.z + 4, { dormant: true }));
+lair(spawnEnemy('treant', POI.treant.x, POI.treant.z, { dormant: true }));
+lair(spawnEnemy('brood', POI.brood.x, POI.brood.z, { dormant: true }));
 
 // Treasure, herbs, shrines and signs out in the wilds
 chest(POI.treant.x + 3, POI.treant.z - 9, 0.4, rewards.orbs(new THREE.Vector3(POI.treant.x + 3, 0, POI.treant.z - 9), 5));
@@ -83,8 +97,14 @@ chest(POI.brood.x - 6, POI.brood.z + 9, 3.6, rewards.might(1.1));
 chest(POI.hunter.x - 3, POI.hunter.z + 3, 1.2, rewards.orbs(new THREE.Vector3(POI.hunter.x - 3, 0, POI.hunter.z + 3), 3));
 chest(C.x + 26, C.z - 22, -0.6, rewards.vitality(15));
 chest(C.x - 8, C.z - 26, 0.2, rewards.might(1.1));
-shrine(POI.glade.x, POI.glade.z);
-shrine(POI.thornShrine.x, POI.thornShrine.z);
+shrine(POI.glade.x, POI.glade.z, 'Glade of Whispers');
+shrine(POI.thornShrine.x, POI.thornShrine.z, 'Thorn Altar');
+shrine(CITY.x + 9, CITY.z + 46, 'Emberfall South Gate');
+shrine(CAMP.x - 10, CAMP.z - 14, 'Keep Road');
+shrine(RUINS.x + 34, RUINS.z + 22, 'Watchman\'s Rest');
+shrine(STONES.x - 24, STONES.z + 12, 'Ninefold Heath');
+shrine(GRAVEYARD.x - 30, GRAVEYARD.z - 8, 'Fenwatch');
+shrine(FOREST_S.x + 34, FOREST_S.z + 20, 'Bramble Crossing');
 scatter(FOREST_W.x + 5, FOREST_W.z, 50, 16, (x, z) => herb(x, z, 'herb'));
 scatter(FOREST_E.x, FOREST_E.z, 38, 10, (x, z) => herb(x, z, 'mushroom'));
 scatter(FOREST_W.x + 35, FOREST_W.z + 20, 22, 8, (x, z) => herb(x, z, 'berries'));
@@ -104,6 +124,7 @@ for (const [x, z, k] of [[-10, 30, 'crate'], [10, 30, 'barrel'], [-28, 25, 'barr
 
 snapCamera();
 followSun(game.player.position);
+setTravelHandler(() => { cam.yaw = game.player.yaw; snapCamera(); });
 
 const drawProgress = () => ui.progress(progress.level, progress.level >= MAX_LEVEL ? 1 : progress.xp / xpToNext(progress.level), progress.gold, progress.potions, progress.maxPotions);
 progress.onChange = drawProgress;
@@ -145,7 +166,7 @@ function frame() {
   game.time += dt;
   timeUniform.value += raw;
 
-  if (game.mode !== 'start') {
+  if (game.mode !== 'start' && game.mode !== 'menu') {
     game.player.update(dt);
     for (const e of game.enemies) e.update(dt);
     for (const n of game.npcs) n.update(dt);
@@ -228,6 +249,7 @@ function frame() {
   ui.abilities(game.player.cooldowns.map((c, i) => c / ABILITIES[i].cd), game.player.charge, game.player.blocking);
   ui.combo(game.player.comboHits);
   ui.update(raw);
+  updateMenus(raw);
   grade.uniforms.uTime.value = game.time % 100;
 
   input.endFrame();

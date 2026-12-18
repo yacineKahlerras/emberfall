@@ -128,6 +128,7 @@ export class Player {
   private flask: THREE.Group | null = null;
   get drinking() { return this.drink !== null; }
   blessT = 0;
+  cdMult = 1;
   bless(sec: number) { this.blessT = sec; }
 
   upgradeSword() {
@@ -388,10 +389,10 @@ export class Player {
     // --- Abilities ---
     if (canAct && !busy && this.blockK === 0) {
       if ((input.pressed('Digit1') || input.pressed('KeyR')) && this.cooldowns[0] <= 0) {
-        this.cooldowns[0] = ABILITIES[0].cd;
+        this.cooldowns[0] = ABILITIES[0].cd * this.cdMult;
         this.startMove('cast', aimDir);
       } else if ((input.pressed('Digit2') || input.pressed('KeyX')) && this.cooldowns[1] <= 0 && this.grounded) {
-        this.cooldowns[1] = ABILITIES[1].cd;
+        this.cooldowns[1] = ABILITIES[1].cd * this.cdMult;
         const t = this.softTarget(aimDir, 13, 0.9);
         const dest = t ? t.position.clone() : this.position.clone().addScaledVector(aimDir, 7);
         const flat = dest.clone().sub(this.position).setY(0);
@@ -403,7 +404,7 @@ export class Player {
         sfx.swoosh(0.5);
         fx.dust(this.position, 12);
       } else if ((input.pressed('Digit3') || input.pressed('KeyV')) && this.cooldowns[2] <= 0) {
-        this.cooldowns[2] = ABILITIES[2].cd;
+        this.cooldowns[2] = ABILITIES[2].cd * this.cdMult;
         this.startMove('nova', aimDir);
       }
     }

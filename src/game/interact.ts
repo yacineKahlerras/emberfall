@@ -144,8 +144,12 @@ export function herb(x: number, z: number, kind: 'herb' | 'berries' | 'mushroom'
   });
 }
 
+/** Every shrine in the world: once found, you can travel between them from the map. */
+export const shrines: { pos: THREE.Vector3; name: string; found: boolean }[] = [];
+
 /** Standing stone shrine: restores health and empowers the blade for a while. */
-export function shrine(x: number, z: number) {
+export function shrine(x: number, z: number, name = 'Wayshrine') {
+  shrines.push({ pos: new THREE.Vector3(x, heightAt(x, z), z), name, found: false });
   const y = heightAt(x, z);
   const g = new THREE.Group();
   g.position.set(x, y, z);

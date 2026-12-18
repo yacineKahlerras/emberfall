@@ -4,7 +4,7 @@ import { scene, glowPointsMaterial, timeUniform } from '../core/engine';
 import { staticBall, staticBox, staticCylinder, camIgnore } from '../core/physics';
 import { fbm, range, rng } from '../core/math';
 import {
-  CAMP, CASTLE, CITY, FOREST_E, FOREST_W, LAKE, POIS, distCastle, distCity, distLake, heightAt, roadDistance,
+  CAMP, CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, LAKE, POIS, MARSH, MARSH_WATER, KEEP_CLEAR, distCastle, distCity, distLake, heightAt, roadDistance, edgeRadius,
 } from './layout';
 
 /** Spots taken by trees/rocks/buildings so things don't overlap. */
@@ -18,8 +18,9 @@ export function isFree(x: number, z: number, r: number) {
 function openGround(x: number, z: number) {
   return (
     roadDistance(x, z) > 6 && distCity(x, z) > CITY.r + 4 && distCastle(x, z) > CASTLE.half + 6 &&
-    distLake(x, z) > LAKE.r + 3 && Math.hypot(x - CAMP.x, z - CAMP.z) > 14 && Math.hypot(x, z) < 160 &&
-    heightAt(x, z) < 14
+    distLake(x, z) > LAKE.r + 3 && Math.hypot(x - CAMP.x, z - CAMP.z) > 14 && Math.hypot(x, z) < edgeRadius(x, z) - 44 &&
+    heightAt(x, z) < 14 && heightAt(x, z) > MARSH_WATER + 0.35 && Math.hypot(x - MARSH.x, z - MARSH.z) > MARSH.r * 0.8 &&
+    KEEP_CLEAR().every((p) => Math.hypot(x - p.x, z - p.z) > p.r + 6)
   );
 }
 
@@ -381,7 +382,7 @@ export function buildNature() {
   const pickBroad = (): TreeKind => (['oak0', 'oak1', 'oak2', 'birch', 'oak0', 'oak1'] as const)[Math.floor(rng() * 6)];
 
   // Forests grow in groves with open glades between them, not as an even carpet
-  for (const [f, count, pineChance] of [[FOREST_W, 330, 0.55], [FOREST_E, 230, 0.8]] as const) {
+  for (const [f, count, pineChance] of [[FOREST_W, 330, 0.55], [FOREST_E, 230, 0.8], [FOREST_S, 150, 0.25], [PINES_W, 210, 0.92]] as const) {
     let placed = 0;
     for (let i = 0; i < count * 6 && placed < count; i++) {
       const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * f.r;
@@ -395,7 +396,7 @@ export function buildNature() {
       placed++;
     }
     // a few ancient giants anchor the groves
-    for (let i = 0, n = 0; i < 200 && n < (f === FOREST_W ? 6 : 3); i++) {
+    for (let i = 0, n = 0; i < 200 && n < (f === FOREST_W ? 6 : f === PINES_W ? 1 : 3); i++) {
       const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * f.r * 0.85;
       const x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
       if (!openGround(x, z) || !isFree(x, z, 4.5)) continue;
@@ -413,8 +414,8 @@ export function buildNature() {
     }
   }
   // Scattered trees across the fields and the town edge (the castle valley stays clear)
-  for (let i = 0; i < 300; i++) {
-    const x = range(-160, 160), z = range(-160, 160);
+  for (let i = 0; i < 1100; i++) {
+    const x = range(-300, 300), z = range(-300, 300);
     if (!openGround(x, z) || !isFree(x, z, 3) || distCastle(x, z) < CASTLE.half + 42) continue;
     placeTree(x, z, rng() < 0.3 ? 'pine' : rng() < 0.06 ? 'dead' : pickBroad(), range(0.9, 1.4));
   }
@@ -432,9 +433,10 @@ export function buildNature() {
 
   // Rocks with moss, in three shapes
   const rocks: THREE.Matrix4[][] = [[], [], []], rockTint: THREE.Color[][] = [[], [], []];
-  for (let i = 0; i < 260; i++) {
-    const x = range(-165, 165), z = range(-165, 165);
-    if (!openGround(x, z) && Math.hypot(x, z) < 160) continue;
+  for (let i = 0; i < 760; i++) {
+    const x = range(-320, 320), z = range(-320, 320);
+    if (!openGround(x, z) && Math.hypot(x, z) < edgeRadius(x, z) - 44) continue;
+    if (KEEP_CLEAR().some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 4) || Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 0.8) continue;
     if (!isFree(x, z, 1.5) || distCastle(x, z) < CASTLE.half + 8) continue;
     const s = range(0.5, 2.2);
     const y = heightAt(x, z);
@@ -463,8 +465,8 @@ export function buildNature() {
     return rot;
   };
   const solid = (c: { handle: number }) => camIgnore.add(c.handle);
-  for (const f of [FOREST_W, FOREST_E]) {
-    for (let i = 0; i < 700; i++) {
+  for (const f of [FOREST_W, FOREST_E, FOREST_S, PINES_W]) {
+    for (let i = 0; i < (f === FOREST_W || f === FOREST_E ? 700 : 420); i++) {
       const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * (f.r + 8);
       const x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
       if (!openGround(x, z) || !isFree(x, z, 0.6)) continue;
@@ -479,8 +481,8 @@ export function buildNature() {
       } else { const s = range(0.8, 1.2); scatter(x, z, stumps, s); solid(staticCylinder(x, y + 0.3, z, 0.3, 0.45 * s)); reserve(x, z, 0.6); }
     }
   }
-  for (let i = 0; i < 500; i++) {
-    const x = range(-150, 150), z = range(-150, 150);
+  for (let i = 0; i < 1400; i++) {
+    const x = range(-290, 290), z = range(-290, 290);
     if (!openGround(x, z) || !isFree(x, z, 1.2)) continue;
     const s = range(0.6, 1.2);
     scatter(x, z, bushes[i % 2], s);

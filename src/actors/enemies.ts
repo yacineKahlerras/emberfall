@@ -2,17 +2,18 @@ import * as THREE from 'three';
 import { camera, scene } from '../core/engine';
 import { RAPIER, world, charController, isScenery } from '../core/physics';
 import { sfx } from '../core/audio';
-import { angleDelta, clamp, damp, range, rng } from '../core/math';
+import { angleDelta, clamp, damp, range, rng, pick } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, type Pose, type SwingName, type Look } from './humanoid';
 import { WolfModel, SpiderModel, type BeastMode } from './beasts';
-import { fx, damageNumber, feel, shockwave, telegraph, flashLight, FIRE, VENOM, ARCANE } from '../game/fx';
+import { fx, damageNumber, feel, shockwave, telegraph, flashLight, FIRE, VENOM, ARCANE, FROST } from '../game/fx';
 import { dropOrb, dropGold } from '../game/combat';
 import { BOUNTY, gainXp } from '../game/progress';
 import { spawnProjectile, lob, leadTarget } from '../game/projectiles';
 import { game, type HitInfo, type Hittable } from '../game/state';
 import { heightAt } from '../world/layout';
 
-export type Kind = 'slime' | 'skeleton' | 'shieldSkel' | 'archer' | 'mage' | 'wolf' | 'spider' | 'spiderling' | 'golem' | 'treant' | 'brood';
+export type Kind = 'slime' | 'skeleton' | 'shieldSkel' | 'archer' | 'mage' | 'wolf' | 'spider' | 'spiderling' | 'golem' | 'treant' | 'brood'
+  | 'bandit' | 'banditArcher' | 'chief' | 'ghoul' | 'wraith' | 'lich';
 
 interface Def {
   hp: number; speed: number; aggro: number; leash: number; range: number;
@@ -32,6 +33,12 @@ const DEFS: Record<Kind, Def> = {
   spiderling: { hp: 16, speed: 6.0, aggro: 30, leash: 60, range: 1.4, radius: 0.32, halfH: 0.02, height: 0.5, respawn: 0, poise: 0 },
   golem: { hp: 700, speed: 3.0, aggro: 18, leash: 45, range: 4.6, radius: 1.05, halfH: 1.25, height: 4.6, respawn: 0, poise: 1, boss: ['The Stone Warden', 'Guardian of Ravenhold'] },
   treant: { hp: 820, speed: 2.6, aggro: 20, leash: 40, range: 5.0, radius: 1.3, halfH: 1.5, height: 6.4, respawn: 0, poise: 1, boss: ['Old Mossroot', 'Heart of the Whispering Woods'] },
+  bandit: { hp: 70, speed: 4.2, aggro: 15, leash: 38, range: 2.3, radius: 0.38, halfH: 0.5, height: 1.85, respawn: 1, poise: 0.1 },
+  banditArcher: { hp: 48, speed: 3.8, aggro: 22, leash: 38, range: 20, radius: 0.36, halfH: 0.5, height: 1.85, respawn: 1, poise: 0, keep: [8, 16] },
+  ghoul: { hp: 54, speed: 4.9, aggro: 14, leash: 36, range: 2.1, radius: 0.36, halfH: 0.45, height: 1.6, respawn: 1, poise: 0 },
+  wraith: { hp: 64, speed: 3.6, aggro: 20, leash: 40, range: 15, radius: 0.38, halfH: 0.5, height: 2.0, respawn: 1, poise: 0.3, keep: [6, 12] },
+  chief: { hp: 600, speed: 4.1, aggro: 16, leash: 34, range: 2.9, radius: 0.55, halfH: 0.62, height: 2.35, respawn: 0, poise: 1, boss: ['Varg Redcap', 'Chief of the Redcap Bandits'] },
+  lich: { hp: 920, speed: 2.6, aggro: 18, leash: 30, range: 14, radius: 0.6, halfH: 0.7, height: 2.7, respawn: 0, poise: 1, keep: [5, 12], boss: ['The Hollow King', 'Lord of the Drowned Chapel'] },
   brood: { hp: 640, speed: 5.2, aggro: 20, leash: 40, range: 4.2, radius: 1.5, halfH: 0.4, height: 2.6, respawn: 0, poise: 1, boss: ['The Broodmother', 'Queen of Thornwood'] },
 };
 
@@ -41,7 +48,7 @@ const RESPAWN_AFTER = 600;
 const RESPAWN_FAR = 80;
 /** Praying at a shrine wakes the fallen: every camp refills once the player is away from it. */
 export function resetCamps() { for (const e of game.enemies) e.markReset(); }
-type State = 'idle' | 'alert' | 'intro' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stagger' | 'search' | 'return' | 'dead' | 'dormant';
+type State = 'idle' | 'alert' | 'intro' | 'rise' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stagger' | 'search' | 'return' | 'dead' | 'dormant';
 
 interface Atk {
   id: string;
@@ -101,9 +108,13 @@ const handPos = (e: Enemy, left = false) => {
 
 /** Wooden spikes / stone spears that burst out of the ground. */
 const spikeGeo = new THREE.ConeGeometry(0.22, 1.8, 5).translate(0, 0.9, 0);
-const spikeMats = { wood: new THREE.MeshStandardMaterial({ color: 0x4a3424, roughness: 0.9, flatShading: true }), stone: new THREE.MeshStandardMaterial({ color: 0x7c7770, roughness: 0.95, flatShading: true }) };
+const spikeMats = {
+  wood: new THREE.MeshStandardMaterial({ color: 0x4a3424, roughness: 0.9, flatShading: true }),
+  stone: new THREE.MeshStandardMaterial({ color: 0x7c7770, roughness: 0.95, flatShading: true }),
+  ice: new THREE.MeshStandardMaterial({ color: 0xa8e4ff, roughness: 0.15, metalness: 0.1, flatShading: true, emissive: 0x2a8ab0, emissiveIntensity: 0.6, transparent: true, opacity: 0.88 }),
+};
 const spikes: { g: THREE.Group; t: number }[] = [];
-function eruptSpikes(at: THREE.Vector3, radius: number, kind: 'wood' | 'stone') {
+function eruptSpikes(at: THREE.Vector3, radius: number, kind: 'wood' | 'stone' | 'ice') {
   const g = new THREE.Group();
   const n = Math.round(5 + radius * 3);
   for (let i = 0; i < n; i++) {
@@ -119,7 +130,7 @@ function eruptSpikes(at: THREE.Vector3, radius: number, kind: 'wood' | 'stone') 
   g.scale.y = 0.01;
   scene.add(g);
   spikes.push({ g, t: 0 });
-  fx.debris(at, new THREE.Color(kind === 'wood' ? 0x5a4030 : 0x7c7770), 10, 7, 0.22);
+  fx.debris(at, new THREE.Color(kind === 'wood' ? 0x5a4030 : kind === 'ice' ? 0xc8f0ff : 0x7c7770), 10, 7, 0.22);
   fx.dust(at, 10);
 }
 export function updateSpikes(dt: number) {
@@ -242,12 +253,85 @@ const BROOD_ATTACKS: Atk[] = [
     start: () => sfx.hiss(),
     hit: (e) => { for (let i = 0; i < 4; i++) { const a = e.yaw + Math.PI + range(-1.2, 1.2); const s = spawnEnemy('spiderling', e.position.x + Math.sin(a) * 2.5, e.position.z + Math.cos(a) * 2.5); s.state = 'chase'; fx.burst(s.position.clone().setY(s.position.y + 0.4), VENOM[0], 10, 3, 0.1); } } },
 ];
+// ---------- Bandits ----------
+const bomb = (e: Enemy, to: THREE.Vector3, dmg = 14) => {
+  const from = handPos(e).add(new THREE.Vector3(0, 0.3, 0));
+  to.y = heightAt(to.x, to.z);
+  const t = Math.max(0.7, from.distanceTo(to) / 13);
+  spawnProjectile({ kind: 'fire', owner: 'enemy', from, vel: lob(from, to, 16, t), gravity: 16, damage: dmg, splash: 2.4, size: 0.3, source: e });
+};
+const BANDIT_ATTACKS: Atk[] = [
+  ...SK_ATTACKS.filter((a) => a.id !== 'throw'),
+  { id: 'bomb', swing: 'throwR', min: 5, max: 13, weight: 1.5, cd: 7, windup: 0.7, strike: 0.3, recover: 0.5, peak: 0.55, hitU: 0.62,
+    start: (e) => { e.mark = leadTarget(e.position, 13, 0.7); telegraph(e.mark.clone().setY(heightAt(e.mark.x, e.mark.z)), 2.4, 1.3, FIRE[2].clone().multiplyScalar(0.6)); },
+    during: (e) => { if (rng() < 0.5) fx.fire(handPos(e), 1, 0.03, 0.06); },
+    hit: (e) => bomb(e, e.mark!.clone()) },
+];
+const CHIEF_ATTACKS: Atk[] = [
+  { id: 'cleave', swing: 'slashR', min: 0, max: 3.4, weight: 3, cd: 0, windup: 0.6, strike: 0.32, recover: 0.5, peak: 0.27, hitU: 0.45, next: 'cleave2', hit: (e) => { melee(e, e.enraged ? 20 : 16, 3.4, 1.4); fx.dust(ahead(e, 2), 5); } },
+  { id: 'cleave2', swing: 'slashL', min: 0, max: 99, weight: 0, cd: 0, windup: 0.2, strike: 0.3, recover: 0.7, peak: 0.24, hitU: 0.45, lunge: 5, hit: (e) => melee(e, e.enraged ? 20 : 16, 3.4, 1.4) },
+  { id: 'crush', swing: 'overhead', min: 0, max: 4, weight: 2, cd: 4, windup: 0.95, strike: 0.35, recover: 0.9, peak: 0.44, hitU: 0.6, track: 4,
+    start: (e) => telegraph(ahead(e, 2.4), 3.2, 1.05),
+    hit: (e) => { const c = ahead(e, 2.4); shockwave(c, 7); fx.debris(c, new THREE.Color(0x6a5a48), 14, 7, 0.25); fx.dust(c, 12); feel.addShake(0.7); sfx.slam(); areaHit(c, 3.2, 26, e, false); } },
+  { id: 'rush', swing: 'lunge', min: 4, max: 14, weight: 2, cd: 5, windup: 0.8, strike: 0.7, recover: 0.8, peak: 0.45, hitU: 0.6, lunge: 16, track: 8,
+    start: () => sfx.roar(),
+    during: (e) => { if (!e.hitDone && e.state === 'strike' && e.distToPlayer < 2.2) { e.hitDone = true; melee(e, 22, 2.6, Math.PI); feel.addShake(0.5); } if (rng() < 0.6) fx.dust(e.position, 2); } },
+  { id: 'bombs', swing: 'throwR', min: 4, max: 20, weight: 2, cd: 7, windup: 0.9, strike: 0.3, recover: 0.6, peak: 0.55, hitU: 0.62,
+    start: (e) => { e.marks = Array.from({ length: e.enraged ? 5 : 3 }, (_, i) => i === 0 ? game.player.position.clone() : game.player.position.clone().add(new THREE.Vector3(range(-4, 4), 0, range(-4, 4)))); for (const m of e.marks) telegraph(m.clone().setY(heightAt(m.x, m.z)), 2.4, 1.4, FIRE[2].clone().multiplyScalar(0.6)); },
+    hit: (e) => { for (const m of e.marks) bomb(e, m.clone(), 16); } },
+  { id: 'warcry', swing: 'roar', min: 0, max: 30, weight: 1.5, cd: 16, windup: 0.5, strike: 1.0, recover: 0.4, peak: 0.3, hitU: 0.4, phase2: true,
+    start: () => sfx.roar(),
+    hit: (e) => { shockwave(e.position, 10, FIRE[1].clone()); areaHit(e.position, 4, 10, e); for (let i = 0; i < 2; i++) { const a = e.yaw + Math.PI + (i ? 0.7 : -0.7); const s = spawnEnemy('bandit', e.position.x + Math.sin(a) * 3, e.position.z + Math.cos(a) * 3, { elite: false }); s.summoned = true; s.state = 'chase'; fx.dust(s.position, 10); } } },
+];
+// ---------- The restless dead of Gloamfen ----------
+const GHOUL_ATTACKS: Atk[] = [
+  { id: 'claw', swing: 'slashR', min: 0, max: 2.2, weight: 3, cd: 0, windup: 0.38, strike: 0.25, recover: 0.45, peak: 0.27, hitU: 0.45, hit: (e) => melee(e, 9, 2.2) },
+  { id: 'frenzy', swing: 'slashL', min: 0, max: 2.2, weight: 2, cd: 4, windup: 0.4, strike: 0.22, recover: 0.05, peak: 0.24, hitU: 0.45, lunge: 3, next: 'frenzy2', hit: (e) => melee(e, 7, 2.2) },
+  { id: 'frenzy2', swing: 'slashR', min: 0, max: 99, weight: 0, cd: 0, windup: 0.12, strike: 0.22, recover: 0.05, peak: 0.27, hitU: 0.45, lunge: 3, next: 'frenzy3', hit: (e) => melee(e, 7, 2.2) },
+  { id: 'frenzy3', swing: 'slashL', min: 0, max: 99, weight: 0, cd: 0, windup: 0.12, strike: 0.25, recover: 0.7, peak: 0.24, hitU: 0.45, lunge: 4, hit: (e) => melee(e, 10, 2.3) },
+  { id: 'pounce', swing: 'lunge', min: 3, max: 8, weight: 2, cd: 4, windup: 0.55, strike: 0.6, recover: 0.6, peak: 0.45, hitU: 0.6, lunge: 12, hop: 6, track: 10,
+    during: (e) => { if (!e.hitDone && e.state === 'strike' && e.distToPlayer < 1.7) { e.hitDone = true; melee(e, 13, 2.2, Math.PI); } } },
+];
+const frostBolt = (e: Enemy, from: THREE.Vector3, spread: number[], speed: number, dmg: number) => {
+  const base = leadTarget(from, speed, 0.6).sub(from).normalize();
+  for (const a of spread) spawnProjectile({ kind: 'frost', owner: 'enemy', from, vel: base.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(speed), damage: dmg, splash: 1.6, size: 0.34, source: e });
+};
+const WRAITH_ATTACKS: Atk[] = [
+  { id: 'bolt', swing: 'cast', min: 2, max: 18, weight: 3, cd: 2, windup: 0.75, strike: 0.25, recover: 0.6, peak: 0.42, hitU: 0.5, track: 8,
+    during: (e) => { if (rng() < 0.5) fx.fire(handPos(e, true), 1, 0.04, 0.1, FROST); },
+    hit: (e) => frostBolt(e, handPos(e, true), [0], 16, 13) },
+  { id: 'fan', swing: 'cast', min: 3, max: 14, weight: 1.2, cd: 6, windup: 1.0, strike: 0.25, recover: 0.8, peak: 0.42, hitU: 0.5, track: 6,
+    hit: (e) => frostBolt(e, handPos(e, true), [-0.3, -0.1, 0.1, 0.3], 14, 10) },
+  { id: 'wail', swing: 'roar', min: 0, max: 4, weight: 2, cd: 5, windup: 0.8, strike: 0.6, recover: 0.6, peak: 0.3, hitU: 0.4,
+    start: (e) => telegraph(e.position, 4, 0.85, FROST[1].clone()),
+    hit: (e) => { shockwave(e.position, 7, FROST[0].clone()); fx.burst(e.position.clone().setY(e.position.y + 1.2), FROST[2], 40, 6, 0.12); areaHit(e.position, 4, 14, e); sfx.hiss(); } },
+];
+const LICH_ATTACKS: Atk[] = [
+  { id: 'volley', swing: 'staff', min: 0, max: 22, weight: 3, cd: 2.4, windup: 0.8, strike: 0.25, recover: 0.6, peak: 0.6, hitU: 0.72, track: 6,
+    during: (e) => { if (e.humanoid?.staffOrb) fx.fire(e.humanoid.staffOrb.getWorldPosition(new THREE.Vector3()), 1, 0.06, 0.14, FROST); },
+    hit: (e) => frostBolt(e, e.humanoid!.staffOrb!.getWorldPosition(new THREE.Vector3()), e.enraged ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.22, 0, 0.22], 17, 15) },
+  { id: 'frostNova', swing: 'nova', min: 0, max: 6, weight: 2.5, cd: 5, windup: 1.0, strike: 0.4, recover: 0.8, peak: 0.45, hitU: 0.55,
+    start: (e) => telegraph(e.position, 6, 1.05, FROST[1].clone()),
+    hit: (e) => { shockwave(e.position, 12, FROST[0].clone()); shockwave(e.position, 8, FROST[2].clone()); fx.burst(e.position.clone().setY(e.position.y + 1), FROST[2], 80, 10, 0.14); flashLight(e.position.clone().setY(e.position.y + 2), FROST[1], 20, 0.5); feel.addShake(0.6); sfx.boom(); areaHit(e.position, 6, 24, e); } },
+  { id: 'spikes', swing: 'staffSlam', min: 0, max: 24, weight: 2.5, cd: 5, windup: 1.0, strike: 0.3, recover: 0.6, peak: 0.55, hitU: 0.68,
+    start: (e) => { const n = e.enraged ? 6 : 4; e.marks = Array.from({ length: n }, (_, i) => i === 0 ? game.player.position.clone() : game.player.position.clone().add(new THREE.Vector3(range(-5, 5), 0, range(-5, 5)))); for (const m of e.marks) telegraph(m, 2, 1.2, FROST[1].clone()); },
+    hit: (e) => { for (const m of e.marks) { eruptSpikes(m, 2, 'ice'); areaHit(m, 2, 18, e); } sfx.slam(); feel.addShake(0.5); } },
+  { id: 'raise', swing: 'roar', min: 0, max: 30, weight: 1.5, cd: 15, windup: 1.0, strike: 0.6, recover: 0.6, peak: 0.3, hitU: 0.4,
+    start: () => sfx.roar(),
+    hit: (e) => { for (let i = 0; i < (e.enraged ? 3 : 2); i++) { const a = rng() * Math.PI * 2; const s = spawnEnemy('ghoul', e.position.x + Math.sin(a) * 4, e.position.z + Math.cos(a) * 4, { elite: false, buried: true }); s.summoned = true; s.rise(); } } },
+  { id: 'blinkStrike', swing: 'cast', min: 0, max: 30, weight: 1.5, cd: 9, windup: 0.5, strike: 0.25, recover: 0.5, peak: 0.42, hitU: 0.5, phase2: true,
+    start: (e) => e.blinkBehind(),
+    hit: (e) => frostBolt(e, handPos(e, true), [-0.15, 0.15], 20, 14) },
+];
 const SLIME_ATTACK: Atk = { id: 'hop', min: 0, max: 2.4, weight: 1, cd: 0.5, windup: 0.55, strike: 0.45, recover: 0.8, hit: () => {} };
 
 const ATTACKS: Record<Kind, Atk[]> = {
   slime: [SLIME_ATTACK], skeleton: SK_ATTACKS, shieldSkel: SHIELD_ATTACKS, archer: ARCHER_ATTACKS, mage: MAGE_ATTACKS,
   wolf: WOLF_ATTACKS, spider: SPIDER_ATTACKS, spiderling: SPIDERLING_ATTACKS, golem: GOLEM_ATTACKS, treant: TREANT_ATTACKS, brood: BROOD_ATTACKS,
+  bandit: BANDIT_ATTACKS, banditArcher: ARCHER_ATTACKS, chief: CHIEF_ATTACKS, ghoul: GHOUL_ATTACKS, wraith: WRAITH_ATTACKS, lich: LICH_ATTACKS,
 };
+const BANDIT_SKINS = [0xe0ac8a, 0xc58c6a, 0xf0c8a8, 0x9a6a4a, 0x6e4a32];
+const BANDIT_CLOTH = [0x7a2a22, 0x5a3a2a, 0x4a4a3a, 0x8a3a2a, 0x3a3a44];
 
 const SLIME_COLORS = [0x5fd35f, 0x4fb8e8, 0xb76fe0];
 
@@ -257,6 +341,8 @@ export class Enemy implements Hittable {
   maxHp: number;
   elite = false;
   dmgMult = 1;
+  summoned = false; // raised mid-fight: gone for good once killed
+  buried = false; // ghouls wait under the graves
   private reset = false;
   position: THREE.Vector3;
   home: THREE.Vector3;
@@ -312,6 +398,7 @@ export class Enemy implements Hittable {
     this.home = this.position.clone();
     this.sentry = !!opts.sentry;
     if (opts.dormant) this.state = 'dormant';
+    if (opts.buried) { this.buried = true; this.state = 'dormant'; }
 
     const skel = (extra: Partial<Look>): Look => ({ skin: 0xe6dcc4, shirt: 0x5a2626, pants: 0x4a4038, boots: 0x3a3028, eyes: 0xff3a1a, sword: 'rusty', bony: true, helmet: rng() < 0.5 ? 0x6a6a70 : undefined, armor: rng() < 0.4 ? 0x5e5a55 : undefined, ...extra });
     switch (kind) {
@@ -326,6 +413,20 @@ export class Enemy implements Hittable {
       case 'spider': this.beast = new SpiderModel(range(1.0, 1.25)); break;
       case 'spiderling': this.beast = new SpiderModel(0.5, 0x3a2a2a, new THREE.Color(1.6, 4, 0.6)); break;
       case 'brood': this.beast = new SpiderModel(3.4, 0x2a1a2e, new THREE.Color(1.8, 4.5, 0.6), true); break;
+      case 'bandit': case 'banditArcher': {
+        const cloth = pick(BANDIT_CLOTH);
+        this.humanoid = new Humanoid({
+          skin: pick(BANDIT_SKINS), shirt: cloth, pants: 0x3a3027, boots: 0x2a1f18, hair: pick([0x2a1a10, 0x6a4a2a, 0x1a1a1a, 0x8a4a20]),
+          hood: rng() < 0.6 ? 0x8a1a16 : undefined, beard: rng() < 0.5 ? 0x3a2a1a : undefined, belt: 0x4a3020,
+          armor: kind === 'bandit' && rng() < 0.4 ? 0x6a5040 : undefined, sword: kind === 'bandit' ? 'iron' : 'bow',
+          eyeColor: 0x2a1a10, hairStyle: pick(['short', 'spiky', 'bald'] as const),
+        });
+        break;
+      }
+      case 'chief': this.humanoid = new Humanoid({ skin: 0xd09a78, shirt: 0x6a1a14, pants: 0x3a2a20, boots: 0x2a1a12, beard: 0xb0401a, hair: 0xb0401a, hood: 0xa01a12, armor: 0x5a4a3a, belt: 0xd4af37, cape: 0x8a1a12, sword: 'iron', shield: 0x7a1a12, shieldRim: 0x5a4a3a, eyeColor: 0x2a1a10 }, 1.28); break;
+      case 'ghoul': this.humanoid = new Humanoid({ skin: 0x7d8a6a, shirt: 0x3e3a30, pants: 0x34302a, boots: 0x2a2620, eyes: 0xc8ff4a, sword: 'none', bony: true, hairStyle: 'long', hair: 0x2a2a24 }, 0.95); break;
+      case 'wraith': this.humanoid = new Humanoid({ skin: 0x9ad0e0, shirt: 0x2a4a5a, pants: 0x2a4a5a, boots: 0x2a4a5a, hood: 0x1a3444, dress: 0x2a4a5a, dressLength: 1.0, eyes: 0x8af0ff, sword: 'none', bony: true }); this.humanoid.ghostly(0x2a8aa0, 0.55); break;
+      case 'lich': this.humanoid = new Humanoid({ skin: 0xd8d0bc, shirt: 0x2a1a3a, pants: 0x2a1a3a, boots: 0x1a1020, dress: 0x2a1a3a, dressLength: 1.0, hood: 0x1a1024, cape: 0x3a1a4a, eyes: 0x8af0ff, belt: 0xd4af37, sword: 'staff', bony: true, armor: 0x8a8070 }, 1.45); break;
     }
     if (this.humanoid) this.root.add(this.humanoid.root);
     if (this.beast) { this.root.add(this.beast.root); this.scale = this.beast.scale; }
@@ -437,6 +538,19 @@ export class Enemy implements Hittable {
       sfx.squish();
       this.knock.addScaledVector(info.dir, info.knock * 1.3);
       this.vy = 4;
+    } else if (k === 'bandit' || k === 'banditArcher' || k === 'chief') {
+      fx.burst(hitPos, new THREE.Color(1.5, 0.15, 0.1), 12, 4, 0.09, 10);
+      if (k === 'chief') { fx.sparks(hitPos, undefined, 10); sfx.clang(); } else sfx.hit();
+      this.knock.addScaledVector(info.dir, info.knock * (k === 'chief' ? 0.1 : 1));
+    } else if (k === 'ghoul') {
+      fx.burst(hitPos, new THREE.Color(0.6, 1.0, 0.25), 12, 4, 0.1, 10);
+      fx.debris(hitPos, new THREE.Color(0x7d8a6a), 3, 4, 0.1);
+      sfx.squish();
+      this.knock.addScaledVector(info.dir, info.knock * 1.1);
+    } else if (k === 'wraith' || k === 'lich') {
+      fx.burst(hitPos, FROST[2], 16, 5, 0.12, -1);
+      sfx.clang();
+      this.knock.addScaledVector(info.dir, info.knock * (k === 'lich' ? 0.06 : 0.8));
     } else if (k === 'skeleton' || k === 'shieldSkel' || k === 'archer' || k === 'mage') {
       fx.sparks(hitPos, undefined, 16);
       fx.debris(hitPos, new THREE.Color(0xe8e2d0), 3, 4, 0.12);
@@ -475,7 +589,7 @@ export class Enemy implements Hittable {
   private enrage() {
     this.enraged = true;
     damageNumber(this.position.clone().add(new THREE.Vector3(0, this.height + 0.6, 0)), 'ENRAGED', 'crit');
-    const c = this.kind === 'golem' ? FIRE[1] : VENOM[1];
+    const c = this.bossColor()[1];
     fx.burst(this.position.clone().add(new THREE.Vector3(0, this.height * 0.6, 0)), c, 70, 9, 0.2);
     shockwave(this.position, 14, c.clone());
     flashLight(this.position.clone().setY(this.position.y + 3), c, 30, 0.8);
@@ -497,6 +611,16 @@ export class Enemy implements Hittable {
     if (k === 'slime') {
       fx.burst(center, this.slime!.color.clone().multiplyScalar(3), 40, 7, 0.2);
       sfx.squish();
+    } else if (k === 'bandit' || k === 'banditArcher') {
+      fx.burst(center, new THREE.Color(1.5, 0.15, 0.1), 20, 5, 0.1, 10);
+      sfx.death();
+    } else if (k === 'ghoul') {
+      fx.burst(center, new THREE.Color(0.6, 1.0, 0.25), 26, 5, 0.12, 8);
+      fx.debris(center, new THREE.Color(0x7d8a6a), 10, 5, 0.16);
+    } else if (k === 'wraith') {
+      fx.burst(center, FROST[2], 50, 6, 0.14, -2);
+      shockwave(this.position, 5, FROST[0].clone());
+      sfx.hiss();
     } else if (this.humanoid && !this.isBoss) {
       fx.debris(center, new THREE.Color(0xe8e2d0), 16, 6, 0.22);
       fx.burst(center, new THREE.Color(3, 0.6, 0.3), 16, 4, 0.1);
@@ -504,8 +628,8 @@ export class Enemy implements Hittable {
       fx.burst(center, k === 'wolf' ? new THREE.Color(1.6, 0.2, 0.15) : VENOM[0], 24, 5, 0.12, 8);
       if (k === 'wolf') sfx.howl();
     } else {
-      const c = k === 'golem' ? FIRE : k === 'treant' ? VENOM : ARCANE;
-      fx.debris(center, new THREE.Color(k === 'treant' ? 0x5a4030 : 0x7c7770), 40, 10, 0.6);
+      const c = this.bossColor();
+      fx.debris(center, new THREE.Color(k === 'treant' ? 0x5a4030 : k === 'chief' ? 0x6a4a30 : 0x7c7770), 40, 10, 0.6);
       fx.burst(center, c[0], 140, 12, 0.25);
       fx.explosion(center, 4, c);
       shockwave(this.position, 18, c[1].clone());
@@ -544,11 +668,12 @@ export class Enemy implements Hittable {
     this.body.setTranslation({ x: this.home.x, y: this.home.y + this.def.halfH + this.def.radius, z: this.home.z }, true);
     this.root.visible = true;
     this.root.rotation.set(0, 0, 0);
-    this.setState('idle');
+    this.setState(this.buried ? 'dormant' : 'idle');
     fx.burst(this.position.clone().add(new THREE.Vector3(0, 0.5, 0)), new THREE.Color(1.5, 1.5, 3), 20, 3, 0.1);
   }
 
   private setState(s: State) { this.state = s; this.st = 0; }
+  private bossColor() { const k = this.kind; return k === 'golem' || k === 'chief' ? FIRE : k === 'treant' ? VENOM : k === 'lich' ? FROST : ARCANE; }
 
   private eye() { return this.position.clone().add(new THREE.Vector3(0, this.height * 0.85, 0)); }
 
@@ -603,8 +728,20 @@ export class Enemy implements Hittable {
 
     switch (this.state) {
       case 'dormant':
+        if (this.buried) { this.root.visible = false; if (playerOk && dist < 9) this.rise(); break; }
         if (playerOk && dist < 16 && this.canSee) this.awaken();
         break;
+      case 'rise': {
+        // clawing up out of the grave
+        const k = Math.min(1, this.st / 1.3);
+        this.root.visible = true;
+        if (rng() < 0.5) fx.dust(this.position, 2);
+        if (this.st > 0.1 && this.st - dt <= 0.1) { fx.debris(this.position.clone().setY(this.position.y + 0.3), new THREE.Color(0x4a3a2a), 14, 5, 0.18); sfx.hiss(); }
+        faceToward(toPlayer, 4);
+        this.riseK = k;
+        if (k >= 1) { this.riseK = 1; this.setState('chase'); }
+        break;
+      }
       case 'idle':
         this.wanderT -= dt;
         if (this.wanderT <= 0) {
@@ -632,7 +769,7 @@ export class Enemy implements Hittable {
           damageNumber(this.position.clone().add(new THREE.Vector3(0, this.height + 0.5, 0)), `${name}!`, 'crit');
           onBossIntro?.(name, sub);
           shockwave(this.position, 12, new THREE.Color(4, 1.4, 0.4));
-          fx.burst(this.position.clone().add(new THREE.Vector3(0, this.height * 0.5, 0)), this.kind === 'golem' ? FIRE[1] : VENOM[1], 60, 8, 0.18);
+          fx.burst(this.position.clone().add(new THREE.Vector3(0, this.height * 0.5, 0)), this.bossColor()[1], 60, 8, 0.18);
           feel.addShake(0.9);
           sfx.roar();
         }
@@ -753,7 +890,7 @@ export class Enemy implements Hittable {
         if (this.deadT > 2.4) this.root.position.y -= dt * 0.8;
         if (this.deadT > 3.5) this.root.visible = false;
         if (this.readyToRespawn()) this.respawn();
-        if (!this.def.respawn && this.deadT > 4 && this.kind === 'spiderling') this.cleanup();
+        if ((this.summoned || !this.def.respawn && this.kind === 'spiderling') && this.deadT > 4) this.cleanup();
         break;
     }
 
@@ -848,6 +985,9 @@ export class Enemy implements Hittable {
       } else if (this.state === 'intro') {
         action = samplePose(SWINGS.roar, Math.min(1, this.st / 2.4), IDLE_POSE);
         w = 1;
+      } else if (this.state === 'rise') {
+        action = samplePose(SWINGS.roar, 0.3 + this.riseK * 0.5, IDLE_POSE);
+        w = 1 - this.riseK * 0.6;
       }
       const ranged = this.kind === 'archer';
       this.humanoid.update(dt, {
@@ -859,6 +999,12 @@ export class Enemy implements Hittable {
         combat: !ranged && !this.isBoss && this.state !== 'idle',
         block: this.kind === 'shieldSkel' && (this.state === 'chase' || this.state === 'alert') ? 1 : 0,
       });
+      // spirits float above the ground and sway
+      if (this.kind === 'wraith' || this.kind === 'lich') {
+        const t = game.time * 1.6 + this.home.x;
+        this.humanoid.root.position.y = (this.kind === 'wraith' ? 0.45 : 0.25) + Math.sin(t) * 0.12;
+        if (this.alive && rng() < 0.3) fx.fire(this.position.clone().add(new THREE.Vector3(range(-0.3, 0.3), range(0.1, 0.6), range(-0.3, 0.3))), 1, 0.05, 0.12, FROST);
+      }
       if (this.flashT > 0) this.humanoid.flash(0xffffff, 2.5);
       else if (this.state !== 'windup' && this.state !== 'dormant') this.humanoid.flash(0, 0);
       if (this.kind === 'golem' && this.enraged) {
@@ -912,9 +1058,32 @@ export class Enemy implements Hittable {
     }
   }
 
+  riseK = 1;
+  /** Ghouls: burst out of the ground and attack. */
+  rise() {
+    if (this.state !== 'dormant') return;
+    this.riseK = 0;
+    this.setState('rise');
+    this.root.visible = true;
+  }
+  /** The Hollow King vanishes and reappears behind the player. */
+  blinkBehind() {
+    const p = game.player;
+    fx.burst(this.position.clone().setY(this.position.y + 1.5), FROST[2], 40, 5, 0.14);
+    const back = new THREE.Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)).multiplyScalar(5);
+    const to = p.position.clone().add(back);
+    if (to.distanceTo(this.home) > this.def.leash - 4 || !lineOfSight(p.position.clone().setY(p.position.y + 1), to.clone().setY(heightAt(to.x, to.z) + 1))) return;
+    to.y = heightAt(to.x, to.z);
+    this.position.copy(to);
+    this.body.setTranslation({ x: to.x, y: to.y + this.def.halfH + this.def.radius, z: to.z }, true);
+    this.yaw = Math.atan2(p.position.x - to.x, p.position.z - to.z);
+    fx.burst(to.clone().setY(to.y + 1.5), FROST[2], 40, 5, 0.14);
+    sfx.fire();
+  }
+
   private sync() {
     this.root.position.set(this.position.x, this.state === 'dead' ? this.root.position.y : this.position.y, this.position.z);
-    if (this.state !== 'dead') this.root.position.y = this.position.y;
+    if (this.state !== 'dead') this.root.position.y = this.position.y - (1 - this.riseK) * 1.7;
     this.root.rotation.y = this.yaw;
   }
 }
@@ -924,7 +1093,7 @@ export function setKillHandler(fn: (k: Kind, e: Enemy) => void) { onKill = fn; }
 let onBossIntro: ((name: string, sub: string) => void) | null = null;
 export function setBossIntroHandler(fn: (name: string, sub: string) => void) { onBossIntro = fn; }
 
-export interface SpawnOpts { dormant?: boolean; y?: number; sentry?: boolean; elite?: boolean }
+export interface SpawnOpts { dormant?: boolean; y?: number; sentry?: boolean; elite?: boolean; buried?: boolean }
 export function spawnEnemy(kind: Kind, x: number, z: number, opts: SpawnOpts = {}) {
   if (opts.elite === undefined) opts.elite = !DEFS[kind].boss && kind !== 'spiderling' && !opts.sentry && rng() < 0.1;
   const e = new Enemy(kind, x, z, opts);

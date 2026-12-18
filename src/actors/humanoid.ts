@@ -534,6 +534,20 @@ export class Humanoid {
 
   get head() { return this.rig.head; }
 
+  /** Spectral look: translucent and softly glowing (wraiths). */
+  ghostly(color: number, opacity = 0.55) {
+    for (const m of this.materials) {
+      m.transparent = true;
+      m.opacity = opacity;
+      m.depthWrite = false;
+      m.userData.baseE = new THREE.Color(color);
+      m.userData.baseI = 0.8;
+      m.emissive.set(color);
+      m.emissiveIntensity = 0.8;
+    }
+    this.root.traverse((o) => { o.castShadow = false; });
+  }
+
   /** Dim or light up glowing eyes/runes (dormant golem). */
   setGlow(k: number) { this.glowMat?.color.setScalar(3.5 * k); }
 

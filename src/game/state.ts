@@ -14,7 +14,7 @@ export interface Hittable {
   onHit(info: HitInfo): void;
 }
 
-export type Mode = 'start' | 'play' | 'dialog' | 'dead';
+export type Mode = 'start' | 'play' | 'dialog' | 'dead' | 'menu';
 
 export const game = {
   mode: 'start' as Mode,

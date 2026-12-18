@@ -23,7 +23,7 @@ export const fountainSplash: [number, number, number, number][] = [];
 let windmillBlades: THREE.Group | null = null;
 
 /** Builds a 1–2 storey half-timbered house. Front (door) faces local +Z. */
-function house(x: number, z: number, rotY: number, w: number, d: number, floors: 1 | 2, sign = false) {
+export function house(x: number, z: number, rotY: number, w: number, d: number, floors: 1 | 2, sign = false) {
   const plaster = pick(PLASTER), plaster2 = pick(PLASTER), roof = pick(ROOFS), shutter = pick(SHUTTERS);
   const c = Math.cos(rotY), s = Math.sin(rotY);
   const P = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
@@ -124,14 +124,14 @@ function house(x: number, z: number, rotY: number, w: number, d: number, floors:
   reserve(x, z, Math.max(W, D) * 0.8);
 }
 
-function bench(x: number, z: number, rotY: number) {
+export function bench(x: number, z: number, rotY: number) {
   batch.box(1.8, 0.12, 0.5, 0x7a5636, x, 0.5, z, rotY);
   batch.box(1.8, 0.4, 0.1, 0x7a5636, x - Math.sin(rotY) * 0.22, 0.75, z - Math.cos(rotY) * 0.22, rotY);
   for (const sx of [-0.75, 0.75]) batch.box(0.12, 0.5, 0.45, 0x4a3426, x + Math.cos(rotY) * sx, 0.25, z - Math.sin(rotY) * sx, rotY);
   staticBox(x, 0.4, z, 0.9, 0.4, 0.3, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY));
 }
 
-function planterTree(x: number, z: number) {
+export function planterTree(x: number, z: number) {
   batch.solidCyl(0.8, 0.9, 0.6, 10, STONE, x, 0.3, z);
   batch.cyl(0.7, 0.7, 0.05, 10, 0x4a3a2a, x, 0.61, z);
   batch.cyl(0.12, 0.18, 2.4, 6, 0x6b4a32, x, 1.6, z);
@@ -145,7 +145,7 @@ function planterTree(x: number, z: number) {
 }
 
 /** Festive pennant strings: sagging rope with little triangle flags. */
-function bunting(a: THREE.Vector3, b: THREE.Vector3, sag = 0.9) {
+export function bunting(a: THREE.Vector3, b: THREE.Vector3, sag = 0.9) {
   const flag = new THREE.ConeGeometry(0.17, 0.36, 3);
   flag.rotateX(Math.PI).scale(1, 1, 0.12);
   const n = Math.max(4, Math.floor(a.distanceTo(b) / 0.7));
@@ -166,7 +166,7 @@ function bunting(a: THREE.Vector3, b: THREE.Vector3, sag = 0.9) {
 }
 
 /** Wooden archway marking a road into town. */
-function gate(x: number, z: number, rotY: number, banner: number) {
+export function gate(x: number, z: number, rotY: number, banner: number) {
   const c = Math.cos(rotY), s = Math.sin(rotY);
   for (const sx of [-3.2, 3.2]) {
     const px = x + c * sx, pz = z - s * sx;
@@ -180,7 +180,7 @@ function gate(x: number, z: number, rotY: number, banner: number) {
   batch.box(0.6, 0.6, 0.07, 0xd4af37, x, 3.7, z, rotY);
 }
 
-function fence(points: [number, number][], closed = true) {
+export function fence(points: [number, number][], closed = true) {
   const pts = closed ? [...points, points[0]] : points;
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -203,7 +203,7 @@ function fence(points: [number, number][], closed = true) {
 }
 
 // ---------- Fields of wheat that sway in the wind ----------
-function wheatField(cx: number, cz: number, w: number, d: number, rot: number) {
+export function wheatField(cx: number, cz: number, w: number, d: number, rot: number) {
   const stalk = new THREE.ConeGeometry(0.06, 1.1, 4, 1);
   stalk.translate(0, 0.55, 0);
   const mat = new THREE.MeshStandardMaterial({ color: 0xe2c060, roughness: 0.8 });
@@ -233,7 +233,7 @@ function wheatField(cx: number, cz: number, w: number, d: number, rot: number) {
   reserve(cx, cz, Math.max(w, d) * 0.6);
 }
 
-function cropRows(cx: number, cz: number, rows: number, len: number, color: number, size: number) {
+export function cropRows(cx: number, cz: number, rows: number, len: number, color: number, size: number) {
   for (let r = 0; r < rows; r++) {
     const z = cz - rows / 2 + r * 1.1;
     batch.box(len, 0.2, 0.7, 0x6b4f35, cx, heightAt(cx, z) + 0.05, z);

@@ -4,10 +4,11 @@ import { RAPIER, world, staticBody, staticBox } from '../core/physics';
 import { fbm, range, rng, smoothstep } from '../core/math';
 
 import {
-  BOUNDARY, CASTLE, CITY, LAKE, WORLD_SIZE, distCastle, distCity, distLake, heightAt, roadDistance,
+  CASTLE, CITY, LAKE, WORLD_SIZE, distCastle, distCity, distLake, heightAt, roadDistance, edgeRadius,
+  FOREST_W, FOREST_E, FOREST_S, PINES_W, MARSH, MARSH_WATER, HAMLET, BANDITS, GRAVEYARD, RUINS, STONES,
 } from './layout';
 
-const SEG = 220;
+const SEG = 360;
 
 export function buildTerrain() {
   const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, SEG, SEG);
@@ -18,6 +19,7 @@ export function buildTerrain() {
   const grassA = new THREE.Color(0x6aa84f), grassB = new THREE.Color(0x9bbf4a), grassDry = new THREE.Color(0xc2b25a);
   const dirt = new THREE.Color(0x9c7a52), stone = new THREE.Color(0x8d8578), rock = new THREE.Color(0x7c7a76);
   const snow = new THREE.Color(0xf2f0ea), sand = new THREE.Color(0xd8c38a), forest = new THREE.Color(0x4f8a3c);
+  const fenGrass = new THREE.Color(0x6b7a3e), mud = new THREE.Color(0x3a3324);
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
@@ -28,10 +30,15 @@ export function buildTerrain() {
     c.copy(grassA).lerp(grassB, smoothstep(-0.3, 0.4, n));
     c.lerp(grassDry, smoothstep(0.25, 0.55, fbm(x * 0.013 + 9, z * 0.013, 2)) * 0.6);
     const forestMask = 1 - Math.min(
-      smoothstep(40, 62, Math.hypot(x + 100, z + 10)),
-      smoothstep(30, 48, Math.hypot(x - 105, z + 70)),
+      ...[FOREST_W, FOREST_E, FOREST_S, PINES_W].map((f) => smoothstep(f.r * 0.7, f.r * 1.07, Math.hypot(x - f.x, z - f.z))),
     );
     c.lerp(forest, forestMask * 0.7);
+    // the fen: sour olive grass, black mud at the waterline
+    const fen = 1 - smoothstep(MARSH.r * 0.6, MARSH.r * 1.2, Math.hypot(x - MARSH.x, z - MARSH.z));
+    c.lerp(fenGrass, fen * 0.75);
+    c.lerp(mud, fen * smoothstep(MARSH_WATER + 0.9, MARSH_WATER + 0.1, h));
+    // trodden earth in the hamlet yard, the stockade, the graveyard and the ruins
+    for (const p of [HAMLET, BANDITS, GRAVEYARD, RUINS, STONES]) c.lerp(p === RUINS || p === STONES ? stone : dirt, (1 - smoothstep(p.r * 0.5, p.r * 1.05, Math.hypot(x - p.x, z - p.z) + n * 3)) * (p === HAMLET ? 0.35 : 0.55));
     if (distLake(x, z) < LAKE.r + 2.5) c.lerp(sand, smoothstep(LAKE.r + 2.5, LAKE.r - 1, distLake(x, z)));
     c.lerp(dirt, 1 - smoothstep(2.2, 4, roadDistance(x, z) + n * 0.8));
     if (distCity(x, z) < 17) c.lerp(stone, 0.85);
@@ -82,10 +89,12 @@ export function buildTerrain() {
   );
 
   // Invisible wall ring so nobody walks off the map.
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * Math.PI * 2;
+    const dx = Math.cos(a), dz = Math.sin(a);
+    const R = edgeRadius(dx * 100, dz * 100) - 24;
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
-    staticBox(Math.cos(a) * BOUNDARY, 20, Math.sin(a) * BOUNDARY, 1, 40, 12, q);
+    staticBox(dx * R, heightAt(dx * R, dz * R) + 10, dz * R, 1, 40, R * Math.PI / 120 + 2, q);
   }
 
   // Lake water: glossy so it reflects the sunset sky.
@@ -127,6 +136,7 @@ function bakeGroundMap(size: number) {
       d = Math.min(d, smoothstep(CASTLE.half + 1, CASTLE.half + 5, distCastle(x, z)));
       d = Math.min(d, smoothstep(LAKE.r + 1, LAKE.r + 3.5, distLake(x, z)));
       d = Math.min(d, 1 - smoothstep(8, 13, h));
+      d = Math.min(d, smoothstep(MARSH_WATER + 0.15, MARSH_WATER + 0.5, h));
       d *= 0.75 + 0.25 * smoothstep(-0.4, 0.3, fbm(x * 0.08, z * 0.08, 2)); // patchy meadows
       const k = (j * size + i) * 4;
       data[k] = h;
@@ -174,7 +184,7 @@ export function buildGrass() {
   geo.setAttribute('aBlade', new THREE.InstancedBufferAttribute(inst, 4));
   geo.instanceCount = COUNT;
 
-  const ground = bakeGroundMap(512);
+  const ground = bakeGroundMap(1024);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uTime: timeUniform, uGround: { value: ground }, uSize: { value: WORLD_SIZE }, uR: { value: GRASS_R }, ...grassUniforms });
