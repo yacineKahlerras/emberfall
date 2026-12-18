@@ -394,13 +394,61 @@ export function buildTown() {
   for (const [px, pz] of [[-1.6, -1.8], [-1.6, 1.8]]) batch.box(0.2, 3, 0.2, TIMBER, fx + px, 1.5, fz + pz);
   flame(fx + 1.5, 2.2, fz, true, 1.4);
 
-  // healer's tent (west)
-  const hx = cx - 18, hz = cz - 3;
-  batch.cone(3.2, 3.8, 10, 0xece4f7, hx, 1.9, hz);
-  batch.cone(1.2, 1.0, 10, 0x7a5a9a, hx, 4.1, hz);
-  staticCylinder(hx, 1.5, hz, 1.5, 2.4);
-  reserve(hx, hz, 3.5);
-  for (const [ox, oz] of [[2.6, 1.6], [-2.6, 1.6], [0, -3]]) batch.box(0.3, 0.45, 0.3, hdr(0x8bf0c0, 2.4), hx + ox, 0.35, hz + oz, 0.5, true);
+  // healer's pavilion (west): open-sided striped canopy on carved posts, a table of remedies
+  const hx = cx - 20, hz = cz - 1;
+  const R = 3.4, postH = 2.5;
+  const LILAC = 0xb8a8d8, CREAM = 0xf3ead8, TRIMC = 0x6a4a8a;
+  for (let i = 0; i < 12; i++) {
+    // canopy in alternating stripes
+    const seg = new THREE.ConeGeometry(R + 0.3, 1.9, 2, 1, true, (i / 12) * Math.PI * 2, Math.PI / 6);
+    batch.add(seg, i % 2 ? LILAC : CREAM, { x: hx, y: postH + 0.95, z: hz });
+    // scalloped valance hanging from the rim
+    const a = ((i + 0.5) / 12) * Math.PI * 2;
+    batch.add(new THREE.CircleGeometry(0.55, 10, 0, Math.PI).rotateZ(Math.PI), i % 2 ? CREAM : LILAC, { x: hx + Math.sin(a) * (R + 0.28), y: postH + 0.02, z: hz + Math.cos(a) * (R + 0.28) }, [0, a, 0]);
+  }
+  // underside of the canopy (seen from inside)
+  const canopyIn = new THREE.ConeGeometry(R + 0.26, 1.86, 24, 1, true);
+  const idx = canopyIn.index!.array as Uint16Array;
+  for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 2]; idx[i + 2] = t; }
+  canopyIn.computeVertexNormals();
+  batch.add(canopyIn, 0x9a8ab8, { x: hx, y: postH + 0.94, z: hz });
+  batch.cyl(R + 0.32, R + 0.32, 0.12, 24, TRIMC, hx, postH + 0.02, hz);
+  batch.cyl(0.12, 0.12, 0.9, 8, TIMBER, hx, postH + 2.2, hz);
+  batch.add(new THREE.SphereGeometry(0.2, 10, 8), 0xd4af37, { x: hx, y: postH + 2.75, z: hz });
+  batch.box(0.04, 0.5, 0.7, TRIMC, hx, postH + 2.4, hz + 0.37);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const px = hx + Math.sin(a) * R, pz = hz + Math.cos(a) * R;
+    batch.cyl(0.09, 0.11, postH, 8, TIMBER, px, postH / 2, pz);
+    batch.add(new THREE.SphereGeometry(0.13, 8, 6), 0xd4af37, { x: px, y: postH + 0.12, z: pz });
+    staticCylinder(px, postH / 2, pz, postH / 2, 0.12);
+  }
+  // rug, table with glowing potions, herb bundles, a cot, crates of supplies
+  batch.cyl(2.6, 2.6, 0.03, 20, 0x7a3a4a, hx, 0.03, hz);
+  batch.cyl(2.2, 2.2, 0.035, 20, 0xc89a5a, hx, 0.035, hz);
+  batch.solidBox(2.2, 0.08, 0.9, 0x7a5636, hx - 0.6, 0.85, hz, Math.PI / 2);
+  for (const [ox, oz] of [[-0.45, -0.9], [-0.45, 0.9], [-0.75, -0.9], [-0.75, 0.9]]) batch.box(0.08, 0.85, 0.08, TIMBER, hx + ox, 0.42, hz + oz);
+  const POTIONS = [0x8bf0c0, 0xff7aa8, 0x7ab8ff, 0xffd166, 0xb388ff];
+  for (let i = 0; i < 7; i++) {
+    const px = hx - 0.6 + range(-0.3, 0.3), pz = hz - 0.85 + i * 0.28;
+    const c = POTIONS[i % POTIONS.length];
+    batch.add(new THREE.SphereGeometry(0.09, 8, 6), hdr(c, 1.8), { x: px, y: 0.98, z: pz }, undefined, undefined, true);
+    batch.cyl(0.025, 0.03, 0.1, 6, 0xd8e8f0, px, 1.1, pz);
+    batch.cyl(0.03, 0.03, 0.03, 6, 0x6a4a2e, px, 1.16, pz);
+  }
+  batch.box(0.4, 0.06, 0.3, 0xf1e6c8, hx - 0.65, 0.92, hz + 0.65, 0.3);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 1.2 + Math.PI * 0.9;
+    const bx = hx + Math.sin(a) * (R - 0.4), bz = hz + Math.cos(a) * (R - 0.4);
+    batch.box(0.02, 0.4, 0.02, 0x3a2a1e, bx, postH - 0.2, bz);
+    batch.add(new THREE.ConeGeometry(0.12, 0.45, 6).rotateX(Math.PI), pick([0x6a9a3a, 0x8aa84a, 0xa86a3a]), { x: bx, y: postH - 0.55, z: bz });
+  }
+  batch.solidBox(0.9, 0.45, 2.0, 0x7a5636, hx - 2.1, 0.25, hz + 0.6, 0.15);
+  batch.box(0.85, 0.12, 1.9, 0xf3ead8, hx - 2.1, 0.52, hz + 0.6, 0.15);
+  batch.box(0.6, 0.15, 0.35, 0xe9e2f5, hx - 2.1, 0.62, hz - 0.1, 0.15);
+  batch.solidBox(0.7, 0.7, 0.7, 0xb58a4f, hx + 0.2, 0.35, hz - 2.4, 0.4);
+  batch.box(0.55, 0.55, 0.55, 0xa07a44, hx + 0.25, 1.0, hz - 2.4, 0.9);
+  reserve(hx, hz, R + 0.6);
 
   // archways where roads enter town
   gate(cx, cz - 44, 0, 0x8e1f2b);

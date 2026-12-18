@@ -251,7 +251,7 @@ export function updateProjectiles(dt: number) {
     else if (pr.kind === 'bone' || pr.kind === 'rock') pr.obj.rotation.set(pr.obj.rotation.x + pr.spin.x * dt, pr.obj.rotation.y + pr.spin.y * dt, pr.obj.rotation.z + pr.spin.z * dt);
     const pal = PALETTE[pr.kind];
     if (pal) {
-      fx.fire(where, pr.kind === 'web' ? 1 : 3, 0.12, pr.kind === 'web' ? 0.06 : 0.2, pal);
+      fx.fire(where, pr.kind === 'web' ? 1 : 2, 0.1, pr.kind === 'web' ? 0.05 : 0.14, pal);
       if (pr.kind !== 'web') carryLight(pr.obj, pal[1], 4);
     }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene } from '../core/engine';
+import { RAPIER, world } from '../core/physics';
 import { angleDelta, damp, range, rng } from '../core/math';
 import { game } from '../game/state';
 import { heightAt } from '../world/layout';
@@ -45,6 +46,11 @@ const SPECS: Record<Species, Spec> = {
   pigeon: { speed: 0.5, run: 7, flee: 3.5, legLen: 0.08, graze: true },
 };
 
+/** Solid body (half extents x, y, z) for animals big enough to bump into. */
+const BODY: Partial<Record<Species, [number, number, number]>> = {
+  sheep: [0.3, 0.42, 0.5], cow: [0.42, 0.72, 0.85], deer: [0.25, 0.65, 0.6], pig: [0.3, 0.32, 0.45], goat: [0.22, 0.45, 0.45], horse: [0.34, 0.95, 1.0],
+};
+
 class Critter {
   root = new THREE.Group();
   body = new THREE.Group();
@@ -63,12 +69,21 @@ class Critter {
   private flight = 0; // pigeons: 0 on the ground, >0 airborne
   private landAt: THREE.Vector3 | null = null;
 
+  private rb: RAPIER.RigidBody | null = null;
+  private hy = 0;
+
   constructor(public kind: Species, x: number, z: number, private home: { x: number; z: number; r: number }) {
     this.spec = SPECS[kind];
     this.pos = new THREE.Vector3(x, heightAt(x, z), z);
     this.root.add(this.body);
     this.build();
     scene.add(this.root);
+    const b = BODY[kind];
+    if (b) {
+      this.hy = b[1];
+      this.rb = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, this.pos.y + b[1], z));
+      world.createCollider(RAPIER.ColliderDesc.cuboid(b[0], b[1], b[2]), this.rb);
+    }
   }
 
   private quadLegs(x: number, z: number, y: number, r: number, len: number, m: THREE.Material, hoof?: THREE.Material) {
@@ -365,6 +380,7 @@ class Critter {
       this.yaw += angleDelta(this.yaw, Math.atan2(toP.x, toP.z)) * damp(5, dt);
     }
 
+    if (dir && speed > 0 && this.rb && dist < 2.2 && toP.clone().normalize().dot(dir) > 0.3) { speed = 0; this.wait = range(1, 2); this.target = null; }
     if (dir && speed > 0) {
       this.yaw += angleDelta(this.yaw, Math.atan2(dir.x, dir.z)) * damp(speed > 3 ? 10 : 4, dt);
       const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
@@ -411,6 +427,11 @@ class Critter {
     }
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
+    if (this.rb) {
+      this.rb.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + this.hy, z: this.pos.z });
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+      this.rb.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+    }
   }
 }
 

@@ -419,7 +419,7 @@ export class Player {
         spawnProjectile({ kind: 'bolt', owner: 'player', from: hand, vel: aim.multiplyScalar(26), damage: Math.round(26 * this.mult), splash: 2.4, size: 0.32, homing: target, life: 2.5 });
         flashLight(hand, FIRE[1], 8, 0.2);
       }
-      if (a.move === 'cast' && u < 0.46) fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 1, 0.05, 0.1);
+      if (a.move === 'cast' && u < 0.46 && rng() < 0.4) fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 1, 0.05, 0.1);
       if (a.move === 'nova' && a.hit === 0 && u >= 0.5) {
         a.hit = 1;
         this.flameNova();
@@ -563,9 +563,9 @@ export class Player {
       this.bladeGlow(glow);
       if (this.charge > 0.05) {
         const p = this.baseW.clone().lerp(this.tipW, rng());
-        fx.fire(p, this.charge >= 1 ? 3 : 1, 0.06, 0.08 + this.charge * 0.1);
+        if (rng() < 0.5) fx.fire(p, this.charge >= 1 ? 2 : 1, 0.04, 0.05 + this.charge * 0.06);
       }
-      if (fire) for (let i = 0; i < 3; i++) fx.fire(this.baseW.clone().lerp(this.tipW, rng()), 1, 0.05, 0.16);
+      if (fire) fx.fire(this.baseW.clone().lerp(this.tipW, rng()), 1, 0.04, 0.1);
     }
     grade.uniforms.uHurt.value = Math.max(this.alive ? 0 : 0.6, grade.uniforms.uHurt.value - dt * 1.8);
   }
@@ -592,7 +592,7 @@ export class Player {
   /** Flame nova: a ring of fire bursts outward. */
   private flameNova() {
     const c = this.position.clone().add(new THREE.Vector3(0, 0.6, 0));
-    flashLight(c, FIRE[1], 30, 0.6);
+    flashLight(c, FIRE[1], 16, 0.5);
     sfx.boom();
     feel.addShake(0.7);
     shockwave(this.position, 9, FIRE[1].clone());
@@ -600,8 +600,8 @@ export class Player {
     for (let i = 0; i < 48; i++) {
       const a = (i / 48) * Math.PI * 2 + range(-0.05, 0.05);
       const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-      for (let k = 0; k < 2; k++) fx.fire(c.clone().addScaledVector(d, 0.8 + k * 0.6), 2, 0.15, 0.3);
-      fx.burst(c.clone().addScaledVector(d, 1), FIRE[i % 3], 1, 0.1, 0.25, -2);
+      fx.fire(c.clone().addScaledVector(d, 1.2), 1, 0.15, 0.25);
+      fx.burst(c.clone().addScaledVector(d, 1), FIRE[i % 3], 1, 9, 0.16, -2);
     }
     fx.explosion(c, 3.2);
     const hits = playerStrike(this.position, this.yaw, { damage: 30, reach: 6.5, arc: Math.PI, knock: 16, heavy: true }, this.mult);

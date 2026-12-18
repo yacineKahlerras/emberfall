@@ -113,15 +113,15 @@ export const fx = {
   fire(pos: THREE.Vector3, n = 3, spread = 0.2, size = 0.16, color = FIRE) {
     for (let i = 0; i < n; i++) {
       const c = color[Math.floor(rng() * color.length)];
-      glowPool.spawn({ pos: pos.clone().add(new THREE.Vector3(range(-spread, spread), range(-spread, spread) * 0.5, range(-spread, spread))), vel: new THREE.Vector3(range(-0.5, 0.5), range(1.2, 2.8), range(-0.5, 0.5)), life: range(0.25, 0.55), size: range(size * 0.5, size), color: c, gravity: -2, drag: 2 });
+      glowPool.spawn({ pos: pos.clone().add(new THREE.Vector3(range(-spread, spread), range(-spread, spread) * 0.5, range(-spread, spread))), vel: new THREE.Vector3(range(-0.5, 0.5), range(1.2, 2.8), range(-0.5, 0.5)), life: range(0.2, 0.45), size: range(size * 0.4, size * 0.8), color: c, gravity: -2, drag: 2 });
     }
   },
   /** Fireball impact: flash, flames, embers, smoke, a ring of heat. */
   explosion(pos: THREE.Vector3, radius = 3, color = FIRE) {
     flashLight(pos, color[1], radius * 4, 0.35);
-    for (let i = 0; i < 40 + radius * 10; i++) {
+    for (let i = 0; i < 22 + radius * 6; i++) {
       const d = randDir().clone();
-      glowPool.spawn({ pos: pos.clone().addScaledVector(d, rng() * 0.4), vel: d.multiplyScalar(range(0.3, 1) * radius * 3).add(new THREE.Vector3(0, radius, 0)), life: range(0.3, 0.75), size: range(0.12, 0.3) * (0.6 + radius * 0.15), color: color[Math.floor(rng() * color.length)], gravity: -1, drag: 4 });
+      glowPool.spawn({ pos: pos.clone().addScaledVector(d, rng() * 0.4), vel: d.multiplyScalar(range(0.3, 1) * radius * 3).add(new THREE.Vector3(0, radius, 0)), life: range(0.25, 0.6), size: range(0.08, 0.2) * (0.6 + radius * 0.12), color: color[Math.floor(rng() * color.length)], gravity: -1, drag: 4 });
     }
     for (let i = 0; i < 14; i++) glowPool.spawn({ pos, vel: randDir().clone().multiplyScalar(range(4, 10)).add(new THREE.Vector3(0, 5, 0)), life: range(0.6, 1.2), size: range(0.03, 0.06), color: new THREE.Color(5, 2.4, 0.6), gravity: 12, drag: 1 });
     for (let i = 0; i < 6; i++) softPool.spawn({ pos: pos.clone().add(new THREE.Vector3(range(-0.5, 0.5), range(0, 0.6), range(-0.5, 0.5))), vel: new THREE.Vector3(range(-1, 1), range(1, 2.4), range(-1, 1)), life: range(0.9, 1.5), size: range(0.3, 0.5) * (0.6 + radius * 0.15), color: new THREE.Color(0.22, 0.2, 0.19), gravity: -0.3, drag: 1.2, grow: true });
@@ -146,10 +146,10 @@ export const fx = {
   },
 };
 
-export const FIRE = [new THREE.Color(6, 3.2, 0.9), new THREE.Color(5, 1.8, 0.35), new THREE.Color(3.5, 0.9, 0.15), new THREE.Color(7, 5, 2.2)];
-export const FROST = [new THREE.Color(1.2, 2.6, 5), new THREE.Color(0.8, 1.6, 4), new THREE.Color(3, 4, 6)];
-export const VENOM = [new THREE.Color(1.6, 4, 0.6), new THREE.Color(0.8, 2.6, 0.3), new THREE.Color(2.6, 5, 1)];
-export const ARCANE = [new THREE.Color(3.2, 1.2, 5), new THREE.Color(2, 0.6, 4), new THREE.Color(4.5, 2.6, 6)];
+export const FIRE = [new THREE.Color(2.6, 1.3, 0.35), new THREE.Color(2.2, 0.75, 0.15), new THREE.Color(1.6, 0.4, 0.08), new THREE.Color(3, 2.1, 0.9)];
+export const FROST = [new THREE.Color(0.6, 1.3, 2.5), new THREE.Color(0.4, 0.8, 2), new THREE.Color(1.5, 2, 3)];
+export const VENOM = [new THREE.Color(0.8, 2, 0.3), new THREE.Color(0.4, 1.3, 0.15), new THREE.Color(1.3, 2.5, 0.5)];
+export const ARCANE = [new THREE.Color(1.6, 0.6, 2.5), new THREE.Color(1, 0.3, 2), new THREE.Color(2.2, 1.3, 3)];
 
 // ---------- Dynamic lights: a fixed pool (a changing light count would recompile every shader) ----------
 const lights = Array.from({ length: 3 }, () => {
@@ -162,7 +162,7 @@ export function flashLight(pos: THREE.Vector3, color: THREE.Color, intensity = 1
   slot.l.position.copy(pos);
   slot.l.color.copy(color).multiplyScalar(1 / Math.max(color.r, color.g, color.b));
   slot.l.distance = Math.max(8, intensity * 1.2);
-  slot.peak = intensity * 6;
+  slot.peak = intensity * 1.6;
   slot.life = slot.max = life;
   slot.follow = null;
 }
@@ -176,7 +176,7 @@ export function carryLight(obj: THREE.Object3D, color: THREE.Color, intensity = 
   }
   slot.l.color.copy(color).multiplyScalar(1 / Math.max(color.r, color.g, color.b));
   slot.l.distance = 9;
-  slot.peak = intensity * 6;
+  slot.peak = intensity * 1.6;
   slot.life = slot.max = 0.08;
   slot.l.position.copy(obj.position);
 }
