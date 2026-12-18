@@ -96,6 +96,7 @@ export function loadGame(): boolean {
   restoreShards();
   restoreSecrets();
   ui.swordName(p.swordName, d.player.ember);
+  p.syncGear(); // wear what was saved without the "new gear" flourish
   if (d.horse) horseLoad(d.horse);
   fishingLoad(d.fishing);
   atmosphereLoad(d.tod);

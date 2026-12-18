@@ -14,6 +14,8 @@ import { spawnProjectile } from '../game/projectiles';
 import { game, type Hittable } from '../game/state';
 import { SPAWN, heightAt } from '../world/layout';
 import { ride, rideSteer, rideController, riderAction, knockOff } from './horse';
+import { KnightGear, type GearState } from './gear';
+import { bought, gearHooks, toughness, mending } from '../game/gearState';
 
 /** One attack: which keyframed swing to play, when it hits, how it moves the body. */
 interface Move extends StrikeDef {
@@ -117,11 +119,14 @@ export class Player {
   private bladeE = new THREE.Color(0, 0, 0);
   private bladeI = 0;
   sprinting = false;
+  /** Purchases and milestones, worn on the model. */
+  readonly gear: KnightGear;
   /** Set while a calm activity (fishing) has the knight's hands full: no moving, attacks, abilities or flask. */
   held = false;
 
   constructor() {
     scene.add(this.model.root);
+    this.gear = new KnightGear(this.model); // before the x-ray twins, so gear gets silhouettes too
     this.model.enableXray();
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.position.x, this.position.y + HALF_H + RADIUS, this.position.z));
     this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF_H, RADIUS), this.body);
@@ -159,11 +164,21 @@ export class Player {
   armorTier(n: number) {
     const metal = this.model.materials.find((m) => m.metalness > 0.5);
     if (!metal) return;
-    const tints: [number, number, number, number][] = [[1, 1, 1, 0.3], [0.82, 0.92, 1.08, 0.26], [0.58, 0.7, 1.0, 0.22], [1.6, 1.1, 0.38, 0.24]];
+    const tints: [number, number, number, number][] = [[1, 1, 1, 0.3], [0.82, 0.92, 1.08, 0.26], [0.58, 0.7, 1.0, 0.22], [1.5, 1.12, 0.56, 0.24]];
     const [r, g, b, rough] = tints[Math.min(n, 3)];
     metal.color.setRGB(r, g, b);
     metal.roughness = rough;
   }
+
+  /** Everything the knight's look depends on. */
+  gearState(): GearState {
+    return {
+      hone: bought.edge, ember: this.swordName === 'Emberblade', armor: bought.armor, pauldrons: bought.pauldrons, cloak: bought.cloak,
+      charm: bought.charm, level: progress.level, shards: gearHooks.shards(), emberlings: gearHooks.emberlings(),
+    };
+  }
+  /** Put on everything in the current state without a "new gear" moment (after loading a save). */
+  syncGear() { this.gear.update(0, this.gearState(), true); }
 
   upgradeSword() {
     this.damageMult = 1.6;
@@ -190,6 +205,7 @@ export class Player {
 
   takeDamage(amount: number, from: THREE.Vector3, opts: DamageOpts = {}): DamageResult {
     if (!this.alive || this.invuln > 0 || game.mode !== 'play') return null;
+    amount = Math.max(1, Math.round(amount * toughness())); // Ember-forged Pauldrons
     const to = from.clone().sub(this.position).setY(0).normalize();
     const facing = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const inFront = facing.dot(to) > 0.25;
@@ -637,7 +653,7 @@ export class Player {
 
     // --- Regen ---
     // slow out-of-combat recovery up to 60%: the flask does the rest
-    if (this.alive && this.sinceDamage > 8 && this.hp < this.maxHp * 0.6) this.hp = Math.min(this.maxHp * 0.6, this.hp + 1.2 * dt);
+    if (this.alive && this.sinceDamage > 8 && this.hp < this.maxHp * 0.6) this.hp = Math.min(this.maxHp * 0.6, this.hp + 1.2 * mending() * dt);
     if (this.deadT !== null) this.deadT += dt;
 
     // --- Animate ---
@@ -714,6 +730,7 @@ export class Player {
       if (fire) fx.fire(this.baseW.clone().lerp(this.tipW, rng()), 1, 0.04, 0.1);
     }
     grade.uniforms.uHurt.value = Math.max(this.alive ? 0 : 0.6, grade.uniforms.uHurt.value - dt * 1.8);
+    this.gear.update(dt, this.gearState(), game.mode === 'start');
   }
 
   /** Landing impact for leap and plunge attacks. */

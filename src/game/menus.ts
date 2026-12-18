@@ -10,6 +10,7 @@ import { horse, ride, HORSE_NAME } from '../actors/horse';
 import { inCrypt } from '../world/layout';
 import { mausoleumDoor } from '../world/fen/graveyard';
 import { ui } from './ui';
+import { bought, gearHooks } from './gearState';
 import { shrines } from './interact';
 import { fx, damageNumber } from './fx';
 import { progress, spendGold, addPotion, upgradeFlask } from './progress';
@@ -386,7 +387,11 @@ const shopEl = $('shop');
 const shopList = $('shop-list');
 const shopGold = $('shop-gold');
 let shopOpen = false;
-export const bought = { edge: 0, armor: 0, charm: 0 };
+// what has been bought lives in gearState (the knight's model reads it to show the gear)
+export { bought };
+const popcount = (n: number) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+gearHooks.shards = () => popcount(quest.shards);
+gearHooks.emberlings = () => popcount(quest.secrets);
 interface Ware { name: string; desc: string; price: () => number; can: () => string | null; buy: () => void; earn?: () => number }
 const WARES: Ware[] = [
   {
@@ -412,6 +417,18 @@ const WARES: Ware[] = [
     price: () => [110, 240, 420][bought.armor] ?? 0,
     can: () => bought.armor >= 3 ? 'Sold out' : null,
     buy: () => { bought.armor++; game.player.maxHp += 20; game.player.heal(20); game.player.armorTier(bought.armor); },
+  },
+  {
+    name: 'Ember-forged Pauldrons', desc: 'Blackened plate quenched in ember-coal: take 10% less damage.',
+    price: () => 340,
+    can: () => bought.pauldrons >= 1 ? 'Sold out' : null,
+    buy: () => { bought.pauldrons = 1; },
+  },
+  {
+    name: "Warden's Cloak", desc: 'Crimson, gold-hemmed: out of a fight, wounds knit twice as fast.',
+    price: () => 220,
+    can: () => bought.cloak >= 1 ? 'Sold out' : null,
+    buy: () => { bought.cloak = 1; },
   },
   {
     name: 'Ember Charm', desc: 'Spells recharge 20% faster.',

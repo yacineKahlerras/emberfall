@@ -1,6 +1,16 @@
 import * as THREE from 'three';
 import { angleDelta, clamp, damp, lerp } from '../core/math';
 import { buildBody, addRim, type Rig } from './body';
+import { forgeSword, emptyGeometry, IRON, RUSTY, type SwordPalette } from './forge';
+
+/** Give a mesh new geometry (disposing the old) and keep its x-ray silhouette twin in step. */
+export function swapGeometry(mesh: THREE.Mesh, g: THREE.BufferGeometry) {
+  const old = mesh.geometry;
+  mesh.geometry = g;
+  for (const c of mesh.children) if (c.userData.xray) (c as THREE.Mesh).geometry = g;
+  mesh.visible = g.attributes.position.count > 0;
+  if (old !== g && !old.userData.keep) old.dispose();
+}
 
 /** Who planted a foot (for footstep sounds). */
 export type StepWho = 'player' | 'npc' | 'horse' | 'dog';
@@ -333,10 +343,17 @@ export class Humanoid {
   private blockW = 0;
   sword: THREE.Group | null = null;
   blade: THREE.Mesh | null = null;
+  /** The longsword's merged parts (grip, gold trim, blade, gems, ember edge), when it has one. */
+  swordParts: Record<'grip' | 'trim' | 'blade' | 'gem' | 'edge', THREE.Mesh> | null = null;
+  private swordPalette: SwordPalette = IRON;
   bladeTip = new THREE.Object3D();
   bladeBase = new THREE.Object3D();
   materials: THREE.MeshStandardMaterial[] = [];
   private cape: THREE.Group | null = null;
+  /** The cape's spring pivot (its cloth is the first child), for gear that rides on it. */
+  get capePivot() { return this.cape; }
+  /** The shield's face-holder and its paint / rim / gold materials (knights). */
+  shieldParts: { holder: THREE.Group; face: THREE.MeshStandardMaterial; rim: THREE.MeshStandardMaterial; gold: THREE.MeshStandardMaterial } | null = null;
   private glowMat: THREE.MeshBasicMaterial | null = null;
   private phase = Math.random();
   private pose: Pose = { ...IDLE_POSE };
@@ -454,43 +471,44 @@ export class Humanoid {
     }
   }
 
-  /** Longsword: tapered diamond-section blade with a fuller, curved guard, wrapped grip, pommel. */
+  /** Longsword: tapered diamond-section blade with a fuller, curved guard, wrapped grip, pommel. One mesh per material. */
   private buildSword(rusty: boolean) {
     const s = new THREE.Group();
-    const metal = new THREE.MeshStandardMaterial({ color: rusty ? 0x8a7a6a : 0xdfe6ee, metalness: 0.9, roughness: rusty ? 0.7 : 0.2 });
-    const dark = new THREE.MeshStandardMaterial({ color: rusty ? 0x5a4a3a : 0x9aa4b0, metalness: 0.9, roughness: 0.35 });
-    const grip = new THREE.MeshStandardMaterial({ color: 0x4a2f1f, roughness: 0.8 });
-    const gold = new THREE.MeshStandardMaterial({ color: rusty ? 0x6a5a40 : 0xd4af37, metalness: 0.85, roughness: 0.3 });
+    const metal = new THREE.MeshStandardMaterial({ color: rusty ? 0x8a7a6a : 0xdfe6ee, metalness: 0.9, roughness: rusty ? 0.7 : 0.2, flatShading: true });
+    const trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: rusty ? 0.6 : 0.3 });
+    const grip = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
     addRim(metal, 0.25);
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, z: number) => {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.z = z;
+    const mesh = (mat: THREE.Material) => {
+      const m = new THREE.Mesh(emptyGeometry(), mat);
       m.castShadow = true;
       s.add(m);
       return m;
     };
-    // grip with leather wraps
-    add(new THREE.CylinderGeometry(0.026, 0.028, 0.22, 10).rotateX(Math.PI / 2), grip, 0.01);
-    for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.028, 0.006, 4, 10), grip, -0.07 + i * 0.05);
-    add(new THREE.OctahedronGeometry(0.05, 1).scale(1, 1, 0.8), gold, -0.12);
-    // guard: bar with curved, ball-tipped quillons
-    add(new THREE.BoxGeometry(0.26, 0.04, 0.05), gold, 0.14);
-    for (const sx of [-1, 1]) {
-      const q = add(new THREE.SphereGeometry(0.028, 8, 6), gold, 0.17);
-      q.position.x = sx * 0.14;
-    }
-    add(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 1, 0.8), gold, 0.15);
-    // blade: diamond cross-section that narrows toward the tip
-    const bladeGeo = new THREE.CylinderGeometry(0.03, 0.045, 1.0, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.28).rotateX(Math.PI / 2);
-    this.blade = add(bladeGeo, metal, 0.68);
-    add(new THREE.BoxGeometry(0.012, 0.03, 0.75).scale(1, 0.4, 1).rotateZ(Math.PI / 2), dark, 0.6); // fuller
-    add(new THREE.ConeGeometry(0.03, 0.16, 4).rotateY(Math.PI / 4).scale(1, 1, 0.28).rotateX(Math.PI / 2), metal, 1.26);
-    this.bladeBase.position.z = 0.25;
-    this.bladeTip.position.z = 1.3;
+    this.swordParts = {
+      grip: mesh(grip), trim: mesh(trim), blade: mesh(metal),
+      // gems and the ember edge only appear on a honed blade (the player's)
+      gem: mesh(new THREE.MeshStandardMaterial({ color: 0x6a1208, emissive: 0xff4a12, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.12, flatShading: true })),
+      edge: mesh(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.8, 0.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
+    };
+    this.swordParts.edge.castShadow = false;
+    this.swordParts.gem.castShadow = false;
+    this.blade = this.swordParts.blade;
+    this.swordPalette = rusty ? RUSTY : IRON;
     s.add(this.bladeBase, this.bladeTip);
     s.position.set(0, -0.055, 0.02);
     this.rig.handR.add(s);
     this.sword = s;
+    this.reforgeSword(0);
+  }
+
+  /** Re-forge the held longsword at a hone tier (0..4): new geometry in the same meshes, so x-ray twins and materials carry over. */
+  reforgeSword(tier: number) {
+    const parts = this.swordParts;
+    if (!parts) return;
+    const f = forgeSword(tier, this.swordPalette);
+    for (const k of ['grip', 'trim', 'blade', 'gem', 'edge'] as const) swapGeometry(parts[k], f[k]);
+    this.bladeBase.position.z = 0.25;
+    this.bladeTip.position.z = f.tip - 0.04;
   }
 
   /** Gnarled mage staff with a claw holding a glowing orb. Held through the fist like a sword. */
@@ -615,6 +633,7 @@ export class Humanoid {
     this.rig.elbowL.add(pivot);
     this.shield = pivot;
     this.shieldMesh = holder;
+    this.shieldParts = { holder, face, rim, gold };
     this.materials.push(face);
   }
 
