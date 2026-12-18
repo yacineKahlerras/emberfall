@@ -101,6 +101,27 @@ The goal was a living, Zelda-like world: small details players notice, not just 
   - Rumble on hits, parries, boss roars, a full charge and hard landings.
 - **Remappable keys** in the pause menu, saved between sessions.
 - **Comfort settings.** Field of view, screen shake and flash strength, master and music volume, and the HUD-fade toggle.
+- **Photo mode** (pause menu, or P).
+  - A free orbit/fly camera with zoom, tilt and depth of field.
+  - Six filters, a vignette and a time-of-day slider.
+  - Poses (ready, wave, sit, victory) and an option to hide the knight.
+  - Saves a clean PNG with a shutter flash.
+- **Accessibility.**
+  - Hold or toggle for sprint and block.
+  - Optional camera auto-centre.
+  - Larger speech bubbles.
+  - A blue/orange parry-warning palette with shape cues, for colour-blind players.
+- **Quality presets.** High, Medium and Low, plus a grass-density setting. A preset is auto-picked on first run.
+
+### Performance
+- **Triangles** are down 35–80% at every spot measured. Draw calls are down 74% in the crypt, which no longer draws the world above.
+- **What changed.** Grass is drawn in tiles that are skipped when off screen. Distant flowers use simpler versions. Tiny props no longer cast shadows. Shaders are prepared during the title screen.
+
+### More sound
+- **Movement.** Swim strokes, a plunge splash and ledge grabs.
+- **Creatures.** Crows that caw and burst up from their perches, and a whinny when Bramble refuses deep water.
+- **Campfires and rest.** Campfires crackle as you approach, and waking from a rest plays a lullaby.
+- **Weather.** Thunder is synced to each lightning strike by distance, and the wind rises on windy days and in storms.
 
 ### Fixes from a full QA playthrough
 - **Game no longer freezes on an error.** One bad frame used to stop the game for good.
