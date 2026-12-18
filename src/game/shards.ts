@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { scene } from '../core/engine';
 import { cullable } from '../core/cull';
 import { sfx } from '../core/audio';
-import { CASTLE, FOREST_E, FOREST_S, GRAVEYARD, HAMLET, LAKE, PINES_W, POI, STONES, BANDITS, edgeRadius, heightAt } from '../world/layout';
+import { CASTLE, FOREST_E, FOREST_S, HAMLET, LAKE, PINES_W, POI, STONES, BANDITS, edgeRadius, heightAt } from '../world/layout';
 import { frontierSpots as FS } from '../world/frontier';
 import { chapelAltar } from '../world/fen';
 import { fx, shockwave } from './fx';
@@ -45,7 +45,7 @@ function spots(): THREE.Vector3[] {
     FS.ruinsLedge ? FS.ruinsLedge.clone() : ground(-236, -46), // up the Old Watch stair
     ground(STONES.x, STONES.z + 13.5), // at the foot of the northernmost stone... of nine
     chapelAltar.clone().add(new THREE.Vector3(-1.2, 0, -3.6)), // beside the Hollow King's altar
-    ground(GRAVEYARD.x - 8, GRAVEYARD.z + 9), // among the graves
+    new THREE.Vector3(8.5, 0, -438.5), // among the bones of the barrow's ossuary
     ground(POI.glade.x + 7, POI.glade.z + 5), // by the Whispering Woods glade
     ground(POI.thornShrine.x - 9, POI.thornShrine.z + 6), // near Thornwood's altar
     ground(FOREST_S.x + 14, FOREST_S.z - 12), // Bramblewood

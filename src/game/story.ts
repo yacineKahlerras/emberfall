@@ -328,7 +328,15 @@ function southFolk() {
       ],
       onEnd: () => { upgradeFlask(); rewards.vitality(25)(); advance(15, 'The valley is at peace'); },
     };
-    return { lines: ['The graves are quiet. For the first time in a hundred years, I can hear the frogs.'] };
+    if (!quest.barrow) return {
+      lines: [
+        'The graves are quiet. For the first time in a hundred years, I can hear the frogs.',
+        'All but one. Beneath the great mausoleum lies the barrow of Sir Aldric, who swore to guard the dead and never stopped.',
+        'His knights still walk the halls below. Mind the floor stones in the long corridor; the builders did not want visitors.',
+        'Pull the lever before his tomb to raise the gate. Some say a shard of ember-light glows among the bones.',
+      ],
+    };
+    return { lines: ['The graves are quiet, and so is the barrow. Sir Aldric can rest at last. Thank you, knight.'] };
   };
   const W = (x: number, z: number) => new THREE.Vector3(x, 0, z);
   const H = HAMLET;
