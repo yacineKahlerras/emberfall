@@ -101,6 +101,21 @@ canvas { display: block; }
 #map-close, #shop-close { position: absolute; top: 10px; right: 12px; background: none; border: none; color: #ffd9a0; font-size: 20px; cursor: pointer; }
 
 /* ---------- Shop ---------- */
+#pause { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(rgba(8, 4, 0, 0.45), rgba(8, 4, 0, 0.8)); backdrop-filter: blur(3px); z-index: 25; }
+#pause.hidden { display: none; }
+.pause-card { width: min(440px, 92vw); padding: 24px 28px 20px; background: linear-gradient(rgba(36,24,12,0.97), rgba(20,13,6,0.98)); border: 1px solid #b8873a; border-radius: 10px; box-shadow: 0 16px 60px rgba(0,0,0,0.7); color: #f6ecd8; }
+.pause-card h2 { margin: 0 0 16px; text-align: center; font-size: 26px; letter-spacing: 0.24em; text-transform: uppercase; color: #ffcf7a; font-weight: normal; }
+.pause-card h3 { margin: 18px 0 8px; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(255, 207, 122, 0.75); font-weight: normal; border-bottom: 1px solid rgba(255, 207, 122, 0.2); padding-bottom: 5px; }
+.prow { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-family: system-ui, sans-serif; font-size: 14px; cursor: pointer; }
+.prow span { flex: 1; }
+.prow em { width: 46px; text-align: right; font-style: normal; color: #ffd86a; font-size: 13px; }
+.prow input[type=range] { width: 150px; accent-color: #e0a040; }
+.prow input[type=checkbox] { width: 18px; height: 18px; accent-color: #e0a040; }
+.prow select { background: #2a1c0e; color: #f6ecd8; border: 1px solid rgba(255, 210, 140, 0.4); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.pbtn { display: block; width: 100%; padding: 10px; margin-top: 6px; font: 15px Georgia, serif; letter-spacing: 0.08em; color: #f6ecd8; background: rgba(255, 220, 160, 0.06); border: 1px solid rgba(255, 210, 140, 0.35); border-radius: 6px; cursor: pointer; }
+.pbtn:hover { background: rgba(255, 200, 120, 0.16); border-color: #ffcf7a; }
+.pbtn.primary { background: linear-gradient(#c88a2a, #9a6418); border-color: #ffcf7a; color: #fff8e8; font-size: 17px; }
+.pause-foot { margin-top: 18px; }
 #shop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 4, 0, 0.55); z-index: 20; }
 .shop-card { position: relative; width: min(520px, 90vw); padding: 22px 24px 16px; background: linear-gradient(rgba(36,24,12,0.97), rgba(20,13,6,0.98)); border: 1px solid #b8873a; border-radius: 10px; box-shadow: 0 16px 60px rgba(0,0,0,0.7); }
 #shop.shake .shop-card { animation: shake 0.3s; }

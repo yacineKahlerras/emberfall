@@ -1,0 +1,103 @@
+import { input } from '../core/input';
+import { renderer, composer, sun, bloom, sunShafts } from '../core/engine';
+import { game } from './state';
+import { saveGame } from './save';
+import { menuOpen } from './menus';
+
+/**
+ * Pause menu with settings. Losing the mouse during play (Esc) opens it; the
+ * settings persist between sessions.
+ */
+const KEY = 'emberfall-settings-v1';
+interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number }
+const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+
+const el = document.getElementById('pause')!;
+let open = false;
+let wasLocked = false;
+
+function apply() {
+  input.sens = settings.sens;
+  input.invertY = settings.invertY;
+  sunShafts.enabled = settings.shafts;
+  bloom.enabled = settings.bloom;
+  const size = settings.shadows === 'high' ? 4096 : 2048;
+  if (sun.shadow.mapSize.x !== size) {
+    sun.shadow.mapSize.set(size, size);
+    sun.shadow.map?.dispose();
+    (sun.shadow as { map: unknown }).map = null;
+  }
+  const pr = Math.min(window.devicePixelRatio, 2) * settings.scale;
+  if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) {
+    renderer.setPixelRatio(pr);
+    composer.setPixelRatio(pr);
+    composer.setSize(window.innerWidth, window.innerHeight);
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignore */ }
+}
+
+function row(label: string, control: string) {
+  return `<label class="prow"><span>${label}</span>${control}</label>`;
+}
+
+function render() {
+  el.innerHTML = `
+    <div class="pause-card">
+      <h2>Paused</h2>
+      <button class="pbtn primary" data-act="resume">Resume</button>
+      <h3>Controls</h3>
+      ${row('Mouse sensitivity', `<input type="range" min="0.3" max="2.5" step="0.05" value="${settings.sens}" data-set="sens"><em>${settings.sens.toFixed(2)}×</em>`)}
+      ${row('Invert vertical look', `<input type="checkbox" ${settings.invertY ? 'checked' : ''} data-set="invertY">`)}
+      <h3>Graphics</h3>
+      ${row('Sun shafts', `<input type="checkbox" ${settings.shafts ? 'checked' : ''} data-set="shafts">`)}
+      ${row('Bloom', `<input type="checkbox" ${settings.bloom ? 'checked' : ''} data-set="bloom">`)}
+      ${row('Shadow detail', `<select data-set="shadows"><option value="high" ${settings.shadows === 'high' ? 'selected' : ''}>High</option><option value="medium" ${settings.shadows === 'medium' ? 'selected' : ''}>Medium</option></select>`)}
+      ${row('Render scale', `<select data-set="scale">${[1, 0.85, 0.7].map((s) => `<option value="${s}" ${settings.scale === s ? 'selected' : ''}>${Math.round(s * 100)}%</option>`).join('')}</select>`)}
+      <div class="pause-foot">
+        <button class="pbtn" data-act="save">Save &amp; return to title</button>
+      </div>
+    </div>`;
+}
+
+el.addEventListener('input', (e) => {
+  const t = e.target as HTMLInputElement | HTMLSelectElement;
+  const k = t.dataset.set as keyof Settings | undefined;
+  if (!k) return;
+  if (t instanceof HTMLInputElement && t.type === 'checkbox') (settings as unknown as Record<string, unknown>)[k] = t.checked;
+  else if (k === 'shadows') settings.shadows = t.value as Settings['shadows'];
+  else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
+  if (k === 'sens') { const em = t.parentElement?.querySelector('em'); if (em) em.textContent = `${settings.sens.toFixed(2)}×`; }
+  apply();
+});
+el.addEventListener('click', (e) => {
+  const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+  if (act === 'resume') closePause();
+  if (act === 'save') { saveGame(); location.reload(); }
+});
+
+export function openPause() {
+  if (open) return;
+  open = true;
+  render();
+  el.classList.remove('hidden');
+  game.mode = 'menu';
+}
+export function closePause() {
+  if (!open) return;
+  open = false;
+  el.classList.add('hidden');
+  if (game.mode === 'menu') game.mode = 'play';
+  input.requestLock();
+}
+export const pauseOpen = () => open;
+
+export function updatePause() {
+  // Esc frees the mouse (the browser eats the key itself): treat that as "pause"
+  const victory = !document.getElementById('victory')?.classList.contains('hidden');
+  if (wasLocked && !input.locked && game.mode === 'play' && !menuOpen() && !victory) openPause();
+  else if (open && input.pressed('Escape')) closePause();
+  else if (!open && game.mode === 'play' && input.pressed('Escape') && !menuOpen()) { document.exitPointerLock?.(); openPause(); }
+  wasLocked = input.locked;
+}
+
+apply();

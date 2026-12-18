@@ -9,13 +9,16 @@ let dragging = false;
 export const input = {
   locked: false,
   enabled: false,
+  /** mouse-look settings (pause menu) */
+  sens: 1,
+  invertY: false,
   isDown: (code: string) => down.has(code),
   /** True only on the frame the key/button went down. */
   pressed: (code: string) => pressedThisFrame.has(code),
   /** True only on the frame the key/button went up. */
   released: (code: string) => releasedThisFrame.has(code),
   consumeMouse() {
-    const r = { dx: mouseDX, dy: mouseDY, wheel };
+    const r = { dx: mouseDX * input.sens, dy: mouseDY * input.sens * (input.invertY ? -1 : 1), wheel };
     mouseDX = mouseDY = wheel = 0;
     return r;
   },
