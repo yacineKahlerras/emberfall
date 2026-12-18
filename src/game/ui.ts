@@ -13,7 +13,8 @@ const el = {
 };
 
 let hpGhost = 1, bossGhost = 1;
-let bannerTimer = 0, toastTimer = 0;
+let bannerTimer = 0, toastTimer = 0, bannerAge = 9;
+const bannerQueue: [string, string][] = [];
 
 export const ui = {
   showHud(v: boolean) { el.hud.classList.toggle('hidden', !v); },
@@ -81,6 +82,12 @@ export const ui = {
     el.bossGhost.style.width = `${bossGhost * 100}%`;
   },
   banner(title: string, sub: string) {
+    // a banner already on screen gets at least 1.6 s before the next replaces it
+    if (bannerTimer > 0 && bannerAge < 1.6) {
+      if (!bannerQueue.some((b) => b[0] === title)) bannerQueue.push([title, sub]);
+      return;
+    }
+    bannerAge = 0;
     el.bannerTitle.textContent = title;
     el.bannerSub.textContent = sub;
     el.banner.classList.remove('show');
@@ -119,7 +126,9 @@ export const ui = {
   /** Draining sweep over the potion slot while drinking. */
   potionCd(k: number) { (el.potionN.parentElement as HTMLElement).style.setProperty('--cd', String(k)); },
   update(dt: number) {
-    if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) el.banner.classList.remove('show');
+    bannerAge += dt;
+    if (bannerQueue.length && bannerAge >= 1.6) { const [t, s] = bannerQueue.shift()!; ui.banner(t, s); }
+    else if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) el.banner.classList.remove('show');
     if (toastTimer > 0 && (toastTimer -= dt) <= 0) el.toast.classList.remove('show');
   },
 };
