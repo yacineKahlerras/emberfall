@@ -4,11 +4,23 @@ let ctx: AudioContext | null = null;
 let master: GainNode;
 let noise: AudioBuffer;
 
+/** Player volume settings, 0..1 each (the pause menu sets these). */
+export const volume = {
+  master: 1,
+  music: 1,
+  set(m: number, mu: number) {
+    this.master = m;
+    this.music = mu;
+    if (ctx) master.gain.setTargetAtTime(0.5 * m * m, ctx.currentTime, 0.05);
+    if (ctx && musicGain) musicGain.gain.setTargetAtTime(musicOn ? Math.max(0.0001, 0.55 * mu * mu) : 0.0001, ctx.currentTime, 0.1);
+  },
+};
+
 export function initAudio() {
   if (ctx) return;
   ctx = new AudioContext();
   master = ctx.createGain();
-  master.gain.value = 0.5;
+  master.gain.value = 0.5 * volume.master * volume.master;
   master.connect(ctx.destination);
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noise.getChannelData(0);
@@ -118,7 +130,7 @@ function musicInit() {
   if (!ctx || musicGain) return;
   musicGain = ctx.createGain();
   musicGain.gain.value = 0.0001;
-  musicGain.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 4);
+  musicGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.55 * volume.music * volume.music), ctx.currentTime + 4);
   musicGain.connect(master);
   padFilter = ctx.createBiquadFilter();
   padFilter.type = 'lowpass';
@@ -181,7 +193,7 @@ export const music = {
   get on() { return musicOn; },
   toggle() {
     musicOn = !musicOn;
-    if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicOn ? 0.55 : 0.0001, ctx.currentTime, 0.4);
+    if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicOn ? Math.max(0.0001, 0.55 * volume.music * volume.music) : 0.0001, ctx.currentTime, 0.4);
     return musicOn;
   },
   /** Call every frame. \`combat\`: enemies are fighting you; \`dark\`: haunted places. */

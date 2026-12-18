@@ -1,4 +1,5 @@
 import { input } from '../core/input';
+import { volume } from '../core/audio';
 import { renderer, composer, sun, bloom, sunShafts } from '../core/engine';
 import { game } from './state';
 import { saveGame } from './save';
@@ -9,8 +10,8 @@ import { menuOpen } from './menus';
  * settings persist between sessions.
  */
 const KEY = 'emberfall-settings-v1';
-interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number }
-const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number }
+const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
 
 const el = document.getElementById('pause')!;
 let open = false;
@@ -19,6 +20,7 @@ let wasLocked = false;
 function apply() {
   input.sens = settings.sens;
   input.invertY = settings.invertY;
+  volume.set(settings.vol, settings.mus);
   sunShafts.enabled = settings.shafts;
   bloom.enabled = settings.bloom;
   const size = settings.shadows === 'high' ? 4096 : 2048;
@@ -48,6 +50,9 @@ function render() {
       <h3>Controls</h3>
       ${row('Mouse sensitivity', `<input type="range" min="0.3" max="2.5" step="0.05" value="${settings.sens}" data-set="sens"><em>${settings.sens.toFixed(2)}×</em>`)}
       ${row('Invert vertical look', `<input type="checkbox" ${settings.invertY ? 'checked' : ''} data-set="invertY">`)}
+      <h3>Sound</h3>
+      ${row('Master volume', `<input type="range" min="0" max="1" step="0.05" value="${settings.vol}" data-set="vol"><em>${Math.round(settings.vol * 100)}%</em>`)}
+      ${row('Music volume', `<input type="range" min="0" max="1" step="0.05" value="${settings.mus}" data-set="mus"><em>${Math.round(settings.mus * 100)}%</em>`)}
       <h3>Graphics</h3>
       ${row('Sun shafts', `<input type="checkbox" ${settings.shafts ? 'checked' : ''} data-set="shafts">`)}
       ${row('Bloom', `<input type="checkbox" ${settings.bloom ? 'checked' : ''} data-set="bloom">`)}
@@ -66,7 +71,9 @@ el.addEventListener('input', (e) => {
   if (t instanceof HTMLInputElement && t.type === 'checkbox') (settings as unknown as Record<string, unknown>)[k] = t.checked;
   else if (k === 'shadows') settings.shadows = t.value as Settings['shadows'];
   else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
-  if (k === 'sens') { const em = t.parentElement?.querySelector('em'); if (em) em.textContent = `${settings.sens.toFixed(2)}×`; }
+  const em = t.parentElement?.querySelector('em');
+  if (em && k === 'sens') em.textContent = `${settings.sens.toFixed(2)}×`;
+  if (em && (k === 'vol' || k === 'mus')) em.textContent = `${Math.round(settings[k] * 100)}%`;
   apply();
 });
 el.addEventListener('click', (e) => {
