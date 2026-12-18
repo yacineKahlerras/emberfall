@@ -7,12 +7,13 @@
 // This file is the public face: sfx, music, ambience, volume, plus footsteps, dialogue voices and 3D helpers.
 import * as D from './audioDsp';
 import {
-  E, buildEngine, buf, duck, envAD, jitter, listener, noise, now, pick, playBuf, prewarm, rand, setEngine, tone,
+  E, buildEngine, buf, duck, envAD, jitter, listener, noise, now, pick, playBuf, prewarm, rand, setEngine, spatial, tone,
   updateDuck, voice as mkVoice, withEngine, withPos, type Cat, type Engine, type Vec, type Voice,
 } from './audioEngine';
 import { Music, note, chord, warmNote, drumWarmJobs, type Stinger, type Region } from './music';
 import { Ambience, type Biome } from './ambience';
 import { surfaceAt, addSurface, waterDepthAt, type Surface } from './surface';
+import { windWeather } from '../world/wind'; // read-only: the weather's windy/storm levels
 
 export type { Biome, Surface, Stinger, Region, Vec };
 export { surfaceAt, addSurface, waterDepthAt };
@@ -74,6 +75,10 @@ function warm() {
   jobs.push(tinkBuf, rushBuf);
   for (let i = 0; i < 4; i++) jobs.push(() => potBuf(i), () => splBuf(false, i), () => splBuf(true, i), () => grassBuf(i), () => debBuf(false, i), () => debBuf(true, i));
   for (let i = 0; i < 6; i++) jobs.push(() => wadeBuf(i));
+  for (let i = 0; i < 4; i++) jobs.push(() => strokeBuf(false, i), () => strokeBuf(true, i), () => ledgeBuf(true, i), () => ledgeBuf(false, i), () => crackleBuf(false, i));
+  for (let i = 0; i < 3; i++) jobs.push(() => plungeBuf(i), () => effortBuf(i), () => cawBuf(i), () => flapBuf(i), () => crackleBuf(true, i));
+  for (let i = 0; i < 2; i++) jobs.push(() => whinnyBuf(i));
+  jobs.push(fireLoopBuf, () => crackBuf(0), () => crackBuf(1));
   prewarm(jobs);
 }
 
@@ -100,6 +105,18 @@ const debBuf = (clay: boolean, i: number) => buf(`sfx:deb:${clay ? 'c' : 'w'}:${
 const grassBuf = (i: number) => buf(`sfx:grass:${i}`, (sr) => D.grassSwish(sr, i + 1));
 const wadeBuf = (i: number) => buf(`sfx:wade:${i}`, (sr) => D.wade(sr, i + 1));
 const rushBuf = () => buf('sfx:rush', (sr) => D.rushLoop(sr, 1, 3));
+const strokeBuf = (kick: boolean, i: number) => buf(`sfx:stroke:${kick ? 'k' : 'p'}:${i}`, (sr) => D.swimStroke(sr, i + 1, kick));
+const plungeBuf = (i: number) => buf(`sfx:plunge:${i}`, (sr) => D.plunge(sr, i + 1));
+const ledgeBuf = (stone: boolean, i: number) => buf(`sfx:ledge:${stone ? 's' : 'w'}:${i}`, (sr) => D.ledgeGrab(sr, i + 1, stone));
+const effortBuf = (i: number) => buf(`sfx:effort:${i}`, (sr) => D.effort(sr, i + 1), 24000);
+const cawBuf = (i: number) => buf(`amb:caw:${i}`, (sr) => D.caw(sr, i + 1), 24000); // shared with the ambience crows
+const flapBuf = (i: number) => buf(`sfx:flaps:${i}`, (sr) => D.wingFlaps(sr, i + 1, 6 + i));
+const whinnyBuf = (i: number) => buf(`sfx:whinny:${i}`, (sr) => D.whinny(sr, i + 1), 24000);
+const snortBuf = (i: number) => buf(`sfx:snort:${i}`, (sr) => D.snort(sr, i + 1));
+const crackleBuf = (big: boolean, i: number) => buf(`sfx:crackle:${big ? 'b' : 's'}:${i}`, (sr) => D.fireCrackle(sr, i + 1, big));
+const crackBuf = (i: number) => buf(`sfx:tcrack:${i}`, (sr) => D.thunderCrack(sr, i + 1));
+const brownLoop = () => buf('amb:brown', (sr) => D.noiseLoop(sr, 'brown'.length * 7, 'brown', 5), 32000); // the ambience's own brown bed
+const fireLoopBuf = () => buf('amb:fireLoop', (sr) => D.fireLoop(sr, 1, 6), 32000);
 const noiseW = () => buf('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2));
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
@@ -199,6 +216,93 @@ export const sfx = {
     });
     // ankle deep: still some of the foot meeting the bottom
     if (d < 0.4) variant('step:water', 6, (i) => stepBuf('water', i), { gain: 0.14 * (0.45 + 0.55 * Math.min(w, 1.2)) * (1 - d * 2.2), pj: 0.06 });
+  },
+  /**
+   * One swimming stroke. kick=false: the arms' pull, a soft draw of water; kick=true: the lighter swish of the legs.
+   * k 0..1: effort (idle treading ~0.3, swimming ~0.75, fast 1).
+   */
+  swimStroke: (kick = false, k = 0.75) => {
+    const e = 0.55 + 0.45 * Math.min(1, Math.max(0, k));
+    variant(`stroke:${kick}`, 4, (i) => strokeBuf(kick, i), {
+      gain: (kick ? 0.08 : 0.105) * e, rate: (kick ? 1.05 : 0.97) * (1.06 - 0.1 * e), pj: 0.06, gj: 0.15, send: 0.05,
+      filter: { type: 'lowpass', f: 3200 + 3000 * e },
+    });
+  },
+  /** Falling or jumping into deep water. k 0..1: impact speed (0 = slipping in, 1 = a long drop). */
+  plunge: (k = 0.5) => {
+    const w = Math.min(1, Math.max(0, k));
+    variant('plunge', 3, plungeBuf, { gain: 0.15 + 0.21 * w, rate: 1.12 - 0.22 * w, pj: 0.04, gj: 0.08, send: 0.08 + 0.06 * w, filter: { type: 'lowpass', f: 3800 + 5000 * w } });
+    if (w > 0.45) { const v = V(0.3 * w, 0); if (v) tone(v, 'sine', 95, 42, 0.2, 0.6); }
+    if (w > 0.6) duck(0.2 * w, 0.4);
+  },
+  /** Setting off up a ledge: a short rustle of cloth and kit (pair with ledgeGrab when the hands land). */
+  mantle: () => variant('mantle', 4, (i) => whooshBuf('cloth', i), { gain: 0.14, rate: 1.25, send: 0.03 }),
+  /** Hands landing on a ledge: a slap and a scrape on the edge (stone, or planks for 'wood'), and a short effort breath as he hauls up. */
+  ledgeGrab: (surface?: Surface) => {
+    const stone = surface !== 'wood';
+    variant(`ledge:${stone}`, 4, (i) => ledgeBuf(stone, i), { gain: 0.24, pj: 0.05, gj: 0.12, send: stone ? 0.08 : 0.05 });
+    variant('effort', 3, effortBuf, { cat: 'voice', gain: 0.11, delay: 0.05, pj: 0.04, gj: 0.12, send: 0.03, filter: { type: 'lowpass', f: 3800 } });
+  },
+  /** A crow's call (n caws in a run). Meant for sfx3d at the bird. */
+  caw: (n = 1) => {
+    for (let i = 0; i < Math.max(1, n); i++) variant('caw', 3, cawBuf, { gain: 0.3 * (i ? 0.85 : 1), delay: i * rand(0.38, 0.52), rate: rand(0.94, 1.04), pj: 0, send: 0.35 });
+  },
+  /** A crow (or `birds` of them) bursting off a perch: wing-beats, and a couple of alarmed caws. Meant for sfx3d. */
+  crowFlush: (birds = 1) => {
+    const n = Math.max(1, Math.min(3, birds));
+    for (let i = 0; i < n; i++) variant('flaps', 3, flapBuf, { gain: 0.15 * (i ? 0.7 : 1), delay: i ? rand(0.05, 0.35) : 0, pj: 0.08, gj: 0.15, send: 0.12, filter: { type: 'lowpass', f: 5000 } });
+    const c = 1 + (Math.random() < 0.6 ? 1 : 0);
+    for (let i = 0; i < c; i++) variant('caw', 3, cawBuf, { gain: 0.2 * (i ? 0.8 : 1), delay: rand(0.12, 0.25) + i * rand(0.35, 0.5), rate: rand(1.0, 1.1), pj: 0, send: 0.3 });
+  },
+  /** A horse's short whinny, then a breath: refusing, startled, impatient. */
+  whinny: () => {
+    variant('whinny', 2, whinnyBuf, { gain: 0.3, send: 0.25, pj: 0.04, gj: 0.08 });
+    variant('snort', 3, snortBuf, { gain: 0.22, delay: 0.85 + Math.random() * 0.15 });
+  },
+  /** A campfire crackle: sap popping, a log settling (big: a log shifting, with a soft fwump). Meant for sfx3d at the fire. */
+  crackle: (big = false) => {
+    variant(`crackle:${big}`, big ? 3 : 4, (i) => crackleBuf(big, i), { gain: big ? 0.19 : 0.18, pj: 0.08, gj: 0.2, send: 0.12 });
+  },
+  /**
+   * Thunder from a lightning strike, timed by the caller to arrive after the flash (world/lightning.ts).
+   * distance in metres (~140 near to ~3000 in-cloud), loudness 0..1. Near: a sharp tearing crack, then a
+   * heavy rumble; far: a low, slow, long roll. Heard dull and far underground (ambience.rainMuffled).
+   */
+  thunder: (distance = 800, loudness = 0.7) => {
+    if (!E || !Number.isFinite(distance) || !Number.isFinite(loudness)) return;
+    const k = Math.min(1, Math.max(0, loudness)), near = Math.min(1, Math.max(0, 1 - (distance - 150) / 900));
+    const muffled = ambience.rainMuffled, t = now() + 0.02, pan = rand(-0.6, 0.6);
+    // the crack, for strikes close enough to hear the channel tear
+    if (near > 0.2) {
+      const v = mkVoice({ cat: 'amb', gain: (muffled ? 0.2 : 0.5) * k * near, pan, send: 0.5, pos: null });
+      if (v) playBuf(v, crackBuf(pick('tcrack', 2)), { t, rate: jitter(0.06) * (0.85 + 0.15 * near), filter: { type: 'lowpass', f: muffled ? 500 : 1500 + 9000 * near * near } });
+    }
+    // the rumble: brown noise under a closing lowpass, rolling in a few swells
+    const v = mkVoice({ cat: 'amb', pan: pan * 0.6, send: 0.6, pos: null });
+    if (!v) return;
+    const c = v.e.ctx, s = c.createBufferSource();
+    s.buffer = brownLoop(); s.loop = true; s.playbackRate.value = 0.55 + 0.15 * near;
+    const len = 4 + 4.5 * (1 - near) + rand(0, 1.5), att = 0.08 + 0.9 * (1 - near) + rand(0, 0.3);
+    const lp = v.add(c.createBiquadFilter()); lp.type = 'lowpass'; lp.Q.value = 0.8;
+    lp.frequency.setValueAtTime(muffled ? 110 : 140 + 380 * near, t);
+    lp.frequency.exponentialRampToValueAtTime(muffled ? 60 : 65 + 20 * near, t + len);
+    const g = v.add(c.createGain()), peak = (muffled ? 0.25 : 0.42 + 0.3 * near) * (0.45 + 0.55 * k);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + att);
+    // the rolls: each a fresh swell a little lower than the last
+    let at = t + att, lvl = peak;
+    const rolls = 2 + Math.floor(Math.random() * 3 + (1 - near) * 1.5);
+    for (let i = 0; i < rolls && at < t + len - 1; i++) {
+      const dip = at + rand(0.3, 0.8), up = dip + rand(0.3, 0.9);
+      lvl *= rand(0.6, 0.85);
+      g.gain.exponentialRampToValueAtTime(lvl * rand(0.3, 0.5), dip);
+      g.gain.exponentialRampToValueAtTime(lvl, Math.min(up, t + len - 0.6));
+      at = up;
+    }
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    s.connect(lp).connect(g).connect(v.out);
+    s.start(t, Math.random() * 4); s.stop(t + len + 0.1); v.track(s, t + len + 0.1);
+    if (near > 0.5 && !muffled) duck(0.3 * near * k, 0.8);
   },
   /** An ability ready again: a soft two-note glassy chime, a little higher for each slot. */
   ready: (slot = 0) => {
@@ -592,7 +696,7 @@ export const music = {
   setBoss(on: boolean) { if (musicDir) musicDir.boss = on; },
   /** Force a region (otherwise it follows the listener position). Pass null to release. */
   setRegion(r: Region | null) { if (musicDir) musicDir.regionOverride = r; },
-  /** Short musical cue: discovery, shrine, levelUp, quest, chest, victory, death, secret. */
+  /** Short musical cue: discovery, shrine, levelUp, quest, chest, victory, death, secret, rest (waking by a campfire). */
   stinger(kind: Stinger) { musicDir?.stinger(kind); },
   /** Plays the discovery stinger the first time a place is entered this session. */
   discover(place: string, kind: Stinger = 'discovery') { return musicDir?.discover(place, kind) ?? false; },
@@ -608,9 +712,54 @@ export const ambience = {
   indoors: 0,
   update(dt: number, biome: Biome, altitude: number) {
     if (!E || !amb || !Number.isFinite(dt) || !Number.isFinite(altitude) || !Number.isFinite(this.rain) || !Number.isFinite(this.indoors)) return;
-    amb.update(dt, biome, altitude, this.rain, this.rainMuffled, this.indoors);
+    // the wind bed follows the weather (world/wind.ts, written by weather.ts each frame)
+    const windy = Number.isFinite(windWeather.windy) ? windWeather.windy : 0, storm = Number.isFinite(windWeather.storm) ? windWeather.storm : 0;
+    amb.update(dt, biome, altitude, this.rain, this.rainMuffled, this.indoors, windy, storm);
+    updateCampfire(this.indoors);
   },
 };
+
+// ---------- campfires ----------
+let campfires: Vec[] = [];
+let fireV: { v: Voice; g: GainNode; lp: BiquadFilterNode; pan: StereoPannerNode; s: AudioBufferSourceNode } | null = null, fireOff = 0, popT = 0;
+/** Where the campfires burn (ground-level flames): each crackles quietly when you are near. Call once when the world is built. */
+export function setCampfires(spots: Vec[]) { campfires = spots.map((p) => ({ x: p.x, y: p.y, z: p.z })); }
+/** The nearest campfire's burning, as one looping voice that follows the listener; plus now and then a pop. */
+function updateCampfire(indoors: number) {
+  if (!E || !listener.set) return;
+  const t = now();
+  if (fireV && fireV.v.dead) fireV = null;
+  let best: Vec | null = null, bd = 22;
+  for (const p of campfires) { const d = Math.hypot(p.x - listener.x, p.z - listener.z); if (d < bd) { bd = d; best = p; } }
+  if (!best || indoors > 0.5) {
+    if (fireV) {
+      if (!fireOff) { fireOff = t + 2; fireV.g.gain.setTargetAtTime(0.0001, t, 0.4); }
+      else if (t > fireOff) { try { fireV.s.stop(t + 0.05); } catch { /* stopped */ } fireV = null; fireOff = 0; }
+    }
+    return;
+  }
+  fireOff = 0;
+  if (!fireV) {
+    const v = mkVoice({ cat: 'amb', gain: 1, send: 0.06, pos: null });
+    if (!v) return;
+    const c = v.e.ctx, g = v.add(c.createGain()), lp = v.add(c.createBiquadFilter()), pan = v.add(c.createStereoPanner()), s = c.createBufferSource();
+    g.gain.value = 0.0001;
+    lp.type = 'lowpass'; lp.frequency.value = 6000; lp.Q.value = 0.5;
+    s.buffer = fireLoopBuf(); s.loop = true;
+    s.connect(lp).connect(g).connect(pan).connect(v.out);
+    s.start(t, Math.random() * 5);
+    v.track(s, t + 3600);
+    fireV = { v, g, lp, pan, s };
+  }
+  const sp = spatial(best);
+  fireV.g.gain.setTargetAtTime(0.0001 + 0.12 * sp.gain * sp.gain, t, 0.25); // falls off faster than a one-shot: a small fire
+  fireV.lp.frequency.setTargetAtTime(Math.min(9000, sp.cutoff), t, 0.25);
+  fireV.pan.pan.setTargetAtTime(sp.pan, t, 0.15);
+  if (bd < 12 && t > popT) {
+    if (popT > 0 && t - popT < 10) withPos(best, () => sfx.crackle(Math.random() < 0.15));
+    popT = t + rand(2.5, 7);
+  }
+}
 
 // ---------- UI wiring ----------
 let uiInstalled = false;

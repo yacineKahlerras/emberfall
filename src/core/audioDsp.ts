@@ -825,3 +825,174 @@ export function rushLoop(sr: number, seed: number, sec = 3): Mono {
   for (let i = 0; i < nb; i++) bubble(out, sr, Math.floor(r() * (n - sr * 0.06)), 500 + r() * 1600, 0.008 + r() * 0.012, 0.06 + r() * 0.06);
   return normalize(loopable(out, sr, 0.3), 0.8);
 }
+
+// ---------- swimming, mantling, crows, horse, campfire ----------
+/**
+ * One swimming stroke. pull: the arms sweeping back under the surface, a soft rounded draw of water with a
+ * gurgle and a few drops off the hands; kick: the legs, a lighter, quicker swish with a fizz of droplets.
+ */
+export function swimStroke(sr: number, seed: number, kick: boolean): Mono {
+  const r = rng(seed * 113 + (kick ? 7 : 2)), out = alloc(sr, kick ? 0.45 : 0.7), n = out.length;
+  const dur = kick ? 0.16 + r() * 0.05 : 0.3 + r() * 0.08, peakAt = kick ? 0.35 : 0.45;
+  const bp = new Biquad(sr), lp = new Biquad(sr), src = pink(n, r);
+  const fA = kick ? 900 + r() * 300 : 380 + r() * 120, fB = kick ? 2300 + r() * 600 : 1000 + r() * 250;
+  const m = Math.floor(dur * sr);
+  for (let i = 0; i < m; i++) {
+    const x = i / m;
+    const env = x < peakAt ? Math.pow(x / peakAt, 1.6) : Math.pow(1 - (x - peakAt) / (1 - peakAt), 1.8);
+    if ((i & 15) === 0) { const f = fA + (fB - fA) * Math.sin(Math.PI * x); bp.set('bp', f, kick ? 0.9 : 0.75); lp.set('lp', f * 2.2, 0.6); }
+    out[i] = lp.run(bp.run(src[i])) * env * (kick ? 1 : 1.3);
+  }
+  // body: the water moving as a mass (pull only)
+  if (!kick) noiseBurst(out, sr, r, Math.floor(sr * dur * 0.2), { type: 'lp', f0: 520, f1: 220, q: 0.7, attack: dur * 0.3, decay: dur * 0.35, amp: 0.35 });
+  const ng = kick ? (r() < 0.5 ? 1 : 0) : 1 + Math.floor(r() * 2);
+  for (let i = 0; i < ng; i++) bubble(out, sr, Math.floor(sr * dur * (0.3 + r() * 0.5)), kick ? 500 + r() * 400 : 260 + r() * 260, 0.025 + r() * 0.02, 0.16 * (0.5 + r() * 0.5));
+  const nd = kick ? 4 + Math.floor(r() * 4) : 3 + Math.floor(r() * 4);
+  for (let i = 0; i < nd; i++) bubble(out, sr, Math.floor(sr * (dur * 0.6 + Math.pow(r(), 1.2) * (kick ? 0.2 : 0.32))), 1400 + r() * 2400, 0.004 + r() * 0.006, 0.07 * (0.4 + r() * 0.6));
+  return normalize(trim(out, sr), 0.89);
+}
+
+/**
+ * A body plunging into deep water: the slap of the surface, the heavy whump of the water closing over,
+ * the cavity's deep gulp, then a crown of spray raining back down.
+ */
+export function plunge(sr: number, seed: number): Mono {
+  const r = rng(seed * 127 + 11), out = alloc(sr, 1.4);
+  noiseBurst(out, sr, r, 0, { type: 'hp', f0: 2600, f1: 1200, q: 0.6, attack: 0.001, decay: 0.012, amp: 0.55 });
+  noiseBurst(out, sr, r, 0, { type: 'bp', f0: 1600, f1: 500, q: 0.6, attack: 0.004, decay: 0.07, amp: 0.8 });
+  noiseBurst(out, sr, r, Math.floor(sr * 0.01), { type: 'lp', f0: 900, f1: 180, q: 0.7, attack: 0.012, decay: 0.16, amp: 0.9 });
+  thump(out, sr, 0, 120, 55, 0.03, 0.09, 0.45);
+  // the cavity closing: a big low bubble, then a few smaller ones
+  bubble(out, sr, Math.floor(sr * (0.09 + r() * 0.04)), 130 + r() * 50, 0.07, 0.55);
+  for (let i = 0; i < 4; i++) bubble(out, sr, Math.floor(sr * (0.12 + r() * 0.25)), 280 + r() * 500, 0.02 + r() * 0.03, 0.22 * (0.5 + r() * 0.5));
+  // the spray falls back: a hiss that thins, and droplets
+  noiseBurst(out, sr, r, Math.floor(sr * 0.18), { type: 'hp', f0: 3500, f1: 2500, q: 0.6, attack: 0.08, decay: 0.22, amp: 0.12 });
+  const nd = 22 + Math.floor(r() * 10);
+  for (let i = 0; i < nd; i++) bubble(out, sr, Math.floor(sr * (0.2 + Math.pow(r(), 1.5) * 0.85)), 1100 + r() * 2800, 0.004 + r() * 0.008, 0.1 * (0.3 + r() * 0.7));
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** Hands landing on a ledge: the flat slap of palms (or gauntlets) on the edge, then a short gritty scrape as they take the weight. */
+export function ledgeGrab(sr: number, seed: number, stone: boolean): Mono {
+  const r = rng(seed * 131 + (stone ? 3 : 9)), out = alloc(sr, 0.45);
+  const slap = (at: number, k: number) => {
+    const s = Math.floor(at * sr);
+    noiseBurst(out, sr, r, s, { type: 'bp', f0: 2400, f1: 1300, q: 0.7, attack: 0.0006, decay: 0.009, amp: 0.9 * k });
+    noiseBurst(out, sr, r, s, { type: 'lp', f0: 1200, f1: 400, q: 0.7, attack: 0.001, decay: 0.02, amp: 0.5 * k });
+    thump(out, sr, s, 170, 80, 0.008, 0.025, 0.4 * k);
+    if (stone) addModes(out, sr, s, [{ f: 420 + r() * 140, a: 0.12 * k, d: 0.012 }, { f: 1250 + r() * 300, a: 0.06 * k, d: 0.007 }], 1, r);
+    else addModes(out, sr, s, [{ f: 190 + r() * 50, a: 0.22 * k, d: 0.04 }, { f: 470 + r() * 80, a: 0.14 * k, d: 0.03 }], 1, r);
+  };
+  // two hands, a hair apart
+  slap(0, 1);
+  slap(0.018 + r() * 0.02, 0.7);
+  // the scrape: grit under the fingers dragging a little
+  const st = Math.floor(sr * 0.05), len = Math.floor(sr * (0.12 + r() * 0.05));
+  const bp = new Biquad(sr, 'bp', stone ? 3200 : 1900, 0.9), grit = new Float32Array(len);
+  crackle(grit, sr, r, stone ? 1600 : 900, 0.08, 0.6);
+  for (let i = 0; i < len && st + i < out.length; i++) {
+    const x = i / len, e = Math.sin(Math.PI * Math.min(1, x * 1.6)) * Math.pow(1 - x, 0.6);
+    out[st + i] += (bp.run(r() * 2 - 1) * 0.22 + grit[i] * 0.5) * e;
+  }
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** A short effort breath through the nose and teeth as the body hauls up: mostly air, a whisper of voice. */
+export function effort(sr: number, seed: number): Mono {
+  const r = rng(seed + 141), base = 115 + r() * 25;
+  const v = voiced(sr, seed + 141, {
+    dur: 0.24 + r() * 0.06, f0: (x) => base * (1.05 - x * 0.15), formants: [[560 + r() * 80, 4, 1], [1150 + r() * 120, 5, 0.5], [2600, 6, 0.25]],
+    amp: swell(0.18, 1.6), breath: 1.3, harm: 12, jitter: 0.03,
+  });
+  // a soft airy edge on top
+  const hp = new Biquad(sr, 'hp', 1800, 0.7), n = v.length;
+  for (let i = 0; i < n; i++) { const x = i / n; v[i] += hp.run(r() * 2 - 1) * 0.1 * (x < 0.15 ? x / 0.15 : Math.pow(1 - (x - 0.15) / 0.85, 2)); }
+  return normalize(fadeEdges(v, sr, 4, 30), 0.89);
+}
+
+/** A crow beating up off its perch: n fast wing-beats, each a papery whump, slowing and fading as it climbs. */
+export function wingFlaps(sr: number, seed: number, n = 7): Mono {
+  const r = rng(seed * 151 + 5), out = alloc(sr, 0.2 + n * 0.13);
+  let t = 0.005, gap = 0.085 + r() * 0.015;
+  for (let i = 0; i < n; i++) {
+    const k = (1 - i / (n + 2)) * (0.75 + r() * 0.25), s = Math.floor(t * sr);
+    noiseBurst(out, sr, r, s, { type: 'lp', f0: 900, f1: 280, q: 0.8, attack: 0.012, decay: 0.03, amp: 0.8 * k });
+    noiseBurst(out, sr, r, s + Math.floor(sr * 0.006), { type: 'bp', f0: 2200 + r() * 800, f1: 1300, q: 0.8, attack: 0.006, decay: 0.022, amp: 0.4 * k });
+    crackle(out, sr, r, 1400, 0.02, 0.1 * k, s, Math.floor(sr * 0.04)); // feathers rattling
+    t += gap;
+    gap *= 1.07 + r() * 0.05;
+  }
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** A horse's whinny: a high squealing rise that breaks into a shaking, falling neigh, shorter than a full call. */
+export function whinny(sr: number, seed: number): Mono {
+  const r = rng(seed + 161), dur = 0.85 + r() * 0.15, top = 1150 + r() * 150, trem = 10 + r() * 2.5;
+  return voiced(sr, seed + 161, {
+    dur,
+    f0: (x) => {
+      const t = x * dur;
+      const f = x < 0.12 ? 700 + (top - 700) * Math.pow(x / 0.12, 0.7) : top * (1 - 0.55 * Math.pow((x - 0.12) / 0.88, 1.2));
+      return f * (1 + (0.025 + 0.09 * Math.min(1, x * 2.5)) * Math.sin(TAU * trem * t)); // the whinny's shudder grows
+    },
+    formants: [[1050, 3, 1], [2300, 4, 0.55], [3500, 6, 0.18], [600, 3, 0.4]],
+    amp: (x) => swell(0.06, 1.3)(x) * (0.75 + 0.25 * Math.sin(TAU * trem * x * dur)),
+    breath: 0.45, harm: 12, rough: 0.35, jitter: 0.035,
+  });
+}
+
+/** A log settling in a campfire: a few sharp sap pops rung through the wood, a soft fwump of air and a hiss. big: a log shifting. */
+export function fireCrackle(sr: number, seed: number, big = false): Mono {
+  const r = rng(seed * 171 + (big ? 13 : 1)), out = alloc(sr, big ? 1.1 : 0.6);
+  const pops = new Float32Array(out.length);
+  const np = (big ? 6 : 3) + Math.floor(r() * 4);
+  for (let i = 0; i < np; i++) {
+    const at = Math.floor(sr * Math.pow(r(), 1.4) * (big ? 0.7 : 0.4)), a = (0.4 + r() * 0.6) * (i === 0 ? 1 : 0.7), w = 2 + Math.floor(r() * 4);
+    for (let k = 0; k < w && at + k < pops.length; k++) pops[at + k] += a * (r() < 0.5 ? -1 : 1) * (1 - k / w);
+  }
+  crackle(pops, sr, r, big ? 260 : 140, big ? 0.35 : 0.2, 0.35);
+  const rung = resonate(pops, sr, [{ f: 1100 + r() * 500, a: 1, d: 0.004 }, { f: 2600 + r() * 900, a: 0.8, d: 0.003 }, { f: 5200 + r() * 1200, a: 0.5, d: 0.002 }]);
+  for (let i = 0; i < out.length; i++) out[i] += rung[i] * 1.2 + pops[i] * 0.35;
+  // the flames breathing: a low, soft fwump under the pops
+  noiseBurst(out, sr, r, 0, { type: 'lp', f0: big ? 700 : 500, f1: 160, q: 0.7, attack: big ? 0.05 : 0.03, decay: big ? 0.25 : 0.12, amp: big ? 0.5 : 0.25 });
+  noiseBurst(out, sr, r, Math.floor(sr * 0.02), { type: 'bp', f0: 3500, f1: 2200, q: 0.6, attack: 0.04, decay: big ? 0.3 : 0.15, amp: 0.06 });
+  return normalize(trim(out, sr), 0.89);
+}
+
+/** A campfire burning, loopable: a low breathy roar that swells and settles, a faint hiss and a sparse crackle of sap and embers. */
+export function fireLoop(sr: number, seed: number, sec = 6): Mono {
+  const r = rng(seed * 181 + 3), n = Math.ceil(sr * (sec + 0.3)), out = new Float32Array(n);
+  const br = brown(n, r), pk = pink(n, r), lp = new Biquad(sr), hs = new Biquad(sr, 'bp', 3000, 0.5);
+  let m = 0.6, mt = 0.6;
+  for (let i = 0; i < n; i++) {
+    if (i % 3000 === 0) mt = 0.35 + r() * 0.65;
+    m += (mt - m) * 0.0005;
+    if ((i & 31) === 0) lp.set('lp', 220 + 260 * m, 0.7);
+    out[i] = lp.run(br[i]) * 0.9 * m + hs.run(pk[i]) * 0.05 * (0.6 + 0.4 * m);
+  }
+  const pops = new Float32Array(n);
+  crackle(pops, sr, r, 9, 1e6, 0.9); // sparse sharp ticks
+  crackle(pops, sr, r, 55, 1e6, 0.25); // fine sizzle of embers
+  const rung = resonate(pops, sr, [{ f: 1400, a: 1, d: 0.004 }, { f: 3100, a: 0.7, d: 0.003 }, { f: 5600, a: 0.4, d: 0.002 }]);
+  for (let i = 0; i < n; i++) out[i] += rung[i] * 0.9 + pops[i] * 0.25;
+  return normalize(loopable(out, sr, 0.3), 0.8);
+}
+
+/** The crack of a near lightning strike: a tearing, ripping burst of discharges that splits the air, with a hard low punch. */
+export function thunderCrack(sr: number, seed: number): Mono {
+  const r = rng(seed * 191 + 7), out = alloc(sr, 1.6), n = out.length;
+  // the rip: a dense run of discharges whose rate and brightness fall away
+  const rip = new Float32Array(n);
+  crackle(rip, sr, r, 9000, 0.12, 1);
+  crackle(rip, sr, r, 1800, 0.45, 0.6, Math.floor(sr * 0.05));
+  const hp = new Biquad(sr, 'hp', 700, 0.6), lp = new Biquad(sr);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    if ((i & 31) === 0) lp.set('lp', 900 + 8000 * Math.exp(-t / 0.18), 0.6);
+    out[i] = lp.run(hp.run(rip[i])) * 0.9;
+  }
+  noiseBurst(out, sr, r, 0, { type: 'hp', f0: 4000, f1: 1500, q: 0.6, attack: 0.001, decay: 0.03, amp: 0.8 });
+  noiseBurst(out, sr, r, 0, { type: 'lp', f0: 1500, f1: 120, q: 0.7, attack: 0.004, decay: 0.25, amp: 0.9 });
+  thump(out, sr, 0, 75, 32, 0.08, 0.3, 0.7);
+  return normalize(trim(out, sr), 0.89);
+}

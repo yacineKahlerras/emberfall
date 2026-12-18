@@ -1019,7 +1019,7 @@ export function rideSteer(dt: number, wish: THREE.Vector3, run: boolean, p: { ya
     target = run ? GALLOP : input.isDown('KeyC') || Math.hypot(input.moveAxis.x, input.moveAxis.y) < 0.6 ? WALK : TROT;
   }
   h.drive(dt, wantYaw, target);
-  if (h.balk && target > 0 && (balkT -= dt) <= 0) { balkT = 4; sfx.snort(); ui.toast(`${HORSE_NAME} won't go any deeper`); }
+  if (h.balk && target > 0 && (balkT -= dt) <= 0) { balkT = 4; sfx.whinny(); ui.toast(`${HORSE_NAME} won't go any deeper`); }
   p.yaw = h.yaw;
   p.vel.set(Math.sin(h.yaw) * h.speed, 0, Math.cos(h.yaw) * h.speed);
   return 0;

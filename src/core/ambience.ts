@@ -71,7 +71,8 @@ export class Ambience {
     L.g.gain.setTargetAtTime(level, now(), tau);
   }
 
-  update(dt: number, biome: Biome, altitude: number, rain: number, muffled: boolean, indoors: number) {
+  /** windy, storm 0..1: the weather (a windy day, a thunderstorm) raising the wind bed and its gusts. */
+  update(dt: number, biome: Biome, altitude: number, rain: number, muffled: boolean, indoors: number, windy = 0, storm = 0) {
     const t = now();
     const crypt = listener.set ? inCrypt(listener.x, listener.z) : muffled && biome === 'haunt';
     const lake = listener.set && Math.hypot(listener.x - LAKE.x, listener.z - LAKE.z) < LAKE.r + 14;
@@ -89,9 +90,11 @@ export class Ambience {
     const inside = Math.max(0, Math.min(1, indoors));
     const out = 1 - inside * 0.75;
     // continuous beds
-    this.set('wind', (0.05 + 0.12 * gust) * open * high * out, 0.8);
-    this.layers.wind.f!.frequency.setTargetAtTime(280 + gust * 420, t, 0.8);
-    this.set('windHi', (sub === 'forest' ? 0.05 + 0.07 * gust : sub === 'field' || sub === 'heath' || sub === 'lake' ? 0.012 + 0.03 * gust : sub === 'town' ? 0.008 : 0.01 * gust) * out, 0.6);
+    const wx = 1 + 1.5 * windy + 0.8 * storm, rough = Math.min(1, windy + storm * 0.7);
+    this.set('wind', (0.05 + 0.12 * gust) * open * high * out * wx, 0.8);
+    this.layers.wind.f!.frequency.setTargetAtTime(280 + gust * 420 + rough * 220 * gust, t, 0.8);
+    const leaves = sub === 'forest' ? 0.05 + 0.07 * gust : sub === 'field' || sub === 'heath' || sub === 'lake' ? 0.012 + 0.03 * gust : sub === 'town' ? 0.008 : 0.01 * gust;
+    this.set('windHi', (leaves + (sub === 'crypt' ? 0 : (0.025 * windy + 0.03 * storm) * gust * Math.min(1.4, open + 0.4))) * out, 0.6);
     this.set('rumble', (sub === 'crypt' ? 0.16 : sub === 'heath' ? 0.18 * gust : sub === 'haunt' ? 0.12 : 0.03) * (sub === 'crypt' ? 1 : out));
     this.set('murmur', sub === 'town' ? (hamlet ? 0.08 : 0.22 * Math.max(0.25, 1 - cityD / 60)) * (1 - inside * 0.6) : 0, 2);
     this.set('crickets', (sub === 'field' || sub === 'lake' ? 0.11 : sub === 'heath' ? 0.06 : sub === 'town' && hamlet ? 0.06 : sub === 'forest' ? 0.03 : 0) * out * (1 - rain * 0.8), 2.5);

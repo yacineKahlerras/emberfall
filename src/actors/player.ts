@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { scene, grade } from '../core/engine';
 import { RAPIER, world, charController, isScenery } from '../core/physics';
 import { input, rumble } from '../core/input';
-import { sfx, music } from '../core/audio';
+import { sfx, music, surfaceAt } from '../core/audio';
 import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, emitStep, type SwingName } from './humanoid';
 import { interactables } from '../game/interact';
@@ -832,7 +832,7 @@ export class Player {
       for (let i = 0; i < 2 + hit * 12; i++) fx.water(_step);
       waterRing(p.x, p.z, 0.3, 1.6 + hit * 1.4, 1.6);
       if (hit > 0.3) waterRing(p.x, p.z, 0.2, 2.6 + hit, 2.2);
-      sfx.wade(1.2, 0.6 + hit);
+      if (hit > 0.15) sfx.plunge(hit); else sfx.wade(1.2, 0.6);
       if (hit > 0.5) rumble(0.3 * hit, 0.15, 120);
     } else if (this.swimming && (depth < SWIM_OUT || p.y > MARSH_WATER - 0.4)) {
       this.swimming = false;
@@ -847,7 +847,7 @@ export class Player {
       waterRing(p.x - s * 0.5, p.z - c * 0.5, 0.2, 0.9 + k * 0.7, 1.4);
       _step.set(p.x - s * 0.7, MARSH_WATER + 0.03, p.z - c * 0.7);
       for (let i = 0; i < 2 + k * 5; i++) fx.splash(_step);
-      sfx.wade(1.1, 0.3 + k * 0.5);
+      sfx.swimStroke(true, k);
     } else {
       for (const side of [-0.35, 0.35]) {
         const x = p.x + s * 0.75 + c * side, z = p.z + c * 0.75 - s * side;
@@ -855,7 +855,7 @@ export class Player {
         _step.set(x, MARSH_WATER + 0.03, z);
         for (let i = 0; i < 1 + k * 3; i++) fx.splash(_step);
       }
-      sfx.wade(0.9, 0.15 + k * 0.3);
+      sfx.swimStroke(false, Math.min(1, k * 1.6));
     }
   }
 
@@ -867,7 +867,7 @@ export class Player {
     this.vy = 0;
     this.pushT = 0;
     this.swimming = false;
-    sfx.jump();
+    sfx.mantle();
     if (plan.fromWater) {
       _step.set(this.position.x, MARSH_WATER + 0.05, this.position.z);
       for (let i = 0; i < 10; i++) fx.splash(_step);
@@ -886,7 +886,7 @@ export class Player {
     if (!M.planted && u > 0.22) {
       M.planted = true;
       _step.copy(M.to).addScaledVector(M.dir, -0.25);
-      emitStep(_step, 0.45, 'player');
+      sfx.ledgeGrab(surfaceAt(_step.x, _step.z));
       fx.dust(_step, 3);
       rumble(0.15, 0.25, 60);
     }

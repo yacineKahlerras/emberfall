@@ -536,7 +536,7 @@ class CombatLayer {
 }
 
 // ---------- stingers ----------
-export type Stinger = 'discovery' | 'shrine' | 'levelUp' | 'quest' | 'chest' | 'victory' | 'death' | 'secret';
+export type Stinger = 'discovery' | 'shrine' | 'levelUp' | 'quest' | 'chest' | 'victory' | 'death' | 'secret' | 'rest';
 function stingerNotes(kind: Stinger, t: number, majorRoot: number, dest: AudioNode) {
   const r = majorRoot;
   switch (kind) {
@@ -548,6 +548,21 @@ function stingerNotes(kind: Stinger, t: number, majorRoot: number, dest: AudioNo
       note('bell', t + 0.7, r + 12, 0.45, 3, dest);
       if (kind === 'shrine') chord('choir', t + 0.4, [r, r + 4, r + 7, r + 11], 0.5, 3, dest, 1);
       return 4.5;
+    }
+    case 'rest': {
+      // waking by the fire: a lullaby phrase in 3/4 on the harp, a soft piano under it, a warm pad (I - IV - I)
+      const b = 0.42;
+      const mel: [number, number, number][] = [[0, 7, 1], [1, 4, 1], [2, 7, 1], [3, 9, 1], [4, 7, 1], [5, 4, 1], [6, 2, 1], [7, 4, 1], [8, 0, 3]];
+      mel.forEach(([at, d, len], i) => note('harp', t + at * b + (i % 3 ? 0.01 : 0), r + 12 + d, (i % 3 === 0 ? 0.36 : 0.28) * (i === 8 ? 1.1 : 1), len * b, dest));
+      note('piano', t, r - 12, 0.3, 3 * b, dest); note('piano', t + b, r - 5, 0.18, 2 * b, dest);
+      note('piano', t + 3 * b, r - 7, 0.28, 3 * b, dest); note('piano', t + 4 * b, r, 0.16, 2 * b, dest);
+      note('piano', t + 6 * b, r - 12, 0.28, 2 * b, dest); note('piano', t + 7 * b, r - 8, 0.15, b, dest);
+      note('piano', t + 8 * b, r - 12, 0.3, 4, dest); note('piano', t + 8 * b + 0.04, r - 5, 0.2, 4, dest); note('piano', t + 8 * b + 0.08, r + 4, 0.18, 4, dest);
+      chord('warm', t, [r - 12, r - 5, r + 4], 0.45, 3 * b, dest, 0.6);
+      chord('warm', t + 3 * b, [r - 7, r, r + 5], 0.4, 3 * b, dest, 0.4);
+      chord('warm', t + 6 * b, [r - 12, r - 5, r + 4], 0.45, 3 * b + 1.5, dest, 0.4);
+      note('bell', t + 8 * b + 0.3, r + 24, 0.22, 3, dest);
+      return 5;
     }
     case 'secret':
       [r + 12, r + 16, r + 19, r + 23, r + 24].forEach((m, i) => note('harp', t + i * 0.08, m, 0.4, 1, dest));

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RAPIER, world, isScenery } from '../core/physics';
 import { scene } from '../core/engine';
 import { input, keyGlyph } from '../core/input';
-import { sfx, sfx3d, music } from '../core/audio';
+import { sfx, sfx3d, music, setCampfires } from '../core/audio';
 import { clamp, damp, lerp, range, rng } from '../core/math';
 import { fx, glowSprite, damageNumber, flashLight } from './fx';
 import { game } from './state';
@@ -99,6 +99,8 @@ export function buildRest() {
     interactables.push(fire.it);
   }
   everyFrame((_t, dt) => update(dt));
+  // every lit campfire (not torches or lamps) crackles quietly when you are near it
+  setCampfires(fireSpots.filter((s) => s.y - heightAt(s.x, s.z) < 1.0));
 }
 
 /** Fires an enemy band calls home are theirs (checked once, when every enemy has been placed). */
@@ -155,7 +157,7 @@ function tryRest(f: Fire) {
   ui.prompt(null);
   document.body.classList.add('resting');
   setPhase('settle');
-  sfx3d('fire', f.pos);
+  sfx3d('crackle', f.pos, true);
 }
 
 function setPhase(ph: Phase) { S.phase = ph; S.t = 0; }
@@ -374,7 +376,7 @@ function wake() {
   resetCamps();
   fx.heal(p.position);
   sfx.heal();
-  music.stinger('shrine'); // TODO: a dedicated 'rest' stinger (requested from the audio agent)
+  music.stinger('rest');
   if (refilled) damageNumber(p.position.clone().add(new THREE.Vector3(0, 2.6, 0)), 'Flask refilled', 'heal');
   const healed = S.hpBefore < p.maxHp - 0.5;
   ui.toast(`You rest until ${c.word}. ${healed ? 'Your wounds have healed.' : 'You feel refreshed.'}`);
@@ -441,7 +443,7 @@ function fireFx(f: Fire, dt: number) {
     if (S.crackleT <= 0) {
       S.crackleT = range(1.6, 3.4) / Math.max(0.6, b);
       fx.sparks(f.pos.clone().setY(f.pos.y - 0.1), new THREE.Color(5, 2.4, 0.7), 8, 2.5);
-      if (rng() < 0.6) sfx3d('fire', f.pos);
+      if (rng() < 0.6) sfx3d('crackle', f.pos, rng() < 0.25);
     }
   }
 }

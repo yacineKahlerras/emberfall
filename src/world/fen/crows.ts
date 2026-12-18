@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { nearGroup, rand, rr } from './common';
+import { sfx3d } from '../../core/audio';
 
 /**
  * Crows on the headstones of Hollow Rest. They preen and look about; come within a few strides and
@@ -17,6 +18,7 @@ interface Crow {
 }
 
 const crows: Crow[] = [];
+let cawT = 4; // seconds to the next call from a perched crow
 let bodies: THREE.InstancedMesh | null = null, wings: THREE.InstancedMesh | null = null;
 
 function paint(g: THREE.BufferGeometry, hex: number) {
@@ -89,6 +91,12 @@ function scare(c: Crow, player: THREE.Vector3) {
 
 export function updateCrows(dt: number, player: THREE.Vector3) {
   if (!bodies || !wings) return;
+  // now and then one of the perched birds calls (sfx3d drops it when too far to hear)
+  if ((cawT -= dt) <= 0) {
+    cawT = rr(7, 20);
+    const sat = crows.filter((c) => c.state === 'perch');
+    if (sat.length) { const c = sat[Math.floor(rand() * sat.length)]; sfx3d('caw', c.pos, rand() < 0.5 ? 1 : 2 + Math.floor(rand() * 2)); }
+  }
   for (const c of crows) {
     c.t += dt;
     const dP = Math.hypot(c.pos.x - player.x, c.pos.z - player.z);
@@ -96,7 +104,9 @@ export function updateCrows(dt: number, player: THREE.Vector3) {
       if (dP < SCARE && Math.abs(player.y - c.pos.y) < 6) {
         scare(c, player);
         // the rest of the murder goes up with it, a beat later
-        for (const o of crows) if (o !== c && o.state === 'perch' && o.pos.distanceTo(c.pos) < 9) { scare(o, player); o.t = -rr(0.05, 0.4); }
+        let n = 1;
+        for (const o of crows) if (o !== c && o.state === 'perch' && o.pos.distanceTo(c.pos) < 9) { scare(o, player); o.t = -rr(0.05, 0.4); n++; }
+        sfx3d('crowFlush', c.pos, n); // one burst of wings and alarm calls for the lot
         continue;
       }
       // look about, peck, the odd hop round on the spot
