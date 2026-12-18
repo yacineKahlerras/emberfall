@@ -20,6 +20,8 @@ export const cam = {
   dist: 6.5,
   focus: new THREE.Vector3(),
   fov: 62,
+  /** Base field of view (pause-menu slider); sprint, dialog and gallop offsets add to it. */
+  baseFov: 62,
   t: 0,
 };
 
@@ -104,10 +106,11 @@ export function updateCamera(dt: number, snap = false) {
     pos.y += noise2(0, cam.t * 25) * s;
     pos.z += noise2(cam.t * 25, 9) * s * 0.5;
   }
+  pos.add(feel.kickOffset);
   camera.position.copy(pos);
   camera.lookAt(pivot.clone().addScaledVector(look, 1.5).add(new THREE.Vector3(0, -0.15, 0)));
 
-  const fov = 62 + (p.sprinting ? 9 : 0) + (npc ? -8 : 0) + ride.gallop * 8;
+  const fov = cam.baseFov + (p.sprinting ? 9 : 0) + (npc ? -8 : 0) + ride.gallop * 8;
   cam.fov = lerp(cam.fov, fov, damp(5, dt));
   camera.fov = cam.fov;
   camera.updateProjectionMatrix();

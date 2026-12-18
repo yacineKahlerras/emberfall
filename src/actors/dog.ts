@@ -8,6 +8,9 @@ import { fx } from '../game/fx';
 import { heightAt } from '../world/layout';
 import type { Enemy } from './enemies';
 import { mergeParts } from './critters';
+import { emitStep } from './humanoid';
+
+const _paw = new THREE.Vector3();
 
 /**
  * Biscuit, the town dog who adopts you: a golden retriever with a real gait (walk, trot, gallop),
@@ -78,6 +81,11 @@ export class Dog {
   private earVel = 0;
   private lastBodyY = HIP_Y;
   private zoomDir = 1;
+  private pawDown = [true, true, true, true];
+  private yawnT = 0; // >0 while yawning
+  private scratchT = 0; // >0 while scratching an ear with a hind paw
+  private idleT = 4 + Math.random() * 6;
+  private distP = 0;
   private pose = { sit: 0, lie: 0, bow: 0 };
   private body0: RAPIER.RigidBody;
   private col: RAPIER.Collider;
@@ -383,6 +391,7 @@ export class Dog {
   }
 
   private animate(dt: number, look: THREE.Vector3 | null, distToPlayer: number) {
+    this.distP = distToPlayer;
     const v = this.speed;
     const moving = v > 0.15;
     // poses fade in while resting
@@ -392,6 +401,16 @@ export class Dog {
     P.lie += ((resting && this.stillT >= 12 ? 1 : 0) - P.lie) * damp(2, dt);
     P.bow += ((this.state === 'bow' ? 1 : 0) - P.bow) * damp(8, dt);
     if (!resting) this.stillT = Math.max(0, this.stillT - dt * 4);
+    // little resting quirks: a big yawn, or a scratch behind the ear while sitting
+    this.yawnT = Math.max(0, this.yawnT - dt);
+    this.scratchT = Math.max(0, this.scratchT - dt);
+    if (resting && (P.sit > 0.8 || P.lie > 0.8) && this.yawnT <= 0 && this.scratchT <= 0 && (this.idleT -= dt) <= 0) {
+      this.idleT = 5 + Math.random() * 8;
+      if (P.sit > 0.8 && Math.random() < 0.55) this.scratchT = 1.6; else this.yawnT = 1.5;
+    }
+    if (!resting) { this.yawnT = 0; this.scratchT = 0; }
+    const yawn = this.yawnT > 0 ? Math.sin(Math.PI * (1 - this.yawnT / 1.5)) : 0;
+    const scratch = this.scratchT > 0 ? Math.min(1, this.scratchT * 4, (1.6 - this.scratchT) * 4) * P.sit : 0;
 
     // --- gait ---
     // stride frequency rises with speed; walk is 4-beat, trot pairs diagonals, gallop is a rotary bound
@@ -425,10 +444,23 @@ export class Dog {
         ux = lerp(ux, -1.3, P.lie); lx = lerp(lx, 2.3, P.lie);
         ux = lerp(ux, 0.35, P.bow);
       }
+      // the right hind leg comes up to scratch behind the ear
+      if (scratch > 0 && !L.front && L.side > 0) {
+        const kick = Math.sin(this.t * 22) * 0.25;
+        ux = lerp(ux, -0.6 + kick, scratch); lx = lerp(lx, 1.2 - kick, scratch);
+      }
       L.upper.rotation.x = ux;
       L.lower.rotation.x = lx;
       L.paw.rotation.x = -lx * 0.5 - ux * 0.3;
-      L.upper.rotation.z = P.lie * (L.front ? 0 : L.side * 0.35);
+      L.upper.rotation.z = P.lie * (L.front ? 0 : L.side * 0.35) + (scratch > 0 && !L.front && L.side > 0 ? scratch * 0.5 : 0);
+      // pawfalls (only near the player)
+      const down = !moving || Math.cos(ph) <= 0;
+      if (down && !this.pawDown[i] && this.grounded && this.distP < 20) {
+        L.paw.getWorldPosition(_paw);
+        _paw.y = Math.min(_paw.y, this.pos.y + 0.04);
+        emitStep(_paw, clamp(0.12 + v * 0.04, 0.12, 0.5), 'dog');
+      }
+      this.pawDown[i] = down;
     }
 
     // body: bob, pitch and roll with the gait; lowered for poses
@@ -460,19 +492,21 @@ export class Dog {
     hp += gallop * 0.35;
     hp -= P.sit * 0.15;
     hp += P.lie * 0.4;
+    hp -= yawn * 0.35;
+    hy += scratch * 0.35;
     this.neck.rotation.x = lerp(this.neck.rotation.x, -0.75 + hp * 0.6 - pitch, damp(6, dt));
     this.neck.rotation.y = lerp(this.neck.rotation.y, hy * 0.6, damp(5, dt));
     this.head.rotation.x = lerp(this.head.rotation.x, 0.75 + hp * 0.4, damp(6, dt));
     this.head.rotation.y = lerp(this.head.rotation.y, hy * 0.4, damp(5, dt));
     // curious head tilt when looking at the player up close
-    this.head.rotation.z = lerp(this.head.rotation.z, resting && distToPlayer < 3 ? Math.sin(this.t * 0.6) * 0.25 : 0, damp(3, dt));
+    this.head.rotation.z = lerp(this.head.rotation.z, scratch > 0 ? 0.45 : resting && distToPlayer < 3 ? Math.sin(this.t * 0.6) * 0.25 : 0, damp(scratch > 0 ? 8 : 3, dt));
 
     // panting when warmed up; bark snaps the jaw
     this.pant = lerp(this.pant, v > 3 || this.state === 'zoom' || this.state === 'fight' ? 1 : resting ? 0.55 : 0.2, dt * 0.5);
     this.jawKick = Math.max(0, this.jawKick - dt * 5);
-    const jaw = this.pant * (0.2 + Math.sin(this.t * 13) * 0.08) + this.jawKick * 0.5;
+    const jaw = this.pant * (0.2 + Math.sin(this.t * 13) * 0.08) * (1 - yawn) + this.jawKick * 0.5 + yawn * 0.85;
     this.jaw.rotation.x = jaw;
-    this.tongue.visible = this.pant > 0.3;
+    this.tongue.visible = this.pant > 0.3 || yawn > 0.3;
     this.tongue.scale.z = 1 + Math.sin(this.t * 13) * 0.08;
 
     // floppy ears: a spring driven by the body's vertical motion
@@ -483,12 +517,15 @@ export class Dog {
     const alert = this.state === 'fight' ? 0.35 : 0;
     for (const [i, e] of this.ears.entries()) {
       const s = i ? 1 : -1;
-      e.rotation.z = s * (0.1 + clamp(this.earSpring, -0.5, 0.6) + gallop * 0.35) - s * alert;
+      e.rotation.z = s * (0.1 + clamp(this.earSpring, -0.5, 0.6) + gallop * 0.35) - s * alert + (i === 1 ? Math.sin(this.t * 22) * 0.3 * scratch : 0) - s * yawn * 0.2;
       e.rotation.x = -gallop * 0.6 - alert * 0.5;
     }
 
     // tail: wag speed and height follow mood, each segment lags the last
-    const wagF = 4 + this.happy * 12, wagA = (0.15 + this.happy * 0.55) * (P.lie > 0.5 ? 0.4 : 1);
+    // the player close by makes for a happier tail; sitting it sweeps the ground, lying it thumps slowly
+    const near = resting && distToPlayer < 2.5 ? 0.3 : 0;
+    const mood = clamp(this.happy + near, 0, 1);
+    const wagF = (4 + mood * 12) * (P.lie > 0.5 ? 0.6 : 1), wagA = (0.15 + mood * 0.55) * (P.lie > 0.5 ? 0.4 : 1) * (1 - scratch * 0.7);
     const tailUp = this.state === 'fight' ? -1.4 : lerp(-0.6, -1.6, this.happy) + gallop * 0.9;
     this.tail.forEach((s, i) => {
       s.rotation.x = i === 0 ? lerp(tailUp, 0.3, P.sit * 0.8 + P.lie * 0.6) : 0.25 + gallop * 0.1;

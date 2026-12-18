@@ -12,7 +12,7 @@ import { ui } from '../game/ui';
 import { heightAt } from '../world/layout';
 import { mergeParts } from './critters';
 import { addRim } from './body';
-import { SWINGS, samplePose, type Pose } from './humanoid';
+import { SWINGS, samplePose, emitStep, wind, windGust, type Pose } from './humanoid';
 
 /**
  * Bramble, the player's horse: a bay with black points and a white blaze, saddled and bridled.
@@ -221,6 +221,11 @@ class Horse {
   yF = H0 + 0.22;
   yH = H0 + 0.14;
   lookYaw = 0;
+  shakeT = 0; // >0 during an idle head shake
+  idleT = 5 + Math.random() * 6;
+  swapLeg = false;
+  restLeg = 3; // which hind leg is cocked at rest (swaps now and then)
+  earYaw = [0, 0];
   treadmill: number | null = null; // debug: run the gait in place at this speed
   rb: RAPIER.RigidBody;
   probe: RAPIER.Collider;
@@ -508,8 +513,12 @@ class Horse {
     if (ride.on) ride.gallop = gW;
 
     // idle: one hind leg cocked at rest after a while
+    if (v >= 0.05 && this.stillT > 4) this.restLeg = this.restLeg === 3 ? 2 : 3; // next rest, the other hind
     this.stillT = v < 0.05 ? this.stillT + dt : 0;
-    this.restK = lerp(this.restK, this.stillT > 4 && this.graze < 0.3 ? 1 : 0, damp(2, dt));
+    // shifting weight: after a long rest the cocked hind swaps over
+    if (this.stillT > 22 && this.restK > 0.95 && Math.random() < dt * 0.05) { this.swapLeg = true; this.stillT = 1.5; }
+    if (this.swapLeg && this.restK < 0.04) { this.swapLeg = false; this.restLeg = this.restLeg === 3 ? 2 : 3; }
+    this.restK = lerp(this.restK, this.stillT > 4 && this.graze < 0.3 && !this.swapLeg ? 1 : 0, damp(2, dt));
 
     const lift = [wW * 0.13 + tW * 0.28 + gW * 0.34, wW * 0.1 + tW * 0.21 + gW * 0.27];
     const body = this.body;
@@ -535,7 +544,7 @@ class Horse {
         planted = moving < 0.5;
       }
       // resting hind: toe tipped on the ground, hock slack
-      if (i === 3 && this.restK > 0.01) {
+      if (i === this.restLeg && this.restK > 0.01) {
         y += 0.07 * this.restK;
         z += 0.07 * this.restK;
         pa = lerp(pa, -0.35, this.restK);
@@ -565,7 +574,7 @@ class Horse {
     body.position.set(0, (this.yF - 0.22 + this.yH - 0.14) / 2 + breathe, 0);
     body.rotation.x = -pitchUp;
     const lean = clamp(-this.angVel * v * 0.012, -0.16, 0.16);
-    body.rotation.z = lean + wW * moving * 0.022 * Math.sin(this.phase * Math.PI * 2) - this.restK * 0.025;
+    body.rotation.z = lean + wW * moving * 0.022 * Math.sin(this.phase * Math.PI * 2) - this.restK * 0.025 * (this.restLeg === 3 ? 1 : -1);
     body.updateMatrix();
     _m.copy(body.matrix).invert();
 
@@ -600,18 +609,35 @@ class Horse {
       if (dd < 9) look = clamp(angleDelta(this.yaw, toP), -0.9, 0.9);
     }
     this.lookYaw = lerp(this.lookYaw, look, damp(2.5, dt));
+    // standing about: now and then a snort and a shake of the head that ripples down the mane
+    this.shakeT = Math.max(0, this.shakeT - dt);
+    if (moving < 0.1 && gz < 0.2 && (this.idleT -= dt) <= 0) {
+      this.idleT = 7 + Math.random() * 10;
+      this.shakeT = 0.9;
+      if (this.pos.distanceToSquared(p.position) < 400) sfx.snort();
+    }
+    const shake = this.shakeT > 0 ? Math.sin((0.9 - this.shakeT) * 26) * Math.sin(Math.PI * this.shakeT / 0.9) : 0;
     this.neck.rotation.x = lerp(this.neck.rotation.x, gz * 1.35 + gW * 0.34 + tW * 0.12 + nod + pitchUp * 0.6, damp(10, dt));
-    this.neck.rotation.y = this.lookYaw * 0.55;
+    this.neck.rotation.y = this.lookYaw * 0.55 + shake * 0.08;
     this.head.rotation.x = lerp(this.head.rotation.x, HEAD_REST - gW * 0.28 - tW * 0.08 - gz * 0.35 + nod * 0.6 + Math.sin(this.t * 7) * 0.03 * gz, damp(10, dt));
-    this.head.rotation.z = this.lookYaw * 0.25;
+    this.head.rotation.z = this.lookYaw * 0.25 + shake * 0.35;
 
     // ears: pricked, flicking about at rest, laid back at the gallop
     for (let i = 0; i < 2; i++) {
       if ((this.earT[i] -= dt) < 0) { this.earT[i] = 1.5 + Math.random() * 4; this.earFlick[i] = 1; }
       this.earFlick[i] = Math.max(0, this.earFlick[i] - dt * 2.2);
       const e = this.ears[i], sd = i === 0 ? 1 : -1;
-      e.rotation.x = -1.0 + gW * 0.55 + this.earFlick[i] * 0.6;
-      e.rotation.z = -sd * (0.18 + this.earFlick[i] * 0.5);
+      // ears swivel toward the player when near (and one turns back to listen to a rider)
+      let want = 0;
+      if (ride.on) want = i === 0 ? (Math.sin(this.t * 0.4) > 0.2 ? 1.2 : 0.1) : 0.15;
+      else {
+        const dd = this.pos.distanceTo(p.position);
+        if (dd < 14) want = clamp(angleDelta(this.yaw, Math.atan2(p.position.x - this.pos.x, p.position.z - this.pos.z)) - this.lookYaw * 0.8, -1.4, 1.4) * (i === 0 ? 1 : 0.8);
+      }
+      this.earYaw[i] = lerp(this.earYaw[i], want, damp(5, dt));
+      e.rotation.x = -1.0 + gW * 0.55 + this.earFlick[i] * 0.6 + Math.abs(this.earYaw[i]) * 0.15;
+      e.rotation.y = this.earYaw[i];
+      e.rotation.z = -sd * (0.18 + this.earFlick[i] * 0.5) + shake * 0.3;
     }
 
     // tail: hangs and swishes at rest, lifts and streams behind at speed
@@ -623,7 +649,8 @@ class Horse {
       s.rotation.x = lerp(s.rotation.x, tailBase[i] + Math.sin(this.phase * Math.PI * 2 - i * 0.9) * (0.05 + i * 0.04) * (gW + tW * 0.5), damp(8, dt));
       s.rotation.z = Math.sin(this.t * 3.1 - i * 0.7) * sw * (0.6 + i * 0.35) + Math.sin(this.t * 13 - i) * 0.04 * gW;
     });
-    this.mane.rotation.z = Math.sin(this.t * 11) * 0.05 * (tW + gW) - gW * 0.12;
+    const gust = windGust(this.t), windSide = (wind.x * Math.cos(this.yaw) - wind.z * Math.sin(this.yaw)) * gust;
+    this.mane.rotation.z = Math.sin(this.t * 11) * 0.05 * (tW + gW) - gW * 0.12 + shake * 0.25 + Math.sin(this.t * 2.3) * 0.02 * gust - windSide * 0.03;
   }
   grazeK = 0;
 
@@ -633,6 +660,7 @@ class Horse {
     const dist = at.distanceTo(game.player.position);
     const k = ride.on ? 1 : clamp(1 - dist / 32, 0, 1);
     if (k > 0.02) sfx.hoof(k * (0.45 + 0.55 * clamp(v / 12, 0, 1)));
+    if (ride.on || dist < 20) emitStep(at, 0.45 + 0.55 * clamp(v / 12, 0, 1), 'horse');
     if (v > 9 && !L.front) fx.dust(at, v > 12 ? 2 : 1);
     else if (v > 6 && Math.random() < 0.25) fx.dust(at, 1);
   }

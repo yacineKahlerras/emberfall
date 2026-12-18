@@ -4,7 +4,8 @@ import { RAPIER, world, charController, isScenery } from '../core/physics';
 import { input } from '../core/input';
 import { sfx } from '../core/audio';
 import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
-import { Humanoid, IDLE_POSE, SWINGS, samplePose, type SwingName } from './humanoid';
+import { Humanoid, IDLE_POSE, SWINGS, samplePose, emitStep, type SwingName } from './humanoid';
+import { interactables } from '../game/interact';
 import { SwordTrail, fx, damageNumber, feel, shockwave, flashLight, FIRE } from '../game/fx';
 import { playerStrike, flaskMesh, type StrikeDef } from '../game/combat';
 import { levelDamage, usePotion, progress } from '../game/progress';
@@ -57,6 +58,7 @@ export const ABILITIES = [
 const HALF_H = 0.5, RADIUS = 0.35;
 const WALK = 5.2, RUN = 9, GRAVITY = 28, JUMP = 9.5;
 const CHARGE_START = 0.22, CHARGE_FULL = 1.1;
+const _step = new THREE.Vector3();
 
 export interface DamageOpts { ranged?: boolean; unblockable?: boolean; attacker?: { stagger(t: number, riposte?: boolean): void }; projectile?: string }
 export type DamageResult = 'hit' | 'blocked' | 'parried' | null;
@@ -96,7 +98,17 @@ export class Player {
   private invuln = 0;
   private sinceDamage = 99;
   private deadT: number | null = null;
-  private footT = 0;
+  // --- life details ---
+  private airTop = 0; // highest point of the current fall
+  private landT = 0; // 0..1 landing squash, decays
+  private pivotT = 0; // quick turn-around skid
+  private hurtDir = 0; // model-space angle the last blow came from
+  private combatT = 0; // seconds since the last sign of a fight (guard stays up a while)
+  private lookT = 0; // re-pick the point of interest a few times a second
+  private lookAt: THREE.Vector3 | null = null;
+  private lookH = 1.5; // height of the look target's eyes / centre above its feet
+  private lookYaw = 0;
+  private lookPitch = 0;
   private trail = new SwordTrail();
   private tipW = new THREE.Vector3();
   private baseW = new THREE.Vector3();
@@ -119,6 +131,14 @@ export class Player {
     this.flask.rotation.x = -0.6;
     this.flask.visible = false;
     this.model.rig.handL.add(this.flask);
+    // footfalls: a sound hook for every plant, and a puff of dust off running feet
+    this.model.stepHook = (foot, w) => {
+      (foot ? this.model.rig.footL : this.model.rig.footR).getWorldPosition(_step);
+      _step.y = Math.min(_step.y, this.position.y + 0.06);
+      const run = Math.hypot(this.vel.x, this.vel.z) > 6.5;
+      emitStep(_step, run ? Math.max(w, 0.65) : w, 'player');
+      if (run && !ride.on) fx.dust(_step, rng() < 0.5 ? 1 : 2);
+    };
     this.syncModel();
   }
 
@@ -200,6 +220,8 @@ export class Player {
     this.hp -= amount;
     this.sinceDamage = 0;
     this.hurtT = 1;
+    this.hurtDir = angleDelta(this.yaw, Math.atan2(to.x, to.z)); // flinch away from the blow
+    this.combatT = 0;
     this.invuln = 0.45;
     this.vel.addScaledVector(to, -7);
     // getting hit interrupts light attacks, not heavy ones
@@ -437,8 +459,23 @@ export class Player {
     if (this.blockK > 0) speed = WALK * 0.45;
     if (this.press >= 0 && this.charge > 0) speed = WALK * 0.35;
     if (this.drink) speed = WALK * 0.3;
+    // a hard landing takes a beat to recover from
+    if (this.landT > 0.3) speed *= 1 - (this.landT - 0.3) * 0.6;
     let targetVel = wish.clone().multiplyScalar(speed);
-    let accel = this.grounded ? 12 : 3;
+    // ease into a run and ease out of it, rather than snapping to speed
+    const curSpeed = Math.hypot(this.vel.x, this.vel.z);
+    let accel = this.grounded ? (speed > curSpeed + 0.5 ? (this.sprinting ? 6.5 : 9) : 11) : 3;
+    // quick turn-around: reversing at speed plants a foot and pivots instead of drawing a wide arc
+    this.pivotT = Math.max(0, this.pivotT - dt);
+    if (act && this.grounded && !busy && this.blockK === 0 && curSpeed > 4.5 && wish.lengthSq() > 0 && this.pivotT <= 0
+      && (wish.x * this.vel.x + wish.z * this.vel.z) / curSpeed < -0.55) {
+      this.pivotT = 0.26;
+      this.vel.multiplyScalar(0.25);
+      this.yaw = Math.atan2(wish.x, wish.z);
+      _step.set(this.position.x, this.position.y + 0.02, this.position.z);
+      fx.dust(_step, curSpeed > 7 ? 5 : 3);
+      emitStep(_step, 0.8, 'player');
+    }
 
     this.spinOff = 0;
     if (this.attack) {
@@ -549,10 +586,23 @@ export class Player {
     const mv = ctl.computedMovement();
     const wasGrounded = this.grounded;
     this.grounded = ctl.computedGrounded();
+    if (!this.grounded) this.airTop = wasGrounded ? this.position.y : Math.max(this.airTop, this.position.y);
     if (this.grounded && this.vy < 0) {
-      if (!wasGrounded && this.vy < -12 && !this.plunge) { fx.dust(this.position, 10); feel.addShake(0.1); }
+      if (!wasGrounded && !riding) {
+        // landing squash and dust, scaled by the height of the fall
+        const fall = this.airTop - this.position.y;
+        if (fall > 0.35 && !this.plunge) {
+          const k = clamp(fall / 3.5, 0.2, 1);
+          this.landT = Math.max(this.landT, k);
+          _step.set(this.position.x, this.position.y + 0.03, this.position.z);
+          fx.dust(_step, Math.round(2 + k * 9));
+          emitStep(_step, 0.5 + k * 0.6, 'player');
+          if (k > 0.6) feel.addShake(0.1 * k);
+        }
+      }
       this.vy = -1;
     }
+    this.landT = Math.max(0, this.landT - dt * 1.9);
     const t = this.body.translation();
     const next = { x: t.x + mv.x, y: t.y + mv.y, z: t.z + mv.z };
     if (next.y < heightAt(next.x, next.z) - 2) next.y = heightAt(next.x, next.z) + HALF_H + RADIUS; // safety net
@@ -577,12 +627,7 @@ export class Player {
       if (L.landed >= 0 && L.t - L.landed > 0.42) this.leap = null;
     }
 
-    // footstep dust when sprinting
     const hspeed = Math.hypot(this.vel.x, this.vel.z);
-    if (this.grounded && hspeed > 7 && !riding) {
-      this.footT -= dt;
-      if (this.footT <= 0) { this.footT = 0.18; fx.dust(this.position, 2); }
-    }
 
     // --- Regen ---
     // slow out-of-combat recovery up to 60%: the flask does the rest
@@ -611,16 +656,31 @@ export class Player {
       weight = 1;
     }
     if (ride.k > 0 && !this.roll && this.alive) { action = riderAction(); weight = ride.k; }
+    // guard up while there's a fight about (and a few seconds after); at ease in town
+    const fighting = !!(this.attack || this.leap || this.charge > 0 || this.blockK > 0 || lock.target)
+      || game.enemies.some((e) => e.engaged && e.position.distanceToSquared(this.position) < 22 * 22);
+    this.combatT = fighting ? 0 : this.combatT + dt;
+    const idle = this.alive && !busy && !this.held && this.grounded && hspeed < 0.3 && !riding && game.mode === 'play';
+    this.updateLook(dt, riding);
+    const lowHp = this.alive ? clamp((0.25 - this.hp / this.maxHp) / 0.15, 0, 1) : 0;
+    this.syncModel(); // place the root first so foot-plant events read this frame's position
     this.model.update(dt, {
       speed: this.roll ? 0 : hspeed,
       grounded: this.grounded || !!this.attack,
       action, actionWeight: weight,
       roll: this.roll ? this.roll.t : undefined,
       hurt: this.hurtT,
+      hurtDir: this.hurtDir,
       dead: this.deadT !== null ? this.deadT : undefined,
-      combat: true,
+      combat: this.combatT < 4,
       block: this.blockK,
       seated: ride.k,
+      look: this.held ? undefined : this.lookYaw,
+      lookPitch: this.held ? 0 : this.lookPitch,
+      land: Math.max(Math.min(1, this.landT * 1.3), this.pivotT > 0 ? 0.45 * (this.pivotT / 0.26) : 0),
+      limp: riding ? 0 : lowHp,
+      fidget: idle && this.combatT > 4,
+      sprint: this.sprinting ? 1 : 0,
     });
     this.syncModel();
 
@@ -689,6 +749,56 @@ export class Player {
     if (big) { shockwave(this.position, 12, FIRE[0].clone()); fx.explosion(c, 4.2); }
     const hits = playerStrike(this.position, this.yaw, { damage: big ? 40 : 30, reach: big ? 8.5 : 6.5, arc: Math.PI, knock: 16, heavy: true }, this.mult);
     if (hits) { this.comboHits += hits; this.comboT = 2.2; }
+  }
+
+  /**
+   * Where the knight's eyes go: whoever is talking to them, a foe nearby, a villager close by,
+   * something to pick up or use; otherwise roughly where the camera is looking. Angles are clamped
+   * so the head never turns further than a neck can.
+   */
+  private updateLook(dt: number, riding: boolean) {
+    const p = this.position;
+    if ((this.lookT -= dt) <= 0) {
+      this.lookT = 0.25;
+      this.lookAt = null;
+      let best = Infinity;
+      const consider = (q: THREE.Vector3, maxD: number, bias: number, h: number) => {
+        const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz;
+        if (d2 > maxD * maxD || d2 < 0.04) return;
+        const rel = Math.abs(angleDelta(this.yaw, Math.atan2(dx, dz)));
+        if (rel > 2.0) return; // behind: don't crane round
+        const score = Math.sqrt(d2) * (1 + rel * 0.5) + bias;
+        if (score < best) { best = score; this.lookAt = q; this.lookH = h; }
+      };
+      const talking = game.npcs.find((n) => n.talking);
+      if (talking) { this.lookAt = talking.position; this.lookH = 1.55 * talking.model.scale; best = -Infinity; }
+      else {
+        const lt = lock.target;
+        if (lt) { this.lookAt = lt.position; this.lookH = lt.height * 0.75; best = -Infinity; }
+        else {
+          for (const e of game.enemies) if (e.engaged) consider(e.position, 14, -4, e.height * 0.75);
+          if (!riding) {
+            for (const n of game.npcs) consider(n.position, 5.5, 1, 1.55 * n.model.scale);
+            for (const it of interactables) if (it.enabled) consider(it.pos, 3.2, 1.5, 0.4);
+          }
+        }
+      }
+    }
+    let yawT = 0, pitchT = 0;
+    if (this.lookAt && this.alive) {
+      const q = this.lookAt;
+      const dx = q.x - p.x, dz = q.z - p.z, flat = Math.hypot(dx, dz);
+      yawT = angleDelta(this.yaw, Math.atan2(dx, dz));
+      pitchT = -Math.atan2(q.y + this.lookH - (p.y + 1.62), Math.max(flat, 0.5));
+      if (Math.abs(yawT) > 2.1) yawT = pitchT = 0;
+    } else if (this.alive && !this.attack && !this.roll) {
+      // nothing in particular: glance where the camera looks (only when it's roughly ahead)
+      const rel = angleDelta(this.yaw, game.camYaw);
+      if (Math.abs(rel) < 1.9) yawT = rel * 0.7;
+    }
+    const k = riding ? 0.6 : 1;
+    this.lookYaw = lerp(this.lookYaw, clamp(yawT, -1.15, 1.15) * k, damp(6, dt));
+    this.lookPitch = lerp(this.lookPitch, clamp(pitchT, -0.45, 0.4), damp(5, dt));
   }
 
   private syncModel() {

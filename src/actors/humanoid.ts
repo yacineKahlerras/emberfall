@@ -2,6 +2,24 @@ import * as THREE from 'three';
 import { angleDelta, clamp, damp, lerp } from '../core/math';
 import { buildBody, addRim, type Rig } from './body';
 
+/** Who planted a foot (for footstep sounds). */
+export type StepWho = 'player' | 'npc' | 'horse' | 'dog';
+/**
+ * Foot-plant events. Assign onStep to hear every footfall: pos is the world position of the
+ * foot on the ground (a shared scratch vector: copy it if you keep it), weight 0..1 how hard it
+ * landed (soft walk ~0.3, run ~0.7, landing from a jump up to 1+). The player always fires;
+ * NPCs, the dog and the horse only within ~20 m of the player.
+ */
+export const footEvents = { onStep: null as null | ((pos: THREE.Vector3, weight: number, who: StepWho) => void) };
+if (import.meta.env.DEV) (window as unknown as { footEvents: typeof footEvents }).footEvents = footEvents; // debug: hook steps from the console
+export function emitStep(pos: THREE.Vector3, weight: number, who: StepWho) { footEvents.onStep?.(pos, weight, who); }
+
+/** A gentle prevailing breeze (world XZ direction) with slow gusts: capes, plumes and tails lean in it. */
+export const wind = { x: 0.8, z: 0.6, strength: 1 };
+export function windGust(t: number) {
+  return wind.strength * (0.45 + 0.35 * Math.sin(t * 0.37) * Math.sin(t * 0.13 + 1.7) + 0.2 * Math.sin(t * 1.9 + Math.sin(t * 0.7) * 2));
+}
+
 export interface Look {
   skin: number;
   shirt: number;
@@ -266,7 +284,40 @@ export interface AnimState {
   look?: number; // head yaw toward something interesting (radians, model space)
   block?: number; // 0..1 shield raised
   seated?: number; // 0..1 sitting astride a horse (root placed on the saddle)
+  // --- optional life details (all default off, so existing callers are unchanged) ---
+  lookPitch?: number; // head pitch toward the look target (+ = down)
+  land?: number; // 0..1 landing squash: knees soak up the fall
+  hurtDir?: number; // model-space angle the blow came from (0 front, +PI/2 the left/+X side): flinch away from it
+  limp?: number; // 0..1 badly hurt: clutch the ribs, favour a leg
+  fidget?: boolean; // allowed to break into idle fidgets after standing a while
+  wave?: number; // 0..1 wave hello
+  sit?: number; // 0..1 sitting on a bench or chair
+  sitY?: number; // seat height above the root, metres (default 0.56)
+  speak?: number; // 0..1 lips moving
+  nod?: number; // extra head nod (+ = down), e.g. a listener agreeing
+  sprint?: number; // 0..1 extra forward lean when sprinting
 }
+
+/** Per-character gait personality. */
+export interface GaitStyle { stoop: number; swing: number; bounce: number; cadence: number }
+
+/** Idle fidget keys: partial poses over the base pose, plus head yaw / pitch / roll. */
+type FKey = { t: number; p: Partial<Pose>; hy?: number; hp?: number; hr?: number };
+const FIDGETS: Record<'look' | 'shoulders' | 'stretch' | 'sword' | 'shift', FKey[]> = {
+  // a slow look around, the shoulders following the head
+  look: [{ t: 0, p: {} }, { t: 0.16, p: { ty: 0.14 }, hy: 0.9, hp: 0.04 }, { t: 0.4, p: { ty: 0.16 }, hy: 0.95, hp: -0.06 }, { t: 0.6, p: { ty: -0.14 }, hy: -0.85, hp: 0 }, { t: 0.84, p: { ty: -0.15 }, hy: -0.9, hp: 0.08 }, { t: 1, p: {} }],
+  // shrug and roll the shoulders, a crick of the neck
+  shoulders: [{ t: 0, p: {} }, { t: 0.22, p: { crouch: -0.03, sz: -0.32, lz: 0.42, tp: -0.07, sx: 0.1, lx: 0.1 }, hr: 0.22, hp: -0.05 }, { t: 0.45, p: { crouch: 0.012, sz: -0.06, lz: 0.08, tp: 0.07, sx: -0.15, lx: -0.15 }, hr: -0.28, hp: 0.12 }, { t: 0.68, p: { crouch: -0.02, sz: -0.26, lz: 0.36, tp: -0.03 }, hr: 0.12 }, { t: 1, p: {} }],
+  // arms up over the head, back arched, up on the toes
+  stretch: [{ t: 0, p: {} }, { t: 0.3, p: { sx: -2.85, sy: 0.1, sz: 0.18, el: -0.55, wr: 0.3, lx: -2.85, ly: -0.1, lz: -0.18, lel: -0.55, tp: -0.2, ty: 0, hy: 0, crouch: -0.045, stance: 0.25 }, hp: -0.35 }, { t: 0.62, p: { sx: -2.95, sz: 0.1, el: -0.35, lx: -2.95, lz: -0.1, lel: -0.35, tp: -0.24, ty: 0, hy: 0, crouch: -0.05, stance: 0.25 }, hp: -0.42, hr: 0.1 }, { t: 1, p: {} }],
+  // lift the blade to eye level, turn it to catch the light, check the edge
+  sword: [{ t: 0, p: {} }, { t: 0.24, p: { sx: -1.0, sy: 0.55, sz: -0.05, el: -1.95, wr: 1.55, wt: 0, ty: 0.05, tp: 0.02 }, hy: -0.3, hp: -0.12 }, { t: 0.5, p: { sx: -1.05, sy: 0.6, el: -1.95, wr: 1.5, wt: 1.1 }, hy: -0.32, hp: -0.18, hr: 0.12 }, { t: 0.72, p: { sx: -1.0, sy: 0.55, el: -1.9, wr: 1.6, wt: -0.6 }, hy: -0.28, hp: -0.1 }, { t: 1, p: {} }],
+  // shift the weight, swap the lead foot
+  shift: [{ t: 0, p: {} }, { t: 0.3, p: { hy: -0.15, ty: -0.12, tr: 0.05, crouch: 0.02 }, hr: -0.08 }, { t: 0.75, p: { hy: -0.18, ty: -0.1, tr: 0.06, crouch: 0.015 }, hy: 0.3 }, { t: 1, p: {} }],
+};
+const FIDGET_LEN = { look: 3.6, shoulders: 2.4, stretch: 3.2, sword: 3.4, shift: 3.0 };
+const POSE_KEYS = Object.keys(ZERO) as (keyof Pose)[];
+const MOUTH_Y = 0.11;
 
 /** Riding seat: pelvis just above the saddle, thighs forward and out round the barrel, heels down. */
 const SEAT = { hip: 0.09, thigh: -0.82, spread: 0.7, knee: 1.4, shinIn: 0.6, foot: -0.5 };
@@ -298,6 +349,35 @@ export class Humanoid {
   private glance = 0;
   private glanceT = 2;
   private blinkT = 1 + Math.random() * 3;
+  /** Called at the end of update() when a foot plants: 0 right, 1 left; weight 0..1. */
+  stepHook: ((foot: 0 | 1, weight: number) => void) | null = null;
+  style: GaitStyle = { stoop: 0, swing: 1, bounce: 1, cadence: 1 };
+  private planted = [true, true];
+  private stepW = [0, 0];
+  private prevSp = 0;
+  private acc = 0;
+  private lean = 0;
+  private leanV = 0;
+  private exert = 0;
+  private breathT = Math.random() * 10;
+  private headPitch = 0;
+  private fid: { keys: FKey[]; t: number; dur: number } | null = null;
+  private fidT = 5 + Math.random() * 5;
+  private fidLast = '';
+  private fidH = [0, 0, 0];
+  private capeV = 0;
+  private capeZ = 0;
+  private capeZV = 0;
+  private plumeX = 0;
+  private plumeXV = 0;
+  private plumeZ = 0;
+  private plumeZV = 0;
+  private swayX = 0;
+  private swayV = 0;
+  private prevHip = REST_HIP;
+  private mouthOpen = 0;
+  private speakT = 0;
+  private waveT = 0;
 
   constructor(public look: Look, public scale = 1) {
     const L = look;
@@ -314,6 +394,8 @@ export class Humanoid {
     const neck = B(torso, 0, 0.6, 0);
     const head = B(neck, 0, 0.06, 0);
     const eyes = B(head, 0, 0.215, 0.17);
+    const mouth = B(head, 0, MOUTH_Y, 0.17);
+    const plume = B(head, 0, 0.46, -0.06);
     const armR = B(torso, -0.27 * wide, 0.53, 0);
     const armL = B(torso, 0.27 * wide, 0.53, 0);
     armR.rotation.order = armL.rotation.order = 'YXZ';
@@ -322,7 +404,7 @@ export class Humanoid {
     const legR = B(hips, -0.1 * wide, 0, 0), legL = B(hips, 0.1 * wide, 0, 0);
     const kneeR = B(legR, 0, -THIGH, 0), kneeL = B(legL, 0, -THIGH, 0);
     const footR = B(kneeR, 0, -SHIN, 0), footL = B(kneeL, 0, -SHIN, 0);
-    this.rig = { root: this.root, body, hips, torso, neck, head, eyes, armR, armL, elbowR, elbowL, handR, handL, legR, legL, kneeR, kneeL, footR, footL };
+    this.rig = { root: this.root, body, hips, torso, neck, head, eyes, mouth, plume, armR, armL, elbowR, elbowL, handR, handL, legR, legL, kneeR, kneeL, footR, footL };
 
     const built = buildBody(L, this.rig);
     this.materials = built.materials;
@@ -579,6 +661,29 @@ export class Humanoid {
     foot.rotation.x = pitch - leg.rotation.x - bend;
   }
 
+  /** Pick and play an idle fidget (look around, roll shoulders, stretch, check the blade, shift weight). */
+  private pickFidget() {
+    const armed = this.look.sword === 'iron' || this.look.sword === 'rusty';
+    const names = (['look', 'shoulders', 'stretch', 'shift', ...(armed ? ['sword', 'sword'] : [])] as (keyof typeof FIDGETS)[]).filter((n) => n !== this.fidLast);
+    const n = names[Math.floor(Math.random() * names.length)];
+    this.fidLast = n;
+    this.fid = { keys: FIDGETS[n], t: 0, dur: FIDGET_LEN[n] * (0.9 + Math.random() * 0.25) };
+  }
+
+  /** Fidget pose at progress u over the base pose (missing channels = base); head offsets into fidH. */
+  private sampleFidget(keys: FKey[], u: number, base: Pose): Pose {
+    let i = 1;
+    while (i < keys.length - 1 && u > keys[i].t) i++;
+    const a = keys[i - 1], b = keys[i];
+    const k = EASE.io(clamp((u - a.t) / (b.t - a.t), 0, 1));
+    const out = { ...base };
+    for (const key of POSE_KEYS) out[key] = lerp(a.p[key] ?? base[key], b.p[key] ?? base[key], k);
+    this.fidH[0] = lerp(a.hy ?? 0, b.hy ?? 0, k);
+    this.fidH[1] = lerp(a.hp ?? 0, b.hp ?? 0, k);
+    this.fidH[2] = lerp(a.hr ?? 0, b.hr ?? 0, k);
+    return out;
+  }
+
   update(dt: number, s: AnimState) {
     const r = this.rig;
     this.t += dt;
@@ -587,11 +692,19 @@ export class Humanoid {
     const sp = (this.spd = lerp(this.spd, (s.speed / this.scale) * (1 - actW * 0.8), damp(10, dt)));
     const gw = clamp(sp / 0.7, 0, 1); // how much we're walking vs standing
     const run = clamp((sp - 3.2) / 4, 0, 1);
+    const st = this.style;
+    const limp = s.limp ?? 0;
+    const sitK = s.dead === undefined && s.roll === undefined ? s.sit ?? 0 : 0;
+    // acceleration (smoothed speed): drives the start / stop lean and the cape's inertia
+    this.acc = lerp(this.acc, (sp - this.prevSp) / Math.max(dt, 1e-4), damp(14, dt));
+    this.prevSp = sp;
+    // out of breath after a run: deeper, faster breathing that slowly calms
+    this.exert = clamp(this.exert + (run > 0.5 ? dt * 0.09 : -dt * 0.045), 0, 1);
 
     // --- Gait timing: stride length matches speed, so planted feet never slide ---
     // Runners don't take faster tiny steps: cadence stays ~3 steps/s and the extra
     // distance is covered in the air, so shorten ground contact instead.
-    let T = lerp(0.74, 0.62, clamp((sp - 1.5) / 7.5, 0, 1));
+    let T = lerp(0.74, 0.62, clamp((sp - 1.5) / 7.5, 0, 1)) / st.cadence;
     let duty = lerp(0.58, 0.32, clamp((sp - 1.5) / 4, 0, 1)); // fraction of the cycle a foot is on the ground
     const rMax = 0.4 + run * 0.16;
     if ((sp * duty * T) / 2 > rMax) duty = Math.max(0.2, (2 * rMax) / (sp * T));
@@ -620,18 +733,32 @@ export class Humanoid {
       return { z: -R + 2 * R * e, lift: Math.sin(Math.PI * lu) * liftH, pitch: lerp(0.5 + run * 0.4, -0.25, Math.min(1, u * 1.3)) * gw, planted: false };
     });
     const swingN = R > 0.01 ? (feet[1].z - feet[0].z) / (2 * R) : 0; // +1 when the left foot is forward
+    // foot plants: queued, fired once the bones are posed
+    const canStep = this.stepHook && s.grounded && gw > 0.35 && s.roll === undefined && s.dead === undefined && (s.seated ?? 0) < 0.5 && sitK < 0.5;
+    for (let i = 0; i < 2; i++) {
+      this.stepW[i] = canStep && feet[i].planted && !this.planted[i] ? clamp(0.22 + sp * 0.085, 0.22, 1) : 0;
+      this.planted[i] = feet[i].planted;
+    }
 
     // --- Upper-body target pose ---
-    const armAmp = lerp(0.42, 0.95, run) * gw;
+    const armAmp = lerp(0.42, 0.95, run) * gw * st.swing;
     const relaxed: Pose = {
       ...ZERO,
       sx: -swingN * armAmp + 0.05 - run * 0.15, sz: -0.12 - run * 0.06, el: -0.2 - run * 1.2 - Math.max(0, swingN) * 0.35 * gw, wr: 0.15,
       lx: swingN * armAmp + 0.05 - run * 0.15, lz: 0.12 + run * 0.06, lel: -0.2 - run * 1.2 - Math.max(0, -swingN) * 0.35 * gw,
-      ty: swingN * (0.12 + run * 0.08) * gw, tp: 0.03 + run * 0.17 + gw * 0.04, hy: -swingN * (0.16 + run * 0.06) * gw,
+      ty: swingN * (0.12 + run * 0.08) * gw, tp: 0.03 + run * 0.17 + gw * 0.04 + st.stoop + (s.sprint ?? 0) * 0.1, hy: -swingN * (0.16 + run * 0.06) * gw,
       crouch: run * 0.04,
     };
-    let target: Pose = relaxed;
     const armed = this.look.sword === 'iron' || this.look.sword === 'rusty' || this.look.sword === 'staff';
+    const blade = this.look.sword === 'iron' || this.look.sword === 'rusty';
+    if (blade && !s.combat) {
+      // at ease: the blade carried low, tip angled to the ground, the sword arm swinging less
+      relaxed.sx = -swingN * armAmp * 0.45 + 0.02 - run * 0.2;
+      relaxed.el = -0.32 - run * 1.1;
+      relaxed.wr = 0.55 - run * 0.2;
+      relaxed.sz = -0.18;
+    }
+    let target: Pose = relaxed;
     if (s.combat && armed) {
       // walking: keep the guard; running: the sword arm pumps with the stride, blade forward and up
       target = {
@@ -639,7 +766,7 @@ export class Humanoid {
         sx: lerp(IDLE_POSE.sx - swingN * armAmp * 0.3, relaxed.sx * 0.75 - 0.25, run), sy: lerp(IDLE_POSE.sy, 0.1, run), sz: lerp(IDLE_POSE.sz, -0.2, run),
         el: lerp(IDLE_POSE.el, -1.3, run), wr: lerp(IDLE_POSE.wr, 0.95, run),
         lx: relaxed.lx, lz: relaxed.lz, lel: relaxed.lel,
-        ty: lerp(IDLE_POSE.ty, relaxed.ty, gw), hy: lerp(IDLE_POSE.hy, relaxed.hy, gw), tp: IDLE_POSE.tp + run * 0.17,
+        ty: lerp(IDLE_POSE.ty, relaxed.ty, gw), hy: lerp(IDLE_POSE.hy, relaxed.hy, gw), tp: IDLE_POSE.tp + run * 0.17 + (s.sprint ?? 0) * 0.1,
         crouch: lerp(IDLE_POSE.crouch * (1 - gw * 0.6), relaxed.crouch, run), stance: IDLE_POSE.stance * (1 - gw),
       };
     }
@@ -654,7 +781,7 @@ export class Humanoid {
         sx: lerp(target.sx, -0.6, b), sz: lerp(target.sz, -0.35, b), el: lerp(target.el, -1.3, b), wr: lerp(target.wr, 0.9, b),
       };
     }
-    let nod = 0;
+    let nod = s.nod ?? 0;
     if (s.talk) {
       // expressive conversation: both hands gesture, head nods
       target = {
@@ -663,60 +790,146 @@ export class Humanoid {
         tp: target.tp + Math.sin(this.t * 1.3) * 0.04, ty: Math.sin(this.t * 0.9) * 0.1,
       };
       if (!this.sword) target = { ...target, sx: -0.45 + Math.sin(this.t * 2.1 + 1.3) * 0.3, sy: 0.25, sz: -0.3, el: -1.2 + Math.sin(this.t * 2.7) * 0.2 };
-      nod = Math.sin(this.t * 4.2) * 0.06;
+      nod += Math.sin(this.t * 4.2) * 0.06;
     }
+    // sitting: hands resting on the thighs (talkers keep gesturing)
+    if (sitK > 0) {
+      const k = sitK * (s.talk ? 0.35 : 1);
+      target = {
+        ...target,
+        sx: lerp(target.sx, -0.85, k), sy: lerp(target.sy, 0.2, k), sz: lerp(target.sz, -0.05, k), el: lerp(target.el, -0.75, k),
+        lx: lerp(target.lx, -0.85, sitK), ly: lerp(target.ly, -0.2, sitK), lz: lerp(target.lz, 0.05, sitK), lel: lerp(target.lel, -0.75, sitK),
+        tp: lerp(target.tp, 0.06 + st.stoop, sitK), hy: target.hy * (1 - sitK), crouch: target.crouch * (1 - sitK), stance: target.stance * (1 - sitK),
+      };
+    }
+    // a wave hello: the free hand up, the forearm swaying
+    const waveK = s.wave ?? 0;
+    if (waveK > 0) {
+      this.waveT += dt;
+      const osc = Math.sin(this.waveT * 11);
+      if (this.sword) target = { ...target, lx: lerp(target.lx, -2.65, waveK), ly: lerp(target.ly, -0.1, waveK), lz: lerp(target.lz, 0.35 - osc * 0.22, waveK), lel: lerp(target.lel, -0.55 + osc * 0.3, waveK), tr: target.tr + 0.05 * waveK };
+      else target = { ...target, sx: lerp(target.sx, -2.65, waveK), sy: lerp(target.sy, 0.1, waveK), sz: lerp(target.sz, -0.35 + osc * 0.22, waveK), el: lerp(target.el, -0.55 + osc * 0.3, waveK), wr: lerp(target.wr, 0, waveK), tr: target.tr - 0.05 * waveK };
+    } else this.waveT = 0;
+    // badly hurt: the free hand clutches the ribs, shoulders hunched
+    if (limp > 0) {
+      const k = limp * (1 - actW) * (1 - blockK) * (1 - waveK);
+      target = {
+        ...target,
+        lx: lerp(target.lx, -0.5, k), ly: lerp(target.ly, -0.55, k), lz: lerp(target.lz, -0.12, k), lel: lerp(target.lel, -1.8, k),
+        tp: target.tp + 0.13 * limp, tr: target.tr + 0.06 * limp, crouch: target.crouch + 0.02 * limp,
+      };
+      nod += 0.1 * limp * (1 - gw * 0.5);
+    }
+
+    // --- Idle fidgets: after standing still a while, do something small and human ---
+    const idleOk = !!s.fidget && gw < 0.05 && !actW && !s.talk && !blockK && !s.hurt && !waveK && s.grounded && s.dead === undefined && s.roll === undefined;
+    this.fidH[0] = this.fidH[1] = this.fidH[2] = 0;
+    if (!idleOk) {
+      this.fid = null;
+      this.fidT = Math.max(this.fidT, 4 + Math.random() * 3);
+    } else if (this.fid) {
+      this.fid.t += dt;
+      const u = this.fid.t / this.fid.dur;
+      if (u >= 1) { this.fid = null; this.fidT = 5 + Math.random() * 7; }
+      else target = this.sampleFidget(this.fid.keys, u, target);
+    } else if ((this.fidT -= dt) <= 0) this.pickFidget();
 
     // --- Action overrides ---
     if (s.action && s.actionWeight) {
       const w = s.actionWeight;
       const blended = { ...target };
-      for (const key of Object.keys(blended) as (keyof Pose)[]) blended[key] = lerp(target[key], s.action[key], w);
+      for (const key of POSE_KEYS) blended[key] = lerp(target[key], s.action[key], w);
       target = blended;
     }
     if (s.hurt) {
-      target = { ...target, tp: target.tp - 0.45 * s.hurt, ty: target.ty + 0.25 * s.hurt, crouch: target.crouch + 0.06 * s.hurt, lz: target.lz + 0.4 * s.hurt, sz: target.sz - 0.4 * s.hurt };
-      nod -= 0.3 * s.hurt;
+      const h = s.hurt;
+      if (s.hurtDir === undefined) {
+        target = { ...target, tp: target.tp - 0.45 * h, ty: target.ty + 0.25 * h, crouch: target.crouch + 0.06 * h, lz: target.lz + 0.4 * h, sz: target.sz - 0.4 * h };
+        nod -= 0.3 * h;
+      } else {
+        // flinch away from where the blow came from: rock back from the front, pitch forward from behind,
+        // twist and roll away from a side hit; the arms fly out for balance
+        const f = Math.cos(s.hurtDir), sd = Math.sin(s.hurtDir);
+        target = {
+          ...target,
+          tp: target.tp - (f > 0 ? 0.5 : 0.32) * f * h, ty: target.ty + 0.4 * sd * h, tr: target.tr + 0.28 * sd * h,
+          crouch: target.crouch + 0.08 * h, lz: target.lz + 0.45 * h, sz: target.sz - 0.45 * h, lx: target.lx + 0.25 * h, sx: target.sx + 0.2 * h,
+        };
+        nod -= 0.3 * f * h;
+        this.fidH[2] += 0.25 * sd * h;
+      }
     }
+    if (s.land) target.crouch += 0.26 * s.land; // the knees soak up the landing (target is always a fresh object here)
 
     // --- Smooth toward the target ---
     const P = this.pose;
-    const follow = s.action && s.actionWeight ? damp(32, dt) : damp(12, dt);
-    for (const key of Object.keys(P) as (keyof Pose)[]) P[key] = lerp(P[key], target[key], follow);
+    const follow = s.action && s.actionWeight ? damp(32, dt) : s.land ? damp(26, dt) : damp(12, dt);
+    for (const key of POSE_KEYS) P[key] = lerp(P[key], target[key], follow);
 
-    const breathe = Math.sin(this.t * 2.1) * 0.018;
-    r.armR.rotation.set(P.sx, P.sy, P.sz);
+    // start / stop lean: the chest leans into a start, and on stopping momentum carries it forward
+    // past upright before it settles back (an underdamped spring)
+    const grounded = s.grounded && s.roll === undefined && s.dead === undefined;
+    const leanWant = grounded ? clamp(this.acc > 0 ? this.acc * 0.016 : -this.acc * 0.024, 0, 0.2) * (1 - actW) * (1 - sitK) : 0;
+    this.leanV += ((leanWant - this.lean) * 95 - this.leanV * 10) * dt;
+    this.lean += this.leanV * dt;
+
+    this.breathT += dt * (2.1 + this.exert * 3.2 + limp * 1.2);
+    const breathe = Math.sin(this.breathT) * (0.018 + this.exert * 0.03 + limp * 0.015);
+    r.armR.rotation.set(P.sx, P.sy, P.sz - breathe * 0.4);
     r.elbowR.rotation.x = P.el;
     // a staff is held upright at rest, and swung like a weapon in actions
     const staffBias = this.look.sword === 'staff' ? -1.3 * (1 - actW) : 0;
     r.handR.rotation.set(P.wr + staffBias, P.wt, 0);
+    // the hips' bob makes a carried blade and shield bounce a little and settle
+    const hipVel = (this.hipY - this.prevHip) / Math.max(dt, 1e-4);
+    this.prevHip = this.hipY;
+    this.swayV += (-this.swayX * 160 - this.swayV * 9 - clamp(hipVel, -3, 3) * 2.2) * dt;
+    this.swayX = clamp(this.swayX + this.swayV * dt, -0.2, 0.2);
+    if (blade && this.sword) this.sword.rotation.x = this.swayX * (1 - actW) * (1 - blockK);
     if (this.shield && this.shieldMesh) {
       this.blockW = lerp(this.blockW, blockK, damp(16, dt));
       // carried flat against the forearm, point down; turned to face forward when blocking
       this.shield.rotation.y = lerp(-Math.PI / 2, 0, this.blockW);
+      this.shield.rotation.z = this.swayX * 0.5 * (1 - this.blockW);
       this.shieldMesh.rotation.z = (Math.PI / 2) * (1 - this.blockW);
     }
-    r.armL.rotation.set(P.lx + breathe * 0.5, P.ly, P.lz);
+    r.armL.rotation.set(P.lx + breathe * 0.5, P.ly, P.lz + breathe * 0.4);
     r.elbowL.rotation.x = P.lel;
     r.handL.rotation.set(0.2, 0, 0);
 
     // pelvis: twist with the stride, drop on the swinging side
     const hipRoll = Math.sin(this.phase * Math.PI * 4) * 0.04 * gw * (1 - run * 0.5);
     r.hips.rotation.set(0, P.hy, hipRoll);
-    r.torso.rotation.set(P.tp + breathe, P.ty - P.hy, P.tr - hipRoll * 0.7);
-
-    // head: steady gaze (counter the torso twist), glances, looking at people
-    if (s.look !== undefined) this.glance = clamp(s.look, -1.1, 1.1);
+    // head: steady gaze (counter the torso twist), glances, looking at people and things
+    if (s.look !== undefined) this.glance = clamp(s.look, -1.25, 1.25);
     else if ((this.glanceT -= dt) < 0) {
       this.glanceT = 2 + Math.random() * 4;
       this.glance = s.combat || gw > 0.5 ? 0 : (Math.random() - 0.5) * 1.0;
     }
     this.headYaw = lerp(this.headYaw, this.glance, damp(4, dt));
-    r.neck.rotation.set(-P.tp * 0.45 + nod * 0.5, this.headYaw * 0.4 - P.ty * 0.45, 0);
-    r.head.rotation.set(-P.tp * 0.25 + nod, this.headYaw * 0.6, 0);
+    this.headPitch = lerp(this.headPitch, clamp(s.lookPitch ?? 0, -0.5, 0.45), damp(4, dt));
+    // the chest turns a little with a big look, so the head isn't doing it all
+    const chestLook = this.headYaw * 0.22 * (1 - actW) * (1 - blockK);
+    r.torso.rotation.set(P.tp + breathe + this.lean, P.ty - P.hy + chestLook, P.tr - hipRoll * 0.7);
 
-    // blinking
-    if ((this.blinkT -= dt) < 0) this.blinkT = 2 + Math.random() * 4;
+    // blinking (now and then a double blink)
+    if ((this.blinkT -= dt) < 0) this.blinkT = Math.random() < 0.15 ? 0.3 : 2 + Math.random() * 4;
     r.eyes.scale.y = this.blinkT < 0.13 ? 0.12 : 1;
+    // lips: syllable-like flapping in bursts with little pauses
+    let open = 0;
+    const speak = s.speak ?? 0;
+    if (speak > 0) {
+      this.speakT += dt;
+      const burst = Math.sin(this.speakT * 2.7) + Math.sin(this.speakT * 1.1 + 2) * 0.6;
+      open = burst > -0.5 ? speak * (0.35 + 0.65 * Math.abs(Math.sin(this.speakT * 9.5))) : 0;
+      nod += speak * Math.sin(this.speakT * 2.3) * 0.035;
+    }
+    this.mouthOpen = lerp(this.mouthOpen, open, damp(30, dt));
+    r.mouth.position.y = MOUTH_Y - this.mouthOpen * 0.02;
+
+    const fh = this.fidH;
+    r.neck.rotation.set(-P.tp * 0.45 + nod * 0.5 + this.headPitch * 0.4 - st.stoop * 0.5 + fh[1] * 0.4, (this.headYaw + fh[0]) * 0.32 - P.ty * 0.45 - chestLook * 0.5, fh[2] * 0.4);
+    r.head.rotation.set(-P.tp * 0.25 + nod + this.headPitch * 0.6 - st.stoop * 0.3 + fh[1] * 0.6, (this.headYaw + fh[0]) * 0.48, fh[2] * 0.6 - P.tr * 0.5);
 
     // --- Legs & hips ---
     const body = r.body;
@@ -758,12 +971,16 @@ export class Humanoid {
         }
       }
       hip += Math.max(0, -P.crouch); // hop
+      // a springier or heavier gait: some people dip further between steps
+      if (st.bounce > 1) hip -= (st.bounce - 1) * 0.025 * (0.5 + 0.5 * Math.cos(this.phase * Math.PI * 4)) * gw;
+      // limping: the body sags onto the good leg while the hurt (right) one is down
+      if (limp > 0 && feet[0].planted) hip -= limp * 0.045 * gw;
       // flight phase: both feet off the ground, the body floats up between strides
       const fl1 = Math.max(0, ((this.phase % 0.5) - duty) / (0.5 - duty));
       if (duty < 0.5) hip += run * 0.07 * Math.sin(Math.PI * Math.min(1, fl1));
-      this.hipY = lerp(this.hipY, hip, damp(22, dt));
+      this.hipY = lerp(this.hipY, hip, damp(s.land ? 30 : 22, dt));
       body.position.set(sway, this.hipY, 0);
-      const lean = clamp(-this.turn * sp * 0.025, -0.22, 0.22);
+      const lean = clamp(-this.turn * sp * 0.025, -0.22, 0.22) + (limp > 0 ? limp * gw * (feet[0].planted ? 0.07 : -0.02) : 0);
       body.rotation.set(0, 0, lean);
 
       const legs = [[r.legR, r.kneeR, r.footR], [r.legL, r.kneeL, r.footL]] as const;
@@ -796,11 +1013,59 @@ export class Humanoid {
     }
     r.kneeR.rotation.z = SEAT.shinIn * seat;
     r.kneeL.rotation.z = -SEAT.shinIn * seat;
+    // sitting on a bench: pelvis on the seat, thighs forward, shins down, feet flat (and swinging a little)
+    if (sitK > 0) {
+      const hipLocal = ((s.sitY ?? 0.56) + 0.1) / this.scale;
+      body.position.set(body.position.x * (1 - sitK), lerp(body.position.y, hipLocal, sitK), 0);
+      body.rotation.set(0, 0, body.rotation.z * (1 - sitK));
+      r.hips.rotation.set(0, r.hips.rotation.y * (1 - sitK), r.hips.rotation.z * (1 - sitK));
+      // shorter folk (children) dangle their feet; adults plant them
+      const reach = (hipLocal - ANKLE - 0.01) - THIGH * Math.cos(1.25);
+      const shin = Math.acos(clamp(reach / SHIN, -1, 1)); // shin angle from vertical needed to reach the ground
+      const legs = [[r.legR, r.kneeR, r.footR, -1], [r.legL, r.kneeL, r.footL, 1]] as const;
+      for (const [leg, knee, foot, sd] of legs) {
+        const dangle = reach > SHIN ? Math.sin(this.t * 2.2 + sd) * 0.25 : 0;
+        const shinA = (reach > SHIN ? 0.05 : -shin * 0.6) + dangle; // feet tuck back under when the seat is low
+        leg.rotation.set(lerp(leg.rotation.x, -1.25, sitK), leg.rotation.y * (1 - sitK), lerp(leg.rotation.z, sd * 0.08, sitK));
+        knee.rotation.x = lerp(knee.rotation.x, 1.25 + shinA, sitK);
+        foot.rotation.x = lerp(foot.rotation.x, -shinA, sitK);
+      }
+    }
 
+    // --- Secondary motion: cape and plume on springs, pushed by speed, starts and stops, turns and the wind ---
+    const now = performance.now() * 0.001;
+    const gust = windGust(now);
+    const yaw = this.root.rotation.y, sy = Math.sin(yaw), cy = Math.cos(yaw);
+    const windFwd = (wind.x * sy + wind.z * cy) * gust; // wind along the facing (+ blows at the back)
+    const windSide = (wind.x * cy - wind.z * sy) * gust; // toward the model's +X (left)
+    const moveAmt = Math.min(1, sp / 5);
     if (this.cape) {
-      const moveAmt = Math.min(1, sp / 5);
-      const flutter = Math.sin(this.t * 9) * 0.05 * (0.3 + moveAmt);
-      this.cape.rotation.x = lerp(this.cape.rotation.x, 0.08 + moveAmt * 0.35 + run * 0.35 + flutter + (s.grounded ? 0 : 0.6) - Math.min(0, P.tp) * 0.5 + seat * 0.45, damp(8, dt));
+      const c = this.cape;
+      const flutter = Math.sin(this.t * 9) * 0.05 * (0.3 + moveAmt) + Math.sin(this.t * 13.7 + 1) * 0.035 * gust;
+      const want = 0.08 + moveAmt * 0.35 + run * 0.35 + flutter + (s.grounded ? 0 : 0.6) - Math.min(0, P.tp) * 0.5 + seat * 0.45
+        + clamp(this.acc * 0.018, -0.15, 0.3) + Math.max(0, -windFwd) * 0.22 - Math.max(0, windFwd) * 0.05;
+      this.capeV += ((want - c.rotation.x) * 70 - this.capeV * 8) * dt;
+      c.rotation.x = clamp(c.rotation.x + this.capeV * dt, -0.05, 1.5);
+      const zWant = clamp(this.turn * sp * 0.02 + windSide * 0.12, -0.35, 0.35);
+      this.capeZV += ((zWant - this.capeZ) * 50 - this.capeZV * 6) * dt;
+      this.capeZ += this.capeZV * dt;
+      c.rotation.z = this.capeZ;
+    }
+    if (this.look.plume !== undefined) {
+      // crest: trails back with speed, bobs with the stride, leans out on turns and in the wind
+      const want = -moveAmt * 0.18 - run * 0.12 - clamp(this.acc * 0.012, -0.12, 0.2) + windFwd * 0.06;
+      this.plumeXV += ((want - this.plumeX) * 120 - this.plumeXV * 7 + clamp(hipVel, -3, 3) * 4) * dt;
+      this.plumeX = clamp(this.plumeX + this.plumeXV * dt, -0.45, 0.25);
+      const zWant = clamp(this.turn * sp * 0.012 - windSide * 0.05, -0.25, 0.25);
+      this.plumeZV += ((zWant - this.plumeZ) * 110 - this.plumeZV * 7) * dt;
+      this.plumeZ += this.plumeZV * dt;
+      r.plume.rotation.set(this.plumeX + Math.sin(this.t * 11) * 0.012 * gust, 0, this.plumeZ);
+    }
+
+    // foot plants (bones are posed now, so the owner can read the foot's world position)
+    if (this.stepHook) {
+      if (this.stepW[0]) this.stepHook(0, this.stepW[0]);
+      if (this.stepW[1]) this.stepHook(1, this.stepW[1]);
     }
   }
 }

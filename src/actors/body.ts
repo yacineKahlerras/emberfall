@@ -14,6 +14,8 @@ import type { Look } from './humanoid';
 export interface Rig {
   root: THREE.Object3D;
   body: THREE.Bone; hips: THREE.Bone; torso: THREE.Bone; neck: THREE.Bone; head: THREE.Bone; eyes: THREE.Bone;
+  /** Lower lip and mouth (opens for speech); plume crest (springs with motion). */
+  mouth: THREE.Bone; plume: THREE.Bone;
   armR: THREE.Bone; armL: THREE.Bone; elbowR: THREE.Bone; elbowL: THREE.Bone; handR: THREE.Bone; handL: THREE.Bone;
   legR: THREE.Bone; legL: THREE.Bone; kneeR: THREE.Bone; kneeL: THREE.Bone; footR: THREE.Bone; footL: THREE.Bone;
 }
@@ -362,7 +364,9 @@ function buildHead(kit: Kit, L: Look, r: Rig) {
   kit.add(h, G.cap(0.018, 0.04, 8), skin, 'matte', [0, 0.18, 0.18], [-0.35, 0, 0]);
   kit.add(h, G.sphere(0.024, 10, 8), skin, 'matte', [0, 0.158, 0.19], [0, 0, 0], [1.1, 0.85, 0.9]);
   kit.add(h, G.torus(0.028, 0.007, Math.PI * 0.8), 0x9a4a40, 'matte', [0, 0.118, 0.176], [0, 0, Math.PI * 1.1], [1, 0.55, 1]);
-  kit.add(h, G.cap(0.008, 0.035, 6), 0xb0605a, 'matte', [0, 0.103, 0.173], [0, 0, Math.PI / 2]);
+  // the lower lip rides the mouth bone (at 0, 0.11, 0.17), which drops open to speak
+  kit.add(h, G.sphere(0.02, 10, 6), 0x3a1612, 'matte', [0, 0.104, 0.164], [0, 0, 0], [1.0, 0.6, 0.45]); // inside of the mouth, shows when the lip drops
+  kit.add(r.mouth, G.cap(0.008, 0.035, 6), 0xb0605a, 'matte', [0, -0.007, 0.003], [0, 0, Math.PI / 2]);
   if (L.blush) for (const sx of [-1, 1]) kit.add(h, G.sphere(0.028, 8, 6), 0xf09a8a, 'matte', [sx * 0.105, 0.152, 0.152], [0, 0, 0], [1, 0.6, 0.3]);
 
   // hair: a cap plus layered locks so it reads as hair, not a helmet
@@ -447,7 +451,8 @@ function buildHead(kit: Kit, L: Look, r: Rig) {
     if (L.plume !== undefined) {
       for (let i = 0; i < 9; i++) {
         const a = -0.9 + i * 0.26;
-        kit.add(h, G.cap(0.03, 0.12, 6), i % 2 ? L.plume : shade(L.plume, 1.2), 'cloth', [0, 0.46 + Math.cos(a) * 0.05, Math.sin(a) * 0.2 - 0.06], [a * 0.7 - 0.2, 0, 0], [0.8, 1, 1]);
+        // on the plume bone (head-local 0, 0.46, -0.06) so the crest can bob and trail
+        kit.add(r.plume, G.cap(0.03, 0.12, 6), i % 2 ? L.plume : shade(L.plume, 1.2), 'cloth', [0, Math.cos(a) * 0.05, Math.sin(a) * 0.2], [a * 0.7 - 0.2, 0, 0], [0.8, 1, 1]);
       }
     }
   }

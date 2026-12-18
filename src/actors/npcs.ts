@@ -1,12 +1,35 @@
 import * as THREE from 'three';
 import { scene } from '../core/engine';
 import { RAPIER, world } from '../core/physics';
-import { angleDelta, damp } from '../core/math';
-import { Humanoid, type Look } from './humanoid';
+import { angleDelta, clamp, damp, lerp, mulberry32 } from '../core/math';
+import { Humanoid, emitStep, type AnimState, type Look } from './humanoid';
 import { game } from '../game/state';
-import { heightAt } from '../world/layout';
+import { CITY, heightAt } from '../world/layout';
 
 export interface Talk { lines: string[]; onEnd?: () => void }
+
+/** A place to sit: a bench half or a chair. yaw is the way a sitter faces; y the seat height. */
+export interface Seat { x: number; z: number; yaw: number; y: number; taken: Npc | null }
+export const seats: Seat[] = [];
+/** Register a bench (two places side by side) for villagers to rest on. rotY as passed to town.ts bench(). */
+export function addBench(x: number, z: number, rotY: number, y = 0.56) {
+  for (const sx of [-0.42, 0.42]) seats.push({ x: x + Math.cos(rotY) * sx, z: z - Math.sin(rotY) * sx, yaw: rotY, y, taken: null });
+}
+// the four benches round the fountain (same placement as town.ts)
+for (let i = 0; i < 4; i++) {
+  const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+  addBench(CITY.x + Math.cos(a) * 9.5, CITY.z + Math.sin(a) * 9.5, Math.atan2(Math.cos(a), Math.sin(a)) + Math.PI);
+}
+
+const hashStr = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+const _d = new THREE.Vector3(), _foot = new THREE.Vector3();
+let frameNo = 0, frameTime = -1;
+
+type Mode = 'route' | 'toSeat' | 'sit' | 'rise';
 
 export class Npc {
   model: Humanoid;
@@ -20,6 +43,23 @@ export class Npc {
   talking = false;
   marker: THREE.Mesh;
   markerKind: 'none' | 'new' | 'turnin' = 'none';
+  // --- life ---
+  private seed: number;
+  private rnd: () => number;
+  private speedMul = 1;
+  private anim: AnimState = { speed: 0, grounded: true };
+  private animAcc = 0;
+  private lodSlot = 0;
+  private greeted = false;
+  private waveT = 0;
+  private partner: Npc | null | undefined = undefined; // undefined: not looked for yet
+  private mode: Mode = 'route';
+  private seat: Seat | null = null;
+  private sitK = 0;
+  private sitT = 0;
+  private sitCd = 0;
+  private lookYaw = 0;
+  private distP = 999;
 
   constructor(
     public name: string,
@@ -42,10 +82,34 @@ export class Npc {
     this.marker.scale.set(0.8, 1.4, 0.8);
     this.marker.visible = false;
     scene.add(this.marker);
+
+    // a personality for the walk, seeded by name and place so it's the same every visit
+    this.seed = hashStr(`${name}:${Math.round(x)}:${Math.round(z)}`);
+    this.rnd = mulberry32(this.seed);
+    const r = this.rnd;
+    const old = /\b(Old|Elder|Brother|Sister)\b/.test(name) || look.hair === 0xcccccc || look.hair === 0xe8e8e8;
+    const child = scale < 0.8;
+    const soldier = look.armor !== undefined;
+    const st = this.model.style;
+    st.stoop = old ? 0.14 + r() * 0.06 : soldier ? -0.03 : -0.02 + r() * 0.07;
+    st.swing = child ? 1.25 + r() * 0.2 : old ? 0.55 + r() * 0.15 : soldier ? 0.75 : 0.75 + r() * 0.5;
+    st.bounce = child ? 1.5 + r() * 0.4 : old ? 0.8 : 0.8 + r() * 0.7;
+    st.cadence = child ? 1.15 : old ? 0.88 : 0.92 + r() * 0.16;
+    this.speedMul = walkSpeed > 3 ? 1 : old ? 0.75 : 0.85 + r() * 0.3;
+    this.lodSlot = this.seed % 4;
+    this.sitCd = 8 + r() * 40;
+    // footsteps near the player
+    this.model.stepHook = (foot, w) => {
+      if (this.distP > 20) return;
+      (foot ? this.model.rig.footL : this.model.rig.footR).getWorldPosition(_foot);
+      _foot.y = Math.min(_foot.y, this.position.y + 0.05);
+      emitStep(_foot, w * 0.7 * this.model.scale, 'npc');
+    };
   }
 
   /** Move somewhere new (out of sight) and take up a new walking route. */
   relocate(x: number, z: number, route: THREE.Vector3[] = [], speed = this.walkSpeed) {
+    this.standUp();
     this.position.set(x, heightAt(x, z), z);
     this.waypoints = route;
     this.wpIndex = 0;
@@ -54,58 +118,197 @@ export class Npc {
     this.body.setTranslation({ x, y: this.position.y + 0.85, z }, true);
   }
 
+  private standUp() {
+    if (this.seat) this.seat.taken = null;
+    this.seat = null;
+    this.mode = 'route';
+    this.sitK = 0;
+  }
+
+  /** The other half of a chatting pair (found once, lazily). */
+  private findPartner() {
+    this.partner = null;
+    if (!this.chatter) return;
+    let bd = 2.6;
+    for (const n of game.npcs) {
+      if (n === this || !n.chatter) continue;
+      const d = n.position.distanceTo(this.position);
+      if (d < bd) { bd = d; this.partner = n; }
+    }
+  }
+
+  /** Walk toward (x, z) at speed want; returns the remaining distance. */
+  private walkTo(dt: number, x: number, z: number, want: number, avoid: boolean) {
+    const d = _d.set(x - this.position.x, 0, z - this.position.z);
+    const dist = d.length();
+    if (dist < 1e-3) return 0;
+    d.divideScalar(dist);
+    // step aside for the player rather than walking into them
+    if (avoid) {
+      const p = game.player.position;
+      const tx = p.x - this.position.x, tz = p.z - this.position.z, td = Math.hypot(tx, tz);
+      if (td < 2.4 && td > 0.01 && (tx * d.x + tz * d.z) / td > 0.15) {
+        const lateral = (tx * d.z - tz * d.x) / td; // + when the player is on our left (+X)
+        const sgn = lateral >= 0 ? 1 : -1, k = (1 - td / 2.4) * 1.4;
+        const lx = d.z, lz = -d.x; // our left
+        d.set(d.x - lx * sgn * k, 0, d.z - lz * sgn * k).normalize();
+      }
+    }
+    // ease in/out of walking instead of snapping to full speed
+    const slow = Math.min(1, dist / 0.8);
+    const target = want * Math.max(0.35, slow);
+    this.speed += (target - this.speed) * damp(4, dt);
+    this.position.addScaledVector(d, Math.min(this.speed * dt, dist));
+    this.position.y = heightAt(this.position.x, this.position.z);
+    this.yaw += angleDelta(this.yaw, Math.atan2(d.x, d.z)) * damp(5, dt);
+    return dist;
+  }
+
   update(dt: number) {
     const p = game.player;
+    if (game.time !== frameTime) { frameTime = game.time; frameNo++; }
     // villagers out of range sleep, detached from the scene graph
     if (!this.talking && (Math.abs(this.position.x - p.position.x) > 100 || Math.abs(this.position.z - p.position.z) > 100)) {
       if (this.model.root.parent) { this.model.root.removeFromParent(); this.marker.removeFromParent(); }
       return;
     }
     if (!this.model.root.parent) { scene.add(this.model.root); scene.add(this.marker); }
-    const toP = p.position.clone().sub(this.position).setY(0);
-    const near = toP.length() < 5;
-    let want = 0;
-    if (this.talking || (near && !this.waypoints.length)) {
-      this.yaw += angleDelta(this.yaw, Math.atan2(toP.x, toP.z)) * damp(6, dt);
-    } else if (this.waypoints.length && !this.talking) {
-      if (this.waitT > 0) this.waitT -= dt;
-      else {
-        const wp = this.waypoints[this.wpIndex];
-        const d = wp.clone().sub(this.position).setY(0);
-        if (d.length() < 0.4) {
-          this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
-          this.waitT = this.walkSpeed > 3 ? 0 : 1 + Math.random() * 2;
-        } else {
-          d.normalize();
-          // ease in/out of walking instead of snapping to full speed
-          const slow = Math.min(1, d.length() / 0.8);
-          want = this.walkSpeed * Math.max(0.35, slow);
-          this.speed += (want - this.speed) * damp(4, dt);
-          this.position.addScaledVector(d, this.speed * dt);
+    if (this.partner === undefined) this.findPartner();
+    const tx = p.position.x - this.position.x, tz = p.position.z - this.position.z;
+    const dist = (this.distP = Math.hypot(tx, tz));
+    const toYaw = Math.atan2(tx, tz);
+    const near = dist < 5;
+    let moving = false;
+    this.sitCd -= dt;
+
+    if (this.mode === 'sit' || this.mode === 'toSeat' || this.mode === 'rise') {
+      const s = this.seat!;
+      const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+      if (this.talking) {
+        // turn the head (not the body) to the player while seated
+      } else if (this.mode === 'toSeat') {
+        const ax = s.x + fx * 0.55, az = s.z + fz * 0.55;
+        if (this.walkTo(dt, ax, az, this.walkSpeed * this.speedMul, true) > 0.12) moving = true;
+        else {
+          this.speed = 0;
+          this.yaw += angleDelta(this.yaw, s.yaw) * damp(6, dt);
+          if (Math.abs(angleDelta(this.yaw, s.yaw)) < 0.15) { this.mode = 'sit'; this.sitT = 14 + this.rnd() * 22; }
+        }
+      } else if (this.mode === 'sit') {
+        this.sitK = Math.min(1, this.sitK + dt * 1.6);
+        this.yaw += angleDelta(this.yaw, s.yaw) * damp(6, dt);
+        if ((this.sitT -= dt) <= 0) this.mode = 'rise';
+      } else {
+        this.sitK = Math.max(0, this.sitK - dt * 1.8);
+        if (this.sitK <= 0) { this.standUp(); this.sitCd = 40 + this.rnd() * 60; }
+      }
+      if (this.seat) {
+        // slide from in front of the bench back onto the seat as the knees bend
+        const e = this.sitK * this.sitK * (3 - 2 * this.sitK);
+        const ax = s.x + fx * 0.55, az = s.z + fz * 0.55, sx = s.x + fx * 0.06, sz = s.z + fz * 0.06;
+        if (this.mode !== 'toSeat') {
+          this.position.x = lerp(ax, sx, e);
+          this.position.z = lerp(az, sz, e);
           this.position.y = heightAt(this.position.x, this.position.z);
-          this.yaw += angleDelta(this.yaw, Math.atan2(d.x, d.z)) * damp(5, dt);
         }
       }
+    } else if (this.talking || (near && !this.waypoints.length && !this.partner)) {
+      this.yaw += angleDelta(this.yaw, toYaw) * damp(6, dt);
+    } else if (this.waypoints.length && !this.talking) {
+      // a free bench nearby? sit down a while
+      if (this.sitCd <= 0 && this.walkSpeed < 3 && this.waypoints.length >= 3 && this.markerKind === 'none') {
+        this.sitCd = 6;
+        let best: Seat | null = null, bd = 7;
+        for (const s of seats) {
+          if (s.taken) continue;
+          const d = Math.hypot(s.x - this.position.x, s.z - this.position.z);
+          if (d < bd) { bd = d; best = s; }
+        }
+        if (best && this.rnd() < 0.6) { best.taken = this; this.seat = best; this.mode = 'toSeat'; }
+      }
+      if (this.mode === 'route') {
+        if (this.waitT > 0) this.waitT -= dt;
+        else {
+          const wp = this.waypoints[this.wpIndex];
+          if (this.walkTo(dt, wp.x, wp.z, this.walkSpeed * this.speedMul, this.walkSpeed < 3) < 0.4) {
+            this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
+            this.waitT = this.walkSpeed > 3 ? 0 : 1 + this.rnd() * 2;
+          } else moving = true;
+        }
+      }
+    } else if (this.partner && !near) {
+      // face whoever we're chatting with
+      const q = this.partner.position;
+      this.yaw += angleDelta(this.yaw, Math.atan2(q.x - this.position.x, q.z - this.position.z)) * damp(2, dt);
     } else {
       this.yaw += angleDelta(this.yaw, this.homeYaw) * damp(2, dt);
     }
-    if (want === 0) this.speed = 0;
+    if (!moving) this.speed = Math.max(0, this.speed - dt * 6);
     this.body.setNextKinematicTranslation({ x: this.position.x, y: this.position.y + 0.85, z: this.position.z });
     this.model.root.position.copy(this.position);
     this.model.root.rotation.y = this.yaw;
-    const chatting = this.chatter && Math.sin(game.time * 0.7 + this.position.x) > -0.2;
-    // glance at the player when they come close
-    const dist = toP.length();
-    let look: number | undefined;
-    if (dist < 7 && dist > 0.1) {
-      const rel = angleDelta(this.yaw, Math.atan2(toP.x, toP.z));
-      if (Math.abs(rel) < 1.9) look = Math.max(-1.1, Math.min(1.1, rel));
+
+    // --- what the body is doing ---
+    const A = this.anim;
+    // chatting pairs take turns: one talks with their hands, the other listens and nods
+    let talk = this.talking ? 1 : 0, speak = this.talking ? 1 : 0, nod = 0;
+    if (!this.talking && this.chatter) {
+      const pairSeed = this.partner ? (hashStr(this.partner.name) ^ this.seed) % 1000 : this.seed % 1000;
+      const t = game.time + pairSeed;
+      const per = 4.5 + (pairSeed % 30) / 10;
+      const turn = Math.floor(t / per) % 2;
+      const me = this.partner ? (this.seed < this.partner.seed ? 0 : 1) : 0;
+      const pause = Math.sin(t * 0.21) < -0.75; // now and then a lull
+      if (!pause && turn === me) { talk = 1; speak = 0.75; }
+      else if (!pause) nod = Math.pow(Math.max(0, Math.sin(t * 2.1 + me)), 12) * 0.22;
     }
-    this.model.update(dt, { speed: this.speed, grounded: true, talk: this.talking || chatting ? 1 : 0, look });
+    // say hello: a wave the first time the player comes up to someone this session
+    if (!this.greeted && game.mode === 'play' && dist < 8 && dist > 2.2 && !this.talking && this.mode !== 'sit') {
+      const facing = Math.abs(angleDelta(this.yaw, toYaw)) < 1.3;
+      const approaching = (p.vel.x * -tx + p.vel.z * -tz) / Math.max(dist, 0.1) > 0.5 || p.vel.lengthSq() < 0.5;
+      if (facing && approaching) { this.greeted = true; if (this.rnd() < 0.75) this.waveT = 1.9; }
+    }
+    this.waveT = Math.max(0, this.waveT - dt);
+    const wave = this.waveT > 0 ? Math.min(1, this.waveT * 3, (1.9 - this.waveT) * 4) : 0;
+
+    // glance at the player when they come close, and follow them with the eyes
+    let lookT: number | undefined;
+    let pitch = 0;
+    if (dist < 7.5 && dist > 0.1 && game.mode !== 'start') {
+      const rel = angleDelta(this.yaw, toYaw);
+      if (Math.abs(rel) < 2.0) {
+        lookT = clamp(rel, -1.2, 1.2);
+        // children look up at a knight
+        pitch = -Math.atan2(p.position.y + 1.62 - (this.position.y + (this.sitK > 0.5 ? 1.15 : 1.55) * this.model.scale), Math.max(dist, 0.6)) * 0.8;
+      }
+    }
+    if (this.partner && lookT === undefined && !this.talking) lookT = 0;
+    this.lookYaw = lookT ?? 0;
+
+    A.speed = this.speed;
+    A.grounded = true;
+    A.talk = talk;
+    A.speak = speak;
+    A.nod = nod;
+    A.look = lookT;
+    A.lookPitch = pitch;
+    A.wave = wave;
+    A.sit = this.sitK;
+    A.sitY = this.seat ? this.seat.y - this.position.y : 0.56;
+    A.fidget = !this.waypoints.length && !this.chatter && !this.talking && dist > 4;
+
+    // distant villagers animate at a lower rate (staggered so they don't all update on one frame)
+    this.animAcc += dt;
+    const every = dist > 50 ? 4 : dist > 28 ? 2 : 1;
+    if ((frameNo + this.lodSlot) % every === 0 || this.talking) {
+      this.model.update(this.animAcc, A);
+      this.animAcc = 0;
+    }
 
     this.marker.visible = this.markerKind !== 'none';
     if (this.marker.visible) {
-      this.marker.position.copy(this.position).add(new THREE.Vector3(0, 2.6 + Math.sin(game.time * 3) * 0.12, 0));
+      this.marker.position.copy(this.position);
+      this.marker.position.y += 2.6 + Math.sin(game.time * 3) * 0.12;
       this.marker.rotation.y += dt * 2;
       const c = (this.marker.material as THREE.MeshBasicMaterial).color;
       if (this.markerKind === 'new') c.setRGB(4, 2.6, 0.6);
