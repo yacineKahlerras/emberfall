@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { angleDelta, clamp, damp, lerp } from '../core/math';
 import { buildBody, addRim, type Rig } from './body';
 import { forgeSword, emptyGeometry, IRON, RUSTY, type SwordPalette } from './forge';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeByMaterial, paletteAttrs, paletteMaterial } from './merge';
 
 /** Give a mesh new geometry (disposing the old) and keep its x-ray silhouette twin in step. */
 export function swapGeometry(mesh: THREE.Mesh, g: THREE.BufferGeometry) {
@@ -511,6 +513,30 @@ export class Humanoid {
     }
   }
 
+  /**
+   * Skin and metal in ONE skinned draw call (a per-vertex palette material keeps both looks), for NPCs and
+   * enemies. Not for the knight: gear.ts rebuilds and player.ts re-tints the metal mesh on its own. Hit flashes
+   * and fades still work: the palette material takes the matte and metal materials' place in `materials`.
+   */
+  mergeSkin() {
+    const [matte, metal] = this.materials;
+    if (!matte || !metal || matte.transparent || metal.transparent || matte.flatShading) return;
+    const parts = this.root.children.filter((c) => (c as THREE.SkinnedMesh).isSkinnedMesh
+      && ((c as THREE.SkinnedMesh).material === matte || (c as THREE.SkinnedMesh).material === metal)) as THREE.SkinnedMesh[];
+    if (parts.length < 2) return;
+    const pal = paletteMaterial(THREE.FrontSide, false);
+    pal.userData.baseE = 0x000000;
+    pal.userData.baseI = 0;
+    const geo = mergeGeometries(parts.map((m) => paletteAttrs(m.geometry.clone(), m.material as THREE.MeshStandardMaterial, true)))!;
+    const mesh = new THREE.SkinnedMesh(geo, pal);
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.root.add(mesh);
+    mesh.bind(parts[0].skeleton, parts[0].bindMatrix);
+    mesh.boundingSphere = parts[0].boundingSphere!.clone();
+    for (const m of parts) { this.root.remove(m); m.geometry.dispose(); }
+    this.materials = [pal, ...this.materials.slice(2)];
+  }
+
   /** Longsword: tapered diamond-section blade with a fuller, curved guard, wrapped grip, pommel. One mesh per material. */
   private buildSword(rusty: boolean) {
     const s = new THREE.Group();
@@ -584,6 +610,7 @@ export class Humanoid {
     const orbColor = new THREE.Color(this.look.eyes ?? 0xff6a1a).multiplyScalar(3.2);
     this.staffOrb = add(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshBasicMaterial({ color: orbColor, toneMapped: false }), 1.05);
     add(new THREE.IcosahedronGeometry(0.11, 1), new THREE.MeshBasicMaterial({ color: orbColor.clone().multiplyScalar(0.25), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), 1.05).castShadow = false;
+    mergeByMaterial(s, (m) => m === this.staffOrb); // the bone rings and claw prongs: one draw call
     // staff runs through the fist: rotate so local +Y (the head) points along the grip axis (+Z)
     s.rotation.x = Math.PI / 2;
     s.position.set(0, -0.06, 0.0);
@@ -660,7 +687,8 @@ export class Humanoid {
     } else {
       parts.push([new THREE.CylinderGeometry(0.33, 0.33, 0.035, 20).rotateX(Math.PI / 2), face]);
       parts.push([new THREE.TorusGeometry(0.33, 0.02, 5, 24), rim]);
-      for (const x of [-0.14, 0, 0.14]) parts.push([new THREE.BoxGeometry(0.012, 0.62 - Math.abs(x) * 0.8, 0.04), new THREE.MeshStandardMaterial({ color: new THREE.Color(paint).multiplyScalar(0.6), roughness: 1 })]);
+      const plank = new THREE.MeshStandardMaterial({ color: new THREE.Color(paint).multiplyScalar(0.6), roughness: 1 });
+      for (const x of [-0.14, 0, 0.14]) parts.push([new THREE.BoxGeometry(0.012, 0.62 - Math.abs(x) * 0.8, 0.04), plank]);
       parts.push([new THREE.SphereGeometry(0.07, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.015), rim]);
     }
     for (const [g, m] of parts) {
@@ -668,6 +696,7 @@ export class Humanoid {
       mesh.castShadow = true;
       holder.add(mesh);
     }
+    mergeByMaterial(holder); // one draw call per material (rim, face, gold), not one per rivet
     holder.position.set(0, -0.17, -0.07);
     pivot.add(holder);
     this.rig.elbowL.add(pivot);

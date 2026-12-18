@@ -6,6 +6,7 @@ import { damp } from '../core/math';
 import { flame } from './structures';
 import { chest, rewards } from '../game/interact';
 import { sfx } from '../core/audio';
+import { mergeByMaterial } from '../actors/merge';
 
 /**
  * Houses you can walk into. Walls are separate slabs with a door gap; the roof, gables and ceiling
@@ -152,6 +153,7 @@ function shell(name: string, x: number, z: number, rot: number, w: number, d: nu
   roof.add(chim);
   mats.push(chim.material as THREE.MeshStandardMaterial);
   roof.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  mergeByMaterial(roof); // one draw call per material (they fade as one when you step inside)
   scene.add(roof);
 
   const it: Interior = { name, x, z, rot, hw, hd, roof, mats, fade: 0, spots: {} };

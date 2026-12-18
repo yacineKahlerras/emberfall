@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { addRim } from './body';
+import { skinMerge } from './merge';
 import { clamp, damp, lerp, rng } from '../core/math';
 
 /**
@@ -33,6 +34,16 @@ class Parts {
       j.add(mesh);
     }
   }
+}
+
+/**
+ * The whole beast becomes one skinned mesh driven by its joints (plus one for its glowing eyes and marks).
+ * Returns the materials to flash: the beast's own palette material, where only the parts that used to
+ * flash (the `flash` materials) react to its emissive.
+ */
+function mergeBeast(root: THREE.Object3D, flash: THREE.MeshStandardMaterial[]): THREE.MeshStandardMaterial[] {
+  const m = skinMerge(root, { own: true, flash: new Set(flash) });
+  return m.palettes.length ? m.palettes : flash;
 }
 
 function furMat(color: number, rough = 0.95) {
@@ -126,6 +137,7 @@ export class WolfModel {
       parent = seg;
     }
     P.build();
+    this.mats = mergeBeast(this.root, this.mats);
     this.root.scale.setScalar(scale);
   }
 
@@ -251,9 +263,10 @@ export class SpiderModel {
     }
     if (boss) {
       // egg sacs and spines on the broodmother
+      const egg = new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.4, transparent: true, opacity: 0.9, emissive: 0x6a8a20, emissiveIntensity: 0.4 });
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
-        P.add(this.abdomen, sph(0.08, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.4, transparent: true, opacity: 0.9, emissive: 0x6a8a20, emissiveIntensity: 0.4 }), [Math.cos(a) * 0.2, 0.36, -0.32 + Math.sin(a) * 0.22]);
+        P.add(this.abdomen, sph(0.08, 8, 6), egg, [Math.cos(a) * 0.2, 0.36, -0.32 + Math.sin(a) * 0.22]);
       }
       for (let i = 0; i < 6; i++) P.add(this.body, new THREE.ConeGeometry(0.03, 0.22, 5), chitin, [(i % 2 ? 1 : -1) * 0.1, 0.16, 0.0 + Math.floor(i / 2) * 0.08], [-0.5, 0, (i % 2 ? -1 : 1) * 0.4]);
     }
@@ -277,6 +290,7 @@ export class SpiderModel {
       this.legs.push({ base, femur, tibia, side, i, yaw0: base.rotation.y });
     }
     P.build();
+    this.mats = mergeBeast(this.root, this.mats);
     this.root.scale.setScalar(scale);
   }
 

@@ -10,6 +10,7 @@ import { refillPotions, progress } from './progress';
 import { resetCamps } from '../actors/enemies';
 import { game } from './state';
 import { heightAt } from '../world/layout';
+import { skinMerge, staticMerge } from '../actors/merge';
 
 /** Things the player can use with E: chests, herbs, shrines, signposts. */
 export interface Interactable {
@@ -83,6 +84,7 @@ export function chest(x: number, z: number, rotY: number, reward: () => void, la
   glow.visible = false;
   g.add(glow);
   g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+  skinMerge(g); // box and swinging lid in one draw call (the lid group is its bone)
   scene.add(g);
   cullable(g);
   staticBox(x, y + 0.3, z, 0.5, 0.3, 0.33, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY));
@@ -170,6 +172,7 @@ export function herb(x: number, z: number, kind: 'herb' | 'berries' | 'mushroom'
       g.add(f);
     }
   }
+  staticMerge(g); // leaves and fruit: one mesh
   const glow = glowSprite(new THREE.Color(colors[1]).multiplyScalar(0.5), 1.2);
   glow.position.y = 0.35;
   g.add(glow);
@@ -233,6 +236,7 @@ export function shrine(x: number, z: number, name = 'Wayshrine') {
   halo.position.y = 3.6;
   g.add(orb, halo);
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === stone) o.castShadow = o.receiveShadow = true; });
+  staticMerge(g, { keep: (m) => m === orb }); // stones in one mesh, runes in another
   scene.add(g);
   cullable(g);
   staticBox(x, y + 1.5, z, 0.3, 1.5, 0.3);
@@ -280,6 +284,7 @@ export function signpost(x: number, z: number, rotY: number, text: string) {
   tip.position.set(0.97, 1.7, 0);
   g.add(post, board, tip);
   g.traverse((o) => { o.castShadow = true; });
+  staticMerge(g);
   scene.add(g);
   cullable(g);
   interactables.push({ pos: new THREE.Vector3(x, y, z), radius: 2, label: 'Read sign', enabled: true, use() { onRead?.(text); } });

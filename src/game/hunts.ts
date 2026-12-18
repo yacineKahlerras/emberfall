@@ -11,6 +11,7 @@ import { game } from './state';
 import { ui } from './ui';
 import { sfx } from '../core/audio';
 import { saveGame } from './save';
+import { staticMerge } from '../actors/merge';
 
 /**
  * The hunt board: named, oversized elites posted one at a time. Taking a
@@ -103,6 +104,7 @@ export function buildHuntBoard(x: number, z: number, rotY: number) {
   seal.position.set(0.05, 1.5, 0.055);
   g.add(seal);
   g.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+  staticMerge(g); // one draw call
   scene.add(g);
   cullable(g);
   interactables.push({ pos: new THREE.Vector3(x, y, z), radius: 2.4, label: 'Read the hunt board', enabled: true, use });

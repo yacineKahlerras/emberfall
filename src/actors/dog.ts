@@ -7,7 +7,7 @@ import { game } from '../game/state';
 import { fx } from '../game/fx';
 import { heightAt } from '../world/layout';
 import type { Enemy } from './enemies';
-import { mergeParts } from './critters';
+import { skinMerge } from './merge';
 import { emitStep } from './humanoid';
 
 const _paw = new THREE.Vector3();
@@ -186,8 +186,8 @@ export class Dog {
       parent = seg;
     }
     this.root.traverse((o) => { o.castShadow = true; });
-    // one mesh per material per joint: ~67 draw calls down to ~25
-    mergeParts(this.root);
+    // the whole dog is one skinned mesh driven by its joints (plus the eye glints and the tongue, which pants on its own)
+    skinMerge(this.root, { keep: (m) => m === this.tongue });
     this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = (o as THREE.Mesh).material !== M.shine && (o as THREE.Mesh).material !== M.eye; });
   }
 

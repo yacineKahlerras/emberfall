@@ -559,6 +559,7 @@ export class Enemy implements Hittable {
       case 'lich': this.humanoid = new Humanoid({ skin: 0xd8d0bc, shirt: 0x2a1a3a, pants: 0x2a1a3a, boots: 0x1a1020, dress: 0x2a1a3a, dressLength: 1.0, hood: 0x1a1024, cape: 0x3a1a4a, eyes: 0x8af0ff, belt: 0xd4af37, sword: 'staff', bony: true, armor: 0x8a8070 }, 1.45); break;
     }
     this.root.rotation.order = 'YXZ';
+    this.humanoid?.mergeSkin(); // skin + metal in one draw call (render only)
     if (this.humanoid) this.root.add(this.humanoid.root);
     if (this.beast) { this.root.add(this.beast.root); this.scale = this.beast.scale; }
     // elites: bigger, tougher, hit harder, wreathed in embers; they always carry loot

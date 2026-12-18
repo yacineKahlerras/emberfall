@@ -151,6 +151,7 @@ class Kit {
 
 /** Soft warm rim light, so characters separate from the background like in stylized games. */
 export function addRim(m: THREE.MeshStandardMaterial, strength: number, color = new THREE.Color(1.0, 0.78, 0.55)) {
+  m.userData.rim = color.clone().multiplyScalar(strength); // merge.ts bakes it per vertex
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uRim = { value: color.clone().multiplyScalar(strength) };
     sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace(
@@ -203,11 +204,9 @@ export function buildBody(L: Look, r: Rig) {
     mesh.castShadow = true;
     cape.add(mesh);
     // gold clasps at the shoulders
-    for (const sx of [-1, 1]) {
-      const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.3 }));
-      clasp.position.set(sx * 0.2, 0.0, 0.04);
-      cape.add(clasp);
-    }
+    // (both in one mesh: one draw call)
+    const clasps = mergeGeometries([-1, 1].map((sx) => new THREE.SphereGeometry(0.04, 10, 8).translate(sx * 0.2, 0.0, 0.04)))!;
+    cape.add(new THREE.Mesh(clasps, new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.3 })));
   }
   return { glow, materials: [matte, metal, ...(cape ? [(cape.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial] : [])], cape };
 }

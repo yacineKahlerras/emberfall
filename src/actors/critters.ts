@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene } from '../core/engine';
 import { RAPIER, world } from '../core/physics';
 import { angleDelta, damp, range, rng } from '../core/math';
 import { game } from '../game/state';
 import { heightAt } from '../world/layout';
+import { skinMerge } from './merge';
 
 // Shared materials keep animals cheap.
 const mat = (color: number, rough = 0.8) => new THREE.MeshStandardMaterial({ color, roughness: rough });
@@ -379,7 +379,8 @@ class Critter {
       }
     }
     this.root.traverse((o) => { o.castShadow = true; });
-    mergeParts(this.root);
+    // the whole animal is one skinned mesh driven by its joints: one draw call (was one per joint and material)
+    skinMerge(this.root);
   }
 
   update(dt: number) {
@@ -495,39 +496,6 @@ class Critter {
   }
 }
 
-/**
- * Merge the meshes hanging directly off each joint (body, head, a leg...) into
- * one mesh per material. An animal goes from ~25 draw calls to ~8.
- */
-export function mergeParts(root: THREE.Object3D) {
-  const groups: THREE.Object3D[] = [];
-  root.traverse((o) => { if (!(o as THREE.Mesh).isMesh) groups.push(o); });
-  for (const g of groups) {
-    const byMat = new Map<THREE.Material, THREE.Mesh[]>();
-    for (const c of g.children) {
-      const m = c as THREE.Mesh;
-      if (!m.isMesh || m.children.length) continue;
-      const mat = m.material as THREE.Material;
-      if (!byMat.has(mat)) byMat.set(mat, []);
-      byMat.get(mat)!.push(m);
-    }
-    for (const [mat, list] of byMat) {
-      if (list.length < 2) continue;
-      const geos = list.map((m) => {
-        m.updateMatrix();
-        let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-        for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
-        geo = geo.applyMatrix4(m.matrix);
-        return geo;
-      });
-      const merged = new THREE.Mesh(mergeGeometries(geos), mat);
-      merged.castShadow = true;
-      for (const m of list) g.remove(m);
-      g.add(merged);
-    }
-  }
-}
-
 // ---------- Birds circling overhead ----------
 class Flock {
   birds: { g: THREE.Group; wl: THREE.Object3D; wr: THREE.Object3D; off: number; r: number; h: number }[] = [];
@@ -549,7 +517,7 @@ class Flock {
       part(wl, wing, wingMat, 0, 0, 0);
       part(wr, wing, wingMat, 0, 0, 0).scale.x = -1;
       g.add(wl, wr);
-      mergeParts(g);
+      skinMerge(g, { slack: 2.6 }); // wings swing out: a roomier bound
       g.traverse((o) => { o.castShadow = false; });
       scene.add(g);
       this.birds.push({ g, wl, wr, off: (i / n) * 1.2 + rng() * 0.3, r: radius + range(-4, 4), h: Math.max(0, heightAt(cx, cz)) + height + range(-3, 3) });

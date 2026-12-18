@@ -100,6 +100,7 @@ export class Npc {
     private chatter = false,
   ) {
     this.model = new Humanoid(look, scale);
+    this.model.mergeSkin(); // skin + metal in one draw call
     this.position = new THREE.Vector3(x, heightAt(x, z), z);
     this.homePos = this.position.clone();
     this.yaw = this.homeYaw = yaw;
