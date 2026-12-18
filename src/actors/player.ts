@@ -105,6 +105,8 @@ export class Player {
   private bladeE = new THREE.Color(0, 0, 0);
   private bladeI = 0;
   sprinting = false;
+  /** Set while a calm activity (fishing) has the knight's hands full: no moving, attacks, abilities or flask. */
+  held = false;
 
   constructor() {
     scene.add(this.model.root);
@@ -287,7 +289,7 @@ export class Player {
     const camYaw = game.camYaw;
     const fwd = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw));
     const right = new THREE.Vector3(-Math.cos(camYaw), 0, Math.sin(camYaw));
-    const canAct = game.mode === 'play' && this.alive;
+    const canAct = game.mode === 'play' && this.alive && !this.held;
     const riding = ride.on;
     const act = canAct && !riding; // on horseback: no rolls, blocks, flask, abilities or combos
     const wish = new THREE.Vector3();

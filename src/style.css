@@ -236,3 +236,35 @@ canvas { display: block; }
 #combo small { font-size: 14px; letter-spacing: 0.3em; text-transform: uppercase; color: #ffe9c0; }
 #combo.pop span { animation: pop 0.25s; }
 @keyframes pop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+/* ---------- Fishing ---------- */
+#fish-hud { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%); width: 340px; padding: 12px 18px 11px; text-align: center; background: linear-gradient(rgba(36, 24, 12, 0.9), rgba(18, 12, 6, 0.92)); border: 1px solid rgba(255, 207, 122, 0.5); border-radius: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); pointer-events: none; }
+#fish-hud .fh-title { font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: #ffcf7a; }
+#fish-hud .fh-title.bite { font-size: 40px; line-height: 40px; letter-spacing: 0; font-weight: bold; color: #ffe08a; text-shadow: 0 0 14px #ff9a2a, 0 2px 3px #000; animation: fishbite 0.32s ease-in-out infinite alternate; }
+@keyframes fishbite { from { transform: scale(1); } to { transform: scale(1.25); } }
+#fish-hud .fh-hint { margin-top: 7px; font-size: 13px; color: #e8dcc0; opacity: 0.9; }
+#fish-hud kbd { display: inline-block; padding: 0 6px; margin: 0 2px; border: 1px solid rgba(255, 207, 122, 0.6); border-radius: 3px; background: rgba(255, 255, 255, 0.06); font: 11px/17px system-ui, sans-serif; color: #ffe3a8; }
+#fish-hud .fh-reel { display: none; margin-top: 10px; }
+.fh-bar { position: relative; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(90, 120, 140, 0.35), rgba(120, 150, 110, 0.35) 55%, rgba(200, 160, 60, 0.4) 80%); border: 1px solid rgba(255, 210, 140, 0.35); }
+.fh-bar .fh-red { position: absolute; top: 0; bottom: 0; left: 82%; right: 0; border-radius: 0 6px 6px 0; background: linear-gradient(90deg, rgba(200, 50, 30, 0.55), rgba(240, 60, 30, 0.85)); }
+.fh-bar.hot .fh-red { animation: fishhot 0.18s infinite alternate; }
+@keyframes fishhot { from { opacity: 0.6; } to { opacity: 1; box-shadow: 0 0 12px #ff3a1a; } }
+.fh-bar .fh-mark { position: absolute; top: -5px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: #fff4dc; box-shadow: 0 0 6px #ffcf7a, 0 0 1px #000; transition: left 0.05s linear; }
+.fh-prog { height: 4px; margin-top: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.fh-prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c88a2a, #ffcf7a); }
+#fish-card { position: fixed; top: 22%; left: 50%; min-width: 300px; padding: 16px 30px 15px; text-align: center; transform: translate(-50%, 12px) scale(0.96); opacity: 0; transition: opacity 0.35s, transform 0.35s; pointer-events: none; background: linear-gradient(rgba(36, 24, 12, 0.95), rgba(20, 13, 6, 0.96)); border: 1px solid #b8873a; border-radius: 10px; box-shadow: 0 16px 50px rgba(0, 0, 0, 0.6); }
+#fish-card.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#fish-card .fc-label { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(255, 207, 122, 0.8); }
+#fish-card .fc-name { margin: 6px 0 4px; font-size: 28px; color: #fff1d6; text-shadow: 0 2px 6px #000; }
+#fish-card .fc-name::after { content: ''; display: block; width: 180px; height: 1px; margin: 8px auto 0; background: linear-gradient(90deg, transparent, #ffcf7a, transparent); }
+#fish-card .fc-meta { font-size: 15px; color: #e8dcc0; }
+#fish-card .fc-foot { margin-top: 8px; font-size: 13px; color: #d8c8a8; line-height: 1.6; }
+#fish-card .fc-foot b { color: #ffcf7a; }
+#fish-card .fc-new { color: #9fe08a; }
+.fc-r { letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; }
+.fc-r.common { color: #d8d0c0; }
+.fc-r.uncommon { color: #7fd06a; }
+.fc-r.rare { color: #6ab4ff; }
+.fc-r.legendary { color: #ffb040; text-shadow: 0 0 8px #ff7a1a; }
+#fish-card.legendary { border-color: #ffcf7a; box-shadow: 0 0 40px rgba(255, 150, 40, 0.45), 0 16px 50px rgba(0, 0, 0, 0.6); }
+#fish-card.lost .fc-name { color: #e0b0a0; }

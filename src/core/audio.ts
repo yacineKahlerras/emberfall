@@ -111,6 +111,12 @@ export const sfx = {
   whistle: () => { tone('sine', 1500, 2300, 0.16, 0.12); tone('sine', 1900, 1250, 0.28, 0.12, 0.2); },
   snort: () => noiseBurst('bandpass', 700, 260, 0.35, 0.16, 1.2),
   neigh: () => { tone('sawtooth', 620, 880, 0.25, 0.05); tone('sawtooth', 900, 420, 0.7, 0.05, 0.22); noiseBurst('bandpass', 1400, 600, 0.6, 0.06, 2); },
+  // Fishing: the rod whips, line sings off the reel, the bobber plops down; a bite, the reel's click, a snapped line
+  cast: () => { noiseBurst('bandpass', 700, 3200, 0.22, 0.3, 1.6); tone('sine', 2400, 1300, 0.5, 0.025, 0.08); },
+  plop: () => { tone('sine', 620, 180, 0.12, 0.3); noiseBurst('lowpass', 1800, 300, 0.18, 0.18, 0.8); },
+  bite: () => { tone('sine', 300, 90, 0.2, 0.45); noiseBurst('lowpass', 2600, 250, 0.3, 0.4, 0.7); tone('triangle', 1320, 1320, 0.12, 0.08, 0.06); },
+  reel: (k = 1) => { tone('square', 3200 + Math.random() * 300, 2600, 0.018, 0.02 * k); noiseBurst('highpass', 4000, 6000, 0.02, 0.05 * k, 2); },
+  snap: () => { noiseBurst('highpass', 5000, 1500, 0.09, 0.4, 1.5); tone('triangle', 1900, 420, 0.25, 0.12); },
 };
 
 // ---------- Generative music: a calm pad and plucked melody, drums when fighting ----------

@@ -26,6 +26,7 @@ import { spawnDog, updateDog, dog } from './actors/dog';
 import { buildHorse, updateHorse, horseDebug } from './actors/horse';
 import { buildCrypt, updateCrypt, inCrypt } from './world/crypt';
 import { buildWeather, updateWeather, forceWeather, weather } from './world/weather';
+import { buildFishing, updateFishing } from './game/fishing';
 import { mausoleumDoor } from './world/fen/graveyard';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
@@ -52,6 +53,7 @@ buildCastle();
 buildFrontier();
 buildFen();
 buildWayside();
+buildFishing();
 buildNature();
 buildGrass();
 batch.build();
@@ -249,6 +251,7 @@ function frame() {
     updateProjectiles(dt);
     updateSpikes(dt);
     updateInteractables(dt);
+    updateFishing(dt);
   }
   world.timestep = Math.max(dt, 1e-4);
   world.step();

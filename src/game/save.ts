@@ -6,6 +6,7 @@ import { shrines } from './interact';
 import { bought } from './menus';
 import { ui } from './ui';
 import { horseSave, horseLoad } from '../actors/horse';
+import { fishingSave, fishingLoad } from './fishing';
 
 /**
  * Autosave to localStorage: character, quests, discovered shrines and slain
@@ -22,6 +23,7 @@ interface Save {
   shrines: string[];
   bosses: string[];
   horse?: { x: number; z: number; yaw: number };
+  fishing?: ReturnType<typeof fishingSave>;
 }
 
 export const hasSave = () => !!localStorage.getItem(KEY);
@@ -39,6 +41,7 @@ export function saveGame() {
     shrines: shrines.filter((s) => s.found).map((s) => s.name),
     bosses: game.enemies.filter((e) => e.isBoss && !e.alive).map((e) => e.kind),
     horse: horseSave(),
+    fishing: fishingSave(),
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private mode: no saves */ }
 }
@@ -66,6 +69,7 @@ export function loadGame(): boolean {
   restoreShards();
   ui.swordName(p.swordName, d.player.ember);
   if (d.horse) horseLoad(d.horse);
+  fishingLoad(d.fishing);
   progress.onChange?.();
   return true;
 }

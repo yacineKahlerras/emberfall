@@ -5,6 +5,7 @@ import { angleDelta, smoothstep } from '../core/math';
 import { game } from './state';
 import { quest } from './story';
 import { pursePos } from './purse';
+import { fishing, sellCatch } from './fishing';
 import { horse, ride, HORSE_NAME } from '../actors/horse';
 import { inCrypt } from '../world/layout';
 import { mausoleumDoor } from '../world/fen/graveyard';
@@ -261,7 +262,7 @@ const shopList = $('shop-list');
 const shopGold = $('shop-gold');
 let shopOpen = false;
 export const bought = { edge: 0, armor: 0, charm: 0 };
-interface Ware { name: string; desc: string; price: () => number; can: () => string | null; buy: () => void }
+interface Ware { name: string; desc: string; price: () => number; can: () => string | null; buy: () => void; earn?: () => number }
 const WARES: Ware[] = [
   {
     name: 'Healing Potion', desc: 'Refills one charge of your flask.',
@@ -293,6 +294,14 @@ const WARES: Ware[] = [
     can: () => bought.charm >= 1 ? 'Sold out' : null,
     buy: () => { bought.charm++; game.player.cdMult *= 0.8; },
   },
+  {
+    name: 'Sell your catch',
+    get desc() { return fishing.catch.count ? `${fishing.catch.count} fish in the creel` : 'Bring fish from Mirrormere or Gloamfen.'; },
+    price: () => 0,
+    earn: () => fishing.catch.value,
+    can: () => fishing.catch.count ? null : 'No fish',
+    buy: () => { sellCatch(); },
+  },
 ];
 
 let shopName = 'Merchant';
@@ -321,7 +330,7 @@ function drawShop() {
     const poor = !why && progress.gold < price;
     const row = document.createElement('button');
     row.className = `ware${why || poor ? ' off' : ''}`;
-    row.innerHTML = `<kbd>${i + 1}</kbd><div><b>${w.name}</b><small>${w.desc}</small></div><em>${why ?? `${price}<i></i>`}</em>`;
+    row.innerHTML = `<kbd>${i + 1}</kbd><div><b>${w.name}</b><small>${w.desc}</small></div><em>${why ?? (w.earn ? `+${w.earn()}<i></i>` : `${price}<i></i>`)}</em>`;
     row.addEventListener('click', () => buy(i));
     shopList.appendChild(row);
   });
