@@ -34,6 +34,7 @@ const DEFS: Record<Kind, Def> = {
   brood: { hp: 640, speed: 5.2, aggro: 20, leash: 40, range: 4.2, radius: 1.5, halfH: 0.4, height: 2.6, respawn: 0, poise: 1, boss: ['The Broodmother', 'Queen of Thornwood'] },
 };
 
+const CULL = 85;
 type State = 'idle' | 'alert' | 'intro' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stagger' | 'search' | 'return' | 'dead' | 'dormant';
 
 interface Atk {
@@ -533,6 +534,15 @@ export class Enemy implements Hittable {
   }
 
   update(dt: number) {
+    // far from the player and not fighting: detach from the scene graph and sleep
+    // (three.js walks every attached node each frame, visible or not)
+    const pp = game.player.position;
+    if ((Math.abs(this.position.x - pp.x) > CULL || Math.abs(this.position.z - pp.z) > CULL) && !this.engaged) {
+      if (this.root.parent) this.root.removeFromParent();
+      if (this.state === 'dead') { this.deadT += dt; if (this.def.respawn && this.deadT > this.def.respawn) this.respawn(); }
+      return;
+    }
+    if (!this.root.parent) scene.add(this.root);
     this.st += dt;
     this.flashT -= dt;
     this.hurtAnim = Math.max(0, this.hurtAnim - dt * 3);

@@ -9,6 +9,7 @@ import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
 import { buildNature, updateNature, isFree, focusView } from './world/nature';
 import { updateInteriors } from './world/interiors';
+import { updateCulling } from './core/cull';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
@@ -210,6 +211,7 @@ function frame() {
   updateFlames(game.time);
   updateNature(game.time, game.player.position);
   updateInteriors(dt, game.player.position);
+  updateCulling(raw, game.player.position);
   updateGrass(game.player.position, game.player.position);
   if (!debugView.on) updateCamera(raw);
   updateSunSprite();
@@ -236,7 +238,7 @@ const debugView = { on: false };
     debugView.on = x !== undefined;
     if (debugView.on) { camera.position.set(x!, y!, z!); camera.lookAt(tx, ty, tz); }
   },
-  game, quest, cam, engine: { bloom, scene, renderer, sun, grade, camera },
+  game, quest, cam, engine: { bloom, scene, renderer, sun, grade, camera, composer },
   get dog() { return dog; },
   get mode() { return game.mode; },
   get player() { const p = game.player; return { x: p.position.x, y: p.position.y, z: p.position.z, hp: p.hp, alive: p.alive, attacking: p.attacking }; },

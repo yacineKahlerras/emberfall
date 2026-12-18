@@ -14,6 +14,7 @@ const M = {
   grey: mat(0x55504a), beak: mat(0xf2b134),
   ginger: mat(0xd9822b), stripe: mat(0x9a5218), pigPink: mat(0xf0a8a0), pigDark: mat(0xc87870),
   goat: mat(0xe8e0d0), horn: mat(0x8a7a60), horse: mat(0x6a4028), mane: mat(0x2a1a10), saddle: mat(0x8e1f2b),
+  fox: mat(0xd8692a), squirrel: mat(0xa8582a), sqBelly: mat(0xe8d0a8),
   rabbit: mat(0xb8a088), duckG: mat(0x2f7a4a, 0.4), duckB: mat(0x8a6a4a), pigeon: mat(0x8a8f9a), pigeonN: mat(0x4a7a7a, 0.4),
 };
 
@@ -29,7 +30,7 @@ function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Materi
 const sph = (r: number) => new THREE.SphereGeometry(r, 12, 10);
 const cap = (r: number, l: number) => new THREE.CapsuleGeometry(r, l, 3, 8);
 
-type Species = 'chicken' | 'sheep' | 'cow' | 'dog' | 'deer' | 'cat' | 'pig' | 'goat' | 'horse' | 'rabbit' | 'duck' | 'pigeon';
+type Species = 'chicken' | 'sheep' | 'cow' | 'dog' | 'deer' | 'cat' | 'pig' | 'goat' | 'horse' | 'rabbit' | 'duck' | 'pigeon' | 'squirrel' | 'fox';
 interface Spec { speed: number; run: number; flee: number; legLen: number; graze: boolean }
 const SPECS: Record<Species, Spec> = {
   chicken: { speed: 0.9, run: 4.5, flee: 3, legLen: 0.18, graze: true },
@@ -44,6 +45,8 @@ const SPECS: Record<Species, Spec> = {
   rabbit: { speed: 1.2, run: 7, flee: 7, legLen: 0.1, graze: true },
   duck: { speed: 0.5, run: 1.8, flee: 4, legLen: 0.1, graze: false },
   pigeon: { speed: 0.5, run: 7, flee: 3.5, legLen: 0.08, graze: true },
+  squirrel: { speed: 3.2, run: 7.5, flee: 5, legLen: 0.06, graze: true },
+  fox: { speed: 1.6, run: 8.5, flee: 9, legLen: 0.22, graze: false },
 };
 
 /** Solid body (half extents x, y, z) for animals big enough to bump into. */
@@ -78,6 +81,8 @@ class Critter {
     this.root.add(this.body);
     this.build();
     scene.add(this.root);
+    // tiny animals don't need to cast shadows (they double the draw calls)
+    if (['chicken', 'cat', 'rabbit', 'duck', 'pigeon', 'squirrel'].includes(kind)) this.root.traverse((o) => { o.castShadow = false; });
     const b = BODY[kind];
     if (b) {
       this.hy = b[1];
@@ -203,6 +208,52 @@ class Critter {
         }
         b.add(h);
         this.quadLegs(0.12, 0.3, 0.92, 0.035, 0.58, M.deer, M.dark);
+        break;
+      }
+      case 'squirrel': {
+        // compact body, big curled bushy tail, ear tufts
+        part(b, sph(0.075), M.squirrel, 0, 0.11, 0, 0.9, 0.95, 1.35);
+        part(b, sph(0.05), M.sqBelly, 0, 0.09, 0.04, 0.8, 0.8, 1.2);
+        h.position.set(0, 0.17, 0.09);
+        part(h, sph(0.05), M.squirrel, 0, 0, 0, 0.95, 0.9, 1.1);
+        part(h, sph(0.025), M.sqBelly, 0, -0.015, 0.04);
+        part(h, sph(0.009), M.black, 0, 0.0, 0.065);
+        for (const sx of [-1, 1]) {
+          part(h, sph(0.011), M.black, sx * 0.03, 0.015, 0.035);
+          part(h, new THREE.ConeGeometry(0.014, 0.04, 4), M.squirrel, sx * 0.025, 0.05, -0.01);
+        }
+        b.add(h);
+        this.quadLegs(0.035, 0.05, 0.07, 0.014, 0.04, M.squirrel);
+        this.tail = new THREE.Group();
+        this.tail.position.set(0, 0.12, -0.09);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 4) * 2.4;
+          part(this.tail, sph(0.045 + i * 0.006), M.squirrel, 0, Math.sin(a) * 0.12 + 0.02, -Math.cos(a) * 0.06 + 0.03 * i * 0.2 - 0.02, 0.8, 1.1, 0.9);
+        }
+        b.add(this.tail);
+        break;
+      }
+      case 'fox': {
+        part(b, cap(0.1, 0.32), M.fox, 0, 0.34, 0, 1, 1, 1, Math.PI / 2);
+        part(b, sph(0.09), M.white, 0, 0.29, 0.16, 0.9, 0.9, 1);
+        h.position.set(0, 0.47, 0.28);
+        part(h, sph(0.095), M.fox, 0, 0, 0, 1.05, 0.9, 1);
+        part(h, new THREE.ConeGeometry(0.05, 0.14, 6), M.fox, 0, -0.02, 0.12, 1, 1, 1, Math.PI / 2);
+        part(h, sph(0.045), M.white, 0, -0.04, 0.08, 1.2, 0.6, 1.4);
+        part(h, sph(0.018), M.black, 0, -0.015, 0.19);
+        for (const sx of [-1, 1]) {
+          part(h, new THREE.ConeGeometry(0.04, 0.1, 4), M.fox, sx * 0.055, 0.1, -0.02);
+          part(h, new THREE.ConeGeometry(0.02, 0.05, 4), M.black, sx * 0.055, 0.14, -0.015);
+          part(h, sph(0.014), M.black, sx * 0.045, 0.025, 0.07);
+        }
+        b.add(h);
+        // black socks
+        this.quadLegs(0.06, 0.15, 0.27, 0.03, 0.2, M.fox, M.black);
+        this.tail = new THREE.Group();
+        this.tail.position.set(0, 0.36, -0.24);
+        part(this.tail, cap(0.07, 0.24), M.fox, 0, -0.05, -0.14, 1, 1, 1, -1.1);
+        part(this.tail, sph(0.06), M.white, 0, -0.14, -0.3, 1, 1, 1.2);
+        b.add(this.tail);
         break;
       }
       case 'cat': {
@@ -393,6 +444,7 @@ class Critter {
     if (this.kind === 'duck') this.pos.y = Math.max(this.pos.y, -0.6) + Math.sin(this.t * 1.5) * 0.015; // floating
     if (this.kind === 'pigeon') this.pos.y += Math.sin(Math.min(1, this.flight) * Math.PI / 2) * 3.5;
     if (this.kind === 'rabbit' && speed > 0) this.pos.y += Math.abs(Math.sin(this.phase * 0.5)) * (speed > 3 ? 0.35 : 0.15);
+    if (this.kind === 'squirrel' && speed > 0) this.pos.y += Math.abs(Math.sin(this.phase * 0.5)) * 0.12;
 
     // --- animation ---
     this.phase += dt * (speed > 0 ? 4 + speed * 2.2 : 0);
@@ -420,9 +472,17 @@ class Critter {
       for (const l of this.legs) l.visible = !fly;
     }
     if (this.kind === 'cat' && speed === 0 && this.wait > 0) this.body.rotation.x = 0; // sitting still
+    if (this.kind === 'squirrel') {
+      // freeze and sit up on the haunches to look around, nibble between dashes
+      const sitUp = speed === 0 && this.graze < 0.5 ? 1 : 0;
+      this.body.rotation.x += (-0.95 * sitUp - this.body.rotation.x) * damp(10, dt);
+      this.head.rotation.y = sitUp ? Math.sin(this.t * 2.3) * 0.7 * (Math.sin(this.t * 0.9) > 0 ? 1 : 0) : 0;
+    }
     if (this.tail) {
       if (this.kind === 'dog') this.tail.rotation.z = Math.sin(this.t * (dist < 6 ? 18 : 6)) * 0.6;
       else if (this.kind === 'cat') this.tail.rotation.z = Math.sin(this.t * 1.7) * 0.5;
+      else if (this.kind === 'squirrel') { this.tail.rotation.z = Math.sin(this.t * 3) * 0.12; this.tail.rotation.x = Math.sin(this.t * 7) * 0.08; }
+      else if (this.kind === 'fox') { this.tail.rotation.z = Math.sin(this.t * 2.2) * 0.3; this.tail.rotation.x = speed > 3 ? 0.6 : 0; }
       else this.tail.rotation.z = Math.sin(this.t * (this.kind === 'horse' ? 3 : 2)) * 0.25;
     }
     this.root.position.copy(this.pos);
@@ -439,7 +499,7 @@ class Critter {
  * Merge the meshes hanging directly off each joint (body, head, a leg...) into
  * one mesh per material. An animal goes from ~25 draw calls to ~8.
  */
-function mergeParts(root: THREE.Object3D) {
+export function mergeParts(root: THREE.Object3D) {
   const groups: THREE.Object3D[] = [];
   root.traverse((o) => { if (!(o as THREE.Mesh).isMesh) groups.push(o); });
   for (const g of groups) {
@@ -495,8 +555,16 @@ class Flock {
       this.birds.push({ g, wl, wr, off: (i / n) * 1.2 + rng() * 0.3, r: radius + range(-4, 4), h: height + range(-3, 3) });
     }
   }
+  private shown = true;
   update(dt: number) {
     this.t += dt;
+    const p = game.player.position;
+    const near = Math.abs(this.cx - p.x) < 140 && Math.abs(this.cz - p.z) < 140;
+    if (near !== this.shown) {
+      this.shown = near;
+      for (const b of this.birds) { if (near) scene.add(b.g); else b.g.removeFromParent(); }
+    }
+    if (!near) return;
     for (const b of this.birds) {
       const a = this.t * this.speed + b.off;
       const x = this.cx + Math.cos(a) * b.r, z = this.cz + Math.sin(a) * b.r;
@@ -547,6 +615,11 @@ export function spawnCritters() {
   add('rabbit', 5, { x: -60, z: 40, r: 15 });
   add('duck', 7, { x: 92, z: 45, r: 14 }); // swimming on the lake
   add('deer', 4, { x: -110, z: -40, r: 16 });
+  // the woods: squirrels darting between trunks, foxes on the prowl
+  for (const [x, z] of [[-90, -5], [-120, 10], [-75, -35], [-105, -50], [-130, -15], [-85, 25], [95, -60], [120, -85], [85, -90], [115, -50]]) add('squirrel', 3, { x, z, r: 9 });
+  add('fox', 2, { x: -95, z: 15, r: 22 });
+  add('fox', 2, { x: -120, z: -45, r: 20 });
+  add('fox', 2, { x: 100, z: -55, r: 18 });
   spawnButterflies();
 }
 
@@ -595,9 +668,9 @@ export function updateCritters(dt: number) {
   const p = game.player.position;
   for (const c of critters) {
     // skip far-away animals: no one is watching
-    const far = Math.abs(c.pos.x - p.x) > 70 || Math.abs(c.pos.z - p.z) > 70;
-    c.root.visible = !far;
-    if (far) continue;
+    const far = Math.abs(c.pos.x - p.x) > 58 || Math.abs(c.pos.z - p.z) > 58;
+    if (far) { if (c.root.parent) c.root.removeFromParent(); continue; }
+    if (!c.root.parent) scene.add(c.root);
     c.update(dt);
   }
   for (const f of flocks) f.update(dt);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -111,28 +111,48 @@ export function followSun(target: THREE.Vector3) {
 }
 
 // ---------- Post-processing ----------
-const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+// Only the 3D scene is rendered with MSAA (and a stencil for the player x-ray). Post passes run on plain
+// half-float targets: multisampling every fullscreen pass cost ~18 ms of GPU time per frame.
+const sceneRT = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
   type: THREE.HalfFloatType,
-  samples: 4, // MSAA
-  stencilBuffer: true, // player x-ray silhouette
+  samples: 4,
+  stencilBuffer: true,
 });
+const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, depthBuffer: false });
 export const composer = new EffectComposer(renderer, rt);
-composer.addPass(new RenderPass(scene, camera));
-// Guard: one NaN/Inf pixel (a light touching a surface, a degenerate normal) would be smeared by the
-// bloom blur into big black blocks. Replace bad pixels and cap extreme HDR values before bloom.
-composer.addPass(new ShaderPass({
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `
-    uniform sampler2D tDiffuse; varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      // test the exponent bits directly: D3D compilers optimise isnan()/isinf() away
-      uvec3 e = floatBitsToUint(c.rgb) & uvec3(0x7f800000u);
-      bool bad = any(equal(e, uvec3(0x7f800000u)));
-      gl_FragColor = bad ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(min(c.rgb, vec3(64.0)), c.a);
-    }`,
-}));
+
+/**
+ * Renders the scene into the MSAA target, then resolves it into the composer's buffer through a guard
+ * shader: one NaN/Inf pixel (a light touching a surface, a degenerate normal) would otherwise be smeared
+ * by the bloom blur into big black blocks. Bad pixels are replaced and extreme HDR values capped.
+ */
+class ScenePass extends Pass {
+  private quad = new FullScreenQuad(new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D tDiffuse; varying vec2 vUv;
+      void main() {
+        vec4 c = texture2D(tDiffuse, vUv);
+        // test the exponent bits directly: D3D compilers optimise isnan()/isinf() away
+        uvec3 e = floatBitsToUint(c.rgb) & uvec3(0x7f800000u);
+        bool bad = any(equal(e, uvec3(0x7f800000u)));
+        gl_FragColor = bad ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(min(c.rgb, vec3(64.0)), c.a);
+      }`,
+    depthTest: false,
+    depthWrite: false,
+  }));
+  render(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget) {
+    r.setRenderTarget(sceneRT);
+    r.clear();
+    r.render(scene, camera);
+    (this.quad.material as THREE.ShaderMaterial).uniforms.tDiffuse.value = sceneRT.texture;
+    r.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    this.quad.render(r);
+  }
+  setSize(w: number, h: number) { sceneRT.setSize(w, h); }
+}
+composer.addPass(new ScenePass());
 export const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.38, 0.4, 1.0);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());

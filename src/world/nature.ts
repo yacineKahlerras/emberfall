@@ -240,9 +240,9 @@ function seeThrough(sh: THREE.WebGLProgramParametersWithUniforms) {
         float t = dot(p, uFocus) / max(dot(uFocus, uFocus), 0.01);
         float d = length(p - uFocus * clamp(t, 0.0, 1.0));
         // cone: narrow at the lens, widest around the player; nothing behind the player is touched
-        float r = mix(0.9, 2.2, clamp(t, 0.0, 1.0));
+        float r = mix(1.6, 3.0, clamp(t, 0.0, 1.0));
         float cone = (t > 0.0 && t < 0.97) ? 1.0 - smoothstep(r * 0.55, r, d) : 0.0;
-        float lens = 1.0 - smoothstep(1.2, 3.2, camD);
+        float lens = 1.0 - smoothstep(2.0, 5.0, camD);
         float fade = max(cone, lens);
         if (fade > 0.001 && fade > bayer4(gl_FragCoord.xy)) discard;
       }`);

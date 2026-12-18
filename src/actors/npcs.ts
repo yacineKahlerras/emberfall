@@ -46,6 +46,12 @@ export class Npc {
 
   update(dt: number) {
     const p = game.player;
+    // villagers out of range sleep, detached from the scene graph
+    if (!this.talking && (Math.abs(this.position.x - p.position.x) > 100 || Math.abs(this.position.z - p.position.z) > 100)) {
+      if (this.model.root.parent) { this.model.root.removeFromParent(); this.marker.removeFromParent(); }
+      return;
+    }
+    if (!this.model.root.parent) { scene.add(this.model.root); scene.add(this.marker); }
     const toP = p.position.clone().sub(this.position).setY(0);
     const near = toP.length() < 5;
     let want = 0;

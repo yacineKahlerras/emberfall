@@ -7,6 +7,7 @@ import { game } from '../game/state';
 import { fx } from '../game/fx';
 import { heightAt } from '../world/layout';
 import type { Enemy } from './enemies';
+import { mergeParts } from './critters';
 
 /**
  * Biscuit, the town dog who adopts you: a golden retriever with a real gait (walk, trot, gallop),
@@ -177,6 +178,9 @@ export class Dog {
       parent = seg;
     }
     this.root.traverse((o) => { o.castShadow = true; });
+    // one mesh per material per joint: ~67 draw calls down to ~25
+    mergeParts(this.root);
+    this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = (o as THREE.Mesh).material !== M.shine && (o as THREE.Mesh).material !== M.eye; });
   }
 
   private bark(loud = false) {

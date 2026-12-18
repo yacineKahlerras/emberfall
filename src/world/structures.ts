@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullable } from '../core/cull';
 import { batch, hdr, stoneBatch } from '../core/batch';
 import { addSmokeSource } from '../game/smoke';
 import { scene, timeUniform } from '../core/engine';
@@ -21,6 +22,7 @@ export function flame(x: number, y: number, z: number, withLight: boolean, size 
   g.add(outer, inner);
   g.position.set(x, y, z);
   scene.add(g);
+  cullable(g, 95);
   let light: THREE.PointLight | null = null;
   if (withLight) {
     light = new THREE.PointLight(0xff9a40, 0, 16 * size, 1.6);

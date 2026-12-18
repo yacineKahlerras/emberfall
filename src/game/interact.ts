@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullable } from '../core/cull';
 import { scene, timeUniform } from '../core/engine';
 import { staticBox } from '../core/physics';
 import { sfx } from '../core/audio';
@@ -61,6 +62,7 @@ export function chest(x: number, z: number, rotY: number, reward: () => void, la
   g.add(glow);
   g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
   scene.add(g);
+  cullable(g);
   staticBox(x, y + 0.3, z, 0.5, 0.3, 0.33, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY));
   let open = 0, opening = false;
   const it: Interactable = {
@@ -120,6 +122,7 @@ export function herb(x: number, z: number, kind: 'herb' | 'berries' | 'mushroom'
   glow.position.y = 0.35;
   g.add(glow);
   scene.add(g);
+  cullable(g);
   let regrow = 0;
   const it: Interactable = {
     pos: new THREE.Vector3(x, y, z), radius: 1.6, label: kind === 'herb' ? 'Pick moonleaf' : kind === 'berries' ? 'Pick berries' : 'Gather glowcaps', enabled: true,
@@ -175,6 +178,7 @@ export function shrine(x: number, z: number) {
   g.add(orb, halo);
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === stone) o.castShadow = o.receiveShadow = true; });
   scene.add(g);
+  cullable(g);
   staticBox(x, y + 1.5, z, 0.3, 1.5, 0.3);
   let cd = 0;
   const it: Interactable = {
@@ -216,6 +220,7 @@ export function signpost(x: number, z: number, rotY: number, text: string) {
   g.add(post, board, tip);
   g.traverse((o) => { o.castShadow = true; });
   scene.add(g);
+  cullable(g);
   interactables.push({ pos: new THREE.Vector3(x, y, z), radius: 2, label: 'Read sign', enabled: true, use() { onRead?.(text); } });
 }
 let onRead: ((text: string) => void) | null = null;
