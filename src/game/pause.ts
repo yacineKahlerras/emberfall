@@ -10,14 +10,33 @@ import { menuOpen } from './menus';
 import { quest } from './story';
 import { progress } from './progress';
 import { secretsFound, SECRET_COUNT } from './secrets';
+import { setGrassDensity, probeFrameTime } from '../core/perf';
 
 /**
  * Pause menu with settings. Losing the mouse during play (Esc) opens it; the
  * settings persist between sessions.
  */
 const KEY = 'emberfall-settings-v1';
-interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number; shake: number; flash: number; fov: number; hudFade: boolean }
-const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, hudFade: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+type Quality = 'high' | 'medium' | 'low' | 'custom';
+interface Settings { sens: number; invertY: boolean; quality: Quality; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; grass: number; vol: number; mus: number; shake: number; flash: number; fov: number; hudFade: boolean }
+const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+const settings: Settings = { sens: 1, invertY: false, quality: 'high', shafts: true, bloom: true, shadows: 'high', scale: 1, grass: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, hudFade: true, ...stored };
+
+/** Graphics presets: render scale, shadow map, grass density, bloom and sun shafts. */
+const PRESETS: Record<Exclude<Quality, 'custom'>, Pick<Settings, 'shafts' | 'bloom' | 'shadows' | 'scale' | 'grass'>> = {
+  high: { shafts: true, bloom: true, shadows: 'high', scale: 1, grass: 1 },
+  medium: { shafts: true, bloom: true, shadows: 'medium', scale: 0.85, grass: 0.7 },
+  low: { shafts: false, bloom: false, shadows: 'medium', scale: 0.7, grass: 0.45 },
+};
+const GRAPHICS = ['shafts', 'bloom', 'shadows', 'scale', 'grass'] as const;
+// settings saved before presets existed: hand-tuned graphics stay as they are (Custom), no probe
+const tuned = !stored.quality && GRAPHICS.some((k) => k in stored && stored[k] !== PRESETS.high[k]);
+if (tuned) settings.quality = 'custom';
+let probing = !stored.quality && !tuned && !new URLSearchParams(location.search).has('win');
+function usePreset(q: Quality) {
+  settings.quality = q;
+  if (q !== 'custom') Object.assign(settings, PRESETS[q]);
+}
 
 const el = document.getElementById('pause')!;
 let open = false;
@@ -33,6 +52,7 @@ function apply() {
   hudFade.enabled = settings.hudFade;
   sunShafts.enabled = settings.shafts;
   bloom.enabled = settings.bloom;
+  setGrassDensity(settings.grass);
   const size = settings.shadows === 'high' ? 4096 : 2048;
   if (sun.shadow.mapSize.x !== size) {
     sun.shadow.mapSize.set(size, size);
@@ -45,7 +65,8 @@ function apply() {
     composer.setPixelRatio(pr);
     composer.setSize(window.innerWidth, window.innerHeight);
   }
-  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignore */ }
+  // until the first-run probe has picked a preset, don't store one (so a closed tab probes again next time)
+  try { localStorage.setItem(KEY, JSON.stringify({ ...settings, quality: probing ? undefined : settings.quality })); } catch { /* ignore */ }
 }
 
 function row(label: string, control: string) {
@@ -107,10 +128,12 @@ function render() {
       ${row('Flashes', `<input type="range" min="0" max="1" step="0.05" value="${settings.flash}" data-set="flash"><em>${Math.round(settings.flash * 100)}%</em>`)}
       ${row('Fade HUD while exploring', `<input type="checkbox" ${settings.hudFade ? 'checked' : ''} data-set="hudFade">`)}
       <h3>Graphics</h3>
+      ${row('Quality', `<select data-set="quality">${(['high', 'medium', 'low', 'custom'] as const).map((q) => `<option value="${q}" ${settings.quality === q ? 'selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select>`)}
       ${row('Sun shafts', `<input type="checkbox" ${settings.shafts ? 'checked' : ''} data-set="shafts">`)}
       ${row('Bloom', `<input type="checkbox" ${settings.bloom ? 'checked' : ''} data-set="bloom">`)}
       ${row('Shadow detail', `<select data-set="shadows"><option value="high" ${settings.shadows === 'high' ? 'selected' : ''}>High</option><option value="medium" ${settings.shadows === 'medium' ? 'selected' : ''}>Medium</option></select>`)}
       ${row('Render scale', `<select data-set="scale">${[1, 0.85, 0.7].map((s) => `<option value="${s}" ${settings.scale === s ? 'selected' : ''}>${Math.round(s * 100)}%</option>`).join('')}</select>`)}
+      ${row('Grass density', `<select data-set="grass">${[1, 0.7, 0.45].map((s) => `<option value="${s}" ${settings.grass === s ? 'selected' : ''}>${Math.round(s * 100)}%</option>`).join('')}</select>`)}
       </div><div>${journal()}</div></div>
       <div class="pause-foot">
         <button class="pbtn" data-act="save">Save &amp; return to title</button>
@@ -124,7 +147,11 @@ el.addEventListener('input', (e) => {
   if (!k) return;
   if (t instanceof HTMLInputElement && t.type === 'checkbox') (settings as unknown as Record<string, unknown>)[k] = t.checked;
   else if (k === 'shadows') settings.shadows = t.value as Settings['shadows'];
+  else if (k === 'quality') { usePreset(t.value as Quality); probing = false; }
   else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
+  // a preset fills in the graphics rows; touching one of them by hand makes it Custom
+  if (k === 'quality') rerenderKeeping();
+  else if ((GRAPHICS as readonly string[]).includes(k) && settings.quality !== 'custom') { settings.quality = 'custom'; probing = false; const q = el.querySelector<HTMLSelectElement>('[data-set="quality"]'); if (q) q.value = 'custom'; }
   const em = t.parentElement?.querySelector('em');
   if (em && k === 'fov') em.textContent = `${settings.fov}°`;
   if (em && k === 'sens') em.textContent = `${settings.sens.toFixed(2)}×`;
@@ -180,3 +207,14 @@ export function updatePause() {
 }
 
 apply();
+
+// First run: pick a preset from a short frame-time probe (and keep it). Test windows (?win=...) never
+// probe: they are throttled while unfocused and share these settings with the real game.
+if (probing) {
+  probeFrameTime((ms) => {
+    probing = false;
+    if (settings.quality !== 'high') { apply(); return; } // the player already chose
+    usePreset(ms < 21 ? 'high' : ms < 32 ? 'medium' : 'low');
+    apply();
+  });
+}

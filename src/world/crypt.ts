@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Batcher, hdr } from '../core/batch';
+import { hideOutside } from '../core/perf';
 import { scene, sun, glowTexture, glowPointsMaterial } from '../core/engine';
 import { staticBox, staticCylinder, world } from '../core/physics';
 import { sfx } from '../core/audio';
@@ -867,7 +868,10 @@ function refreshInside(force = false) {
   env.inside = now;
   root.visible = now;
   applyEnv(now ? 1 : 0);
+  // the barrow is fully enclosed: stop drawing the overworld (terrain, grass, trees, town...) meanwhile
+  hideOutside(now ? CRYPT_BOX : null, [root]);
 }
+const CRYPT_BOX = new THREE.Box3(new THREE.Vector3(CRYPT.x0 - 2, -50, CRYPT.z0 - 2), new THREE.Vector3(CRYPT.x1 + 2, 100, CRYPT.z1 + 2));
 
 // ======================================================================
 // Dust motes: wrap around the player on the GPU, glint near the lit flames

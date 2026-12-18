@@ -4,7 +4,8 @@ import { windU, WIND_GLSL, BEND_GLSL, setBender } from './wind';
 import { canopySpots } from './nature';
 import { buildLake, lakeGround } from './lake';
 import { RAPIER, world, staticBody, staticBox } from '../core/physics';
-import { fbm, range, rng, smoothstep } from '../core/math';
+import { fbm, mulberry32, rng, smoothstep } from '../core/math';
+import { perfHooks, grassDensitySetting, updatePerf } from '../core/perf';
 
 import {
   CASTLE, CITY, LAKE, WORLD_SIZE, distCastle, distCity, distLake, heightAt, roadDistance, edgeRadius,
@@ -81,9 +82,34 @@ export function buildTerrain() {
        diffuseColor.rgb = mix(diffuseColor.rgb, cliff, steep * 0.85);`,
     );
   };
-  const mesh = new THREE.Mesh(geo, groundMat);
-  mesh.receiveShadow = true;
-  scene.add(mesh);
+  // Drawn as 6x6 tiles that share the vertex buffers (one upload, seamless normals), each with its own
+  // index range and bounds, so the camera skips the ground behind it instead of drawing all of it.
+  const TILE_SEGS = SEG / 6, row = SEG + 1, gi = geo.index!.array;
+  const ground = new THREE.Group();
+  ground.name = 'terrain';
+  for (let ty = 0; ty < SEG; ty += TILE_SEGS) for (let tx = 0; tx < SEG; tx += TILE_SEGS) {
+    const idx: number[] = [];
+    let lo = Infinity, hi = -Infinity;
+    for (let iy = ty; iy < ty + TILE_SEGS; iy++) for (let ix = tx; ix < tx + TILE_SEGS; ix++) {
+      const q = (iy * SEG + ix) * 6; // PlaneGeometry: two triangles per quad, row by row
+      for (let k = 0; k < 6; k++) idx.push(gi[q + k]);
+    }
+    for (let iy = ty; iy <= ty + TILE_SEGS; iy++) for (let ix = tx; ix <= tx + TILE_SEGS; ix++) {
+      const h = pos.getY(iy * row + ix);
+      lo = Math.min(lo, h); hi = Math.max(hi, h);
+    }
+    const tg = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'color'] as const) tg.setAttribute(k, geo.attributes[k]);
+    tg.setIndex(idx);
+    const x0 = pos.getX(ty * row + tx), z0 = pos.getZ(ty * row + tx);
+    const x1 = pos.getX((ty + TILE_SEGS) * row + tx + TILE_SEGS), z1 = pos.getZ((ty + TILE_SEGS) * row + tx + TILE_SEGS);
+    tg.boundingBox = new THREE.Box3(new THREE.Vector3(Math.min(x0, x1), lo, Math.min(z0, z1)), new THREE.Vector3(Math.max(x0, x1), hi, Math.max(z0, z1)));
+    tg.boundingSphere = tg.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const tile = new THREE.Mesh(tg, groundMat);
+    tile.receiveShadow = true;
+    ground.add(tile);
+  }
+  scene.add(ground);
 
   // The physics collider uses the exact same triangles as the visible ground.
   world.createCollider(
@@ -107,11 +133,12 @@ export function buildTerrain() {
 /**
  * Dense grass that follows the player.
  *
- * A fixed set of ~80k blades lives in a square around the camera. In the
- * vertex shader every blade wraps around (modulo) so the field is always
- * centered on the player, looks up the ground height and grass density from a
- * baked texture, and sways in the wind. Blades near the player bend away
- * from their feet. Far away, the painted ground colour takes over.
+ * Blades live in a 5x5 ring of 17 m tiles around the camera (one InstancedMesh each, sharing one
+ * material). A tile that falls more than half the ring behind the player jumps to the far side, so the
+ * field is always centred on the player; tiles beyond the grass radius are skipped and the rest are
+ * frustum-culled on their own bounds. In the vertex shader every blade looks up the ground height and
+ * grass density from a baked texture and sways in the wind. Blades near the player bend away from
+ * their feet. Far away, the painted ground colour takes over.
  */
 const GRASS_R = 34;
 export const grassUniforms = {
@@ -203,8 +230,14 @@ function bakeGroundMap(size: number) {
   return tex;
 }
 
+const TILES = 5, TILE = 17, RING = TILES * TILE; // ring covers GRASS_R + half a tile in every direction
+/** The original field: 80k blades over a (2 * GRASS_R)^2 square. Same density per square metre here. */
+const BLADES_PER_TILE = Math.round(80000 / (4 * GRASS_R * GRASS_R) * TILE * TILE);
+interface GrassTile { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; i: number; j: number; ox: number; oz: number }
+const grassTiles: GrassTile[] = [];
+const grassRoot = new THREE.Group();
+
 export function buildGrass() {
-  const COUNT = 80000;
   // A curved, tapered blade with 4 segments (local: x = width, y = height).
   const SEGS = 4, H = 1;
   const verts: number[] = [], idx: number[] = [];
@@ -222,19 +255,10 @@ export function buildGrass() {
   base.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(verts.length).fill(0).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
   base.setIndex(idx);
 
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.index = base.index;
-  geo.setAttribute('position', base.attributes.position);
-  geo.setAttribute('normal', base.attributes.normal);
-  const inst = new Float32Array(COUNT * 4);
-  for (let i = 0; i < COUNT; i++) {
-    inst[i * 4] = range(-GRASS_R, GRASS_R);
-    inst[i * 4 + 1] = range(-GRASS_R, GRASS_R);
-    inst[i * 4 + 2] = rng() * Math.PI * 2; // facing
-    inst[i * 4 + 3] = rng(); // random per blade
-  }
-  geo.setAttribute('aBlade', new THREE.InstancedBufferAttribute(inst, 4));
-  geo.instanceCount = COUNT;
+  // the old single field drew 80k x 4 numbers from the shared seeded rng: keep the sequence, so every
+  // later placement (critters, enemy camps) stays exactly where it was
+  for (let i = 0; i < 80000 * 4; i++) rng();
+  const r = mulberry32(4242);
 
   const ground = bakeGroundMap(1024);
   groundMap.value = ground;
@@ -254,9 +278,9 @@ export function buildGrass() {
       .replace('#include <beginnormal_vertex>', `
         vec3 objectNormal = vec3(0.0, 1.0, 0.0);`)
       .replace('#include <begin_vertex>', `
-        // wrap the blade into the square around the camera
-        vec2 rel = mod(aBlade.xy - uCenter + uR, 2.0 * uR) - uR;
-        vec2 wp = uCenter + rel;
+        // the blade's tile is placed around the player on the CPU (mesh position)
+        vec2 wp = (modelMatrix * vec4(aBlade.x, 0.0, aBlade.y, 1.0)).xz;
+        vec2 rel = wp - uCenter;
         vec4 g = texture2D(uGround, wp / uSize + 0.5);
         float dist = length(rel);
         float rnd = aBlade.w;
@@ -290,7 +314,7 @@ export function buildGrass() {
         bend *= min(1.0, 1.15 / max(bl, 1e-3));
         p.xz += bend * t * t * hgt;
         p.y -= length(bend) * t * t * hgt * 0.35;
-        vec3 transformed = p + vec3(wp.x, g.r - 0.04, wp.y);
+        vec3 transformed = p + vec3(aBlade.x, g.r - 0.04, aBlade.y);
         vGrass = vec4(t, g.b, rnd, windGust(wp) * min(1.0, uWind.z * 1.2));`);
     sh.fragmentShader = 'varying vec4 vGrass;\n' + sh.fragmentShader.replace(
       '#include <color_fragment>',
@@ -303,11 +327,67 @@ export function buildGrass() {
        diffuseColor.rgb = mix(root, tip, smoothstep(0.0, 1.0, vGrass.x));`,
     );
   };
-  mat.customProgramCacheKey = () => 'grassfield';
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.frustumCulled = false;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
+  mat.customProgramCacheKey = () => 'grassfield-tiled';
+
+  grassRoot.name = 'grass';
+  for (let j = 0; j < TILES; j++) for (let i = 0; i < TILES; i++) {
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = base.index;
+    geo.setAttribute('position', base.attributes.position);
+    geo.setAttribute('normal', base.attributes.normal);
+    const inst = new Float32Array(BLADES_PER_TILE * 4);
+    for (let k = 0; k < BLADES_PER_TILE; k++) {
+      inst[k * 4] = r() * TILE; // tile-local x
+      inst[k * 4 + 1] = r() * TILE; // tile-local z
+      inst[k * 4 + 2] = r() * Math.PI * 2; // facing
+      inst[k * 4 + 3] = r(); // random per blade (also its density threshold)
+    }
+    geo.setAttribute('aBlade', new THREE.InstancedBufferAttribute(inst, 4));
+    geo.instanceCount = BLADES_PER_TILE;
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(TILE / 2, 0, TILE / 2), TILE);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    grassRoot.add(mesh);
+    grassTiles.push({ mesh, geo, i, j, ox: NaN, oz: NaN });
+  }
+  scene.add(grassRoot);
+  perfHooks.grassDensity = setGrassCount;
+  setGrassCount(grassDensitySetting());
+}
+
+/** Quality presets: draw only the first k of each tile's (random-order) blades. */
+function setGrassCount(k: number) {
+  const n = Math.round(BLADES_PER_TILE * Math.min(1, Math.max(0.1, k)));
+  for (const t of grassTiles) t.geo.instanceCount = n;
+}
+
+/** Place every tile within half a ring of (cx, cz); re-measure a tile's height range when it moves. */
+function placeGrass(cx: number, cz: number) {
+  const reach = GRASS_R * 0.98;
+  for (const t of grassTiles) {
+    const lx = t.i * TILE, lz = t.j * TILE;
+    const ox = lx + RING * Math.round((cx - lx - TILE / 2) / RING);
+    const oz = lz + RING * Math.round((cz - lz - TILE / 2) / RING);
+    if (ox !== t.ox || oz !== t.oz) {
+      t.ox = ox; t.oz = oz;
+      t.mesh.position.set(ox, 0, oz);
+      t.mesh.updateMatrix();
+      t.mesh.matrixWorld.copy(t.mesh.matrix);
+      // bounds: the tile's ground height range, plus the tallest, most bent blade
+      let lo = Infinity, hi = -Infinity;
+      for (let b = 0; b <= 4; b++) for (let a = 0; a <= 4; a++) {
+        const h = heightAt(ox + (a / 4) * TILE, oz + (b / 4) * TILE);
+        lo = Math.min(lo, h); hi = Math.max(hi, h);
+      }
+      const bs = t.geo.boundingSphere!;
+      bs.center.set(TILE / 2, (lo + hi) / 2 + 0.4, TILE / 2);
+      bs.radius = Math.hypot(TILE * 0.5 + 1.2, TILE * 0.5 + 1.2, (hi - lo) / 2 + 1);
+    }
+    // tiles wholly outside the grass radius draw nothing: skip them
+    const nx = Math.max(ox, Math.min(cx, ox + TILE)), nz = Math.max(oz, Math.min(cz, oz + TILE));
+    t.mesh.visible = Math.hypot(nx - cx, nz - cz) < reach;
+  }
 }
 
 /** Baked ground map (R height, G grass, B dryness, A canopy), shared with the lake and the ambient particles. */
@@ -316,6 +396,8 @@ export const groundMap = { value: null as THREE.DataTexture | null };
 let cutTidy = 0;
 export function updateGrass(center: THREE.Vector3, player: THREE.Vector3) {
   grassUniforms.uCenter.value.set(center.x, center.z);
+  placeGrass(center.x, center.z);
+  updatePerf(); // the per-frame budget work (src/core/perf.ts); a no-op if main.ts already called it this frame
   grassUniforms.uPlayer.value.copy(player);
   setBender(0, player.x, player.y, player.z, 1.5); // the player always parts the grass; life.ts fills the other slots
   if (cutU.uCutN.value && (cutTidy += 1) > 60) { cutTidy = 0; tidyCuts(); } // drop grown-back cuts

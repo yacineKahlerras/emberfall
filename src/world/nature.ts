@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, glowPointsMaterial } from '../core/engine';
+import { distanceCull } from '../core/perf';
 import { addSway } from './wind';
 import { staticBall, staticBox, staticCylinder, camIgnore } from '../core/physics';
 import { fbm, range, rng, smoothstep } from '../core/math';
@@ -193,7 +194,9 @@ function logGeometry() {
  * Instanced meshes split into 40 m chunks, so frustum culling (camera and
  * shadow map) skips the parts of the forest that aren't around you.
  */
-function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], tints?: THREE.Color[], shadows = true, depth?: THREE.Material) {
+/** Distance limits for small props: hidden beyond `far`; with `lod`, a low-poly twin takes over past `lodAt`. */
+interface FarCull { far: number; lod?: THREE.BufferGeometry; lodAt?: number }
+function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], tints?: THREE.Color[], shadows = true, depth?: THREE.Material, cull?: FarCull) {
   // dense lists get small chunks (good culling), sparse lists big ones (few draw calls)
   const CELL = list.length > 1500 ? 45 : list.length > 400 ? 80 : 400;
   const cells = new Map<string, number[]>();
@@ -206,17 +209,46 @@ function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.M
     c.push(i);
   });
   for (const idx of cells.values()) {
-    const mesh = new THREE.InstancedMesh(geo, mat, idx.length);
-    idx.forEach((src, i) => {
-      mesh.setMatrixAt(i, list[src]);
-      if (tints) mesh.setColorAt(i, tints[src]);
-    });
-    mesh.computeBoundingSphere();
-    mesh.castShadow = shadows;
-    if (depth) mesh.customDepthMaterial = depth;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
+    const make = (g: THREE.BufferGeometry) => {
+      const mesh = new THREE.InstancedMesh(g, mat, idx.length);
+      idx.forEach((src, i) => {
+        mesh.setMatrixAt(i, list[src]);
+        if (tints) mesh.setColorAt(i, tints[src]);
+      });
+      mesh.computeBoundingSphere();
+      mesh.castShadow = shadows;
+      if (depth) mesh.customDepthMaterial = depth;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      return mesh;
+    };
+    const mesh = make(geo);
+    if (cull?.lod) {
+      distanceCull(mesh, cull.lodAt!);
+      distanceCull(make(cull.lod), cull.far, cull.lodAt!);
+    } else if (cull) distanceCull(mesh, cull.far);
   }
+}
+
+/**
+ * Small plants shrink away into the ground between `from` and `to` metres from the camera (per
+ * instance), so the chunk that is culled past `to` (see FarCull) never pops.
+ */
+function farShrink<M extends THREE.Material>(m: M, from: number, to: number): M {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      {
+        vec3 io = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+        transformed *= 1.0 - smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, distance(io, cameraPosition));
+      }
+      #endif`);
+  };
+  const key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => `${key()}far${from}-${to}`;
+  return m;
 }
 
 /** Leaves sway gently: the higher above the trunk, the more they move. */
@@ -553,7 +585,7 @@ function buildMushroomsAndFireflies() {
       flyPos.push(x, y + range(0.6, 3.5), z);
     }
   }
-  instanced(stem, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), stems);
+  instanced(stem, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), stems, undefined, false);
   const capMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ toneMapped: false }), caps.length);
   caps.forEach((mm, i) => { capMesh.setMatrixAt(i, mm); capMesh.setColorAt(i, capTint[i]); });
   scene.add(capMesh);
@@ -564,19 +596,28 @@ function buildMushroomsAndFireflies() {
   scene.add(fireflies);
 }
 
-function buildFlowers() {
-  // five petals around a golden centre; the head is tinted per flower, the stem is shared green
+function flowerHead(ws: number, hs: number) {
+  // five petals around a golden centre; the head is tinted per flower
   const petals: THREE.BufferGeometry[] = [];
   for (let k = 0; k < 5; k++) {
     const a = (k / 5) * Math.PI * 2;
-    petals.push(colorize(new THREE.SphereGeometry(0.06, 6, 4).scale(1, 0.25, 0.55).translate(0.065, 0, 0).rotateY(a), 0xffffff));
+    petals.push(colorize(new THREE.SphereGeometry(0.06, ws, hs).scale(1, 0.25, 0.55).translate(0.065, 0, 0).rotateY(a), 0xffffff));
   }
-  petals.push(colorize(new THREE.SphereGeometry(0.035, 6, 4).scale(1, 0.6, 1).translate(0, 0.01, 0), 0xffc23a));
-  const head = mergeGeometries(petals);
+  petals.push(colorize(new THREE.SphereGeometry(0.035, ws, hs).scale(1, 0.6, 1).translate(0, 0.01, 0), 0xffc23a));
+  return mergeGeometries(petals);
+}
+
+/** Flowers are a pixel or two past this (and deep in the haze): they shrink away and are not drawn. */
+const FLOWER_FAR = 110;
+
+function buildFlowers() {
+  // the stem is shared green; past ~45 m a low-poly head and stem (a few pixels tall by then) take over
+  const head = flowerHead(6, 4), headLo = flowerHead(4, 2);
   const stem = mergeGeometries([
     colorize(new THREE.CylinderGeometry(0.008, 0.012, 1, 4).translate(0, 0.5, 0), 0x4f8a37),
     colorize(new THREE.SphereGeometry(0.06, 5, 3).scale(1, 0.2, 0.4).translate(0.05, 0.35, 0), 0x5a963c),
   ]);
+  const stemLo = colorize(new THREE.CylinderGeometry(0.008, 0.012, 1, 3, 1, true).translate(0, 0.5, 0), 0x4f8a37);
   const colors = [0xff6b8a, 0xffd166, 0xf8f8ff, 0xb388ff, 0xff9f43, 0x6ec6ff];
   const heads: THREE.Matrix4[] = [], stems: THREE.Matrix4[] = [], tint: THREE.Color[] = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -598,10 +639,11 @@ function buildFlowers() {
     }
   }
   // stems bend from the root, heads ride on the stem tips; both part around the player's legs
-  const stemMat = swayMaterial(false, 0.2, 'stem', false), headMat = swayMaterial(false, 0.2, 'head', false);
+  const stemMat = farShrink(swayMaterial(false, 0.2, 'stem', false), FLOWER_FAR - 22, FLOWER_FAR - 2);
+  const headMat = farShrink(swayMaterial(false, 0.2, 'head', false), FLOWER_FAR - 22, FLOWER_FAR - 2);
   stemMat.roughness = headMat.roughness = 0.6;
-  instanced(stem, stemMat, stems, undefined, false);
-  instanced(head, headMat, heads, tint, false);
+  instanced(stem, stemMat, stems, undefined, false, undefined, { far: FLOWER_FAR, lod: stemLo, lodAt: 45 });
+  instanced(head, headMat, heads, tint, false, undefined, { far: FLOWER_FAR, lod: headLo, lodAt: 45 });
 }
 
 let fireflies: THREE.Points | null = null;

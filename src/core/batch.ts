@@ -8,7 +8,11 @@ import { staticBox, staticCylinder } from './physics';
  * meshes. Thousands of boxes (walls, merlons, houses) become ~2 draw calls.
  */
 export class Batcher {
-  constructor(private makeMat?: () => THREE.Material) {}
+  /**
+   * @param cell pieces are merged per square cell of this size (metres), so the camera and the shadow
+   *   map can cull the parts of the world that are out of view instead of drawing everything always.
+   */
+  constructor(private makeMat?: () => THREE.Material, private cell = 64) {}
   private solid: THREE.BufferGeometry[] = [];
   private glow: THREE.BufferGeometry[] = [];
   private m = new THREE.Matrix4();
@@ -69,14 +73,36 @@ export class Batcher {
     const solidMat = this.makeMat?.() ?? new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0.02 });
     // Glow pieces (windows, flames, crystals) are bright enough to trigger bloom.
     const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-    if (this.solid.length) {
-      const mesh = new THREE.Mesh(mergeGeometries(this.solid), solidMat);
+    for (const geo of this.cells(this.solid)) {
+      const mesh = new THREE.Mesh(geo, solidMat);
       mesh.castShadow = mesh.receiveShadow = true;
       scene.add(mesh);
     }
-    if (this.glow.length) scene.add(new THREE.Mesh(mergeGeometries(this.glow), glowMat));
+    for (const geo of this.cells(this.glow)) scene.add(new THREE.Mesh(geo, glowMat));
     this.solid = [];
     this.glow = [];
+  }
+
+  /** Merge pieces per grid cell (by each piece's centre). */
+  private cells(list: THREE.BufferGeometry[]) {
+    const groups = new Map<string, THREE.BufferGeometry[]>();
+    const c = new THREE.Vector3();
+    for (const g of list) {
+      g.computeBoundingBox();
+      g.boundingBox!.getCenter(c);
+      const key = `${Math.floor(c.x / this.cell)},${Math.floor(c.z / this.cell)}`;
+      let arr = groups.get(key);
+      if (!arr) groups.set(key, (arr = []));
+      arr.push(g);
+    }
+    const out: THREE.BufferGeometry[] = [];
+    for (const arr of groups.values()) {
+      const m = mergeGeometries(arr);
+      if (!m) continue;
+      m.computeBoundingSphere();
+      out.push(m);
+    }
+    return out;
   }
 }
 
