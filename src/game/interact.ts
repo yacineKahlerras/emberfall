@@ -234,10 +234,11 @@ export function signpost(x: number, z: number, rotY: number, text: string) {
   cullable(g);
   interactables.push({ pos: new THREE.Vector3(x, y, z), radius: 2, label: 'Read sign', enabled: true, use() { onRead?.(text); } });
 }
-let onRead: ((text: string) => void) | null = null;
+let onRead: ((text: string, title?: string) => void) | null = null;
 let onShrine: ((pos: THREE.Vector3) => void) | null = null;
 export function setShrineHandler(fn: (pos: THREE.Vector3) => void) { onShrine = fn; }
-export function setReadHandler(fn: (text: string) => void) { onRead = fn; }
+export function setReadHandler(fn: (text: string, title?: string) => void) { onRead = fn; }
+export const readText = (text: string, title?: string) => onRead?.(text, title);
 
 export function updateInteractables(dt: number) {
   const t = timeUniform.value;

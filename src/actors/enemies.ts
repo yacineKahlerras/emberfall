@@ -441,10 +441,7 @@ export class Enemy implements Hittable {
       this.elite = true;
       this.maxHp = this.hp = Math.round(this.maxHp * 2.5);
       this.dmgMult = 1.3;
-      const s = 1.18;
-      (this.humanoid?.root ?? this.beast?.root ?? this.root.children[0]).scale.multiplyScalar(s);
-      this.radius *= s;
-      this.height *= s;
+      this.grow(1.18);
     }
     if (opts.dormant) this.humanoid?.setGlow(0.05);
     scene.add(this.root);
@@ -667,6 +664,13 @@ export class Enemy implements Hittable {
   }
 
   markReset() { if (this.state === 'dead' && this.def.respawn) this.reset = true; }
+  /** Scale the model up (elites, bounty targets). */
+  grow(s: number) {
+    (this.humanoid?.root ?? this.beast?.root ?? this.root.children[0]).scale.multiplyScalar(s);
+    this.radius *= s;
+    this.height *= s;
+  }
+
   private readyToRespawn() {
     if (!this.def.respawn || this.deadT < 5) return false;
     if (this.deadT < RESPAWN_AFTER && !this.reset) return false;

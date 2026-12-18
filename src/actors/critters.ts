@@ -552,7 +552,7 @@ class Flock {
       mergeParts(g);
       g.traverse((o) => { o.castShadow = false; });
       scene.add(g);
-      this.birds.push({ g, wl, wr, off: (i / n) * 1.2 + rng() * 0.3, r: radius + range(-4, 4), h: height + range(-3, 3) });
+      this.birds.push({ g, wl, wr, off: (i / n) * 1.2 + rng() * 0.3, r: radius + range(-4, 4), h: Math.max(0, heightAt(cx, cz)) + height + range(-3, 3) });
     }
   }
   private shown = true;
@@ -620,11 +620,28 @@ export function spawnCritters() {
   add('fox', 2, { x: -95, z: 15, r: 22 });
   add('fox', 2, { x: -120, z: -45, r: 20 });
   add('fox', 2, { x: 100, z: -55, r: 18 });
+  // the wider lands: Millbrook's livestock, game in the far woods and on the heath
+  add('chicken', 6, { x: 14, z: 182, r: 6 });
+  add('sheep', 8, { x: -14, z: 200, r: 10 });
+  add('cow', 3, { x: 26, z: 202, r: 8 });
+  add('goat', 3, { x: -6, z: 172, r: 5 });
+  add('cat', 2, { x: 6, z: 188, r: 14 });
+  add('deer', 5, { x: -92, z: 150, r: 16 }); // southern wood
+  add('deer', 4, { x: -200, z: 20, r: 18 }); // western pines
+  add('deer', 4, { x: 200, z: 40, r: 20 }); // east heath
+  add('rabbit', 6, { x: 160, z: -40, r: 20 });
+  add('rabbit', 5, { x: -60, z: 170, r: 16 });
+  add('fox', 2, { x: -210, z: 70, r: 20 });
+  add('squirrel', 3, { x: -100, z: 115, r: 9 });
+  add('squirrel', 3, { x: -215, z: 35, r: 9 });
+  flocks.push(new Flock(6, 188, 7, 26, 22, 0.12)); // swallows over Millbrook
+  flocks.push(new Flock(-230, -40, 5, 30, 40, -0.1)); // crows circling the Old Watch
+  flocks.push(new Flock(220, 0, 6, 34, 30, 0.08)); // over the heath
   spawnButterflies();
 }
 
 // ---------- Butterflies fluttering over meadows and gardens ----------
-const BUTTERFLIES = 90;
+const BUTTERFLIES = 120;
 let bfly: THREE.InstancedMesh | null = null;
 const bstate: { home: THREE.Vector3; ph: number; sp: number }[] = [];
 function spawnButterflies() {
@@ -632,7 +649,7 @@ function spawnButterflies() {
   bfly = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), BUTTERFLIES * 2);
   bfly.frustumCulled = false;
   const colors = [0xffd23a, 0xff7a3a, 0xf4f4ff, 0x7ab8ff, 0xff8ad0];
-  const spots: [number, number, number][] = [[0, 55, 30], [40, 95, 25], [-45, 85, 18], [30, 10, 40], [-60, 30, 30], [80, 20, 25]];
+  const spots: [number, number, number][] = [[0, 55, 30], [40, 95, 25], [-45, 85, 18], [30, 10, 40], [-60, 30, 30], [80, 20, 25], [6, 190, 30], [-60, 165, 25], [190, 20, 30]];
   for (let i = 0; i < BUTTERFLIES; i++) {
     const [x, z, r] = spots[i % spots.length];
     const a = rng() * 6.28, d = Math.sqrt(rng()) * r;

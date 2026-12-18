@@ -11,6 +11,7 @@ import { buildNature, updateNature, isFree, focusView } from './world/nature';
 import { updateInteriors } from './world/interiors';
 import { updateCulling } from './core/cull';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
+import { buildHuntBoard, updateHunts, restoreHunt } from './game/hunts';
 import { buildFrontier, updateFrontier, frontierSpots as FS } from './world/frontier';
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
@@ -90,7 +91,7 @@ patrol('bandit', [[-36, 184], [-72, 172], [-112, 160], [-130, 140]], 3);
 patrol('skeleton', [[-34, -58], [-10, -66], [26, -62], [44, -50]], 3);
 patrol('wolf', [[150, 30], [190, 10], [200, -30], [170, -40]], 3);
 // Redcap Hollow: the bandits' stockade, archers on the platforms, the chief by his tent
-for (const p of FS.banditPosts.slice(0, 6)) spawnEnemy('bandit', p.x, p.z);
+for (const p of FS.banditPosts.slice(0, 5)) spawnEnemy('bandit', p.x, p.z);
 for (const p of FS.banditPlatforms) spawnEnemy('banditArcher', p.x, p.z, { y: p.y, sentry: true });
 spawnEnemy('banditArcher', FS.banditFire.x + 3, FS.banditFire.z - 2);
 lair(spawnEnemy('chief', FS.chiefSpot.x, FS.chiefSpot.z, { dormant: true }));
@@ -132,6 +133,7 @@ chest(C.x - 8, C.z - 26, 0.2, rewards.might(1.1));
 shrine(POI.glade.x, POI.glade.z, 'Glade of Whispers');
 shrine(POI.thornShrine.x, POI.thornShrine.z, 'Thorn Altar');
 shrine(CITY.x + 9, CITY.z + 46, 'Emberfall South Gate');
+buildHuntBoard(CITY.x - 13, CITY.z - 13, Math.PI / 4);
 shrine(FS.hamletShrine.x, FS.hamletShrine.z, 'Millbrook Green');
 shrine(CAMP.x - 10, CAMP.z - 14, 'Keep Road');
 shrine(RUINS.x + 34, RUINS.z + 22, 'Watchman\'s Rest');
@@ -174,7 +176,7 @@ newBtn.classList.toggle('hidden', !saved);
 newBtn.addEventListener('click', () => { clearSave(); start(false); });
 function start(cont = saved) {
   if (game.mode !== 'start') return;
-  if (cont && loadGame()) { cam.yaw = game.player.yaw; snapCamera(); }
+  if (cont && loadGame()) { cam.yaw = game.player.yaw; snapCamera(); restoreHunt(); }
   initAudio();
   ui.hideStart();
   ui.showHud(true);
@@ -305,6 +307,7 @@ function frame() {
   ui.combo(game.player.comboHits);
   ui.update(raw);
   updateMenus(raw);
+  updateHunts();
   // music: drums when something is fighting you nearby, a darker key in haunted places
   if (game.mode !== 'start') {
     const pp = game.player.position;

@@ -20,7 +20,7 @@ import { questTarget, openShop } from './menus';
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
 // → 5 skeletons → 6 return Brann → 7 defeat the Warden → 8 return elder → 9 done
-export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false, cobbFree: false };
+export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false, cobbFree: false, hunt: 0, huntActive: false };
 // 9 go south to Millbrook → 10 defeat Varg Redcap → 11 return to the reeve → 12 find Brother Osric
 // → 13 destroy the Hollow King → 14 return to Osric → 15 free roam
 const WOLVES_NEEDED = 5;
@@ -225,7 +225,7 @@ export function buildPeople() {
 
   setKillHandler(onKill);
   setBossIntroHandler((name, sub) => ui.banner(name, sub));
-  setReadHandler((text) => openRead(text));
+  setReadHandler((text, title) => openRead(text, title));
 }
 
 // ---------- Folk of the south ----------
@@ -369,9 +369,10 @@ function forestFolk() {
 }
 
 // ---------- Reading signposts ----------
-const reading = { text: null as string | null };
-function openRead(text: string) {
+const reading = { text: null as string | null, title: 'Signpost' };
+function openRead(text: string, title = 'Signpost') {
   reading.text = text;
+  reading.title = title;
   game.mode = 'dialog';
   ui.prompt(null);
 }
@@ -484,7 +485,7 @@ export function updateStory(dt: number) {
   ui.quest(o.title, o.text, o.at ? Math.hypot(o.at.x - p.position.x, o.at.z - p.position.z) : null);
 
   if (game.mode === 'dialog' && reading.text) {
-    ui.dialog('Signpost', reading.text);
+    ui.dialog(reading.title, reading.text);
     if (input.pressed('KeyE') || input.pressed('Mouse0') || input.pressed('Space') || input.pressed('Enter')) {
       reading.text = null;
       ui.dialog(null);
