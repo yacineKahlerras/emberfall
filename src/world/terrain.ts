@@ -8,7 +8,7 @@ import { fbm, range, rng, smoothstep } from '../core/math';
 
 import {
   CASTLE, CITY, LAKE, WORLD_SIZE, distCastle, distCity, distLake, heightAt, roadDistance, edgeRadius,
-  FOREST_W, FOREST_E, FOREST_S, PINES_W, MARSH, MARSH_WATER, HAMLET, BANDITS, GRAVEYARD, RUINS, STONES,
+  FOREST_W, FOREST_E, FOREST_S, PINES_W, MARSH, MARSH_WATER, HAMLET, BANDITS, GRAVEYARD, RUINS, STONES, GRASS_CLEAR,
 } from './layout';
 
 const SEG = 360;
@@ -188,6 +188,7 @@ function bakeGroundMap(size: number) {
       d = Math.min(d, smoothstep(LAKE.r + 1, LAKE.r + 3.5, distLake(x, z)));
       d = Math.min(d, 1 - smoothstep(8, 13, h));
       if (Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.3) d = Math.min(d, smoothstep(MARSH_WATER + 0.15, MARSH_WATER + 0.5, h));
+      for (const c of GRASS_CLEAR) if (Math.abs(x - c.x) < c.r && Math.abs(z - c.z) < c.r) d = Math.min(d, smoothstep(c.r * 0.45, c.r, Math.hypot(x - c.x, z - c.z)));
       d *= 0.75 + 0.25 * smoothstep(-0.4, 0.3, fbm(x * 0.08, z * 0.08, 2)); // patchy meadows
       const k = (j * size + i) * 4;
       data[k] = h;

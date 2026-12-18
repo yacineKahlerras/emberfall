@@ -10,6 +10,8 @@ export const FOREST_S = { x: -92, z: 122, r: 34 }; // Bramblewood, between town 
 export const PINES_W = { x: -212, z: 46, r: 40 }; // the dark pines of the western moor
 /** Places where buildings and set pieces stand: trees and rocks keep out. */
 export const KEEP_CLEAR = (): { x: number; z: number; r: number }[] => [HAMLET, BANDITS, GRAVEYARD, CHAPEL, RUINS, STONES];
+/** Small spots where props lie flat on the ground (a picnic blanket, a bedroll): the grass is baked out there. Filled before buildGrass(). */
+export const GRASS_CLEAR: { x: number; z: number; r: number }[] = [];
 export const CAMP = { x: 9, z: 6 }; // Captain Brann's camp on the north road
 // The wider world (south, east and west of the old valley)
 export const HAMLET = { x: 6, z: 188, r: 24 }; // Millbrook: a farming hamlet with a windmill

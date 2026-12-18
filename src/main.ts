@@ -30,6 +30,7 @@ import { buildWeather, updateWeather, forceWeather, weather } from './world/weat
 import { daylight, setTimeOfDay, GOLDEN_HOUR } from './world/atmosphere';
 import { buildFishing, updateFishing } from './game/fishing';
 import { buildSecrets, updateSecrets, secrets } from './game/secrets';
+import { buildLandmarks, updateLandmarks } from './world/landmarks';
 import { buildLife, updateLife } from './world/life';
 import { mausoleumDoor } from './world/fen/graveyard';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
@@ -61,6 +62,7 @@ buildFen();
 buildWayside();
 buildFishing();
 buildSecrets(); // before nature: trees keep clear of the spirits' stones
+buildLandmarks(); // after secrets (keeps emberling spots stable), before nature (trees keep clear)
 buildNature();
 buildGrass();
 buildLife(); // wind, cloud shadows, leaves, pollen, dragonflies, songbirds, lake life (needs the grass ground map)
@@ -355,6 +357,7 @@ function tick() {
 
   fx.update(dt);
   updateFlames(game.time);
+  updateLandmarks(raw);
   updateNature(game.time, game.player.position);
   updateInteriors(dt, game.player.position);
   updateCulling(raw, game.player.position);

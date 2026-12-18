@@ -37,6 +37,11 @@ export const places: Place[] = [
   { name: 'Ninefold Stones', zone: 'stones', x: STONES.x, z: STONES.z, kind: 'poi' },
   { name: 'Mirrormere', zone: 'lake', x: LAKE.x, z: LAKE.z, kind: 'poi' },
   { name: 'Waystation', x: 128, z: -2, kind: 'shop' },
+  { name: 'The Emberheart', x: 170, z: 85, kind: 'poi' },
+  { name: 'Kingsfall', x: 58, z: 118, kind: 'poi' },
+  { name: 'The Broken Aqueduct', x: -75, z: -77, kind: 'poi' },
+  { name: "Sellsword's Tower", x: 74, z: -119, kind: 'poi' },
+  { name: 'The Lone Oak', x: -16, z: -29, kind: 'poi' },
 ];
 /**
  * Bosses register here so the map can mark their lairs. `hunt` marks an accepted
