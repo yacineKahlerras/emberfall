@@ -257,10 +257,10 @@ const WARES: Ware[] = [
     buy: () => { bought.edge++; game.player.damageMult *= 1.12; },
   },
   {
-    name: 'Padded Gambeson', desc: 'Thick quilted armor: +20 max health.',
+    get name() { return ['Padded Gambeson', 'Blued Steel Plate', 'Gilded Plate'][Math.min(bought.armor, 2)]; }, desc: 'Better armor: +20 max health, and it shows.',
     price: () => [110, 240, 420][bought.armor] ?? 0,
     can: () => bought.armor >= 3 ? 'Sold out' : null,
-    buy: () => { bought.armor++; game.player.maxHp += 20; game.player.heal(20); },
+    buy: () => { bought.armor++; game.player.maxHp += 20; game.player.heal(20); game.player.armorTier(bought.armor); },
   },
   {
     name: 'Ember Charm', desc: 'Spells recharge 20% faster.',

@@ -132,6 +132,16 @@ export class Player {
   cdMult = 1;
   bless(sec: number) { this.blessT = sec; }
 
+  /** Armor finish by tier: plain steel, blued, dark blued, gilded. */
+  armorTier(n: number) {
+    const metal = this.model.materials.find((m) => m.metalness > 0.5);
+    if (!metal) return;
+    const tints: [number, number, number, number][] = [[1, 1, 1, 0.3], [0.82, 0.92, 1.08, 0.26], [0.58, 0.7, 1.0, 0.22], [1.6, 1.1, 0.38, 0.24]];
+    const [r, g, b, rough] = tints[Math.min(n, 3)];
+    metal.color.setRGB(r, g, b);
+    metal.roughness = rough;
+  }
+
   upgradeSword() {
     this.damageMult = 1.6;
     this.swordName = 'Emberblade';
