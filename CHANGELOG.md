@@ -1,0 +1,114 @@
+# Emberfall changelog
+
+## Polish pass (December 2026)
+
+The goal was a living, Zelda-like world: small details players notice, not just more content. Work was guided by a 20-point quality rubric and a backlog of 65 items drawn from research into BotW/TotK, Ghost of Tsushima, Hollow Knight and game-feel talks.
+
+### World and atmosphere
+- **Day and night.** A full day takes about 22 minutes, with golden hour, a red sunset, blue hour and a moonlit night with stars. The moon casts shadows. Windows and lamps glow brighter at night, and fireflies come out over the woods, lake and fen. The time of day is saved.
+- **Region mood.** Hollow Rest and Gloamfen have cold grey-green fog. The western pines are cooler, and the keep is slightly darker.
+- **Horizon.** Two layers of distant mountain ranges with snowy peaks: the Pale Spire and Whitecrown.
+- **Living world.**
+  - Grass, flowers and trees sway in a shared wind with travelling gusts, and grass parts around you.
+  - Cloud shadows drift over the land, and leaves, pollen and seeds blow about.
+  - Dragonflies, songbirds that scatter as you pass, and fish that leap in the lake.
+- **Lake.** It has a sandy beach and a shallow, wadeable edge all the way round. The surface has shore foam, sun glints and rain rings.
+- **Rain.** It takes its colour from the time of day instead of a flat grey. Dusk is a deep blue twilight rather than black.
+- **Landmarks you can see from 150 m.** Each one has a reward.
+  - The Emberheart, a giant dead tree with a living ember.
+  - Kingsfall, a giant's sword over an old battlefield.
+  - The Broken Aqueduct: climb the fallen span to reach it.
+  - Sellsword's Tower.
+  - The Lone Oak, with a picnic.
+- **Roadside scenes.** A broken cart, a collapsed camp, a candlelit shrine, a half-sawn fallen tree, a scarecrow plot and a knight's grave.
+- **Hollow Rest graveyard.**
+  - Upright, varied headstones with lichen, plus tombs.
+  - Candles that glow at night and wilted bouquets.
+  - Fallen fence panels and gnarled trees.
+  - Crows that burst away as you approach.
+
+### A world that reacts to you
+- **Breakable props.** About 78 crates, barrels and clay pots break into tumbling pieces and sometimes drop coins, healing or potions.
+- **Grass.** Your sword mows it, it grows back, and a coin or orb sometimes pops out.
+- **Water.** Wading leaves splashes, rings and a bow wave.
+- **Footprints.** Boots and hooves leave prints in mud, sand, snow and on roads.
+- **Swimming.** Deep water is now a surface swim (breaststroke, with your sword slung on your back). Bramble refuses deep water, and enemies won't follow you in.
+- **Ledge vaulting.** Running or jumping into a 0.5–1.7 m ledge (a crate, rock or low wall) vaults you up onto it.
+
+### People
+- **Villagers keep time.**
+  - At dusk they walk home with lanterns.
+  - In the evening some drink at the Ember & Anvil and others warm their hands at the plaza brazier.
+  - At night Watchman Aldric walks the streets calling "All's well!".
+  - Quest givers and merchants are always where you expect them.
+- **Bandit camps live.**
+  - Before they see you, bandits sit by the fire, sharpen blades, pace in pairs and chat in speech bubbles.
+  - At night most of them sleep. Noise wakes them, and your first hit on a sleeper is a 2.5× **sneak attack**.
+- **Animation.**
+  - Running has lean, skids and a landing crouch.
+  - The knight turns his head, fidgets when idle, limps at low health and flinches in the direction he's hit. His cape and plume swing on springs.
+  - Villagers chat, sit, wave and move their lips. The dog and Bramble have their own behaviours.
+- **Bramble the horse.** He now has a coat with markings, a wind-blown mane and tail, and full tack.
+
+### Combat feel
+- **Parry warnings.** Gold glints mean an attack can be parried; red means it can't. Danger zones sweep across the ground before area attacks.
+- **Riposte.** Your first hit on a parried enemy does 2.6× damage.
+- **Hits.** Enemies recoil, and dying foes topple and dissolve into embers. Elite kills play in slow motion.
+- **Loot.** Dropped loot bounces and pulls toward you, and the gold counter rolls up.
+- **Alerts.** Enemies show alert and search markers, and bosses can't be hit during their roar intro.
+
+### Progression you can see
+- **Sword.** Four forged tiers from the whetstone: longer blades, swept guards, gems, and an ember edge.
+- **Armour.** Each tier adds real pieces. Two new shop items:
+  - Ember-forged Pauldrons: you take 10% less damage.
+  - Warden's Cloak: health comes back faster out of combat.
+- **Milestones.**
+  - The cape grows longer at levels 5 and 10, and a circlet appears at 15.
+  - The shield gains gems and gold as you restore Ember Shards.
+  - Emberling lanterns hang from your belt.
+- **Gear moment.** New gear arrives with a glint sweep and a short message.
+- **Emberlings.** 30 hidden ember spirits under mossy stones and cairns, with milestone rewards.
+- **Chests and dialogue.** Chests rattle, pop open and send up a column of light. Dialogue pauses naturally at punctuation.
+
+### Music and sound
+- **Music.** Nine region themes, built from phrases with quiet gaps in between (BotW-style). Combat and boss layers resolve into a victory phrase.
+- **Short musical cues** for discoveries, level-ups, quests, chests, deaths, secrets and shrines.
+- **Footsteps and voices.** Footsteps change with the ground. Each character has their own voice in dialogue, and sounds are positioned in 3D.
+- **Ambience and reverb.** Layered ambience for each region. Reverb is wetter in the crypt and drier indoors.
+- **Sound effects.** Crates and barrels splinter, pots shatter, grass rustles when cut, wading splashes, doors creak, and abilities chime when they're ready.
+
+### Interface
+- **Map and HUD.**
+  - A parchment world map with fog of war, zoom and pan, with landmarks marked.
+  - The HUD fades out while you explore calmly.
+  - Prompts float over what you're looking at, with an icon for each action, and abilities show cooldown countdowns.
+- **Screen text.** Banners, callouts, prompts and messages each have their own place on screen, so they never pile up.
+- **Compass.** The quest and your accepted hunt contract are always pinned, and labels move aside instead of overlapping.
+- **Journal** in the pause menu.
+- **Talk/interact.** E picks what you're facing, and quest characters win over passers-by.
+
+### Controls and options
+- **Gamepad.**
+  - Analog movement and a right-stick camera.
+  - Click the right stick to re-centre the camera; flick it to switch lock-on target.
+  - The d-pad works in every menu, and prompts show the pad buttons.
+  - Rumble on hits, parries, boss roars, a full charge and hard landings.
+- **Remappable keys** in the pause menu, saved between sessions.
+- **Comfort settings.** Field of view, screen shake and flash strength, master and music volume, and the HUD-fade toggle.
+
+### Fixes from a full QA playthrough
+- **Game no longer freezes on an error.** One bad frame used to stop the game for good.
+- **No invulnerable stalling.** The fight now holds still while you talk or read; before, you couldn't be hurt mid-conversation but enemies kept acting.
+- **Compass direction.** It was mirrored east/west; that's fixed.
+- **Victory screen.** It now sits above the HUD, and you can't be hit behind it.
+- **Camera.** It no longer clips into the fountain during the first conversation.
+- **Continue.** The zone banner now matches where you load in.
+- **Smaller fixes.**
+  - Distances are correct inside the crypt.
+  - Your dropped purse is saved.
+  - Villager names no longer repeat.
+  - The shop's key hint is correct.
+
+### Known issues and next steps
+- **Frame rate** needs measuring on a free GPU. Test windows ran slowly because several agents shared one graphics card. A rendering performance pass is in progress.
+- **Walking inside the Stone Warden.** QA once got the player very close to its centre. It wasn't reproduced.
