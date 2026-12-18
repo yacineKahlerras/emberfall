@@ -48,6 +48,14 @@ let fightKills = 0; // kills in the current skirmish
 const RESPAWN_AFTER = 600;
 const RESPAWN_FAR = 80;
 /** Praying at a shrine wakes the fallen: every camp refills once the player is away from it. */
+/** Attack tokens: only a couple of melee foes swing at once; the rest circle and wait their turn. */
+const MELEE_TOKENS = 2;
+function meleeAttackers(except: Enemy) {
+  let n = 0;
+  for (const e of game.enemies) if (e !== except && e.alive && !e.isBoss && !e.def.keep && (e.state === 'windup' || e.state === 'strike')) n++;
+  return n;
+}
+
 export function resetCamps() { for (const e of game.enemies) e.markReset(); }
 type State = 'idle' | 'alert' | 'intro' | 'rise' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stagger' | 'search' | 'return' | 'dead' | 'dormant';
 
@@ -831,11 +839,21 @@ export class Enemy implements Hittable {
           const side = new THREE.Vector3(toPlayer.z, 0, -toPlayer.x).normalize().multiplyScalar(this.strafeDir);
           move = side.addScaledVector(toPlayer.clone().normalize(), dist > 4.5 ? 0.6 : -0.3).normalize();
           moveSpeed = this.def.speed * 0.55;
+        } else if (!this.isBoss && !this.sentry && dist < this.def.range + 2.5 && meleeAttackers(this) >= MELEE_TOKENS) {
+          // others are already swinging: circle just out of reach, feinting in and out
+          this.strafeT -= dt;
+          if (this.strafeT <= 0) { this.strafeT = range(1.0, 2.2); this.strafeDir *= -1; }
+          const side = new THREE.Vector3(toPlayer.z, 0, -toPlayer.x).normalize().multiplyScalar(this.strafeDir);
+          const want = this.def.range + 1.2;
+          move = side.addScaledVector(toPlayer.clone().normalize(), dist > want ? 0.7 : -0.6).normalize();
+          moveSpeed = this.def.speed * 0.45;
+          faceToward(toPlayer, 6);
+          break;
         } else {
           move = toPlayer.clone().normalize();
           moveSpeed = this.def.speed * speedMul * (dist < this.def.range ? 0 : 1);
         }
-        if (this.atkGap <= 0 && this.st > 0.25 && this.canSee) {
+        if (this.atkGap <= 0 && this.st > 0.25 && this.canSee && (this.isBoss || this.sentry || !!this.def.keep || meleeAttackers(this) < MELEE_TOKENS)) {
           const a = this.pickAttack(dist);
           if (a) this.startAttack(a);
         }
