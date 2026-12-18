@@ -28,6 +28,26 @@ const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, r
 
 const animated: ((t: number, dt: number) => void)[] = [];
 
+// a soft column of light that rises out of an opened chest: shared geometry, gradient fading upward
+let beamGeo: THREE.CylinderGeometry | null = null, beamTex: THREE.CanvasTexture | null = null;
+function chestBeam() {
+  if (!beamGeo) {
+    beamGeo = new THREE.CylinderGeometry(0.42, 0.3, 3.2, 18, 1, true).translate(0, 1.6, 0);
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 64;
+    const x = c.getContext('2d')!;
+    const gr = x.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(0.6, 'rgba(255,255,255,0.45)');
+    gr.addColorStop(1, 'rgba(255,255,255,1)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 4, 64);
+    beamTex = new THREE.CanvasTexture(c);
+  }
+  return new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.75, 0.32), alphaMap: beamTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+}
+const easeOutBack = (k: number) => { const c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+
 /** Treasure chest: the lid swings open, coins and light spill out, a reward drops. */
 export function chest(x: number, z: number, rotY: number, reward: () => void, label = 'Open chest') {
   const y = heightAt(x, z);
@@ -66,26 +86,56 @@ export function chest(x: number, z: number, rotY: number, reward: () => void, la
   scene.add(g);
   cullable(g);
   staticBox(x, y + 0.3, z, 0.5, 0.3, 0.33, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY));
-  let open = 0, opening = false;
+  let open = 0, opening = false, age = 0, popped = false;
+  let beam: THREE.Mesh | null = null;
+  const WOBBLE = 0.28; // a beat of anticipation: the chest rattles before the lid flies up
   const it: Interactable = {
     pos: new THREE.Vector3(x, y, z), radius: 2.2, label, enabled: true,
     use() {
       it.enabled = false;
       opening = true;
-      glow.visible = true;
-      sfx.chest();
-      const c = new THREE.Vector3(x, y + 0.8, z);
-      flashLight(c, new THREE.Color(1, 0.75, 0.3), 10, 0.8);
-      fx.burst(c, new THREE.Color(5, 3.6, 1), 40, 4, 0.08, 6);
-      setTimeout(reward, 350);
+      age = 0;
+      // the knight turns to face what they're opening
+      const p = game.player;
+      if (p) p.yaw = Math.atan2(x - p.position.x, z - p.position.z);
+      sfx.pick();
     },
   };
   interactables.push(it);
   animated.push((t, dt) => {
     if (!opening) { glow.visible = false; return; }
-    open = Math.min(1, open + dt * 2.5);
-    lid.rotation.x = -open * 1.9 * (1 + Math.sin(open * Math.PI) * 0.1);
+    age += dt;
+    if (age < WOBBLE) {
+      const k = age / WOBBLE;
+      g.rotation.z = Math.sin(age * 60) * 0.035 * (1 - k * 0.5);
+      g.position.y = y + Math.abs(Math.sin(age * 30)) * 0.03;
+      return;
+    }
+    if (!popped) {
+      popped = true;
+      g.rotation.z = 0;
+      g.position.y = y;
+      glow.visible = true;
+      sfx.chest();
+      const c = new THREE.Vector3(x, y + 0.8, z);
+      flashLight(c, new THREE.Color(1, 0.75, 0.3), 10, 0.8);
+      fx.burst(c, new THREE.Color(5, 3.6, 1), 40, 4, 0.08, 6);
+      beam = chestBeam();
+      beam.position.y = 0.45;
+      g.add(beam);
+      setTimeout(reward, 300);
+    }
+    open = Math.min(1, open + dt * 3.2);
+    lid.rotation.x = -1.9 * easeOutBack(open);
     glow.material.opacity = 0.6 + Math.sin(t * 3) * 0.2;
+    if (beam) {
+      const b = age - WOBBLE;
+      const m = beam.material as THREE.MeshBasicMaterial;
+      m.opacity = Math.min(1, b * 4) * Math.max(0, 1 - b / 2.2) * 0.5;
+      beam.scale.set(1 + b * 0.25, Math.min(1, b * 3), 1 + b * 0.25);
+      beam.rotation.y += dt;
+      if (b > 2.2) { g.remove(beam); m.dispose(); beam = null; }
+    }
   });
   return it;
 }
