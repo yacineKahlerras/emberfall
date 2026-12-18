@@ -290,6 +290,9 @@ export function setShrineHandler(fn: (pos: THREE.Vector3) => void) { onShrine = 
 export function setReadHandler(fn: (text: string, title?: string) => void) { onRead = fn; }
 export const readText = (text: string, title?: string) => onRead?.(text, title);
 
+/** Run something every gameplay frame alongside the interactables (rest.ts uses it for the campfire ritual). */
+export function everyFrame(fn: (t: number, dt: number) => void) { animated.push(fn); }
+
 export function updateInteractables(dt: number) {
   const t = timeUniform.value;
   for (const a of animated) a(t, dt);

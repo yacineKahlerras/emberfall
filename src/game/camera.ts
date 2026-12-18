@@ -25,6 +25,9 @@ export const cam = {
   t: 0,
 };
 
+/** ---- rest hook: a scripted shot (rest.ts), blended over the follow camera by w (0..1). */
+export const camOverride = { w: 0, pos: new THREE.Vector3(), look: new THREE.Vector3() };
+
 const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
 
 export function snapCamera() {
@@ -113,8 +116,11 @@ export function updateCamera(dt: number, snap = false) {
     pos.z += noise2(cam.t * 25, 9) * s * 0.5;
   }
   pos.add(feel.kickOffset);
+  const lookAt = pivot.clone().addScaledVector(look, 1.5).add(new THREE.Vector3(0, -0.15, 0));
+  // ---- rest hook: ease toward the scripted shot
+  if (camOverride.w > 0) { pos.lerp(camOverride.pos, camOverride.w); lookAt.lerp(camOverride.look, camOverride.w); }
   camera.position.copy(pos);
-  camera.lookAt(pivot.clone().addScaledVector(look, 1.5).add(new THREE.Vector3(0, -0.15, 0)));
+  camera.lookAt(lookAt);
 
   const fov = cam.baseFov + (p.sprinting ? 9 : 0) + (npc ? -8 : 0) + ride.gallop * 8;
   cam.fov = lerp(cam.fov, fov, damp(5, dt));

@@ -421,3 +421,26 @@ body:has(#start:not(.hidden)) :is(#prompt, #banner, #toasts, #callout, #tip, #nu
 /* a map name with no free spot near its marker waits for the cursor */
 .mpin span.crowded { visibility: hidden; }
 .mpin:hover span.crowded { visibility: visible; position: relative; z-index: 5; }
+
+/* ---- rest by the fire (rest.ts): the HUD fades away, a small card asks how long to rest */
+#hud { transition: opacity 0.9s ease; }
+body.resting #hud, body.resting #lock-reticle, body.resting #tip { opacity: 0; pointer-events: none; }
+#rest-veil { position: fixed; inset: 0; pointer-events: none; z-index: 18; opacity: 0; background: radial-gradient(ellipse at 50% 55%, rgba(10, 5, 0, 0.05) 25%, rgba(10, 5, 0, 0.55) 70%, rgba(6, 3, 0, 0.92)); }
+#rest-menu { position: fixed; right: 7vw; top: 50%; transform: translateY(-50%); z-index: 21; pointer-events: auto; }
+#rest-menu.hidden { display: none; }
+#rest-menu.in .rest-card { animation: rest-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#rest-menu.out .rest-card { animation: rest-out 0.45s ease-in both; }
+@keyframes rest-in { from { opacity: 0; transform: translateX(18px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes rest-out { to { opacity: 0; transform: translateX(10px); filter: blur(2px); } }
+.rest-card { width: 250px; padding: 18px 18px 14px; background: linear-gradient(160deg, rgba(40, 24, 10, 0.86), rgba(16, 9, 4, 0.9)); border: 1px solid rgba(214, 150, 70, 0.55); border-radius: 10px; box-shadow: 0 14px 50px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(255, 140, 40, 0.07), 0 0 40px rgba(255, 120, 30, 0.12); }
+.rest-title { text-align: center; font-size: 17px; letter-spacing: 0.2em; text-transform: uppercase; color: #ffcf7a; text-shadow: 0 0 12px rgba(255, 150, 50, 0.45); }
+.rest-sub { text-align: center; font-style: italic; font-size: 13px; opacity: 0.75; margin: 6px 0 12px; }
+.rest-list { display: flex; flex-direction: column; gap: 4px; }
+.rest-list button { position: relative; padding: 8px 12px 8px 26px; text-align: left; font: inherit; font-size: 15px; color: #f6ecd8; background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.rest-list button::before { content: ''; position: absolute; left: 10px; top: 50%; width: 7px; height: 7px; margin-top: -4px; transform: rotate(45deg) scale(0.4); background: radial-gradient(#fff3c0, #ffa030 60%, #b04a10); opacity: 0; transition: opacity 0.15s, transform 0.2s; box-shadow: 0 0 8px #ff8a20; }
+.rest-list button.sel { background: linear-gradient(90deg, rgba(255, 170, 70, 0.18), rgba(255, 170, 70, 0.03)); border-color: rgba(255, 200, 120, 0.3); color: #ffe6b8; }
+.rest-list button.sel::before { opacity: 1; transform: rotate(45deg) scale(1); }
+.rest-list .rest-cancel { margin-top: 6px; font-size: 13.5px; opacity: 0.7; border-top: 1px solid rgba(255, 207, 122, 0.12); border-radius: 0 0 6px 6px; }
+.rest-list .rest-cancel.sel { opacity: 1; }
+.rest-hint { margin-top: 12px; text-align: center; font-family: system-ui, sans-serif; font-size: 11.5px; opacity: 0.55; }
+.rest-hint kbd { display: inline-block; min-width: 16px; padding: 0 4px; margin: 0 1px; border-radius: 3px; background: rgba(246, 236, 216, 0.85); color: #222; font-weight: 700; font-size: 10.5px; line-height: 16px; text-align: center; }

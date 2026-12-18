@@ -31,6 +31,7 @@ import { daylight, setTimeOfDay, GOLDEN_HOUR } from './world/atmosphere';
 import { buildFishing, updateFishing } from './game/fishing';
 import { buildSecrets, updateSecrets, secrets } from './game/secrets';
 import { buildLandmarks, updateLandmarks } from './world/landmarks';
+import { buildRest } from './game/rest';
 import { buildLife, updateLife } from './world/life';
 import { mausoleumDoor } from './world/fen/graveyard';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
@@ -198,6 +199,7 @@ for (const [x, z, k] of [[-10, 30, 'crate'], [10, 30, 'barrel'], [-28, 25, 'barr
 }
 buildBreakables();
 
+buildRest(); // campfire rest spots: after enemies, shrines and chests exist
 snapCamera();
 followSun(game.player.position);
 setTravelHandler(() => { cam.yaw = game.player.yaw; snapCamera(); });
