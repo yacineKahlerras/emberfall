@@ -626,7 +626,7 @@ export function updateFishing(dt: number) {
   const p = game.player;
   st.t += dt;
   // anything that breaks the calm puts the rod away: a blow, walking off, a conversation, death
-  const moved = input.isDown('KeyW') || input.isDown('KeyA') || input.isDown('KeyS') || input.isDown('KeyD') || input.isDown('ArrowUp') || input.isDown('ArrowDown') || input.isDown('ArrowLeft') || input.isDown('ArrowRight') || input.pressed('Space');
+  const moved = Math.hypot(input.moveAxis.x, input.moveAxis.y) > 0.3 || input.pressed('Space');
   const hurt = p.hp < st.hp - 0.01;
   st.hp = p.hp;
   if (!p.alive || game.mode === 'dead') { stop(true); return; }

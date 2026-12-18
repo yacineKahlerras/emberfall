@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { scene, grade } from '../core/engine';
 import { RAPIER, world, charController, isScenery } from '../core/physics';
-import { input } from '../core/input';
+import { input, rumble } from '../core/input';
 import { sfx, music } from '../core/audio';
 import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, emitStep, type SwingName } from './humanoid';
@@ -198,6 +198,7 @@ export class Player {
       if (this.blockAge < 0.25) {
         // perfect parry: no damage, attacker reels, time stutters
         sfx.parry();
+        rumble(0.15, 0.9, 90);
         fx.sparks(chest, new THREE.Color(6, 4.5, 1.5), 36, 12);
         flashLight(chest, new THREE.Color(1, 0.8, 0.4), 14, 0.25);
         damageNumber(chest.clone().add(new THREE.Vector3(0, 0.9, 0)), 'PARRY!', 'crit');
@@ -234,6 +235,7 @@ export class Player {
     feel.addShake(0.4);
     feel.freeze(0.05);
     sfx.hurt();
+    if (amount >= 20) rumble(0.9, 0.6, 280); else rumble(0.45, 0.35, 140);
     grade.uniforms.uHurt.value = 1;
     // a heavy blow throws a rider from the saddle
     if (ride.on && amount >= 20 && this.hp > 0) { knockOff(to.clone().negate()); this.roll = { t: 0.2, dir: to.clone().negate() }; }
@@ -316,11 +318,11 @@ export class Player {
     const riding = ride.on;
     const act = canAct && !riding; // on horseback: no rolls, blocks, flask, abilities or combos
     const wish = new THREE.Vector3();
+    let moveMag = 0;
     if (canAct) {
-      if (input.isDown('KeyW') || input.isDown('ArrowUp')) wish.add(fwd);
-      if (input.isDown('KeyS') || input.isDown('ArrowDown')) wish.sub(fwd);
-      if (input.isDown('KeyD') || input.isDown('ArrowRight')) wish.add(right);
-      if (input.isDown('KeyA') || input.isDown('ArrowLeft')) wish.sub(right);
+      const ax = input.moveAxis;
+      wish.addScaledVector(fwd, ax.y).addScaledVector(right, ax.x);
+      moveMag = Math.min(1, Math.hypot(ax.x, ax.y));
     }
     if (wish.lengthSq() > 0) wish.normalize();
     const aimDir = wish.lengthSq() ? wish.clone() : fwd.clone();
@@ -423,6 +425,7 @@ export class Player {
         if (this.charge >= 1 && !this.chargeFull) {
           this.chargeFull = true;
           sfx.upgrade();
+          rumble(0, 0.5, 80);
           flashLight(this.tipW, FIRE[1], 10, 0.4);
           fx.burst(this.tipW, FIRE[0], 20, 4, 0.12, -1);
         }
@@ -462,7 +465,7 @@ export class Player {
     if (this.drink) speed = WALK * 0.3;
     // a hard landing takes a beat to recover from
     if (this.landT > 0.3) speed *= 1 - (this.landT - 0.3) * 0.6;
-    let targetVel = wish.clone().multiplyScalar(speed);
+    let targetVel = wish.clone().multiplyScalar(speed * (this.sprinting ? 1 : moveMag));
     // ease into a run and ease out of it, rather than snapping to speed
     const curSpeed = Math.hypot(this.vel.x, this.vel.z);
     let accel = this.grounded ? (speed > curSpeed + 0.5 ? (this.sprinting ? 6.5 : 9) : 11) : 3;
@@ -596,6 +599,7 @@ export class Player {
         if (fall > 0.35 && !this.plunge) {
           const k = clamp(fall / 3.5, 0.2, 1);
           this.landT = Math.max(this.landT, k);
+          if (k > 0.5) rumble(0.5 * k, 0.1, 120);
           _step.set(this.position.x, this.position.y + 0.03, this.position.z);
           fx.dust(_step, Math.round(2 + k * 9));
           emitStep(_step, 0.5 + k * 0.6, 'player');

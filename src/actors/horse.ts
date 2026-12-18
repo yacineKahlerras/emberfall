@@ -762,7 +762,7 @@ export function rideSteer(dt: number, wish: THREE.Vector3, run: boolean, p: { ya
   let wantYaw = h.yaw, target = 0;
   if (control && wish.lengthSq() > 0) {
     wantYaw = Math.atan2(wish.x, wish.z);
-    target = run ? GALLOP : input.isDown('KeyC') ? WALK : TROT;
+    target = run ? GALLOP : input.isDown('KeyC') || Math.hypot(input.moveAxis.x, input.moveAxis.y) < 0.6 ? WALK : TROT;
   }
   h.drive(dt, wantYaw, target);
   p.yaw = h.yaw;

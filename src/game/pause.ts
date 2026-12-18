@@ -1,4 +1,4 @@
-import { input } from '../core/input';
+import { input, bindings, rebind, resetBindings, captureKey } from '../core/input';
 import { volume } from '../core/audio';
 import { feel } from './fx';
 import { cam } from './camera';
@@ -81,6 +81,13 @@ function journal() {
       </ul>`;
 }
 
+let keysOpen = false;
+function keysHtml() {
+  return `<details class="keys" ${keysOpen ? 'open' : ''}><summary data-act="keys">Key bindings</summary><div class="keygrid">`
+    + bindings().map((b) => `<span>${b.label}</span><button class="keybtn${b.changed ? ' changed' : ''}" data-act="rebind" data-id="${b.id}">${b.keyLabel}</button>`).join('')
+    + `</div><button class="pbtn" data-act="resetkeys">Reset keys</button></details>`;
+}
+
 function render() {
   el.innerHTML = `
     <div class="pause-card wide" style="max-height: 94vh; overflow-y: auto">
@@ -91,6 +98,7 @@ function render() {
       ${row('Mouse sensitivity', `<input type="range" min="0.3" max="2.5" step="0.05" value="${settings.sens}" data-set="sens"><em>${settings.sens.toFixed(2)}×</em>`)}
       ${row('Field of view', `<input type="range" min="50" max="85" step="1" value="${settings.fov}" data-set="fov"><em>${settings.fov}°</em>`)}
       ${row('Invert vertical look', `<input type="checkbox" ${settings.invertY ? 'checked' : ''} data-set="invertY">`)}
+      ${keysHtml()}
       <h3>Sound</h3>
       ${row('Master volume', `<input type="range" min="0" max="1" step="0.05" value="${settings.vol}" data-set="vol"><em>${Math.round(settings.vol * 100)}%</em>`)}
       ${row('Music volume', `<input type="range" min="0" max="1" step="0.05" value="${settings.mus}" data-set="mus"><em>${Math.round(settings.mus * 100)}%</em>`)}
@@ -127,7 +135,24 @@ el.addEventListener('click', (e) => {
   const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
   if (act === 'resume') closePause();
   if (act === 'save') { saveGame(); location.reload(); }
+  if (act === 'keys') keysOpen = !(e.target as HTMLElement).closest('details')?.open;
+  if (act === 'rebind') {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')!;
+    btn.textContent = 'Press a key…';
+    btn.classList.add('wait');
+    captureKey().then((code) => { if (code) rebind(btn.dataset.id!, code); if (open) rerenderKeeping(); });
+  }
+  if (act === 'resetkeys') { resetBindings(); rerenderKeeping(); }
 });
+
+/** re-render without losing the card's scroll position */
+function rerenderKeeping() {
+  const card = el.querySelector('.pause-card');
+  const top = card?.scrollTop ?? 0;
+  render();
+  const c2 = el.querySelector('.pause-card');
+  if (c2) c2.scrollTop = top;
+}
 
 export function openPause() {
   if (open) return;
@@ -148,7 +173,7 @@ export const pauseOpen = () => open;
 export function updatePause() {
   // Esc frees the mouse (the browser eats the key itself): treat that as "pause"
   const victory = !document.getElementById('victory')?.classList.contains('hidden');
-  if (wasLocked && !input.locked && game.mode === 'play' && !menuOpen() && !victory) openPause();
+  if (wasLocked && !input.locked && game.mode === 'play' && !menuOpen() && !victory && input.lastDevice !== 'pad') openPause();
   else if (open && input.pressed('Escape')) closePause();
   else if (!open && game.mode === 'play' && input.pressed('Escape') && !menuOpen()) { document.exitPointerLock?.(); openPause(); }
   wasLocked = input.locked;

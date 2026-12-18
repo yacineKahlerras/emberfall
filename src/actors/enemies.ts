@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rumble } from '../core/input';
 import { camera, scene } from '../core/engine';
 import { RAPIER, world, charController, isScenery } from '../core/physics';
 import { sfx, music } from '../core/audio';
@@ -232,7 +233,7 @@ const GOLEM_ATTACKS: Atk[] = [
     start: (e) => telegraph(e.position, 8, 1.35, new THREE.Color(2.4, 1.0, 0.2)),
     hit: (e) => { for (let i = 0; i < 3; i++) setTimeout(() => shockwave(e.position, 10 + i * 3, new THREE.Color(3, 1.5, 0.5)), i * 120); fx.debris(e.position, new THREE.Color(0x8a7f70), 30, 10, 0.4); feel.addShake(1.1); sfx.slam(); areaHit(e.position, 8, 26, e); } },
   { id: 'meteor', danger: true, swing: 'roar', min: 0, max: 30, weight: 2, cd: 10, windup: 1.2, strike: 0.6, recover: 0.6, peak: 0.4, hitU: 0.5, phase2: true,
-    start: (e) => { e.marks = Array.from({ length: 5 }, (_, i) => { const p = game.player.position.clone().add(new THREE.Vector3(range(-5, 5), 0, range(-5, 5))); if (i === 0) p.copy(game.player.position); telegraph(p, 2.4, 1.7); return p; }); sfx.roar(); },
+    start: (e) => { e.marks = Array.from({ length: 5 }, (_, i) => { const p = game.player.position.clone().add(new THREE.Vector3(range(-5, 5), 0, range(-5, 5))); if (i === 0) p.copy(game.player.position); telegraph(p, 2.4, 1.7); return p; }); (sfx.roar(), rumble(0.6, 0.2, 600)); },
     hit: (e) => { for (const m of e.marks) { const from = m.clone().add(new THREE.Vector3(range(-4, 4), 22, range(-4, 4))); spawnProjectile({ kind: 'rock', owner: 'enemy', from, vel: m.clone().setY(heightAt(m.x, m.z)).sub(from).multiplyScalar(1 / 0.55), damage: 20, splash: 2.4, size: 0.8, radius: 0.7, source: e }); } } },
 ];
 const TREANT_ATTACKS: Atk[] = [
@@ -247,7 +248,7 @@ const TREANT_ATTACKS: Atk[] = [
   { id: 'seeds', swing: 'throwR', min: 6, max: 24, weight: 2, cd: 6, windup: 0.9, strike: 0.3, recover: 0.6, peak: 0.55, hitU: 0.62, track: 5,
     hit: (e) => { const from = handPos(e).add(new THREE.Vector3(0, 0.5, 0)); for (let i = 0; i < (e.enraged ? 5 : 3); i++) { const to = game.player.position.clone().add(new THREE.Vector3(range(-3, 3), 0, range(-3, 3))); to.y = heightAt(to.x, to.z); const t = Math.max(0.8, from.distanceTo(to) / 13) * range(0.9, 1.15); spawnProjectile({ kind: 'seed', owner: 'enemy', from, vel: lob(from, to, 16, t), gravity: 16, damage: 14, splash: 2.2, size: 0.38, source: e }); } } },
   { id: 'thorns', danger: true, swing: 'roar', min: 0, max: 10, weight: 2, cd: 11, windup: 1.3, strike: 0.6, recover: 0.6, peak: 0.4, hitU: 0.5, phase2: true,
-    start: (e) => { telegraph(e.position, 7.5, 1.35, new THREE.Color(1.2, 2.4, 0.3)); sfx.roar(); },
+    start: (e) => { telegraph(e.position, 7.5, 1.35, new THREE.Color(1.2, 2.4, 0.3)); (sfx.roar(), rumble(0.6, 0.2, 600)); },
     hit: (e) => { for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; eruptSpikes(e.position.clone().add(new THREE.Vector3(Math.cos(a) * 4.5, 0, Math.sin(a) * 4.5)), 1.8, 'wood'); } areaHit(e.position, 7.5, 24, e); feel.addShake(0.9); sfx.slam(); } },
 ];
 const BROOD_ATTACKS: Atk[] = [
@@ -284,13 +285,13 @@ const CHIEF_ATTACKS: Atk[] = [
     start: (e) => telegraph(ahead(e, 2.4), 3.2, 1.05),
     hit: (e) => { const c = ahead(e, 2.4); shockwave(c, 7); fx.debris(c, new THREE.Color(0x6a5a48), 14, 7, 0.25); fx.dust(c, 12); feel.addShake(0.7); sfx.slam(); areaHit(c, 3.2, 26, e, false); } },
   { id: 'rush', swing: 'lunge', min: 4, max: 14, weight: 2, cd: 5, windup: 0.8, strike: 0.7, recover: 0.8, peak: 0.45, hitU: 0.6, lunge: 16, track: 8,
-    start: () => sfx.roar(),
+    start: () => (sfx.roar(), rumble(0.6, 0.2, 600)),
     during: (e) => { if (!e.hitDone && e.state === 'strike' && e.distToPlayer < 2.2) { e.hitDone = true; melee(e, 22, 2.6, Math.PI); feel.addShake(0.5); } if (rng() < 0.6) fx.dust(e.position, 2); } },
   { id: 'bombs', swing: 'throwR', min: 4, max: 20, weight: 2, cd: 7, windup: 0.9, strike: 0.3, recover: 0.6, peak: 0.55, hitU: 0.62,
     start: (e) => { e.marks = Array.from({ length: e.enraged ? 5 : 3 }, (_, i) => i === 0 ? game.player.position.clone() : game.player.position.clone().add(new THREE.Vector3(range(-4, 4), 0, range(-4, 4)))); for (const m of e.marks) telegraph(m.clone().setY(heightAt(m.x, m.z)), 2.4, 1.4, FIRE[2].clone().multiplyScalar(0.6)); },
     hit: (e) => { for (const m of e.marks) bomb(e, m.clone(), 16); } },
   { id: 'warcry', danger: true, swing: 'roar', min: 0, max: 30, weight: 1.5, cd: 16, windup: 0.5, strike: 1.0, recover: 0.4, peak: 0.3, hitU: 0.4, phase2: true,
-    start: () => sfx.roar(),
+    start: () => (sfx.roar(), rumble(0.6, 0.2, 600)),
     hit: (e) => { shockwave(e.position, 10, FIRE[1].clone()); areaHit(e.position, 4, 10, e); for (let i = 0; i < 2; i++) { const a = e.yaw + Math.PI + (i ? 0.7 : -0.7); const s = spawnEnemy('bandit', e.position.x + Math.sin(a) * 3, e.position.z + Math.cos(a) * 3, { elite: false }); s.summoned = true; s.state = 'chase'; fx.dust(s.position, 10); } } },
 ];
 // ---------- The restless dead of Gloamfen ----------
@@ -327,7 +328,7 @@ const LICH_ATTACKS: Atk[] = [
     start: (e) => { const n = e.enraged ? 6 : 4; e.marks = Array.from({ length: n }, (_, i) => i === 0 ? game.player.position.clone() : game.player.position.clone().add(new THREE.Vector3(range(-5, 5), 0, range(-5, 5)))); for (const m of e.marks) telegraph(m, 2, 1.2, FROST[1].clone()); },
     hit: (e) => { for (const m of e.marks) { eruptSpikes(m, 2, 'ice'); areaHit(m, 2, 18, e); } sfx.slam(); feel.addShake(0.5); } },
   { id: 'raise', swing: 'roar', min: 0, max: 30, weight: 1.5, cd: 15, windup: 1.0, strike: 0.6, recover: 0.6, peak: 0.3, hitU: 0.4,
-    start: () => sfx.roar(),
+    start: () => (sfx.roar(), rumble(0.6, 0.2, 600)),
     hit: (e) => { for (let i = 0; i < (e.enraged ? 3 : 2); i++) { const a = rng() * Math.PI * 2; const s = spawnEnemy('ghoul', e.position.x + Math.sin(a) * 4, e.position.z + Math.cos(a) * 4, { elite: false, buried: true }); s.summoned = true; s.rise(); } } },
   { id: 'blinkStrike', swing: 'cast', min: 0, max: 30, weight: 1.5, cd: 9, windup: 0.5, strike: 0.25, recover: 0.5, peak: 0.42, hitU: 0.5, phase2: true,
     start: (e) => e.blinkBehind(),
@@ -644,7 +645,7 @@ export class Enemy implements Hittable {
     shockwave(this.position, 14, c.clone());
     flashLight(this.position.clone().setY(this.position.y + 3), c, 30, 0.8);
     feel.addShake(0.8);
-    sfx.roar();
+    (sfx.roar(), rumble(0.6, 0.2, 600));
     if (this.humanoid) this.humanoid.setGlow(1.8);
     // roar before going all out
     this.attack = { id: 'roar', danger: true, swing: 'roar', min: 0, max: 99, weight: 0, cd: 0, windup: 0.3, strike: 0.9, recover: 0.4, peak: 0.25, hitU: 0.4, hit: (e) => areaHit(e.position, 4.5, 10, e) };
@@ -686,7 +687,7 @@ export class Enemy implements Hittable {
       flashLight(center, c[1], 40, 1.2);
       feel.addShake(1.2);
       sfx.slam();
-      sfx.roar();
+      (sfx.roar(), rumble(0.6, 0.2, 600));
     }
     // killing blow: knocked back along the hit and falls away from it
     this.knock.addScaledVector(info.dir, Math.min(6, info.knock * 0.6) + 2);
@@ -864,7 +865,7 @@ export class Enemy implements Hittable {
           shockwave(this.position, 12, new THREE.Color(4, 1.4, 0.4));
           fx.burst(this.position.clone().add(new THREE.Vector3(0, this.height * 0.5, 0)), this.bossColor()[1], 60, 8, 0.18);
           feel.addShake(0.9);
-          sfx.roar();
+          (sfx.roar(), rumble(0.6, 0.2, 600));
         }
         if (this.st > 2.4) this.setState('chase');
         break;

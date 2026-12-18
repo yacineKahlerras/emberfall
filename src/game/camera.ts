@@ -33,10 +33,13 @@ export function snapCamera() {
   updateCamera(1 / 60, true);
 }
 
+let recentreT = 0;
+
 export function updateCamera(dt: number, snap = false) {
   cam.t += dt;
   const m = input.consumeMouse();
-  updateLock(m.dx);
+  updateLock(m.dx - m.padDx + (m.flick || (m.recentre && lock.target ? 1 : 0)) * 100);
+  if (m.recentre && !lock.target) recentreT = 0.35;
   const locked = lock.target;
   if (locked && game.mode === 'play') {
     // keep the target framed: swing around behind the player, looking at the foe
@@ -48,6 +51,7 @@ export function updateCamera(dt: number, snap = false) {
     cam.pitch += (wantPitch - cam.pitch) * damp(3, dt);
     cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);
   } else if (game.mode === 'play' || game.mode === 'dead') {
+    if (recentreT > 0) { recentreT -= dt; cam.yaw += angleDelta(cam.yaw, game.player.yaw) * damp(14, dt); cam.pitch += (0.25 - cam.pitch) * damp(10, dt); }
     cam.yaw -= m.dx * SENS;
     cam.pitch = clamp(cam.pitch + m.dy * SENS, -0.35, 1.25);
     cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);

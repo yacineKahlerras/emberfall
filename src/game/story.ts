@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { input } from '../core/input';
+import { input, keyGlyph } from '../core/input';
 import { sfx, music, voice } from '../core/audio';
 import { pick } from '../core/math';
 import { Npc, type Talk } from '../actors/npcs';
@@ -620,7 +620,7 @@ export function updateStory(dt: number) {
       if (d < it.radius && d < bd) { bd = d; thing = it; }
     }
   }
-  ui.prompt(best ? `<kbd>E</kbd> Talk to ${best.name}` : thing ? `<kbd>E</kbd> ${thing.label}` : null, best ? best.position : thing?.pos);
+  ui.prompt(best ? `<kbd>${keyGlyph('KeyE')}</kbd> Talk to ${best.name}` : thing ? `<kbd>${keyGlyph('KeyE')}</kbd> ${thing.label}` : null, best ? best.position : thing?.pos);
   if (best && input.pressed('KeyE')) openDialog(best);
   else if (thing && input.pressed('KeyE')) thing.use();
 }

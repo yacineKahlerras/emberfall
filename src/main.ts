@@ -361,11 +361,11 @@ function frame() {
   ui.abilities(game.player.cooldowns.map((c, i) => c / ABILITIES[i].cd), game.player.charge, game.player.blocking);
   ui.combo(game.player.comboHits);
   ui.update(raw);
+  updatePause(); // before menus: Esc that closes the map must not also open the pause card
   updateMenus(raw);
   updateHunts();
   updateTips(raw);
   updatePurse(raw);
-  updatePause();
   if (game.mode === 'play') updateShards(dt);
   if (game.mode === 'play') updateSecrets(dt);
   if (game.mode === 'play') updateTrial(dt);

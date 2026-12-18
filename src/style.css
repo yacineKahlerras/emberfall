@@ -383,3 +383,18 @@ canvas { display: block; }
 .ware { transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
 .ware:hover:not(.off) { box-shadow: 0 0 16px rgba(255, 170, 70, 0.22), inset 0 0 0 1px rgba(255, 207, 122, 0.25); transform: translateX(2px); }
 .ware.off:hover { background: rgba(255, 220, 160, 0.06); border-color: rgba(255, 210, 140, 0.25); cursor: not-allowed; }
+
+/* pause: key bindings */
+details.keys { margin: 8px 0 4px; }
+details.keys summary { cursor: pointer; font: 14px Georgia, serif; color: #e8d6b4; letter-spacing: 0.05em; padding: 4px 0; }
+details.keys summary:hover { color: #ffcf7a; }
+.keygrid { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin: 6px 0; font: 13px Georgia, serif; color: #d9c8a6; }
+.keybtn { min-width: 74px; padding: 3px 8px; font: 12px/1.4 ui-monospace, monospace; color: #f6ecd8; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 210, 140, 0.35); border-bottom-width: 2px; border-radius: 5px; cursor: pointer; }
+.keybtn:hover { border-color: #ffcf7a; }
+.keybtn.changed { color: #ffcf7a; }
+.keybtn.wait { color: #fff; border-color: #ffcf7a; animation: keywait 0.8s ease-in-out infinite alternate; }
+@keyframes keywait { from { background: rgba(255, 200, 120, 0.08); } to { background: rgba(255, 200, 120, 0.3); } }
+details.keys { display: block; width: 100%; }
+details.keys summary { display: list-item; }
+details.keys .keygrid { width: 100%; }
+.pause-card { scrollbar-width: thin; scrollbar-color: rgba(255, 207, 122, 0.45) transparent; }
