@@ -15,6 +15,7 @@ const dropOrbAt = (p: THREE.Vector3) => dropOrb(p.clone().add(new THREE.Vector3(
 import { saveGame } from './save';
 import { huntLine } from './hunts';
 import { frontierSpots as FS } from '../world/frontier';
+import { WAYSIDE } from '../world/wayside';
 import { interiors } from '../world/interiors';
 import { questTarget, openShop } from './menus';
 
@@ -340,6 +341,21 @@ function southFolk() {
     new Npc('Marta the Trader', { skin: 0xe8b896, shirt: 0x6a3a5a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x3a2a1a, hairStyle: 'bun', dress: 0x6a3a5a, dressLength: 0.8, apron: 0xe8dcc0, belt: 0xd4af37 }, FS.merchant.x, FS.merchant.z, FS.merchantYaw, () => ({
       lines: [pick(['Potions, steel and stitching. Whatever keeps you breathing, I sell.', 'Since the Redcaps took the road, nobody comes to buy. You\'re a sight for sore eyes.'])],
       onEnd: () => openShop('Marta the Trader'),
+    })),
+    new Npc('Old Fenn', { skin: 0xc8a080, shirt: 0x5a4a38, pants: 0x3b3027, boots: 0x2a1f18, hair: 0xd8d8d0, beard: 0xd8d8d0, hood: 0x4a3e30, cape: 0x4a3e30 }, WAYSIDE.hermit.x + 1.6, WAYSIDE.hermit.z + 1.6, Math.PI + 0.8, () => {
+      const n = [...Array(12).keys()].filter((i) => quest.shards & (1 << i)).length;
+      const hints = [
+        'Embers fell from the sky the night the old king died. Twelve of them. I counted.',
+        'One glows at the top of the Old Watch, where the stair ends. Mind the archer.',
+        'Another sits on the mountain above the castle cliffs. You can see it from the east road at dusk.',
+        'The Hollow King keeps one by his altar. Of course he does.',
+        'Look where the land is high, or where the dead are thick. Embers like both.',
+      ];
+      return { lines: n >= 12 ? ['All twelve? Then the old king\'s fire lives in you now. Go gently, knight.'] : [`You carry ${n} of the twelve. I can feel them humming.`, pick(hints)] };
+    }),
+    new Npc('Pell the Tinker', { skin: 0xe0ac8a, shirt: 0x8a5a2a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x8a4a20, hat: 'cap', hatColor: 0x3a5a3a, apron: 0x6a4a2a, belt: 0xd4af37 }, WAYSIDE.waystation.x - 1.2, WAYSIDE.waystation.z + 2.4, 0.4, () => ({
+      lines: [pick(['Road\'s long and the heath is longer. Best stock up while you can.', 'Pell\'s the name, pots and potions the game. Mostly potions.'])],
+      onEnd: () => openShop('Pell the Tinker'),
     })),
     new Npc('Elsie', { skin: 0xf4d4bc, shirt: 0x6a8a3a, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xc8501a, hairStyle: 'ponytail', dress: 0x6a8a3a, dressLength: 0.6, blush: true }, ELSIE.x, ELSIE.z, 0.5, elsieTalk, [], 1.6, 0.68),
     new Npc('Cobb the Carter', { skin: 0xc58c6a, shirt: 0x8a6a3a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x6a4a2a, beard: 0x6a4a2a, hairStyle: 'short' }, FS.prisoner.x, FS.prisoner.z, Math.PI, cobb),
