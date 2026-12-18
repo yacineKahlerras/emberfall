@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { sfx } from '../core/audio';
 import { game } from './state';
-import { damageNumber, flashLight, fx, shockwave } from './fx';
+import { damageNumber, feel, flashLight, fx, shockwave } from './fx';
+import { pillarOfLight } from './levelfx';
+import { ui } from './ui';
 
 /**
  * Character progression: experience and levels, gold, and the healing flask.
@@ -52,6 +54,10 @@ function levelUp() {
   }
   flashLight(at.clone().setY(at.y + 2), new THREE.Color(1, 0.8, 0.4), 18, 0.8);
   damageNumber(at.clone().setY(at.y + 2.6), 'LEVEL UP', 'crit');
+  // the ceremony: a pillar of light, a breath of slow motion, the HUD coin rings out
+  pillarOfLight(at);
+  feel.slowmo(0.45);
+  ui.levelUp();
   sfx.levelUp();
   progress.onLevel?.(progress.level);
 }

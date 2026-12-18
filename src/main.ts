@@ -3,12 +3,13 @@ import { camera, composer, followSun, grade, timeUniform, bloom, scene, renderer
 import { world } from './core/physics';
 import { batch } from './core/batch';
 import { input } from './core/input';
-import { initAudio, sfx, music, ambience, type Biome } from './core/audio';
+import { initAudio, sfx, music, ambience, setListener, stepSound, installUiSounds, type Biome } from './core/audio';
+import { footEvents } from './actors/humanoid';
 import { range, rng } from './core/math';
 import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
 import { buildNature, updateNature, isFree, focusView } from './world/nature';
-import { updateInteriors } from './world/interiors';
+import { updateInteriors, indoor } from './world/interiors';
 import { updateCulling } from './core/cull';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
 import { buildTrial, updateTrial } from './game/trials';
@@ -212,6 +213,8 @@ function start(cont = saved) {
   if (game.mode !== 'start') return;
   if (cont && loadGame()) { cam.yaw = game.player.yaw; snapCamera(); restoreHunt(); }
   initAudio();
+  installUiSounds();
+  footEvents.onStep = stepSound;
   ui.hideStart();
   ui.showHud(true);
   ui.swordName(game.player.swordName, false);
@@ -293,6 +296,7 @@ function frame() {
   }
   if (boss) ui.boss(boss.def.boss![0], Math.max(0, boss.hp / boss.maxHp));
   else ui.boss(null);
+  music.setBoss(!!boss);
 
   // zone banners
   zoneT -= raw;
@@ -302,6 +306,7 @@ function frame() {
     if (z !== lastZone) {
       lastZone = z;
       if (z !== 'fields') ui.banner(...ZONE_NAMES[z]);
+      music.discover(z);
     }
   }
 
@@ -332,6 +337,7 @@ function frame() {
   updateCulling(raw, game.player.position);
   updateGrass(game.player.position, game.player.position);
   if (!debugView.on) updateCamera(raw);
+  setListener(camera.position, cam.yaw);
   updateSunSprite();
   updateWeather(dt, camera.position, game.player.position);
   updateLife(raw, camera.position, game.player.position);
@@ -366,6 +372,7 @@ function frame() {
     if (input.pressed('KeyN')) ui.toast(music.toggle() ? 'Music on' : 'Music off');
     const BIOME: Record<Zone, Biome> = { city: 'town', hamlet: 'town', castle: 'haunt', graveyard: 'haunt', ruins: 'haunt', forestW: 'forest', forestE: 'forest', lake: 'field', fields: 'field', bandits: 'field', marsh: 'marsh', stones: 'heath' };
     const nearWoods = [FOREST_S, PINES_W].some((f) => Math.hypot(pp.x - f.x, pp.z - f.z) < f.r);
+    ambience.indoors = indoor.k;
     ambience.update(raw, nearWoods && BIOME[lastZone] === 'field' ? 'forest' : BIOME[lastZone], pp.y);
   }
   updateSave(raw);

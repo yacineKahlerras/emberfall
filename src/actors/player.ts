@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { scene, grade } from '../core/engine';
 import { RAPIER, world, charController, isScenery } from '../core/physics';
 import { input } from '../core/input';
-import { sfx } from '../core/audio';
+import { sfx, music } from '../core/audio';
 import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, emitStep, type SwingName } from './humanoid';
 import { interactables } from '../game/interact';
@@ -246,6 +246,7 @@ export class Player {
     this.deadT = 0;
     this.attack = this.roll = this.leap = this.drink = null;
     sfx.death();
+    music.stinger('death');
     game.mode = 'dead';
   }
 
@@ -574,6 +575,7 @@ export class Player {
     if (act && input.pressed('Space') && this.grounded && !this.attack && !this.roll && !this.leap) {
       this.vy = JUMP;
       this.grounded = false;
+      sfx.jump();
       fx.dust(this.position, 6);
     }
     this.vy -= GRAVITY * dt;

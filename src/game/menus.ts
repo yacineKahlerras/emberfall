@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { input } from '../core/input';
-import { sfx } from '../core/audio';
+import { sfx, installUiSounds } from '../core/audio';
 import { angleDelta, smoothstep } from '../core/math';
 import { game } from './state';
 import { quest } from './story';
@@ -13,6 +13,8 @@ import { ui } from './ui';
 import { shrines } from './interact';
 import { fx, damageNumber } from './fx';
 import { progress, spendGold, addPotion, upgradeFlask } from './progress';
+import { MAP_SPAN, FOG_N, revealed, paintMask, fogVersion, updateFog } from './fog';
+import { updateHud } from './hud';
 import {
   heightAt, roadDistance, edgeRadius, ZONE_NAMES, type Zone, CITY, CASTLE, LAKE, FOREST_W, FOREST_E, FOREST_S, PINES_W,
   MARSH, MARSH_WATER, HAMLET, BANDITS, GRAVEYARD, RUINS, STONES, distCastle,
@@ -136,11 +138,14 @@ const mapEl = $('worldmap');
 const mapCanvas = $('map-canvas') as HTMLCanvasElement;
 const mapPins = $('map-pins');
 const mapHint = $('map-hint');
-const SPAN = 330; // world units from center to the map edge
+const mapWrap = mapEl.querySelector('.map-wrap') as HTMLElement;
+const mapInner = mapEl.querySelector('.map-inner') as HTMLElement;
+const fogCanvas = $('map-fog') as HTMLCanvasElement;
+const SPAN = MAP_SPAN; // world units from center to the map edge
 let mapBaked = false;
 
 function bakeMap() {
-  const N = 360;
+  const N = 448;
   mapCanvas.width = mapCanvas.height = N;
   const ctx = mapCanvas.getContext('2d')!;
   const img = ctx.createImageData(N, N);
@@ -182,6 +187,110 @@ function bakeMap() {
 
 const toMap = (x: number, z: number) => [((x / SPAN) * 0.5 + 0.5) * 100, ((z / SPAN) * 0.5 + 0.5) * 100];
 
+// ---------- fog of war: unexplored land lies under blank, faintly inked parchment ----------
+const FOG_PX = 384;
+let fogPaper: HTMLCanvasElement | null = null;
+let fogDrawn = -1;
+const fogMask = document.createElement('canvas');
+fogMask.width = fogMask.height = FOG_N;
+function paperTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = FOG_PX;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(FOG_PX / 2, FOG_PX / 2, FOG_PX * 0.1, FOG_PX / 2, FOG_PX / 2, FOG_PX * 0.75);
+  grad.addColorStop(0, '#e2cfa2');
+  grad.addColorStop(1, '#c8ad78');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, FOG_PX, FOG_PX);
+  // fibres and blotches, seeded so it looks the same every time
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = rnd() < 0.5 ? 'rgba(120, 84, 40, 0.07)' : 'rgba(255, 246, 220, 0.08)';
+    g.fillRect(rnd() * FOG_PX, rnd() * FOG_PX, 1 + rnd() * 3, 1 + rnd() * 1.5);
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * FOG_PX, y = rnd() * FOG_PX, r = 10 + rnd() * 40;
+    const b = g.createRadialGradient(x, y, 0, x, y, r);
+    b.addColorStop(0, 'rgba(140, 100, 50, 0.08)');
+    b.addColorStop(1, 'rgba(140, 100, 50, 0)');
+    g.fillStyle = b;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // faint hatching, as if a cartographer had only sketched the unknown
+  g.strokeStyle = 'rgba(110, 76, 36, 0.06)';
+  g.lineWidth = 1;
+  for (let i = -FOG_PX; i < FOG_PX * 2; i += 7) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + FOG_PX * 0.5, FOG_PX); g.stroke(); }
+  return c;
+}
+function drawFog() {
+  if (fogDrawn === fogVersion()) return;
+  fogDrawn = fogVersion();
+  fogPaper ??= paperTexture();
+  fogCanvas.width = fogCanvas.height = FOG_PX;
+  const g = fogCanvas.getContext('2d')!;
+  g.drawImage(fogPaper, 0, 0);
+  paintMask(fogMask.getContext('2d')!);
+  g.globalCompositeOperation = 'destination-out';
+  g.filter = `blur(${FOG_PX / FOG_N * 1.4}px)`;
+  g.imageSmoothingEnabled = true;
+  g.drawImage(fogMask, 0, 0, FOG_PX, FOG_PX);
+  g.filter = 'none';
+  g.globalCompositeOperation = 'source-over';
+}
+
+// ---------- zoom (wheel, toward the cursor) and drag to pan ----------
+const view = { z: 1, x: 0, y: 0 };
+const MAX_ZOOM = 2.6;
+function applyView() {
+  const w = mapWrap.clientWidth;
+  view.x = Math.min(0, Math.max(w - w * view.z, view.x));
+  view.y = Math.min(0, Math.max(w - w * view.z, view.y));
+  mapInner.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
+  mapInner.style.setProperty('--iz', String(1 / view.z));
+  mapWrap.classList.toggle('zoomed', view.z > 1.01);
+}
+function zoomAt(mx: number, my: number, z: number) {
+  z = Math.min(MAX_ZOOM, Math.max(1, z));
+  // keep the point under the cursor fixed
+  view.x = mx - ((mx - view.x) / view.z) * z;
+  view.y = my - ((my - view.y) / view.z) * z;
+  view.z = z;
+  applyView();
+}
+mapWrap.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = mapWrap.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, view.z * Math.pow(1.0018, -e.deltaY));
+}, { passive: false });
+let drag: { x: number; y: number; vx: number; vy: number; moved: number } | null = null;
+mapWrap.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: 0 };
+});
+addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+  if (drag.moved > 4 && view.z > 1.01) {
+    mapWrap.classList.add('dragging');
+    view.x = drag.vx + dx;
+    view.y = drag.vy + dy;
+    applyView();
+  }
+});
+addEventListener('pointerup', () => {
+  // let the click that ends a drag know it was a drag
+  if (drag && drag.moved > 4) { dragged = true; setTimeout(() => (dragged = false), 0); }
+  drag = null;
+  mapWrap.classList.remove('dragging');
+});
+let dragged = false;
+mapWrap.addEventListener('dblclick', (e) => {
+  const r = mapWrap.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, view.z > 1.5 ? 1 : 2.2);
+});
+
 function nearEnemies() {
   const p = game.player.position;
   return game.enemies.some((e) => e.engaged && e.position.distanceTo(p) < 35);
@@ -193,13 +302,18 @@ function openMap() {
   mapOpen = true;
   game.mode = 'menu';
   mapEl.classList.remove('hidden');
+  mapEl.classList.remove('opening'); void mapEl.offsetWidth; mapEl.classList.add('opening');
   document.exitPointerLock?.();
+  drawFog();
+  view.z = 1; view.x = view.y = 0;
+  applyView();
   drawMapPins();
-  sfx.pick();
+  sfx.open();
 }
-function closeMap() {
+function closeMap(quiet = false) {
   mapOpen = false;
   mapEl.classList.add('hidden');
+  if (!quiet) sfx.close();
   if (game.mode === 'menu') game.mode = 'play';
 }
 
@@ -209,6 +323,7 @@ function drawMapPins() {
     const [u, v] = toMap(x, z);
     const el = document.createElement('div');
     el.className = `mpin ${cls}`;
+    // labels keep a fixed size on screen while the map zooms
     el.style.left = `${u}%`;
     el.style.top = `${v}%`;
     el.innerHTML = html;
@@ -217,35 +332,45 @@ function drawMapPins() {
     return el;
   };
   // a place with a boss lair on it lifts its name above the lair's marker
+  // towns are common knowledge; everything else must be found first
+  const known = (x: number, z: number, slack = 2) => revealed(x, z, slack);
   for (const pl of places) {
+    if (pl.kind !== 'town' && !known(pl.x, pl.z)) continue;
     const crowded = lairs.some((l) => l.alive() && Math.hypot(l.pos.x - pl.x, l.pos.z - pl.z) < 26);
-    add(pl.x, pl.z, `label ${pl.kind}${crowded ? ' above' : ''}`, `<span>${pl.name}</span>`);
+    add(pl.x, pl.z, `label ${pl.kind}${crowded ? ' above' : ''}`, `<i></i><span>${pl.name}</span>`);
   }
-  for (const [zone, at] of [['forestW', FOREST_W], ['forestE', FOREST_E]] as const) add(at.x, at.z, 'label region', `<span>${ZONE_NAMES[zone][0]}</span>`);
-  add(MARSH.x + 18, MARSH.z - 22, 'label region', `<span>${ZONE_NAMES.marsh[0]}</span>`);
-  add(FOREST_S.x + 6, FOREST_S.z + 16, 'label region small', '<span>Bramblewood</span>');
-  add(PINES_W.x, PINES_W.z, 'label region small', '<span>The Dark Pines</span>');
-  for (const l of lairs) if (l.alive()) add(l.pos.x, l.pos.z, 'boss', '<i></i>', l.name);
+  const region = (x: number, z: number, cls: string, name: string) => { if (known(x, z, 4)) add(x, z, `label region${cls}`, `<span>${name}</span>`); };
+  for (const [zone, at] of [['forestW', FOREST_W], ['forestE', FOREST_E]] as const) region(at.x, at.z, '', ZONE_NAMES[zone][0]);
+  region(MARSH.x + 18, MARSH.z - 22, '', ZONE_NAMES.marsh[0]);
+  region(FOREST_S.x + 6, FOREST_S.z + 16, ' small', 'Bramblewood');
+  region(PINES_W.x, PINES_W.z, ' small', 'The Dark Pines');
+  for (const l of lairs) if (l.alive() && known(l.pos.x, l.pos.z)) add(l.pos.x, l.pos.z, 'boss', '<i></i>', l.name);
   const danger = nearEnemies();
   const found = [...Array(12).keys()].filter((i) => quest.shards & (1 << i)).length;
-  mapHint.textContent = (danger ? 'Enemies are near: you cannot travel now' : 'Click a discovered shrine to travel there · M / Esc to close') + ` · Ember Shards ${found}/12`;
+  mapHint.innerHTML = (danger ? '<b class="warn">Enemies are near: you cannot travel now</b>' : 'Click a discovered shrine to travel') + ` · Scroll to zoom, drag to pan · <b>M</b> / <b>Esc</b> close · Ember Shards <b>${found}/12</b>`;
   for (const s of shrines) {
-    const el = add(s.pos.x, s.pos.z, `shrine${s.found ? '' : ' unknown'}`, `<i></i><span>${s.found ? s.name : '?'}</span>`);
-    if (s.found && !danger) el.addEventListener('click', () => travel(s));
+    if (!s.found && !known(s.pos.x, s.pos.z)) continue;
+    const el = add(s.pos.x, s.pos.z, `shrine${s.found ? '' : ' unknown'}${s.found && danger ? ' blocked' : ''}`, `<i></i><span>${s.found ? s.name : '?'}</span>`);
+    if (s.found && !danger) {
+      el.setAttribute('role', 'button');
+      el.addEventListener('click', () => { if (!dragged) travel(s); });
+    }
   }
   if (questTarget.pos) add(questTarget.pos.x, questTarget.pos.z, 'quest', '<i></i>');
   if (horse && !ride.on) add(horse.pos.x, horse.pos.z, 'horse', '<i></i>', `${HORSE_NAME} (G to whistle)`);
   const p = game.player;
   // underground in the barrow: show the player at its door
   const under = inCrypt(p.position.x, p.position.z);
-  const me = add(under ? mausoleumDoor.pos.x : p.position.x, under ? mausoleumDoor.pos.z : p.position.z, 'me', '<i></i>');
-  (me.firstChild as HTMLElement).style.transform = `rotate(${Math.PI - p.yaw}rad)`;
+  const me = add(under ? mausoleumDoor.pos.x : p.position.x, under ? mausoleumDoor.pos.z : p.position.z, 'me',
+    '<b class="cone"></b><em class="ring"></em><i><svg viewBox="0 0 24 24"><path d="M12 2 L20 21 L12 16.5 L4 21 Z"/></svg></i>');
+  (me.querySelector('i') as HTMLElement).style.transform = `rotate(${Math.PI - p.yaw}rad)`;
+  (me.querySelector('.cone') as HTMLElement).style.transform = `rotate(${Math.PI - game.camYaw}rad)`;
 }
 
 let travelT = -1;
 let travelTo: THREE.Vector3 | null = null;
 function travel(s: { pos: THREE.Vector3; name: string }) {
-  closeMap();
+  closeMap(true);
   game.mode = 'menu';
   sfx.warp();
   ui.fade(true);
@@ -312,12 +437,15 @@ export function openShop(name: string) {
   justOpened = true;
   game.mode = 'menu';
   shopEl.classList.remove('hidden');
+  shopEl.classList.remove('opening'); void shopEl.offsetWidth; shopEl.classList.add('opening');
   document.exitPointerLock?.();
   drawShop();
+  sfx.open();
 }
 function closeShop() {
   shopOpen = false;
   shopEl.classList.add('hidden');
+  sfx.close();
   if (game.mode === 'menu') game.mode = 'play';
 }
 function drawShop() {
@@ -337,8 +465,8 @@ function drawShop() {
 }
 function buy(i: number) {
   const w = WARES[i];
-  if (!w || w.can()) return;
-  if (!spendGold(w.price())) { sfx.block(); shopEl.classList.remove('shake'); void shopEl.offsetWidth; shopEl.classList.add('shake'); return; }
+  if (!w || w.can()) { if (w) sfx.error(); return; }
+  if (!spendGold(w.price())) { sfx.error(); shopEl.classList.remove('shake'); void shopEl.offsetWidth; shopEl.classList.add('shake'); return; }
   w.buy();
   sfx.shop();
   damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.3, 0)), w.name, 'gold');
@@ -348,6 +476,8 @@ function buy(i: number) {
 // ======================================================================
 export function updateMenus(raw: number) {
   const p = game.player;
+  updateHud(raw);
+  if (game.mode === 'play' && !inCrypt(p.position.x, p.position.z)) updateFog(raw, p.position.x, p.position.z);
   // discover shrines by walking up to them
   for (const s of shrines) {
     if (!s.found && Math.hypot(s.pos.x - p.position.x, s.pos.z - p.position.z) < 14) {
@@ -386,5 +516,6 @@ let onTravel: (() => void) | null = null;
 export function setTravelHandler(fn: () => void) { onTravel = fn; }
 export const menuOpen = () => mapOpen || shopOpen;
 
-$('map-close').addEventListener('click', closeMap);
+$('map-close').addEventListener('click', () => closeMap());
+installUiSounds(); // hover / click on every button, ware, map shrine and pause row (idempotent)
 $('shop-close').addEventListener('click', closeShop);

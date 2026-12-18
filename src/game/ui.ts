@@ -13,6 +13,46 @@ const el = {
 };
 
 let hpGhost = 1, bossGhost = 1;
+// last-written values, so per-frame calls only touch the DOM when something changes
+let hpW = -1, hpTxt = '', ghostW = -1;
+const cdShown: number[] = [];
+let questKey = '', distTxt = '';
+/** Interact prompt: its text, icon and (optional) world anchor; hud.ts places it on screen. */
+export const promptState = { text: null as string | null, pos: null as { x: number; y: number; z: number } | null, kind: 'hand' };
+/** Something worth the player's attention happened: the breathing HUD wakes up (hud.ts reads it). */
+export const hudWake = { t: 0, ping() { hudWake.t = performance.now(); } };
+
+const PROMPT_ICONS: Record<string, string> = {
+  talk: '<path d="M4 5 h16 a2 2 0 0 1 2 2 v8 a2 2 0 0 1 -2 2 h-9 l-5 4 v-4 h-2 a2 2 0 0 1 -2 -2 v-8 a2 2 0 0 1 2 -2 Z M8 11 h.01 M12 11 h.01 M16 11 h.01"/>',
+  hand: '<path d="M8 13 V5.5 a1.5 1.5 0 0 1 3 0 V11 M11 10.5 V4 a1.5 1.5 0 0 1 3 0 V11 M14 10.5 V5 a1.5 1.5 0 0 1 3 0 V12 M17 9 a1.5 1.5 0 0 1 3 0 V14 c0 4 -3 7 -7 7 c-3 0 -4.5 -1.5 -6.5 -4 L3.5 12.5 a1.6 1.6 0 0 1 2.5 -2 L8 13"/>',
+  chest: '<path d="M3 10 h18 v10 h-18 Z M3 10 c0 -4 2 -6 9 -6 c7 0 9 2 9 6 M10.5 10 v4 h3 v-4 M3 14 h7.5 M13.5 14 h7.5"/>',
+  fish: '<path d="M14 3 v10 a5 5 0 0 1 -10 0 v-2 l3 2 M14 3 a2 2 0 1 1 0.01 0 M17 6 l3 -3"/>',
+  horse: '<path d="M6 21 v-6 c0 -4 2 -7 5 -9 l1 -3 l2 3 c3 1 5 3 6 6 l-2 2 l-3 -2 l-2 3 v6 M9 11 c1 -1 2 -1 3 0"/>',
+  pray: '<path d="M12 2 C14 7 18 8 16.5 13.5 C15.5 17 13 18.5 12 20 C11 18.5 8.5 17 7.5 13.5 C6 8 10 7 12 2 Z M12 12 c1 2 1.5 3 0 5 c-1.5 -2 -1 -3 0 -5 M4 22 h16"/>',
+  read: '<path d="M6 3 h11 a2 2 0 0 1 2 2 v14 a2 2 0 0 1 -2 2 h-11 a2 2 0 0 1 -2 -2 v-14 a2 2 0 0 1 2 -2 Z M8 8 h7 M8 12 h7 M8 16 h4"/>',
+  gather: '<path d="M5 19 C5 10 10 5 20 4 C19 14 14 19 5 19 Z M5 19 L13 11 M4 21 l1 -2"/>',
+  stairs: '<path d="M3 20 h4 v-4 h4 v-4 h4 v-4 h4 v-4 h2 M3 20 h18"/>',
+};
+function promptKind(text: string): string {
+  const t = text.toLowerCase();
+  if (t.includes('talk')) return 'talk';
+  if (t.includes('chest') || t.includes('open') || t.includes('unlock')) return 'chest';
+  if (t.includes('fish')) return 'fish';
+  if (t.includes('mount') || t.includes('ride')) return 'horse';
+  if (t.includes('pray') || t.includes('kneel') || t.includes('altar') || t.includes('shrine')) return 'pray';
+  if (t.includes('read') || t.includes('board') || t.includes('sign')) return 'read';
+  if (t.includes('pick') || t.includes('gather')) return 'gather';
+  if (t.includes('descend') || t.includes('climb')) return 'stairs';
+  return 'hand';
+}
+const promptIco = document.createElement('i');
+promptIco.className = 'pr-ico';
+const promptText = document.createElement('span');
+promptText.className = 'pr-text';
+const promptBox = document.createElement('div');
+promptBox.className = 'pr-box';
+promptBox.append(promptIco, promptText);
+
 // the purse counter rolls up to the real total instead of jumping
 let goldShown = -1, goldTarget = 0, goldTick = 0;
 let bannerTimer = 0, toastTimer = 0, bannerAge = 9;
@@ -30,9 +70,12 @@ export const ui = {
   abilities(cds: number[], charge: number, blocking: boolean) {
     const slots = el.abilities.children;
     for (let i = 0; i < cds.length; i++) {
+      const k = Math.round(cds[i] * 400) / 400; // ~1° of sweep: skip writes that would not show
+      if (cdShown[i] === k) continue;
+      cdShown[i] = k;
       const s = slots[i + 1] as HTMLElement;
-      s.style.setProperty('--cd', String(cds[i]));
-      s.classList.toggle('ready', cds[i] <= 0);
+      s.style.setProperty('--cd', String(k));
+      s.classList.toggle('ready', k <= 0);
     }
     (slots[0] as HTMLElement).classList.toggle('active', charge > 0);
     el.abilities.querySelector('.shield-slot')!.classList.toggle('active', blocking);
@@ -49,11 +92,17 @@ export const ui = {
   },
   health(hp: number, max: number) {
     const k = Math.max(0, hp / max);
-    el.hpFill.style.width = `${k * 100}%`;
+    if (k !== hpW) {
+      if (k < hpW) hudWake.ping(); // hurt: the HUD comes back
+      hpW = k;
+      el.hpFill.style.width = `${k * 100}%`;
+      el.hpFill.classList.toggle('low', k < 0.3);
+    }
     hpGhost = Math.max(k, hpGhost - 0.008);
-    el.hpGhost.style.width = `${hpGhost * 100}%`;
-    el.hpText.textContent = `${Math.ceil(Math.max(0, hp))} / ${max}`;
-    el.hpFill.classList.toggle('low', k < 0.3);
+    if (hpGhost !== ghostW) { ghostW = hpGhost; el.hpGhost.style.width = `${hpGhost * 100}%`; }
+    const txt = `${Math.ceil(Math.max(0, hp))} / ${max}`;
+    if (txt !== hpTxt) { hpTxt = txt; el.hpText.textContent = txt; }
+    el.hud.classList.toggle('hurt', k < 0.999);
   },
   swordName(name: string, glow: boolean) {
     sword.name = name;
@@ -66,14 +115,33 @@ export const ui = {
     el.sword.textContent = n ? `${sword.name} +${n}` : sword.name;
   },
   quest(title: string, text: string, dist: number | null) {
-    el.questTitle.textContent = title;
-    el.questText.textContent = text;
-    el.questDist.textContent = dist == null ? '' : `${Math.round(dist)} m away`;
+    const key = `${title}\n${text}`;
+    if (key !== questKey) {
+      if (questKey) hudWake.ping(); // a new objective: show it
+      questKey = key;
+      el.questTitle.textContent = title;
+      el.questText.textContent = text;
+    }
+    const d = dist == null ? '' : `${Math.round(dist)} m away`;
+    if (d !== distTxt) { distTxt = d; el.questDist.textContent = d; }
   },
-  questFlash() { el.quest.classList.remove('flash'); void el.quest.offsetWidth; el.quest.classList.add('flash'); },
-  prompt(text: string | null) {
+  questFlash() { hudWake.ping(); el.quest.classList.remove('flash'); void el.quest.offsetWidth; el.quest.classList.add('flash'); },
+  /**
+   * The "E  Talk to Maren" prompt. Pass `worldPos` (the target's feet or centre) and it floats
+   * over the target instead of sitting mid-screen. The icon is read from the label.
+   */
+  prompt(text: string | null, worldPos?: { x: number; y: number; z: number } | null) {
+    promptState.pos = worldPos ?? null;
+    if (text === promptState.text) return;
+    const was = promptState.text;
+    promptState.text = text;
     el.prompt.classList.toggle('hidden', !text);
-    if (text) el.prompt.innerHTML = text;
+    if (!text) return;
+    if (!promptBox.parentNode) { el.prompt.textContent = ''; el.prompt.appendChild(promptBox); }
+    const kind = promptKind(text.replace(/<[^>]+>/g, ''));
+    if (kind !== promptState.kind || !promptIco.innerHTML) { promptState.kind = kind; promptIco.innerHTML = `<svg viewBox="0 0 24 24">${PROMPT_ICONS[kind]}</svg>`; }
+    promptText.innerHTML = text;
+    if (!was) { promptBox.classList.remove('in'); void promptBox.offsetWidth; promptBox.classList.add('in'); }
   },
   dialog(name: string | null, text = '') {
     el.dialog.classList.toggle('hidden', !name);
@@ -90,6 +158,11 @@ export const ui = {
     bossGhost = Math.max(k, bossGhost - 0.004);
     el.bossGhost.style.width = `${bossGhost * 100}%`;
   },
+  /** Level-up beat on the HUD: the coin rings out and the health bar glows full. */
+  levelUp() {
+    hudWake.ping();
+    for (const e of [el.lvl, el.hpFill.parentElement!]) { e.classList.remove('lvlup'); void e.offsetWidth; e.classList.add('lvlup'); }
+  },
   banner(title: string, sub: string) {
     // a banner already on screen gets at least 1.6 s before the next replaces it
     if (bannerTimer > 0 && bannerAge < 1.6) {
@@ -97,6 +170,7 @@ export const ui = {
       return;
     }
     bannerAge = 0;
+    el.banner.classList.toggle('level', /^Level \d+$/.test(title));
     el.bannerTitle.textContent = title;
     el.bannerSub.textContent = sub;
     el.banner.classList.remove('show');
@@ -156,3 +230,20 @@ export const ui = {
     if (toastTimer > 0 && (toastTimer -= dt) <= 0) el.toast.classList.remove('show');
   },
 };
+
+// ---------- title screen: embers drifting up behind the card ----------
+{
+  const layer = document.getElementById('title-embers');
+  if (layer) {
+    let seed = 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 34; i++) {
+      const e = document.createElement('i');
+      const s = 2 + rnd() * 3.5;
+      e.style.cssText = `left:${(rnd() * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;` +
+        `--dx:${((rnd() - 0.5) * 160).toFixed(0)}px;--o:${(0.35 + rnd() * 0.6).toFixed(2)};` +
+        `animation-duration:${(7 + rnd() * 9).toFixed(1)}s,${(1.4 + rnd() * 2).toFixed(1)}s;animation-delay:${(-rnd() * 16).toFixed(1)}s,${(-rnd() * 3).toFixed(1)}s`;
+      layer.appendChild(e);
+    }
+  }
+}

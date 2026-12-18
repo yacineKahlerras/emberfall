@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { camera, scene } from '../core/engine';
 import { RAPIER, world, charController, isScenery } from '../core/physics';
-import { sfx } from '../core/audio';
+import { sfx, music } from '../core/audio';
 import { angleDelta, clamp, damp, range, rng, pick } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, type Pose, type SwingName, type Look } from './humanoid';
 import { WolfModel, SpiderModel, type BeastMode } from './beasts';
@@ -604,7 +604,7 @@ export class Enemy implements Hittable {
     } else if (k === 'skeleton' || k === 'shieldSkel' || k === 'archer' || k === 'mage') {
       fx.sparks(hitPos, undefined, 16);
       fx.debris(hitPos, new THREE.Color(0xe8e2d0), 3, 4, 0.12);
-      sfx.clang();
+      sfx.impact('bone', !!info.heavy);
       this.knock.addScaledVector(info.dir, info.knock);
     } else if (k === 'wolf' || k === 'spider' || k === 'spiderling') {
       fx.burst(hitPos, k === 'wolf' ? new THREE.Color(1.6, 0.2, 0.15) : VENOM[1].clone().multiplyScalar(0.6), 12, 4, 0.1, 10);
@@ -613,7 +613,7 @@ export class Enemy implements Hittable {
     } else if (k === 'treant') {
       fx.debris(hitPos, new THREE.Color(0x5a4030), 5, 5, 0.18);
       fx.burst(hitPos, new THREE.Color(0.5, 1.6, 0.3), 10, 4, 0.1, 6);
-      sfx.hit(true);
+      sfx.impact('wood', true);
       this.knock.addScaledVector(info.dir, info.knock * 0.06);
     } else {
       fx.sparks(hitPos, k === 'brood' ? VENOM[0] : new THREE.Color(5, 2.5, 0.8), 22, 10);
@@ -710,7 +710,7 @@ export class Enemy implements Hittable {
       if (fightKills >= 3 && !this.isBoss) feel.slowmo(0.45);
       fightKills = 0;
     }
-    if (this.isBoss) feel.slowmo(1.4);
+    if (this.isBoss) { feel.slowmo(1.4); music.stinger('victory'); }
     if (rng() < (k === 'slime' ? 0.3 : 0.45)) dropOrb(this.position);
     if (this.isBoss) for (let i = 0; i < 6; i++) dropOrb(this.position);
     // bounty: experience straight away, gold and the odd flask charge on the ground
@@ -1209,6 +1209,7 @@ export class Enemy implements Hittable {
     if (k === 'slime' || k === 'spiderling') return;
     if (a.windup < 0.3 && !a.danger) return; // quick follow-ups in a chain: the opener already warned you
     const color = a.danger ? GLINT_RED : GLINT;
+    if (this.distToPlayer < 25) sfx.glint(!!a.danger);
     const size = (a.danger ? 1.6 : 1.05) * (this.isBoss ? 1.9 : this.elite ? 1.25 : 1);
     const h = this.humanoid;
     if (h) {
@@ -1242,7 +1243,7 @@ export class Enemy implements Hittable {
     const sz = this.isBoss ? 2.2 : this.scale * (this.elite ? 1.2 : 1);
     if (!this.dissolving) {
       this.dissolving = true;
-      if (this.distToPlayer < 18) sfx.hiss();
+      if (this.distToPlayer < 18) sfx.dissolve();
     }
     if (k < 1) {
       // embers lift off the body as it sinks
@@ -1299,7 +1300,7 @@ export class Enemy implements Hittable {
 const _glintAt = new THREE.Vector3(), _barUp = new THREE.Vector3();
 let onKill: ((k: Kind, e: Enemy) => void) | null = null;
 /** An enemy just spotted the player (hook for an alert sting in audio). */
-let onAlert: ((e: Enemy) => void) | null = (e) => { if (e.humanoid) sfx.talk(); };
+let onAlert: ((e: Enemy) => void) | null = () => sfx.alert();
 export function setAlertHandler(fn: (e: Enemy) => void) { onAlert = fn; }
 export function setKillHandler(fn: (k: Kind, e: Enemy) => void) { onKill = fn; }
 let onBossIntro: ((name: string, sub: string) => void) | null = null;

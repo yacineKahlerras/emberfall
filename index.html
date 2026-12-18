@@ -57,8 +57,19 @@
 
     <div id="worldmap" class="hidden">
       <div class="map-frame">
-        <div class="map-title">The Emberfall Valley</div>
-        <div class="map-wrap"><canvas id="map-canvas"></canvas><div id="map-pins"></div></div>
+        <div class="map-title"><span>The Emberfall Valley</span></div>
+        <div class="map-wrap">
+          <div class="map-inner"><canvas id="map-canvas"></canvas><canvas id="map-fog"></canvas><div id="map-pins"></div></div>
+          <svg class="map-rose" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="30" fill="none" stroke="#5a3a14" stroke-width="1" opacity="0.6"/>
+            <circle cx="50" cy="50" r="26" fill="none" stroke="#5a3a14" stroke-width="0.6" stroke-dasharray="1.5 2.5" opacity="0.6"/>
+            <path d="M50 8 L56 50 L50 92 L44 50 Z" fill="#6a4418" opacity="0.85"/>
+            <path d="M8 50 L50 45 L92 50 L50 55 Z" fill="#6a4418" opacity="0.55"/>
+            <path d="M50 8 L56 50 L50 50 Z" fill="#a8321e"/>
+            <circle cx="50" cy="50" r="3.2" fill="#e8d4a4" stroke="#5a3a14"/>
+            <text x="50" y="6" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="bold" fill="#5a3a14">N</text>
+          </svg>
+        </div>
         <div id="map-hint"></div>
         <button id="map-close">✕</button>
       </div>
@@ -68,7 +79,7 @@
       <div class="shop-card">
         <div class="shop-head"><span id="shop-name">Merchant</span><span class="shop-purse"><i></i><b id="shop-gold">0</b></span></div>
         <div id="shop-list"></div>
-        <div class="shop-hint">Click or press 1–5 to buy · E / Esc to leave</div>
+        <div class="shop-hint">Click or press 1–6 to buy · E / Esc to leave</div>
         <button id="shop-close">✕</button>
       </div>
     </div>
@@ -87,6 +98,7 @@
     </div>
 
     <div id="start">
+      <div id="title-embers" aria-hidden="true"></div>
       <div class="card">
         <h1>Emberfall</h1>
         <p class="tag">A small sword-and-sunset adventure</p>
@@ -102,7 +114,9 @@
         </div>
         <button id="play">Loading…</button>
         <button id="newgame" class="secondary hidden">New game</button>
+        <div class="press-hint">or press <b>Enter</b></div>
       </div>
+      <div class="title-credits">Emberfall · v0.1 · made with three.js &amp; Rapier</div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

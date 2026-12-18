@@ -2,6 +2,7 @@ import { input } from '../core/input';
 import { volume } from '../core/audio';
 import { feel } from './fx';
 import { cam } from './camera';
+import { hudFade } from './hud';
 import { renderer, composer, sun, bloom, sunShafts } from '../core/engine';
 import { game } from './state';
 import { saveGame } from './save';
@@ -15,8 +16,8 @@ import { secretsFound, SECRET_COUNT } from './secrets';
  * settings persist between sessions.
  */
 const KEY = 'emberfall-settings-v1';
-interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number; shake: number; flash: number; fov: number }
-const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number; shake: number; flash: number; fov: number; hudFade: boolean }
+const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, hudFade: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
 
 const el = document.getElementById('pause')!;
 let open = false;
@@ -29,6 +30,7 @@ function apply() {
   feel.shakeScale = settings.shake;
   feel.flashScale = settings.flash;
   cam.baseFov = settings.fov;
+  hudFade.enabled = settings.hudFade;
   sunShafts.enabled = settings.shafts;
   bloom.enabled = settings.bloom;
   const size = settings.shadows === 'high' ? 4096 : 2048;
@@ -95,6 +97,7 @@ function render() {
       <h3>Comfort</h3>
       ${row('Screen shake', `<input type="range" min="0" max="1" step="0.05" value="${settings.shake}" data-set="shake"><em>${Math.round(settings.shake * 100)}%</em>`)}
       ${row('Flashes', `<input type="range" min="0" max="1" step="0.05" value="${settings.flash}" data-set="flash"><em>${Math.round(settings.flash * 100)}%</em>`)}
+      ${row('Fade HUD while exploring', `<input type="checkbox" ${settings.hudFade ? 'checked' : ''} data-set="hudFade">`)}
       <h3>Graphics</h3>
       ${row('Sun shafts', `<input type="checkbox" ${settings.shafts ? 'checked' : ''} data-set="shafts">`)}
       ${row('Bloom', `<input type="checkbox" ${settings.bloom ? 'checked' : ''} data-set="bloom">`)}

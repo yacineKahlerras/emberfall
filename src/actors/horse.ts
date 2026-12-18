@@ -659,7 +659,6 @@ class Horse {
     const at = _w.set(this.pos.x + s * z + c * x, this.pos.y + g, this.pos.z + c * z - s * x);
     const dist = at.distanceTo(game.player.position);
     const k = ride.on ? 1 : clamp(1 - dist / 32, 0, 1);
-    if (k > 0.02) sfx.hoof(k * (0.45 + 0.55 * clamp(v / 12, 0, 1)));
     if (ride.on || dist < 20) emitStep(at, 0.45 + 0.55 * clamp(v / 12, 0, 1), 'horse');
     if (v > 9 && !L.front) fx.dust(at, v > 12 ? 2 : 1);
     else if (v > 6 && Math.random() < 0.25) fx.dust(at, 1);

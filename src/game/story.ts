@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { input } from '../core/input';
-import { sfx } from '../core/audio';
+import { sfx, music, voice } from '../core/audio';
 import { pick } from '../core/math';
 import { Npc, type Talk } from '../actors/npcs';
 import { setBossIntroHandler, setKillHandler, spawnEnemy, type Enemy, type Kind } from '../actors/enemies';
@@ -252,7 +252,7 @@ const wilma = (): Talk => {
   if (quest.elsie === 1) return { lines: ['Bramblewood is west of the village, past the road. Please hurry.'] };
   if (quest.elsie === 2) return {
     lines: ['Elsie! Oh, you wretched, wonderful girl. Come here.', 'Knight, I haven\'t much, but take this. The flour money, and my mother\'s healing draughts.'],
-    onEnd: () => { quest.elsie = 3; addGold(90); addPotion(); addPotion(); sfx.upgrade(); ui.banner('Elsie is home', '+90 gold · 2 potions'); saveGame(); },
+    onEnd: () => { quest.elsie = 3; addGold(90); addPotion(); addPotion(); music.stinger('quest'); ui.banner('Elsie is home', '+90 gold · 2 potions'); saveGame(); },
   };
   return { lines: [pick(['Elsie\'s confined to the yard until midsummer. She\'s already planning her escape.', 'The windmill creaks all night. You get used to it. Mostly.'])] };
 };
@@ -432,7 +432,7 @@ function forestFolk() {
     if (quest.wolves < WOLVES_NEEDED) return { lines: [`${WOLVES_NEEDED - quest.wolves} more. They den in the Whispering Woods and roam Thornwood. Listen for the howls.`] };
     if (quest.wolves === WOLVES_NEEDED) return {
       lines: ['Ha! That\'s the pack broken. Take this: my grandfather\'s amulet. Wolf-heart, they called it.'],
-      onEnd: () => { quest.wolves = 99; rewards.vitality(20)(); sfx.upgrade(); },
+      onEnd: () => { quest.wolves = 99; rewards.vitality(20)(); music.stinger('quest'); },
     };
     return { lines: quest.brood ? ['The Broodmother, dead? I can sleep in a tree again.'] : ['Stay off the webs. If they catch you, you\'ll move like you\'re wading through honey.'] };
   };
@@ -592,7 +592,7 @@ export function updateStory(dt: number) {
     if (now > before) {
       const c = text[now - 1];
       if (now < text.length) dlg.hold = c === '.' || c === '!' || c === '?' ? 0.24 : c === ',' || c === ';' || c === ':' ? 0.1 : 0;
-      if (now % 4 === 0 && c !== ' ') sfx.talk();
+      if (now % 4 === 0 && c !== ' ') voice(dlg.npc.name, /[!?]$/.test(text) ? 0.8 : 0.45);
     }
     ui.dialog(dlg.npc.name, text.slice(0, now));
     dialogHint?.classList.toggle('ready', now >= text.length);
@@ -620,7 +620,7 @@ export function updateStory(dt: number) {
       if (d < it.radius && d < bd) { bd = d; thing = it; }
     }
   }
-  ui.prompt(best ? `<kbd>E</kbd> Talk to ${best.name}` : thing ? `<kbd>E</kbd> ${thing.label}` : null);
+  ui.prompt(best ? `<kbd>E</kbd> Talk to ${best.name}` : thing ? `<kbd>E</kbd> ${thing.label}` : null, best ? best.position : thing?.pos);
   if (best && input.pressed('KeyE')) openDialog(best);
   else if (thing && input.pressed('KeyE')) thing.use();
 }
