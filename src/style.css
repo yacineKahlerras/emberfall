@@ -96,6 +96,8 @@ canvas { display: block; }
 .mpin.boss i { width: 16px; height: 16px; background: #8a1a10; border: 2px solid #ffcf7a; transform: rotate(45deg); box-shadow: 0 0 10px #ff3a1a; }
 .mpin.quest i { width: 14px; height: 14px; background: #ffd23f; transform: rotate(45deg); border: 1px solid #6a4a00; box-shadow: 0 0 12px #ffb020; animation: pulse 1s infinite; }
 .mpin.me { z-index: 3; }
+.mpin.horse i { width: 11px; height: 11px; border-radius: 50%; background: #a8642a; border: 2px solid #f4dcb0; box-shadow: 0 0 6px rgba(0,0,0,0.5); }
+.cpin.horse::before { background: #c07a3a; border: 1px solid #f4dcb0; border-radius: 50%; transform: none; width: 8px; height: 8px; }
 .mpin.me i { width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 18px solid #c0392b; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 1px 2px #000); }
 #map-hint { text-align: center; margin-top: 8px; font-size: 13px; opacity: 0.8; font-family: system-ui, sans-serif; }
 #map-close, #shop-close { position: absolute; top: 10px; right: 12px; background: none; border: none; color: #ffd9a0; font-size: 20px; cursor: pointer; }

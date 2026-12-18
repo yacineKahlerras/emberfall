@@ -5,6 +5,7 @@ import { angleDelta, smoothstep } from '../core/math';
 import { game } from './state';
 import { quest } from './story';
 import { pursePos } from './purse';
+import { horse, ride, HORSE_NAME } from '../actors/horse';
 import { ui } from './ui';
 import { shrines } from './interact';
 import { fx, damageNumber } from './fx';
@@ -115,6 +116,10 @@ function updateCompass() {
   for (const l of lairs) if (l.alive() && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 120) show(l.pos.x, l.pos.z, 'boss', l.name);
   const purse = pursePos();
   if (purse) show(purse.x, purse.z, 'purse', 'Your purse');
+  if (horse && !ride.on) {
+    const d = Math.hypot(horse.pos.x - p.x, horse.pos.z - p.z);
+    if (d > 12 && d < 220) show(horse.pos.x, horse.pos.z, 'horse', HORSE_NAME);
+  }
   for (let i = n; i < pinPool.length; i++) pinPool[i].el.style.display = 'none';
   if (questTarget.pos) pinPool[0].label.textContent = caps[0];
   // skip the second caption if it would sit right on top of the quest's
@@ -226,6 +231,7 @@ function drawMapPins() {
     if (s.found && !danger) el.addEventListener('click', () => travel(s));
   }
   if (questTarget.pos) add(questTarget.pos.x, questTarget.pos.z, 'quest', '<i></i>');
+  if (horse && !ride.on) add(horse.pos.x, horse.pos.z, 'horse', '<i></i>', `${HORSE_NAME} (G to whistle)`);
   const p = game.player;
   const me = add(p.position.x, p.position.z, 'me', '<i></i>');
   (me.firstChild as HTMLElement).style.transform = `rotate(${Math.PI - p.yaw}rad)`;
