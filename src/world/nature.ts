@@ -19,7 +19,7 @@ function openGround(x: number, z: number) {
   return (
     roadDistance(x, z) > 6 && distCity(x, z) > CITY.r + 4 && distCastle(x, z) > CASTLE.half + 6 &&
     distLake(x, z) > LAKE.r + 3 && Math.hypot(x - CAMP.x, z - CAMP.z) > 14 && Math.hypot(x, z) < edgeRadius(x, z) - 44 &&
-    heightAt(x, z) < 14 && heightAt(x, z) > MARSH_WATER + 0.35 && Math.hypot(x - MARSH.x, z - MARSH.z) > MARSH.r * 0.8 &&
+    heightAt(x, z) < 14 && Math.hypot(x - MARSH.x, z - MARSH.z) > MARSH.r * 0.8 &&
     KEEP_CLEAR().every((p) => Math.hypot(x - p.x, z - p.z) > p.r + 6)
   );
 }

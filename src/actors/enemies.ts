@@ -424,7 +424,7 @@ export class Enemy implements Hittable {
         break;
       }
       case 'chief': this.humanoid = new Humanoid({ skin: 0xd09a78, shirt: 0x6a1a14, pants: 0x3a2a20, boots: 0x2a1a12, beard: 0xb0401a, hair: 0xb0401a, hood: 0xa01a12, armor: 0x5a4a3a, belt: 0xd4af37, cape: 0x8a1a12, sword: 'iron', shield: 0x7a1a12, shieldRim: 0x5a4a3a, eyeColor: 0x2a1a10 }, 1.28); break;
-      case 'ghoul': this.humanoid = new Humanoid({ skin: 0x7d8a6a, shirt: 0x3e3a30, pants: 0x34302a, boots: 0x2a2620, eyes: 0xc8ff4a, sword: 'none', bony: true, hairStyle: 'long', hair: 0x2a2a24 }, 0.95); break;
+      case 'ghoul': this.humanoid = new Humanoid({ skin: 0x6f9a52, shirt: 0x3e3a30, pants: 0x34302a, boots: 0x2a2620, eyes: 0xc8ff4a, sword: 'none', bony: true, hairStyle: 'long', hair: 0x2a2a24 }, 1.02); break;
       case 'wraith': this.humanoid = new Humanoid({ skin: 0x9ad0e0, shirt: 0x2a4a5a, pants: 0x2a4a5a, boots: 0x2a4a5a, hood: 0x1a3444, dress: 0x2a4a5a, dressLength: 1.0, eyes: 0x8af0ff, sword: 'none', bony: true }); this.humanoid.ghostly(0x2a8aa0, 0.55); break;
       case 'lich': this.humanoid = new Humanoid({ skin: 0xd8d0bc, shirt: 0x2a1a3a, pants: 0x2a1a3a, boots: 0x1a1020, dress: 0x2a1a3a, dressLength: 1.0, hood: 0x1a1024, cape: 0x3a1a4a, eyes: 0x8af0ff, belt: 0xd4af37, sword: 'staff', bony: true, armor: 0x8a8070 }, 1.45); break;
     }

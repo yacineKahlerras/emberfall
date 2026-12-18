@@ -273,5 +273,6 @@ const debugView = { on: false };
   enemies: () => game.enemies.map((e) => ({ kind: e.kind, state: e.state, hp: Math.round(e.hp), x: Math.round(e.position.x), z: Math.round(e.position.z) })),
   teleport(x: number, z: number, yaw = Math.PI) { game.player.teleport(x, z, yaw); cam.yaw = yaw; snapCamera(); },
   setQuest(stage: number) { quest.stage = stage; },
+  spawn: (kind: Parameters<typeof spawnEnemy>[0], x: number, z: number, opts = {}) => spawnEnemy(kind, x, z, opts),
   rand: range,
 };

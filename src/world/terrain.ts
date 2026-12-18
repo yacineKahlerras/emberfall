@@ -136,7 +136,7 @@ function bakeGroundMap(size: number) {
       d = Math.min(d, smoothstep(CASTLE.half + 1, CASTLE.half + 5, distCastle(x, z)));
       d = Math.min(d, smoothstep(LAKE.r + 1, LAKE.r + 3.5, distLake(x, z)));
       d = Math.min(d, 1 - smoothstep(8, 13, h));
-      d = Math.min(d, smoothstep(MARSH_WATER + 0.15, MARSH_WATER + 0.5, h));
+      if (Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.3) d = Math.min(d, smoothstep(MARSH_WATER + 0.15, MARSH_WATER + 0.5, h));
       d *= 0.75 + 0.25 * smoothstep(-0.4, 0.3, fbm(x * 0.08, z * 0.08, 2)); // patchy meadows
       const k = (j * size + i) * 4;
       data[k] = h;
