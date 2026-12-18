@@ -25,6 +25,7 @@ import { spawnCritters, updateCritters } from './actors/critters';
 import { spawnDog, updateDog, dog } from './actors/dog';
 import { buildHorse, updateHorse, horseDebug } from './actors/horse';
 import { buildCrypt, updateCrypt, inCrypt } from './world/crypt';
+import { buildWeather, updateWeather, forceWeather, weather } from './world/weather';
 import { mausoleumDoor } from './world/fen/graveyard';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
@@ -126,6 +127,7 @@ buildShards();
 for (const p of graveSpots.slice(0, 4)) spawnEnemy('ghoul', p.x, p.z, { buried: true });
 spawnEnemy('wraith', GRAVEYARD.x + 4, GRAVEYARD.z - 2);
 buildCrypt();
+buildWeather();
 // Gloamfen: ghouls on the boardwalk approach, slimes in the shallows, wraiths over the black water
 camp('ghoul', MARSH.x - 26, MARSH.z - 6, 5, 2);
 camp('slime', MARSH.x - 8, MARSH.z + 26, 6, 3);
@@ -324,6 +326,7 @@ function frame() {
   updateGrass(game.player.position, game.player.position);
   if (!debugView.on) updateCamera(raw);
   updateSunSprite();
+  updateWeather(dt, camera.position, game.player.position);
   followSun(game.player.position);
   camera.updateMatrixWorld();
   focusView.value.copy(game.player.position).setY(game.player.position.y + 1.1).applyMatrix4(camera.matrixWorldInverse);
@@ -374,6 +377,7 @@ const debugView = { on: false };
   game, quest, cam, engine: { bloom, scene, renderer, sun, grade, camera, composer },
   get dog() { return dog; },
   horse: horseDebug,
+  weather, forceWeather,
   progress, save: saveGame,
   get mode() { return game.mode; },
   get player() { const p = game.player; return { x: p.position.x, y: p.position.y, z: p.position.z, hp: p.hp, alive: p.alive, attacking: p.attacking }; },

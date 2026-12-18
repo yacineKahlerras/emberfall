@@ -314,11 +314,79 @@ function drip(t: number, pan: number) {
   o.stop(t + 0.12);
 }
 
+// ---------- Rain: a hiss layer and a rare, distant roll of thunder (weather.ts sets ambience.rain) ----------
+let rainGain: GainNode | null = null, rainLP: BiquadFilterNode, nextThunder = 0;
+
+function rainInit() {
+  if (!ctx || rainGain) return;
+  rainGain = ctx.createGain();
+  rainGain.gain.value = 0;
+  rainLP = ctx.createBiquadFilter();
+  rainLP.type = 'lowpass';
+  rainLP.frequency.value = 7000;
+  rainLP.connect(rainGain).connect(ambGain!);
+  // fine hiss of drops, plus a softer low patter, each from its own offset into the noise loop
+  for (const [type, f, q, g, rate] of [['highpass', 1500, 0.5, 1, 1], ['bandpass', 520, 0.6, 0.55, 0.93]] as const) {
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    src.playbackRate.value = rate;
+    const fl = ctx.createBiquadFilter();
+    fl.type = type;
+    fl.frequency.value = f;
+    fl.Q.value = q;
+    const lg = ctx.createGain();
+    lg.gain.value = g;
+    src.connect(fl).connect(lg).connect(rainLP);
+    src.start(0, Math.random());
+  }
+}
+
+/** Distant thunder: a slow-swelling low rumble with a few softer after-rolls. */
+function thunder(t: number, muffled: boolean) {
+  const src = ctx!.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  src.playbackRate.value = 0.5;
+  const lp = ctx!.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(muffled ? 110 : 190, t);
+  lp.frequency.exponentialRampToValueAtTime(70, t + 5);
+  lp.Q.value = 0.8;
+  const g = ctx!.createGain();
+  const peak = (muffled ? 0.06 : 0.14) * (0.7 + Math.random() * 0.3);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.6);
+  g.gain.exponentialRampToValueAtTime(peak * 0.35, t + 1.6);
+  g.gain.exponentialRampToValueAtTime(peak * 0.7, t + 2.2);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 5.5);
+  const p = ctx!.createStereoPanner();
+  p.pan.value = Math.random() * 1.2 - 0.6;
+  src.connect(lp).connect(g).connect(p).connect(ambGain!);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + 5.6);
+}
+
 export const ambience = {
+  /** Rain intensity 0..1, set by the weather each frame. */
+  rain: 0,
+  /** True while the player is underground: rain and thunder are heard dull and far. */
+  rainMuffled: false,
   update(dt: number, biome: Biome, altitude: number) {
     if (!ctx) return;
     ambInit();
     const now = ctx.currentTime;
+    if (this.rain > 0.001 || rainGain) {
+      rainInit();
+      const r = this.rain;
+      rainGain!.gain.setTargetAtTime(r * (0.05 + 0.03 * r) * (this.rainMuffled ? 0.3 : 1), now, 0.5);
+      rainLP.frequency.setTargetAtTime(this.rainMuffled ? 650 : 7000, now, 0.3);
+      if (r > 0.85 && now > nextThunder) {
+        if (nextThunder > 0) thunder(now + 0.05, this.rainMuffled);
+        nextThunder = now + 30 + Math.random() * 45;
+      }
+      if (r < 0.85) nextThunder = Math.max(nextThunder, now + 8 + Math.random() * 12);
+    }
     windT += dt;
     // wind: stronger in the open and up high, gusting slowly
     const gust = 0.6 + 0.4 * Math.sin(windT * 0.23) * Math.sin(windT * 0.07 + 1.3);
