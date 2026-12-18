@@ -103,6 +103,14 @@ export function buildHuntBoard(x: number, z: number, rotY: number) {
   interactables.push({ pos: new THREE.Vector3(x, y, z), radius: 2.4, label: 'Read the hunt board', enabled: true, use });
 }
 
+/** One line for the quest panel while a contract is open. */
+export function huntLine(): string | null {
+  if (!quest.huntActive || quest.hunt >= HUNTS.length) return null;
+  const h = HUNTS[quest.hunt];
+  const d = Math.hypot(h.x - game.player.position.x, h.z - game.player.position.z);
+  return `Contract: ${h.name} · ${Math.round(d)} m`;
+}
+
 /** After loading a save: put an accepted-but-unfinished target back out in the wild. */
 export function restoreHunt() {
   if (quest.huntActive && quest.hunt < HUNTS.length && !target) spawnTarget(HUNTS[quest.hunt]);

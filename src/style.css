@@ -177,7 +177,7 @@ canvas { display: block; }
 .card button:disabled { opacity: 0.6; cursor: wait; }
 
 /* ---------- Abilities ---------- */
-#quest-side { margin-top: 8px; font-size: 13px; color: #c8f0a0; font-family: system-ui, sans-serif; }
+#quest-side { margin-top: 8px; font-size: 13px; line-height: 1.6; color: #c8f0a0; font-family: system-ui, sans-serif; white-space: pre-line; }
 #abilities { position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
 #abilities .slot { position: relative; width: 62px; height: 62px; border-radius: 10px; background: linear-gradient(rgba(40,28,16,0.85), rgba(16,10,6,0.9)); border: 1px solid rgba(255, 210, 140, 0.4); box-shadow: 0 4px 16px rgba(0,0,0,0.5), inset 0 0 12px rgba(255,170,80,0.08); overflow: hidden; }
 #abilities .ico { position: absolute; inset: 8px 13px 18px; }

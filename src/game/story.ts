@@ -13,6 +13,7 @@ import { addGold, upgradeFlask } from './progress';
 import { dropOrb } from './combat';
 const dropOrbAt = (p: THREE.Vector3) => dropOrb(p.clone().add(new THREE.Vector3(0, 0, 1.5)), 'potion');
 import { saveGame } from './save';
+import { huntLine } from './hunts';
 import { frontierSpots as FS } from '../world/frontier';
 import { interiors } from '../world/interiors';
 import { questTarget, openShop } from './menus';
@@ -478,7 +479,12 @@ export function updateStory(dt: number) {
   const hunter = game.npcs.find((n) => n.name === 'Garrick the Hunter');
   if (hunter) hunter.markerKind = quest.wolves < 0 ? 'new' : quest.wolves === WOLVES_NEEDED ? 'turnin' : 'none';
   if (quest.stage === 7 && quest.warden) advance(8);
-  ui.side(quest.wolves >= 0 && quest.wolves < WOLVES_NEEDED ? `Wolf Hunt: ${quest.wolves}/${WOLVES_NEEDED} wolves` : quest.wolves === WOLVES_NEEDED ? 'Wolf Hunt: return to Garrick' : null);
+  const side = [
+    quest.wolves >= 0 && quest.wolves < WOLVES_NEEDED ? `Wolf Hunt: ${quest.wolves}/${WOLVES_NEEDED} wolves` : quest.wolves === WOLVES_NEEDED ? 'Wolf Hunt: return to Garrick' : null,
+    huntLine(),
+    quest.chief && !quest.cobbFree ? 'Free Cobb from the Redcap cage' : null,
+  ].filter(Boolean);
+  ui.side(side.length ? side.join('\n') : null);
 
   const o = objective();
   questTarget.pos = o.at;
