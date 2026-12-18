@@ -3,6 +3,7 @@ import { input } from '../core/input';
 import { progress } from './progress';
 import { shrines } from './interact';
 import { shards } from './shards';
+import { secrets } from './secrets';
 import { STONES, CITY } from '../world/layout';
 
 /**
@@ -43,6 +44,7 @@ export function updateTips(dt: number) {
   if (progress.gold >= gold0 + 40) tip('gold', 'Spend gold with <b>Odo the Peddler</b> in the town square, or take a contract from the <b>hunt board</b>.');
   if (shrines.some((s) => s.found)) tip('shrine', 'Pray at shrines with <kbd>E</kbd> to heal and refill your flask. Open the map with <kbd>M</kbd> to travel between them.');
   if (shards.some((s) => !s.taken && s.pos.distanceTo(p.position) < 30)) tip('shard', 'That glow is an <b>Ember Shard</b>. Twelve lie hidden across the valley; every third you find makes you permanently stronger.');
+  if (secrets.some((s) => !s.found && s.pos.distanceTo(p.position) < 7)) tip('emberling', 'Something glints here. Mossy stones and half-built cairns often hide an <b>Emberling</b>: press <kbd>E</kbd> to take a look.');
   if (Math.hypot(p.position.x - STONES.x, p.position.z - STONES.z) < 18) tip('trial', 'Kneel at the altar to begin the <b>Trial of the Stones</b>: three waves, a fat purse, and it can be repeated.');
   if (progress.level >= 3 && Math.hypot(p.position.x - CITY.x, p.position.z - CITY.z) < 30) tip('hunts', 'The <b>hunt board</b> by the square posts bounties on named beasts out in the wilds.');
   if (!p.alive) tip('purse', 'When you fall, part of your gold stays where you died. Walk back to the <b>golden light</b> to reclaim it.');
