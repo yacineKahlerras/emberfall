@@ -29,7 +29,27 @@ interface Save {
 export const hasSave = () => !!localStorage.getItem(KEY);
 export const clearSave = () => localStorage.removeItem(KEY);
 
-export function saveGame() {
+// a small ember in the corner whenever the game saves, so players trust it and know when it's safe to quit
+let saveMark: HTMLDivElement | null = null;
+let lastMark = 0;
+function showSaved() {
+  const now = performance.now();
+  if (now - lastMark < 4000) return; // bursts of saves show once
+  lastMark = now;
+  if (!saveMark) {
+    saveMark = document.createElement('div');
+    saveMark.innerHTML = '<i></i><span>Saved</span>';
+    Object.assign(saveMark.style, { position: 'fixed', right: '22px', bottom: '64px', display: 'flex', alignItems: 'center', gap: '8px', font: 'italic 13px Georgia, serif', color: '#ffdca0', textShadow: '0 1px 3px #000', opacity: '0', pointerEvents: 'none', zIndex: '20', letterSpacing: '0.06em' });
+    const i = saveMark.firstChild as HTMLElement;
+    Object.assign(i.style, { width: '10px', height: '10px', transform: 'rotate(45deg)', background: 'radial-gradient(#fff3c0, #ffa030 60%, #b04a10)', boxShadow: '0 0 10px #ff8a20' });
+    document.body.appendChild(saveMark);
+  }
+  saveMark.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 0.9, transform: 'translateY(0)', offset: 0.15 }, { opacity: 0.9, offset: 0.75 }, { opacity: 0 }], { duration: 2200, easing: 'ease-out' });
+  (saveMark.firstChild as HTMLElement).animate([{ transform: 'rotate(45deg) scale(1)' }, { transform: 'rotate(225deg) scale(1.25)' }, { transform: 'rotate(405deg) scale(1)' }], { duration: 1100, easing: 'ease-in-out' });
+}
+
+/** `quiet` (or an event, when used as a listener): the periodic background save shows no mark. */
+export function saveGame(quiet: boolean | Event = false) {
   const p = game.player;
   if (!p || !p.alive || game.mode === 'start') return;
   const data: Save = {
@@ -43,7 +63,7 @@ export function saveGame() {
     horse: horseSave(),
     fishing: fishingSave(),
   };
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private mode: no saves */ }
+  try { localStorage.setItem(KEY, JSON.stringify(data)); if (quiet === false) showSaved(); } catch { /* private mode: no saves */ }
 }
 
 /** Apply a saved game. Returns false if there is none or it can't be read. */
@@ -77,6 +97,6 @@ export function loadGame(): boolean {
 let t = 0;
 export function updateSave(dt: number) {
   t += dt;
-  if (t > 30 && game.mode === 'play') { t = 0; saveGame(); }
+  if (t > 30 && game.mode === 'play') { t = 0; saveGame(true); }
 }
 addEventListener('beforeunload', saveGame);
