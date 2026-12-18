@@ -83,6 +83,7 @@ canvas { display: block; }
 .mpin.label.region span { font-style: italic; font-weight: normal; font-size: 16px; color: #1e3a14; opacity: 0.85; letter-spacing: 0.12em; }
 .mpin.label.region.small span { font-size: 12px; }
 .mpin.label.danger span { color: #6a1a10; }
+.mpin.label.shop span { font-size: 12px; color: #4a3008; font-style: italic; }
 .mpin.label.above { transform: translate(-50%, -170%); }
 .mpin.boss span { font-size: 10px; color: #6a1a10; font-style: italic; margin-top: 6px; opacity: 0.85; }
 .mpin.shrine i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(#e8faff, #3ac0ff 60%, #106a9a); border: 1px solid #fff; box-shadow: 0 0 10px #3ac0ff; }

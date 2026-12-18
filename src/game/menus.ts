@@ -3,6 +3,7 @@ import { input } from '../core/input';
 import { sfx } from '../core/audio';
 import { angleDelta, smoothstep } from '../core/math';
 import { game } from './state';
+import { quest } from './story';
 import { ui } from './ui';
 import { shrines } from './interact';
 import { fx, damageNumber } from './fx';
@@ -27,6 +28,7 @@ export const places: Place[] = [
   { name: 'The Old Watch', zone: 'ruins', x: RUINS.x, z: RUINS.z, kind: 'danger' },
   { name: 'Ninefold Stones', zone: 'stones', x: STONES.x, z: STONES.z, kind: 'poi' },
   { name: 'Mirrormere', zone: 'lake', x: LAKE.x, z: LAKE.z, kind: 'poi' },
+  { name: 'Waystation', x: 128, z: -2, kind: 'shop' },
 ];
 /** Bosses register here so the map can mark their lairs. */
 export const lairs: { name: string; pos: THREE.Vector3; alive: () => boolean }[] = [];
@@ -205,7 +207,8 @@ function drawMapPins() {
   add(PINES_W.x, PINES_W.z, 'label region small', '<span>The Dark Pines</span>');
   for (const l of lairs) if (l.alive()) add(l.pos.x, l.pos.z, 'boss', '<i></i>', l.name);
   const danger = nearEnemies();
-  mapHint.textContent = danger ? 'Enemies are near: you cannot travel now' : 'Click a discovered shrine to travel there · M / Esc to close';
+  const found = [...Array(12).keys()].filter((i) => quest.shards & (1 << i)).length;
+  mapHint.textContent = (danger ? 'Enemies are near: you cannot travel now' : 'Click a discovered shrine to travel there · M / Esc to close') + ` · Ember Shards ${found}/12`;
   for (const s of shrines) {
     const el = add(s.pos.x, s.pos.z, `shrine${s.found ? '' : ' unknown'}`, `<i></i><span>${s.found ? s.name : '?'}</span>`);
     if (s.found && !danger) el.addEventListener('click', () => travel(s));
