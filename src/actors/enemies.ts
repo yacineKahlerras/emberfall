@@ -11,7 +11,9 @@ import { dropOrb, dropGold } from '../game/combat';
 import { BOUNTY, gainXp } from '../game/progress';
 import { spawnProjectile, lob, leadTarget } from '../game/projectiles';
 import { game, type HitInfo, type Hittable } from '../game/state';
-import { heightAt } from '../world/layout';
+import { BANDITS, heightAt } from '../world/layout';
+import { fireSpots, flame } from '../world/structures';
+import { bark, clockJumped, mayBark, sleepTime, Snore, tickLife } from '../game/schedule';
 
 export type Kind = 'slime' | 'skeleton' | 'shieldSkel' | 'archer' | 'mage' | 'wolf' | 'spider' | 'spiderling' | 'golem' | 'treant' | 'brood'
   | 'bandit' | 'banditArcher' | 'chief' | 'ghoul' | 'wraith' | 'lich';
@@ -346,6 +348,93 @@ const BANDIT_CLOTH = [0x7a2a22, 0x5a3a2a, 0x4a4a3a, 0x8a3a2a, 0x3a3a44];
 
 const SLIME_COLORS = [0x5fd35f, 0x4fb8e8, 0xb76fe0];
 
+
+// ---------- Camp life: before they notice you, bandits live round their fire ----------
+interface CampSeat { x: number; z: number; yaw: number; y: number; taken: Enemy | null }
+interface Camp { fire: THREE.Vector3; seats: CampSeat[]; members: Enemy[]; barkT: number; seed: number }
+const camps: Camp[] = [];
+type CampAct = 'sit' | 'sharpen' | 'warm' | 'stretch' | 'patrol' | 'sleep' | 'wake';
+const CAMP_KINDS: Kind[] = ['bandit', 'banditArcher'];
+const LINES_DAY = ['Pass the ale.', 'Who took my whetstone?', 'Varg wants double watch tonight.', 'My feet are killing me.', 'That boar\'s burnt again.', 'Smells like rain.', 'Next cart\'s mine. I called it.', 'Heard there\'s a knight about.', 'Quit hogging the fire!'];
+const LINES_NIGHT = ['*yawn*', 'Quiet out there...', 'Your turn on watch soon.', 'Keep it down, they\'re sleeping.', 'Was that a wolf?'];
+const LINES_ALERT = ['Intruder!', 'Get \'em, lads!', 'Steel out!', 'Who goes there?!'];
+const LINES_WAKE = ['Wha-? Who\'s there?!', 'Hnn... huh?!', 'Up! Up, you dogs!'];
+/** A relaxed pose to build camp actions on (all channels; arms down, feet together). */
+const REST: Pose = { sx: 0, sy: 0, sz: 0, el: 0, wr: 0, wt: 0, lx: 0, ly: 0, lz: 0, lel: 0, ty: 0, tp: 0, tr: 0, hy: 0, crouch: 0, stance: 0 };
+const STRETCH = [
+  { t: 0, p: {} },
+  { t: 0.3, p: { sx: -2.85, sy: 0.1, sz: 0.18, el: -0.55, wr: 0.3, lx: -2.85, ly: -0.1, lz: -0.18, lel: -0.55, tp: -0.2, crouch: -0.04 } },
+  { t: 0.65, p: { sx: -2.95, sz: 0.1, el: -0.35, lx: -2.95, lz: -0.1, lel: -0.35, tp: -0.26, tr: 0.08, crouch: -0.05 } },
+  { t: 1, p: {} },
+];
+const campLogMat = new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 0.95, flatShading: true });
+const campStoneMat = new THREE.MeshStandardMaterial({ color: 0x77706a, roughness: 0.9, flatShading: true });
+
+/** Find (or, for a fireless band, lay) the campfire an idle bandit belongs to. */
+function campFor(e: Enemy): Camp | null {
+  const h = e.home;
+  for (const c of camps) if (Math.hypot(c.fire.x - h.x, c.fire.z - h.z) < 20) return c;
+  let best: THREE.Vector3 | null = null, bd = 20;
+  for (const f of fireSpots) {
+    if (f.y - heightAt(f.x, f.z) > 1.0) continue; // torches and lamps, not campfires
+    const d = Math.hypot(f.x - h.x, f.z - h.z);
+    if (d < bd) { bd = d; best = f; }
+  }
+  if (best) return makeCamp(best.clone().setY(heightAt(best.x, best.z)), false);
+  // a band camped by the road with no fire: they've built one in their midst
+  const band = game.enemies.filter((o) => o.campable && o.home.distanceTo(h) < 12);
+  if (band.length < 2) return null;
+  const c = new THREE.Vector3();
+  for (const o of band) c.add(o.home);
+  c.divideScalar(band.length);
+  c.y = heightAt(c.x, c.z);
+  return makeCamp(c, true);
+}
+
+function makeCamp(fire: THREE.Vector3, build: boolean): Camp {
+  const camp: Camp = { fire, seats: [], members: [], barkT: range(4, 10), seed: rng() * 100 };
+  const seat = (x: number, z: number, top: number) => camp.seats.push({ x, z, yaw: Math.atan2(fire.x - x, fire.z - z), y: top, taken: null });
+  if (Math.hypot(fire.x - BANDITS.x, fire.z - BANDITS.z) < 3) {
+    // Redcap Hollow: four seat logs at 3.3 m round the fire (as laid out in frontier/bandits.ts)
+    const G = Math.atan2(150 - BANDITS.z, -142 - BANDITS.x);
+    for (let i = 0; i < 4; i++) {
+      const a = G + Math.PI / 4 + (i * Math.PI) / 2;
+      const cx = fire.x + Math.cos(a) * 3.3, cz = fire.z + Math.sin(a) * 3.3;
+      for (const s of [-0.5, 0.5]) { const x = cx - Math.sin(a) * s, z = cz + Math.cos(a) * s; seat(x, z, heightAt(x, z) + 0.44); }
+    }
+  } else {
+    // our own logs (no colliders: purely somewhere to sit)
+    const a0 = rng() * Math.PI * 2;
+    for (let i = 0; i < 3; i++) {
+      const a = a0 + (i / 3) * Math.PI * 2;
+      const cx = fire.x + Math.cos(a) * 2.3, cz = fire.z + Math.sin(a) * 2.3;
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 1.5, 7).rotateZ(Math.PI / 2), campLogMat);
+      log.position.set(cx, heightAt(cx, cz) + 0.18, cz);
+      log.rotation.y = -a + Math.PI / 2 + Math.PI / 2;
+      log.castShadow = log.receiveShadow = true;
+      scene.add(log);
+      for (const s of [-0.38, 0.38]) { const x = cx - Math.sin(a) * s, z = cz + Math.cos(a) * s; seat(x, z, heightAt(x, z) + 0.38); }
+    }
+    if (build) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), campStoneMat);
+        st.position.set(fire.x + Math.cos(a) * 0.55, fire.y + 0.08, fire.z + Math.sin(a) * 0.55);
+        scene.add(st);
+      }
+      for (let i = 0; i < 3; i++) {
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 6).rotateZ(Math.PI / 2), campLogMat);
+        l.position.set(fire.x, fire.y + 0.12, fire.z);
+        l.rotation.y = (i * Math.PI) / 3;
+        scene.add(l);
+      }
+      flame(fire.x, fire.y + 0.1, fire.z, false, 1.1);
+    }
+  }
+  camps.push(camp);
+  return camp;
+}
+
 export class Enemy implements Hittable {
   def: Def;
   hp: number;
@@ -414,6 +503,18 @@ export class Enemy implements Hittable {
   private chipDelay = 0;
   private barPop = 0;
   private dissolving = false;
+  // --- camp life (idle bandits round a fire) ---
+  camp: Camp | null | undefined = undefined; // undefined: not looked for yet
+  campAct: CampAct | null = null;
+  private campT = 0;
+  private campSeat: CampSeat | null = null;
+  private campGuard = false;
+  private sitK = 0;
+  private rouse = 0;
+  private visOff = new THREE.Vector3();
+  private snore: Snore | null = null;
+  /** an idle bandit that can sit about a camp (not a road patrol, a sentry or a boss) */
+  get campable() { return CAMP_KINDS.includes(this.kind) && !this.patrol && !this.sentry && !this.isBoss && !this.summoned; }
 
   constructor(public kind: Kind, x: number, z: number, opts: SpawnOpts = {}) {
     this.def = DEFS[kind];
@@ -550,6 +651,14 @@ export class Enemy implements Hittable {
     if (!this.canBeHit()) return;
     if (this.state === 'dormant') { this.awaken(); return; }
     let dmg = info.damage;
+    // caught asleep: the first blow lands as a sneak attack
+    const sneak = this.state === 'idle' && (this.campAct === 'sleep' || this.campAct === 'wake');
+    if (sneak) {
+      dmg = Math.round(dmg * 2.5);
+      this.campAct = null;
+      feel.freeze(0.12);
+      damageNumber(this.position.clone().add(new THREE.Vector3(0, this.height + 0.9, 0)), 'SNEAK ATTACK', 'crit');
+    }
     const hitPos = this.position.clone().add(new THREE.Vector3(0, this.height * 0.55, 0)).addScaledVector(info.dir, -this.radius * 0.8);
     // shield skeletons block frontal blows unless they are mid-swing or the hit is heavy
     if (this.kind === 'shieldSkel' && !info.heavy && this.state !== 'windup' && this.state !== 'strike' && this.state !== 'stagger') {
@@ -578,11 +687,11 @@ export class Enemy implements Hittable {
       damageNumber(hitPos.clone().add(new THREE.Vector3(0, 1.3, 0)), 'RIPOSTE', 'crit');
     } else if (this.state === 'stagger') dmg = Math.round(dmg * 1.5);
     this.hp -= dmg;
-    this.flashT = info.crit || riposte ? 0.16 : 0.1;
-    this.recoil(info.dir, (info.crit || riposte ? 1.5 : 1) * (info.heavy ? 1.3 : 1));
+    this.flashT = info.crit || riposte || sneak ? 0.16 : 0.1;
+    this.recoil(info.dir, (info.crit || riposte || sneak ? 1.5 : 1) * (info.heavy ? 1.3 : 1));
     this.chipDelay = 0.45;
     this.barPop = 1;
-    damageNumber(hitPos.clone().add(new THREE.Vector3(0, 0.6, 0)), info.crit || riposte ? `${dmg}!` : `${dmg}`, info.crit || riposte ? 'crit' : 'hit', this);
+    damageNumber(hitPos.clone().add(new THREE.Vector3(0, 0.6, 0)), info.crit || riposte || sneak ? `${dmg}!` : `${dmg}`, info.crit || riposte || sneak ? 'crit' : 'hit', this);
     const k = this.kind;
     if (k === 'slime') {
       fx.burst(hitPos, this.slime!.color.clone().multiplyScalar(2.5), 14, 4, 0.12);
@@ -654,6 +763,8 @@ export class Enemy implements Hittable {
 
   private die(info: HitInfo) {
     this.setState('dead');
+    this.leaveSeat();
+    this.campAct = null;
     this.deadT = 0;
     this.bar.visible = false;
     world.removeCollider(this.collider, false);
@@ -753,6 +864,10 @@ export class Enemy implements Hittable {
     this.ghostK = 1;
     this.dissolving = false;
     this.knock.set(0, 0, 0);
+    this.leaveSeat();
+    this.campAct = null;
+    this.sitK = 0;
+    this.rouse = 0;
     this.setState(this.buried ? 'dormant' : 'idle');
     fx.burst(this.position.clone().add(new THREE.Vector3(0, 0.5, 0)), new THREE.Color(1.5, 1.5, 3), 20, 3, 0.1);
   }
@@ -790,6 +905,7 @@ export class Enemy implements Hittable {
       return;
     }
     if (!this.root.parent) scene.add(this.root);
+    tickLife(dt);
     this.st += dt;
     this.flashT -= dt;
     this.hurtAnim = Math.max(0, this.hurtAnim - dt * 3);
@@ -802,6 +918,7 @@ export class Enemy implements Hittable {
     const speedMul = this.enraged ? 1.3 : 1;
     let move = new THREE.Vector3();
     let moveSpeed = 0;
+    let campMoved = false;
     const faceToward = (dir: THREE.Vector3, rate: number) => { if (dir.lengthSq() > 1e-6) this.yaw += angleDelta(this.yaw, Math.atan2(dir.x, dir.z)) * damp(rate, dt); };
 
     // line of sight, refreshed a few times a second
@@ -829,7 +946,11 @@ export class Enemy implements Hittable {
         break;
       }
       case 'idle':
-        if (this.patrol) {
+        if (this.campable && this.camp === undefined) { this.camp = campFor(this); if (this.camp) this.joinCamp(); }
+        if (this.camp) {
+          campMoved = true;
+          if (this.campLife(dt, dist, playerOk)) break;
+        } else if (this.patrol) {
           // march the route; the current waypoint becomes "home" so a chase returns to the road
           const wp = this.patrol[this.patrolI];
           const d = wp.clone().sub(this.position).setY(0);
@@ -1008,7 +1129,7 @@ export class Enemy implements Hittable {
     }
     if (this.sentry) moveSpeed = 0;
 
-    if (this.state !== 'dead') this.move(dt, move.multiplyScalar(moveSpeed));
+    if (this.state !== 'dead' && !campMoved) this.move(dt, move.multiplyScalar(moveSpeed));
     if (moveSpeed > 0 && this.state !== 'windup' && this.state !== 'strike' && !this.def.keep && !(this.kind === 'wolf' && this.state === 'chase' && dist < 6.5)) faceToward(move, 8);
     else if (moveSpeed > 0 && this.state === 'strike' && this.attack?.lunge) { /* keep heading */ }
     else if ((this.kind === 'wolf' || this.kind === 'spider') && this.state === 'chase') faceToward(toPlayer, 6);
@@ -1020,10 +1141,15 @@ export class Enemy implements Hittable {
     damageNumber(this.position.clone().add(new THREE.Vector3(0, this.height + 0.4, 0)), '!', 'alert');
     if (this.kind === 'wolf' && rng() < 0.6) sfx.howl();
     else if (this.distToPlayer < 30) onAlert?.(this);
-    // call nearby friends of the same kind that can see this one
+    if (this.humanoid && CAMP_KINDS.includes(this.kind) && this.distToPlayer < 30 && mayBark(1.5)) bark(this.humanoid.head, pick(LINES_ALERT), 0.5, 2.2);
+    this.campAct = null;
+    // call nearby friends of the same kind (or camp) that can see this one; sleepers take a moment to wake
     for (const e of game.enemies) {
-      if (e === this || e.state !== 'idle' || e.kind !== this.kind) continue;
-      if (e.position.distanceTo(this.position) < 12) { e.setState('alert'); e.st = -range(0.1, 0.5); }
+      if (e === this || e.state !== 'idle' || (e.kind !== this.kind && (!this.camp || e.camp !== this.camp))) continue;
+      if (e.position.distanceTo(this.position) < 12) {
+        if (e.campAct === 'sleep') e.wake(range(1.3, 2.4));
+        else if (e.campAct !== 'wake') { e.setState('alert'); e.st = -range(0.1, 0.5); }
+      }
     }
   }
 
@@ -1108,7 +1234,14 @@ export class Enemy implements Hittable {
         w = 1 - this.riseK * 0.6;
       }
       const ranged = this.kind === 'archer';
+      let nod = 0, talk = 0;
+      if (this.state !== 'idle') { this.sitK = Math.max(0, this.sitK - dt * 4); if (this.campAct) this.campAct = null; }
+      if (!action && this.sitK + (this.campAct ? 1 : 0) > 0) {
+        const c = this.campPose(dt);
+        if (c) { action = c.pose; w = c.w; nod = c.nod; talk = c.talk; }
+      }
       this.humanoid.update(dt, {
+        sit: this.sitK, sitY: this.campSeat ? this.campSeat.y - this.position.y : 0.44, nod, talk, speak: talk * 0.7,
         speed: this.state === 'dead' ? 0 : Math.min(this.speedNow, 8),
         grounded: true,
         action, actionWeight: w,
@@ -1117,6 +1250,11 @@ export class Enemy implements Hittable {
         combat: !ranged && !this.isBoss && this.state !== 'idle',
         block: this.kind === 'shieldSkel' && (this.state === 'chase' || this.state === 'alert') ? 1 : 0,
       });
+      // a sleeper's "z z"
+      if (this.campAct === 'sleep' && this.sitK > 0.7 && this.state === 'idle') {
+        this.snore ??= new Snore();
+        this.snore.update(dt, this.humanoid.head.getWorldPosition(_snoreAt).add(_barUp.set(0.15, 0.35, 0)));
+      } else this.snore?.update(dt, null);
       // spirits float above the ground and sway
       if (this.kind === 'wraith' || this.kind === 'lich') {
         const t = game.time * 1.6 + this.home.x;
@@ -1291,14 +1429,213 @@ export class Enemy implements Hittable {
     sfx.fire();
   }
 
+
+  // ---------- camp life ----------
+  private talkT = 0;
+  private campW = 0;
+  private campLast: Pose | null = null;
+
+  private joinCamp() {
+    const c = this.camp!;
+    c.members.push(this);
+    this.campGuard = Math.hypot(this.home.x - c.fire.x, this.home.z - c.fire.z) > 8;
+    this.campT = range(0, 2);
+  }
+  private leaveSeat() {
+    if (this.campSeat) this.campSeat.taken = null;
+    this.campSeat = null;
+    this.visOff.set(0, 0, 0);
+  }
+  /** Roused: blink awake, get up, then raise the alarm. */
+  wake(delay: number) {
+    if (this.campAct !== 'sleep') return;
+    this.campAct = 'wake';
+    this.campT = delay;
+    if (this.humanoid && this.distToPlayer < 25 && mayBark(1)) bark(this.humanoid.head, pick(LINES_WAKE), 0.5, 2);
+  }
+  /** The other half of a gate pair, if they're still about. */
+  private guardPartner(): Enemy | null {
+    let best: Enemy | null = null, bd = 14;
+    for (const m of this.camp!.members) {
+      if (m === this || !m.campGuard || !m.alive) continue;
+      const d = m.home.distanceTo(this.home);
+      if (d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+  private watcher() { return this.camp!.members.find((m) => m.alive && !m.campGuard && m.state === 'idle') ?? null; }
+
+  private pickCampAct(night: boolean) {
+    const prev = this.campAct;
+    let act: CampAct;
+    if (this.campGuard && this.guardPartner()) act = 'patrol';
+    else if (night) act = this.watcher() === this ? (rng() < 0.6 ? 'sit' : 'warm') : 'sleep';
+    else if (prev === 'sleep') act = 'stretch';
+    else {
+      const r = rng(), melee = this.kind === 'bandit';
+      act = r < 0.36 ? 'sit' : r < 0.62 ? (melee ? 'sharpen' : 'sit') : r < 0.84 ? 'warm' : 'stretch';
+      if (act === prev && act !== 'sit') act = 'sit';
+    }
+    if (act === 'sit' || act === 'sharpen' || act === 'sleep') {
+      if (!this.campSeat) {
+        let best: CampSeat | null = null, bd = Infinity;
+        for (const s of this.camp!.seats) {
+          if (s.taken) continue;
+          const d = Math.hypot(s.x - this.position.x, s.z - this.position.z);
+          if (d < bd) { bd = d; best = s; }
+        }
+        if (best) { best.taken = this; this.campSeat = best; } else act = night ? 'warm' : 'stretch';
+      }
+    }
+    this.campAct = act;
+    this.campT = act === 'stretch' ? 3.3 : act === 'sleep' || act === 'patrol' ? 1e9 : range(10, 24);
+  }
+
+  /** Where the current activity wants us standing (for seats: just in front, the body then slides back onto it). */
+  private campTarget(out: THREE.Vector3) {
+    const c = this.camp!, act = this.campAct;
+    if (this.campSeat && (act === 'sit' || act === 'sharpen' || act === 'sleep')) {
+      const s = this.campSeat;
+      return out.set(s.x + Math.sin(s.yaw) * 0.7, 0, s.z + Math.cos(s.yaw) * 0.7);
+    }
+    if (act === 'warm') {
+      const a = Math.atan2(this.home.z - c.fire.z, this.home.x - c.fire.x) + (c.members.indexOf(this) % 3 - 1) * 0.5;
+      return out.set(c.fire.x + Math.cos(a) * 2.0, 0, c.fire.z + Math.sin(a) * 2.0);
+    }
+    if (act === 'patrol') {
+      const m = this.guardPartner();
+      if (m) {
+        const ax = (this.home.x + m.home.x) / 2, az = (this.home.z + m.home.z) / 2;
+        const bx = ax + (c.fire.x - ax) * 0.45, bz = az + (c.fire.z - az) * 0.45;
+        const far = Math.floor((game.time + c.seed) / 13) % 2 === 1;
+        const L = Math.hypot(bx - ax, bz - az) || 1, side = c.members.indexOf(this) < c.members.indexOf(m) ? 0.75 : -0.75;
+        const px = -(bz - az) / L * side, pz = (bx - ax) / L * side;
+        return far ? out.set(bx + px, 0, bz + pz) : out.set(ax + px, 0, az + pz);
+      }
+    }
+    return out.copy(this.position);
+  }
+
+  /** Idle round the fire. Returns true when it has dealt with spotting the player itself (asleep / waking). */
+  private campLife(dt: number, dist: number, playerOk: boolean): boolean {
+    const c = this.camp!;
+    const night = sleepTime();
+    this.talkT -= dt;
+    // camp chatter, paced by the first member still standing
+    if (c.members.find((m) => m.alive) === this && (c.barkT -= dt) <= 0) {
+      c.barkT = range(7, 15);
+      const awake = c.members.filter((m) => m.alive && m.state === 'idle' && m.campAct !== 'sleep' && m.humanoid);
+      const who = awake.length ? pick(awake) : null;
+      if (who && who.distToPlayer < 28 && mayBark(4)) { bark(who.humanoid!.head, pick(night ? LINES_NIGHT : LINES_DAY), 0.5); who.talkT = 2.2; }
+    }
+    if (this.campAct === 'wake') {
+      this.sitK = Math.max(0, this.sitK - dt * 1.4);
+      this.yaw += angleDelta(this.yaw, Math.atan2(game.player.position.x - this.position.x, game.player.position.z - this.position.z)) * damp(2, dt);
+      this.speedNow = 0;
+      this.placeCamp();
+      if ((this.campT -= dt) <= 0) { this.campAct = null; this.rouse = 0; if (playerOk) this.alert(); }
+      return true;
+    }
+    if (this.campAct === 'sleep' && this.sitK > 0.5 && night) {
+      // asleep: only noise close by wakes them, and slowly; sprinting is loud, creeping is quiet
+      const p = game.player, sp = Math.hypot(p.vel.x, p.vel.z);
+      const loud = p.sprinting ? 2.6 : sp > 0.6 ? 0.9 : 0.25;
+      if (playerOk && dist < 10) this.rouse += dt * loud * (1.25 - dist / 10) * 1.3;
+      else this.rouse = Math.max(0, this.rouse - dt * 0.1);
+      this.placeCamp();
+      if (this.rouse >= 1) this.wake(range(0.9, 1.4));
+      return true;
+    }
+    const wantSleep = night && !this.campGuard && this.watcher() !== this;
+    this.campT -= dt;
+    // joining (the player is still far off) or the clock jumped: be there already
+    const snap = this.campAct === null && this.st < 0.1 && this.distToPlayer > 60 || clockJumped();
+    if (!this.campAct || this.campT <= 0 || wantSleep !== (this.campAct === 'sleep') || snap) this.pickCampAct(night);
+    const act = this.campAct!;
+    const seated = act === 'sit' || act === 'sharpen' || act === 'sleep';
+    const tgt = this.campTarget(_campTgt);
+    if (snap) {
+      this.position.x = tgt.x; this.position.z = tgt.z;
+      if (this.campSeat && (act === 'sit' || act === 'sharpen' || act === 'sleep')) { this.yaw = this.campSeat.yaw; this.sitK = 1; }
+    }
+    const dx = tgt.x - this.position.x, dz = tgt.z - this.position.z, d = Math.hypot(dx, dz);
+    if (d > 0.15) {
+      if (this.sitK > 0) { this.sitK = Math.max(0, this.sitK - dt * 2); this.speedNow = 0; }
+      else {
+        if (this.campSeat && !seated) this.leaveSeat();
+        const v = this.def.speed * (act === 'patrol' ? 0.36 : 0.32), step = Math.min(d, v * dt);
+        this.position.x += (dx / d) * step;
+        this.position.z += (dz / d) * step;
+        this.yaw += angleDelta(this.yaw, Math.atan2(dx, dz)) * damp(6, dt);
+        this.speedNow = v;
+      }
+    } else {
+      this.speedNow = 0;
+      if (!seated && this.sitK > 0) this.sitK = Math.max(0, this.sitK - dt * 2);
+      if (this.campSeat && !seated && this.sitK <= 0) this.leaveSeat();
+      let face = this.yaw;
+      if (seated && this.campSeat) face = this.campSeat.yaw;
+      else if (act === 'warm') face = Math.atan2(c.fire.x - this.position.x, c.fire.z - this.position.z);
+      else if (act === 'patrol') face = Math.floor((game.time + c.seed) / 13) % 2 ? Math.atan2(c.fire.x - this.position.x, c.fire.z - this.position.z) : Math.atan2(this.position.x - c.fire.x, this.position.z - c.fire.z);
+      this.yaw += angleDelta(this.yaw, face) * damp(act === 'patrol' ? 2 : 5, dt);
+      if (seated && Math.abs(angleDelta(this.yaw, face)) < 0.3) this.sitK = Math.min(1, this.sitK + dt * 1.4);
+    }
+    this.placeCamp();
+    return false;
+  }
+
+  /** Move the body kinematically (camp idling ignores the character controller) and set the seat slide. */
+  private placeCamp() {
+    this.position.y = heightAt(this.position.x, this.position.z);
+    this.grounded = true;
+    this.vy = 0;
+    this.body.setNextKinematicTranslation({ x: this.position.x, y: this.position.y + this.def.halfH + this.def.radius, z: this.position.z });
+  }
+
+  /** The upper-body pose for what they're doing at camp (blended in over the idle pose). */
+  private campPose(dt: number): { pose: Pose; w: number; nod: number; talk: number } | null {
+    const t = game.time * 1 + this.home.x;
+    const act = this.state === 'idle' ? this.campAct : null;
+    const still = this.speedNow < 0.2;
+    let want: Pose | null = null, w = 0, nod = 0;
+    if (act === 'sharpen' && this.sitK > 0.3) {
+      const k = Math.sin(t * 5.5);
+      want = { ...REST, sx: -0.8, sy: 0.4, sz: -0.05, el: -1.2, wr: 1.4, wt: 0.15, lx: -1.0 + k * 0.12, ly: -0.5, lz: 0.05, lel: -1.3 + k * 0.22, tp: 0.22, ty: 0.12 };
+      w = this.sitK; nod = 0.32;
+    } else if ((act === 'sleep' || act === 'wake') && this.sitK > 0.05) {
+      const br = Math.sin(t * 1.4) * 0.025;
+      // slumped forward, blade laid across the lap, the free arm folded over it
+      want = { ...REST, sx: -0.7, sy: 0.4, sz: 0.05, el: -1.1, wr: 1.45, wt: 0.1, lx: -0.75, ly: -0.6, lz: -0.2, lel: -1.6, tp: 0.4 + br, ty: 0.05 };
+      w = this.sitK; nod = act === 'sleep' ? 0.55 : 0.2;
+    } else if (act === 'warm' && still) {
+      const k = Math.sin(t * 0.8) * 0.06;
+      want = { ...REST, sx: -1.15 + k, sz: -0.14, el: -0.55, wr: 0.15, lx: -1.15 - k, lz: 0.14, lel: -0.55, tp: 0.07 };
+      w = 1;
+    } else if (act === 'stretch' && still) {
+      want = samplePose(STRETCH, clamp(1 - this.campT / 3.3, 0, 1), REST);
+      w = 1;
+    }
+    if (want) this.campLast = want;
+    this.campW += (w - this.campW) * damp(5, dt);
+    const talk = this.talkT > 0 && act !== 'sleep' ? 1 : 0;
+    if (!this.campLast || this.campW < 0.01) return talk ? { pose: REST, w: 0, nod, talk } : null;
+    return { pose: this.campLast, w: this.campW, nod, talk };
+  }
+
   private sync() {
     this.root.position.set(this.position.x, this.state === 'dead' ? this.root.position.y : this.position.y, this.position.z);
     if (this.state !== 'dead') this.root.position.y = this.position.y - (1 - this.riseK) * 1.7;
     this.root.rotation.y = this.yaw;
+    // seated at camp: the body slides back from where it stands onto the log
+    if (this.campSeat && this.sitK > 0) {
+      const s = this.campSeat, e = this.sitK * this.sitK * (3 - 2 * this.sitK);
+      this.root.position.x += (s.x + Math.sin(s.yaw) * 0.06 - this.position.x) * e;
+      this.root.position.z += (s.z + Math.cos(s.yaw) * 0.06 - this.position.z) * e;
+    }
   }
 }
 
-const _glintAt = new THREE.Vector3(), _barUp = new THREE.Vector3();
+const _glintAt = new THREE.Vector3(), _barUp = new THREE.Vector3(), _campTgt = new THREE.Vector3(), _snoreAt = new THREE.Vector3();
 let onKill: ((k: Kind, e: Enemy) => void) | null = null;
 /** An enemy just spotted the player (hook for an alert sting in audio). */
 let onAlert: ((e: Enemy) => void) | null = () => sfx.alert();

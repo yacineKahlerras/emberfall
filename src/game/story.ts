@@ -17,8 +17,9 @@ import { huntLine } from './hunts';
 import { frontierSpots as FS } from '../world/frontier';
 import { WAYSIDE } from '../world/wayside';
 import { interiors } from '../world/interiors';
-import { questTarget, openShop } from './menus';
+import { questTarget, openShop, navOrigin } from './menus';
 import { isMounted } from '../actors/horse';
+import { buildBrazier, nearestDoor, routine, type Role } from './schedule';
 
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
@@ -224,7 +225,15 @@ export function buildPeople() {
       [W(C.x - 4, C.z + 22), W(C.x + 10, C.z + 20), W(C.x + 12, C.z + 12), W(C.x - 6, C.z + 14)]),
     new Npc('Old Wen', { skin: 0xd9a989, shirt: 0x4a6a7a, pants: 0x3b3027, boots: 0x2a1f18, hair: 0xcccccc, hairStyle: 'bald', beard: 0xcccccc, hat: 'cap', hatColor: 0x3a5a6a }, LAKE.x - LAKE.r - 3, LAKE.z, Math.PI / 2, () => ({ lines: ["Fish aren't biting. They never bite. I just like the view."] })),
   ];
-  game.npcs.push(...npcs, ...villagers(), ...forestFolk(), ...indoorFolk(), ...southFolk());
+  game.npcs.push(...npcs, ...villagers(), ...forestFolk(), ...indoorFolk(), ...southFolk(), nightWatch());
+  // daily routines: quest givers, healers and smiths never leave their spot; merchants stay open late by lantern light
+  const [, , , brann, greta, odo, pip, hollis, bram] = npcs;
+  greta.routine = routine('home', { door: nearestDoor(greta.position.x, greta.position.z) });
+  pip.routine = routine('home', { door: nearestDoor(C.x + 4, C.z + 14) });
+  bram.routine = routine('tavern', { slot: 0 });
+  for (const n of [brann, odo, hollis]) n.lanternAtNight = true;
+  for (const n of game.npcs) if (n.name === 'Marta the Trader' || n.name === 'Pell the Tinker' || n.name === 'Reeve Holt') n.lanternAtNight = true;
+  buildBrazier();
 
   setKillHandler(onKill);
   setBossIntroHandler((name, sub) => ui.banner(name, sub));
@@ -490,7 +499,10 @@ function villagers() {
       apron: Math.random() < 0.2 ? 0xf3ead8 : undefined,
     } as Parameters<typeof makeNpc>[1];
   };
-  const NAMES = ['Ada', 'Bertil', 'Cora', 'Dunstan', 'Elsa', 'Finn', 'Gwen', 'Hugo', 'Ines', 'Jory', 'Kit', 'Lena', 'Milo', 'Nell', 'Otto', 'Rosa'];
+  // unique names ('Ada' is the cottage mother)
+  const NAMES = ['Bertil', 'Cora', 'Dunstan', 'Elsa', 'Finn', 'Gwen', 'Hugo', 'Ines', 'Jory', 'Kit', 'Lena', 'Milo', 'Nell', 'Otto', 'Rosa', 'Sven', 'Una', 'Wat'];
+  let nameI = 0;
+  const nextName = () => NAMES[nameI++ % NAMES.length];
   const talk = () => ({ lines: [LINES[Math.floor(Math.random() * LINES.length)]] });
   const out: Npc[] = [];
   // walkers looping around the plaza and down the streets
@@ -503,17 +515,35 @@ function villagers() {
     });
     if (i % 3 === 0) loop.splice(2, 0, new THREE.Vector3(C2.x + (Math.random() - 0.5) * 3, 0, C2.z + 30), new THREE.Vector3(C2.x, 0, C2.z + 19));
     const p0 = loop[0];
-    out.push(makeNpc(NAMES[i], look(), p0.x, p0.z, 0, talk, loop, 1.3 + Math.random() * 0.5, i === 4 ? 0.72 : 1));
+    const n = makeNpc(nextName(), look(), p0.x, p0.z, 0, talk, loop, 1.3 + Math.random() * 0.5, i === 4 ? 0.72 : 1);
+    // evenings: two warm their hands at the plaza brazier, one keeps it all night, one goes for an ale, the rest go home
+    const role: Role = (['fire', 'fire', 'sitter', 'home', 'home', 'tavern', 'home', 'home', 'home'] as Role[])[i];
+    n.routine = routine(role, { slot: i === 5 ? 1 : i, lantern: i === 6 || i === 8 || i === 2, door: nearestDoor(p0.x, p0.z, i % 2 ? -1 : nearestDoor(p0.x, p0.z)) });
+    out.push(n);
   }
   // pairs chatting
-  for (const [x, z, a] of [[-8, -5, 0.3], [7, 15, 2.2], [-3, 26, 1.0], [12, -16, 4.0]]) {
+  // the first pair drinks at the Ember & Anvil of an evening, the third gathers at the brazier, the others go home
+  const pairRoles: Role[] = ['tavern', 'home', 'fire', 'home'];
+  for (const [k, [x, z, a]] of ([[-8, -5, 0.3], [7, 15, 2.2], [-3, 26, 1.0], [12, -16, 4.0]] as const).entries()) {
     const dx = Math.sin(a) * 0.75, dz = Math.cos(a) * 0.75;
-    out.push(makeNpc(NAMES[9 + out.length % 7], look(), C2.x + x - dx, C2.z + z - dz, a, talk, [], 1.6, 1, true));
-    out.push(makeNpc(NAMES[(out.length * 3) % 16], look(), C2.x + x + dx, C2.z + z + dz, a + Math.PI, talk, [], 1.6, 1, true));
+    const one = makeNpc(nextName(), look(), C2.x + x - dx, C2.z + z - dz, a, talk, [], 1.6, 1, true);
+    const two = makeNpc(nextName(), look(), C2.x + x + dx, C2.z + z + dz, a + Math.PI, talk, [], 1.6, 1, true);
+    const role = pairRoles[k], door = nearestDoor(C2.x + x, C2.z + z);
+    one.routine = routine(role, { slot: 2, door, lantern: k === 3 });
+    two.routine = routine(role, { slot: 3, door: role === 'home' ? nearestDoor(C2.x + x, C2.z + z, door) : door });
+    out.push(one, two);
   }
   return out;
 }
 const makeNpc = (...a: ConstructorParameters<typeof Npc>) => new Npc(...a);
+/** The night watchman: indoors by day, walks a lantern round the plaza and the north street all night. */
+function nightWatch() {
+  const door = nearestDoor(CITY.x + 4, CITY.z - 24);
+  const n = new Npc('Watchman Aldric', { skin: 0xc58c6a, shirt: 0x3a4a6a, pants: 0x3b3027, boots: 0x2a1f18, hair: 0x5a5a5a, beard: 0x7a7a7a, hood: 0x2c3a52, cape: 0x2c3a52, belt: 0x6a4a2a, sword: 'iron' },
+    CITY.x + 4, CITY.z - 20, 0, () => ({ lines: [pick(['Night watch. Somebody has to keep the lanterns honest.', 'Quiet tonight. I prefer them quiet. Off you go, and mind the dark.', 'Ten years I\'ve walked this round. The fountain\'s the only one who never sleeps.'])] }), [], 1.35);
+  n.routine = routine('watch', { lantern: true, door });
+  return n;
+}
 
 // ---------- Dialogue runner ----------
 const dlg = { npc: null as Npc | null, talk: null as Talk | null, line: 0, chars: 0, hold: 0 };
@@ -571,7 +601,8 @@ export function updateStory(dt: number) {
 
   const o = objective();
   questTarget.pos = o.at;
-  ui.quest(o.title, o.text, o.at ? Math.hypot(o.at.x - p.position.x, o.at.z - p.position.z) : null);
+  const from = navOrigin(); // underground in the barrow, distances run from its door
+  ui.quest(o.title, o.text, o.at ? Math.hypot(o.at.x - from.x, o.at.z - from.z) : null);
 
   if (game.mode === 'dialog' && reading.text) {
     ui.dialog(reading.title, reading.text);
@@ -606,23 +637,53 @@ export function updateStory(dt: number) {
 
   // in the saddle, E belongs to the horse (dismount); talk and loot on foot
   if (game.mode !== 'play' || !p.alive || isMounted()) { ui.prompt(null); return; }
-  let best: Npc | null = null, bestD = 3;
-  for (const n of game.npcs) {
-    const d = n.position.distanceTo(p.position);
-    if (d < bestD) { bestD = d; best = n; }
-  }
-  let thing: Interactable | null = null;
-  if (!best) {
-    let bd = Infinity;
-    for (const it of interactables) {
-      if (!it.enabled) continue;
-      const d = Math.hypot(it.pos.x - p.position.x, it.pos.z - p.position.z);
-      if (d < it.radius && d < bd) { bd = d; thing = it; }
-    }
-  }
+  const [best, thing] = pickInteraction();
   ui.prompt(best ? `<kbd>${keyGlyph('KeyE')}</kbd> Talk to ${best.name}` : thing ? `<kbd>${keyGlyph('KeyE')}</kbd> ${thing.label}` : null, best ? best.position : thing?.pos);
   if (best && input.pressed('KeyE')) openDialog(best);
   else if (thing && input.pressed('KeyE')) thing.use();
+}
+
+/**
+ * What E would use right now. Every villager in reach and every enabled interactable is
+ * scored by distance plus how far it lies off the way the player (or the camera) faces;
+ * someone with a quest marker gets a head start, so a passer-by brushing past Torv at the
+ * forge doesn't steal the prompt. The current pick holds unless another is clearly better.
+ */
+let picked: Npc | Interactable | null = null;
+const TALK_R = 3;
+function pickInteraction(): [Npc | null, Interactable | null] {
+  const p = game.player, pos = p.position;
+  const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+  const cx = Math.sin(game.camYaw), cz = Math.cos(game.camYaw);
+  const cost = (x: number, z: number, d: number) => {
+    const dx = x - pos.x, dz = z - pos.z, l = Math.hypot(dx, dz) || 1;
+    // off-axis angle from whichever of body and camera points closer at it
+    const dot = Math.max((dx * fx + dz * fz) / l, (dx * cx + dz * cz) / l);
+    const ang = Math.acos(Math.min(1, Math.max(-1, dot)));
+    // right underfoot the angle hardly matters
+    return d + ang * 1.6 * Math.min(1, l / 1.2);
+  };
+  let best: Npc | Interactable | null = null, bestC = Infinity, heldC = Infinity;
+  for (const n of game.npcs) {
+    if (n.away) continue; // indoors for the night
+    const d = n.position.distanceTo(pos);
+    if (d >= TALK_R) continue;
+    const c = cost(n.position.x, n.position.z, d) - (n.markerKind !== 'none' ? 1.5 : 0);
+    if (c < bestC) { bestC = c; best = n; }
+    if (n === picked) heldC = c;
+  }
+  for (const it of interactables) {
+    if (!it.enabled) continue;
+    const d = Math.hypot(it.pos.x - pos.x, it.pos.z - pos.z);
+    if (d >= it.radius) continue;
+    // reach differs per thing: compare on the same 3 m scale as villagers
+    const c = cost(it.pos.x, it.pos.z, (d / it.radius) * TALK_R);
+    if (c < bestC) { bestC = c; best = it; }
+    if (it === picked) heldC = c;
+  }
+  if (picked && heldC < bestC + 0.4) best = picked;
+  picked = best;
+  return best instanceof Npc ? [best, null] : [null, best];
 }
 
 export const dialogNpc = () => dlg.npc;

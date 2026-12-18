@@ -5,6 +5,10 @@ import { angleDelta, clamp, damp, lerp, mulberry32 } from '../core/math';
 import { Humanoid, emitStep, type AnimState, type Look } from './humanoid';
 import { game } from '../game/state';
 import { CITY, heightAt } from '../world/layout';
+import {
+  Lantern, bark, clockJumped, detour, fireSpots as plazaFireSpots, FIRE_LOG, floorAt, lampsLit, mayBark, planFor, tavernAnchors, tickLife,
+  townDoors, watchRoute, BRAZIER, type Plan, type Routine,
+} from '../game/schedule';
 
 export interface Talk { lines: string[]; onEnd?: () => void }
 
@@ -27,6 +31,15 @@ const hashStr = (s: string) => {
   return h >>> 0;
 };
 const _d = new THREE.Vector3(), _foot = new THREE.Vector3();
+/** The log by the plaza brazier: the night's fire-sitter keeps it. */
+const fireSeat: Seat = { x: FIRE_LOG.x + Math.sin(FIRE_LOG.yaw) * 0.06, z: FIRE_LOG.z, yaw: FIRE_LOG.yaw, y: heightAt(FIRE_LOG.x, FIRE_LOG.z) + 0.42, taken: null };
+seats.push(fireSeat);
+const WATCH_LINES = ['All\'s well!', 'Lanterns lit, doors barred!', 'Mind the dark, traveller.', 'Quiet night. I like quiet.', 'Who goes there? Oh. Carry on.'];
+const DUSK_LINES = ['Evening!', 'Time I was home.', 'Supper\'s waiting.', 'Off to the Ember, then?', 'Getting dark already.'];
+const DAWN_LINES = ['Morning!', 'Another day.', 'Mm. Bread first.'];
+/** How a scheduled villager is getting on: living their day, walking somewhere, there, or indoors out of sight. */
+type RState = 'day' | 'travel' | 'at' | 'hidden';
+interface Dest { pre: THREE.Vector3[]; at: THREE.Vector3; yaw: number; arrive: 'hide' | 'stand' | 'sit' | 'day' | 'patrol'; exit: THREE.Vector3[]; face?: THREE.Vector3 }
 let frameNo = 0, frameTime = -1;
 
 type Mode = 'route' | 'toSeat' | 'sit' | 'rise';
@@ -60,6 +73,21 @@ export class Npc {
   private sitCd = 0;
   private lookYaw = 0;
   private distP = 999;
+  // --- daily routine (town folk only; quest givers and shopkeepers have none) ---
+  routine: Routine | null = null;
+  /** indoors and out of sight (not talkable) */
+  away = false;
+  /** carries a lantern after dark even without a routine (merchants open late, guards) */
+  lanternAtNight = false;
+  private lantern: Lantern | null = null;
+  private homePos: THREE.Vector3;
+  private plan: Plan | '' = '';
+  private rState: RState = 'day';
+  private rPath: THREE.Vector3[] = [];
+  private rDest: Dest | null = null;
+  private rExit: THREE.Vector3[] = [];
+  private noSit = false;
+  private barkT = 10 + Math.random() * 20;
 
   constructor(
     public name: string,
@@ -73,6 +101,7 @@ export class Npc {
   ) {
     this.model = new Humanoid(look, scale);
     this.position = new THREE.Vector3(x, heightAt(x, z), z);
+    this.homePos = this.position.clone();
     this.yaw = this.homeYaw = yaw;
     scene.add(this.model.root);
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, this.position.y + 0.85, z));
@@ -159,14 +188,192 @@ export class Npc {
     const target = want * Math.max(0.35, slow);
     this.speed += (target - this.speed) * damp(4, dt);
     this.position.addScaledVector(d, Math.min(this.speed * dt, dist));
-    this.position.y = heightAt(this.position.x, this.position.z);
+    this.position.y = floorAt(this.position.x, this.position.z);
     this.yaw += angleDelta(this.yaw, Math.atan2(d.x, d.z)) * damp(5, dt);
     return dist;
+  }
+
+
+  // ---------- daily routine ----------
+  private setHidden(h: boolean) {
+    this.away = h;
+    if (h) {
+      this.model.root.removeFromParent();
+      this.marker.removeFromParent();
+      this.lantern?.update(0, null, false);
+      this.body.setEnabled(false);
+    } else {
+      this.body.setEnabled(true);
+      this.body.setTranslation({ x: this.position.x, y: this.position.y + 0.85, z: this.position.z }, true);
+    }
+  }
+
+  /** Where a plan takes us: the approach path, the spot, what to do there, and the way back out. */
+  private destFor(plan: Plan): Dest {
+    const r = this.routine!;
+    const face = (at: THREE.Vector3, to: THREE.Vector3) => Math.atan2(to.x - at.x, to.z - at.z);
+    if (plan === 'tavern') {
+      const t = tavernAnchors();
+      if (t) {
+        const at = t.spots[r.slot % t.spots.length];
+        return { pre: [t.street, t.out, t.door, t.mid], at, yaw: face(at, t.center), arrive: 'stand', exit: [t.mid, t.door, t.out, t.street], face: t.center };
+      }
+      plan = 'home';
+    }
+    if (plan === 'home') {
+      const ds = townDoors();
+      const d = ds[((r.door % ds.length) + ds.length) % ds.length];
+      return { pre: [d.street, d.front], at: d.inside, yaw: face(d.front, d.inside), arrive: 'hide', exit: [d.front, d.street] };
+    }
+    if (plan === 'fire') {
+      const at = plazaFireSpots[r.slot % plazaFireSpots.length];
+      return { pre: [], at, yaw: face(at, BRAZIER), arrive: 'stand', exit: [], face: BRAZIER };
+    }
+    if (plan === 'seat') {
+      const at = new THREE.Vector3(fireSeat.x + Math.sin(fireSeat.yaw) * 0.55, 0, fireSeat.z + Math.cos(fireSeat.yaw) * 0.55);
+      at.y = heightAt(at.x, at.z);
+      return { pre: [], at, yaw: fireSeat.yaw, arrive: 'sit', exit: [] };
+    }
+    if (plan === 'patrol') {
+      const route = watchRoute();
+      return { pre: [], at: route[0], yaw: this.homeYaw, arrive: 'patrol', exit: [] };
+    }
+    const at = this.waypoints.length ? this.waypoints[this.wpIndex].clone().setY(heightAt(this.waypoints[this.wpIndex].x, this.waypoints[this.wpIndex].z)) : this.homePos;
+    return { pre: [], at, yaw: this.homeYaw, arrive: 'day', exit: [] };
+  }
+
+  /** Follow the clock: start walking to wherever the hour wants us (or snap there when nobody can see). */
+  private routineCheck() {
+    const plan = planFor(this.routine!);
+    if (plan === this.plan) return;
+    const p = game.player.position;
+    const far = Math.hypot(this.position.x - p.x, this.position.z - p.z) > 70;
+    const snap = this.plan === '' || clockJumped() || far;
+    if (this.talking) return; // finish the conversation first
+    if (!snap && this.rState === 'day' && this.mode !== 'route') {
+      // get up off the bench before heading anywhere
+      if (this.mode === 'toSeat') this.standUp();
+      else { if (this.mode === 'sit') this.mode = 'rise'; return; }
+    }
+    if (snap) this.standUp();
+    const from = this.plan;
+    this.plan = plan;
+    const dest = this.destFor(plan);
+    if (snap) {
+      if (this.seat) { this.seat.taken = null; this.seat = null; }
+      this.sitK = 0;
+      this.speed = 0;
+      this.position.copy(dest.at);
+      this.yaw = dest.yaw;
+      this.rExit = dest.exit;
+      this.rPath = [];
+      this.rDest = dest;
+      this.setHidden(dest.arrive === 'hide');
+      this.arrive(true);
+      this.body.setTranslation({ x: this.position.x, y: this.position.y + 0.85, z: this.position.z }, true);
+      return;
+    }
+    // say something on the way out (or back in, in the morning)
+    if (this.distP < 16 && plan !== 'patrol' && mayBark(6)) {
+      const lines = plan === 'day' && from === 'home' ? DAWN_LINES : plan !== 'day' ? DUSK_LINES : null;
+      if (lines) this.barkLater = lines[Math.floor(this.rnd() * lines.length)];
+    }
+    const path: THREE.Vector3[] = [];
+    if (this.rState === 'hidden' || this.rState === 'at') path.push(...this.rExit);
+    if (this.rState === 'hidden') this.setHidden(false); // step out from behind the door
+    detour(path.length ? path[path.length - 1] : this.position, dest.pre[0] ?? dest.at, path);
+    path.push(...dest.pre, dest.at);
+    this.rPath = path;
+    this.rDest = dest;
+    this.rExit = [];
+    this.rState = 'travel';
+  }
+  private barkLater: string | null = null;
+
+  private arrive(snap = false) {
+    const d = this.rDest!;
+    this.rExit = d.exit;
+    this.rState = d.arrive === 'hide' ? 'hidden' : d.arrive === 'stand' || d.arrive === 'sit' ? 'at' : 'day';
+    if (d.arrive === 'sit') {
+      if (fireSeat.taken && fireSeat.taken !== this) { d.arrive = 'stand'; d.face = BRAZIER; }
+      else { fireSeat.taken = this; this.seat = fireSeat; if (snap) this.sitK = 1; }
+    }
+    if (d.arrive === 'patrol') {
+      this.waypoints = watchRoute();
+      this.wpIndex = snap ? 0 : 1 % this.waypoints.length;
+      this.noSit = true;
+    }
+    if (d.arrive === 'day' && this.routine?.role === 'watch') this.waypoints = [];
+  }
+
+  /** Walking to (or being at) a routine spot. Returns whether we're walking. */
+  private routineMove(dt: number, toYaw: number): boolean {
+    const d = this.rDest!;
+    if (this.rState === 'travel') {
+      if (this.sitK > 0 && this.seat) {
+        // stand up off the log first
+        this.sitK = Math.max(0, this.sitK - dt * 1.8);
+        this.slideSeat(this.seat);
+        if (this.sitK <= 0) { this.seat.taken = null; this.seat = null; }
+        return false;
+      }
+      if (this.talking) { this.yaw += angleDelta(this.yaw, toYaw) * damp(6, dt); return false; }
+      const wp = this.rPath[0];
+      if (!wp) { this.arrive(); return false; }
+      const last = this.rPath.length === 1;
+      const want = Math.min(this.walkSpeed * this.speedMul, 2.6) * (this.model.scale < 0.8 ? 1.4 : 1);
+      const rest = this.walkTo(dt, wp.x, wp.z, want, true);
+      this.doorStep();
+      if (rest < (last ? 0.12 : 0.55)) {
+        this.rPath.shift();
+        if (!this.rPath.length) {
+          this.arrive();
+          if ((this.rState as RState) === 'hidden') this.setHidden(true);
+        }
+      }
+      return true;
+    }
+    // at the spot
+    if (d.arrive === 'sit' && this.seat) {
+      if (this.talking) return false;
+      this.yaw += angleDelta(this.yaw, this.seat.yaw) * damp(6, dt);
+      if (Math.abs(angleDelta(this.yaw, this.seat.yaw)) < 0.3) this.sitK = Math.min(1, this.sitK + dt * 1.6);
+      this.slideSeat(this.seat);
+      return false;
+    }
+    const want = this.talking ? toYaw : d.face ? Math.atan2(d.face.x - this.position.x, d.face.z - this.position.z) : d.yaw;
+    this.yaw += angleDelta(this.yaw, want) * damp(this.talking ? 6 : 3, dt);
+    return false;
+  }
+
+  /** Seated: slide from in front of the seat back onto it as the knees bend. */
+  private slideSeat(s: Seat) {
+    const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+    const e = this.sitK * this.sitK * (3 - 2 * this.sitK);
+    const ax = s.x + fx * 0.55, az = s.z + fz * 0.55, sx = s.x + fx * 0.06, sz = s.z + fz * 0.06;
+    this.position.x = lerp(ax, sx, e);
+    this.position.z = lerp(az, sz, e);
+    this.position.y = heightAt(this.position.x, this.position.z);
+  }
+
+  /** Climb the door step of our house (its floor stands on a 0.6 m plinth). */
+  private doorStep() {
+    if (!this.routine || this.routine.door < 0) return;
+    const ds = townDoors();
+    const dr = ds[this.routine.door % ds.length];
+    const dx = this.position.x - CITY.x, dz = this.position.z - CITY.z;
+    const r = Math.hypot(dx, dz);
+    if (r < 21.2 || r > 25) return;
+    const lateral = Math.abs(Math.sin(Math.atan2(dz, dx) - dr.a)) * r;
+    if (lateral < 0.9) this.position.y += clamp((r - 21.3) / 1.1, 0, 1) * 0.6;
   }
 
   update(dt: number) {
     const p = game.player;
     if (game.time !== frameTime) { frameTime = game.time; frameNo++; }
+    tickLife(dt);
+    if (this.routine) this.routineCheck();
+    if (this.away) return; // indoors for the night
     // villagers out of range sleep, detached from the scene graph
     if (!this.talking && (Math.abs(this.position.x - p.position.x) > 100 || Math.abs(this.position.z - p.position.z) > 100)) {
       if (this.model.root.parent) { this.model.root.removeFromParent(); this.marker.removeFromParent(); }
@@ -181,7 +388,9 @@ export class Npc {
     let moving = false;
     this.sitCd -= dt;
 
-    if (this.mode === 'sit' || this.mode === 'toSeat' || this.mode === 'rise') {
+    if (this.rState === 'travel' || this.rState === 'at') {
+      moving = this.routineMove(dt, toYaw);
+    } else if (this.mode === 'sit' || this.mode === 'toSeat' || this.mode === 'rise') {
       const s = this.seat!;
       const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
       if (this.talking) {
@@ -216,7 +425,7 @@ export class Npc {
       this.yaw += angleDelta(this.yaw, toYaw) * damp(6, dt);
     } else if (this.waypoints.length && !this.talking) {
       // a free bench nearby? sit down a while
-      if (this.sitCd <= 0 && this.walkSpeed < 3 && this.waypoints.length >= 3 && this.markerKind === 'none') {
+      if (this.sitCd <= 0 && this.walkSpeed < 3 && this.waypoints.length >= 3 && this.markerKind === 'none' && !this.noSit) {
         this.sitCd = 6;
         let best: Seat | null = null, bd = 7;
         for (const s of seats) {
@@ -262,6 +471,16 @@ export class Npc {
       if (!pause && turn === me) { talk = 1; speak = 0.75; }
       else if (!pause) nod = Math.pow(Math.max(0, Math.sin(t * 2.1 + me)), 12) * 0.22;
     }
+    // an evening crowd (tavern, brazier) takes turns too, round the circle
+    const inGroup = !this.talking && this.rState === 'at' && this.rDest?.arrive === 'stand';
+    if (inGroup) {
+      const n = 4, me = this.routine!.slot % n;
+      const t = game.time + (this.plan === 'tavern' ? 17 : 5);
+      const per = 3.6 + (me % 2) * 0.4;
+      const pause = Math.sin(t * 0.17 + me) < -0.8;
+      if (!pause && Math.floor(t / per) % n === me) { talk = 1; speak = 0.75; }
+      else if (!pause) nod = Math.pow(Math.max(0, Math.sin(t * 1.9 + me * 1.3)), 12) * 0.2;
+    }
     // say hello: a wave the first time the player comes up to someone this session
     if (!this.greeted && game.mode === 'play' && dist < 8 && dist > 2.2 && !this.talking && this.mode !== 'sit') {
       const facing = Math.abs(angleDelta(this.yaw, toYaw)) < 1.3;
@@ -282,7 +501,7 @@ export class Npc {
         pitch = -Math.atan2(p.position.y + 1.62 - (this.position.y + (this.sitK > 0.5 ? 1.15 : 1.55) * this.model.scale), Math.max(dist, 0.6)) * 0.8;
       }
     }
-    if (this.partner && lookT === undefined && !this.talking) lookT = 0;
+    if ((this.partner || inGroup) && lookT === undefined && !this.talking) lookT = 0;
     this.lookYaw = lookT ?? 0;
 
     A.speed = this.speed;
@@ -295,7 +514,7 @@ export class Npc {
     A.wave = wave;
     A.sit = this.sitK;
     A.sitY = this.seat ? this.seat.y - this.position.y : 0.56;
-    A.fidget = !this.waypoints.length && !this.chatter && !this.talking && dist > 4;
+    A.fidget = !this.waypoints.length && !this.chatter && !this.talking && dist > 4 && this.rState === 'day';
 
     // distant villagers animate at a lower rate (staggered so they don't all update on one frame)
     this.animAcc += dt;
@@ -305,6 +524,18 @@ export class Npc {
       this.animAcc = 0;
     }
 
+    // a lantern after dark (not indoors, not while sitting by the brazier)
+    if (this.routine?.lantern || this.lanternAtNight) {
+      this.lantern ??= new Lantern();
+      const show = lampsLit() && !(this.rState === 'at' && (this.plan === 'tavern' || this.sitK > 0)) && dist < 90;
+      this.lantern.update(dt, show ? this.model.rig.handL : null, true);
+    }
+    // a word now and then: the watch calls the hour, villagers greet the evening
+    if (this.barkLater && dist < 18) { bark(this.model.head, this.barkLater, 0.55 * this.model.scale + 0.35); this.barkLater = null; }
+    if (this.plan === 'patrol' && !this.talking && (this.barkT -= dt) <= 0) {
+      this.barkT = 22 + this.rnd() * 20;
+      if (dist < 26 && mayBark(5)) bark(this.model.head, WATCH_LINES[Math.floor(this.rnd() * WATCH_LINES.length)], 0.9);
+    }
     this.marker.visible = this.markerKind !== 'none';
     if (this.marker.visible) {
       this.marker.position.copy(this.position);
