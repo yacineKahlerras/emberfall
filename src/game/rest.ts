@@ -36,7 +36,7 @@ const FIRES: { name: string; x: number; z: number; snap: number }[] = [
   { name: 'the waystation', x: WAYSIDE.waystation.x + 2.5, z: WAYSIDE.waystation.z + 3.5, snap: 2 },
   { name: 'the Sellsword\'s Tower', x: LANDMARKS.tower.x, z: LANDMARKS.tower.z, snap: 12 },
 ];
-const SAFE_R = 30; // no living, awake foe this close to the fire
+const SAFE_R = 24; // no living, awake foe this close to the fire
 const CAMP_R = 18; // a fire with an enemy band's home this close belongs to them
 
 const CHOICES: { label: string; word: string; t: number }[] = [

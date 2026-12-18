@@ -137,5 +137,14 @@ The goal was a living, Zelda-like world: small details players notice, not just 
   - The shop's key hint is correct.
 
 ### Known issues and next steps
+These are from the second QA playthrough; the full report is in the session scratchpad (qa2-report.md).
+- **Resting at Brann's camp:** Brann blocks the camera shot, a second sword appears while sitting down, and the camera faces the knight across the fire on waking.
+- **Rebound keys:** the footer, dialog, shop and rest hints still show the default keys.
+- **The dog** follows you along the lake bed under water.
+- **Bramble** only refuses deep water once he's neck-deep.
+- **Swimming:** the "Fish" prompt shows while swimming, and hits shove a swimmer 10–25 m.
+- **Crypt:** leaving can drop you into a fight that's already going, and loading a save inside shows no zone banner.
+- **Names and dialogue:** two characters are named Aldric, and Farmer Bram's line about the sun is out of date.
+- **Console:** 114 "already non-indexed" geometry warnings appear on load. They're harmless.
 - **Frame rate** needs measuring on a free GPU. Test windows ran slowly because several agents shared one graphics card. A rendering performance pass is in progress.
 - **Walking inside the Stone Warden.** QA once got the player very close to its centre. It wasn't reproduced.

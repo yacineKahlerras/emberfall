@@ -280,9 +280,8 @@ export class Player {
     this.hp = 0;
     this.deadT = 0;
     this.attack = this.roll = this.leap = this.drink = this.mantle = null;
-    sfx.death();
-    music.stinger('death');
-    game.mode = 'dead';
+    game.mode = 'dead'; // first: a failing sound must never leave the knight dead without a respawn
+    try { sfx.death(); music.stinger('death'); } catch (err) { console.error(err); }
   }
 
   respawn() {

@@ -473,7 +473,8 @@ class CombatLayer {
     this.root = 45 + ((th.root - 45) % 12 + 12) % 12; if (this.root > 50) this.root -= 12;
     this.scale = th.id === 'fen' || th.id === 'crypt' ? PHR : AEO;
     this.on = true; this.ending = false;
-    if (this.next < t) { this.next = t + 0.05; this.step = 0; this.bar = 0; hit('taiko', this.next, 1, this.out); hit('cymbal', this.next, 0.6, this.out); }
+    // a fight that restarts mid-cadence left next = Infinity: restart the pattern cleanly
+    if (!Number.isFinite(this.next) || this.next < t) { this.next = t + 0.05; this.step = 0; this.bar = 0; hit('taiko', this.next, 1, this.out); hit('cymbal', this.next, 0.6, this.out); }
     this.out.gain.cancelScheduledValues(t);
     this.out.gain.setTargetAtTime(0.5, t, 0.25);
   }
@@ -483,6 +484,7 @@ class CombatLayer {
   end(t: number) {
     if (!this.on || this.ending) return;
     this.ending = true;
+    if (!Number.isFinite(this.next)) this.next = t;
     const sixteenth = 60 / this.bpm / 4;
     // finish at the next bar line
     let tb = this.next + ((16 - (this.step % 16)) % 16) * sixteenth;
