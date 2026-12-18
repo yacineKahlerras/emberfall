@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🔥 Emberfall
+# Emberfall
 
 **A small sword-and-sunset adventure that runs in your browser.**
 
@@ -12,13 +12,13 @@ A third-person, low-poly action RPG built with **three.js** and **Rapier** physi
 ![Vite](https://img.shields.io/badge/build-Vite-646cff?logo=vite&logoColor=white)
 ![Assets](https://img.shields.io/badge/asset%20files-0-brightgreen)
 
-<img src="docs/screenshots/hero-valley.jpg" alt="The town of Emberfall at golden hour: smoking chimneys, lit windows, the fountain plaza, the keep and the mountains beyond, with the knight and his dog at the town gate" width="100%">
+<img src="docs/screenshots/hero-battle.jpg" alt="Over the knight's shoulder mid-swing at the gate of Ravenhold Keep, as skeleton soldiers close in and the Stone Warden golem charges with glowing eyes" width="100%">
 
 </div>
 
 ---
 
-## ▶️ Play it in under a minute
+## Play it in under a minute
 
 You only need **[Node.js](https://nodejs.org) 20.19+** (22 LTS recommended) and Git.
 
@@ -42,12 +42,12 @@ npm run preview   # serves dist/ locally to try the production build
 
 ---
 
-## 📸 Screenshots
+## Screenshots
 
 <table>
   <tr>
     <td><img src="docs/screenshots/lake-valley.jpg" alt="Mirrormere lake with the town, windmills and Ravenhold Keep behind it"><br><sub><b>The valley.</b> Mirrormere lake, the town, the windmills and Ravenhold Keep.</sub></td>
-    <td><img src="docs/screenshots/keep.jpg" alt="The knight fighting skeletons on the road to Ravenhold Keep"><br><sub><b>Ravenhold Keep.</b> The dead hold the gate, and the Stone Warden waits inside.</sub></td>
+    <td><img src="docs/screenshots/hero-valley.jpg" alt="The town of Emberfall at golden hour, with smoking chimneys, the fountain plaza and the keep beyond"><br><sub><b>Emberfall.</b> The town at golden hour, with the keep and the mountains beyond.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/town-night.jpg" alt="Emberfall at night with lit windows and lanterns"><br><sub><b>Night falls.</b> Windows glow, villagers head home, and the watchman starts his rounds.</sub></td>
@@ -77,9 +77,9 @@ npm run preview   # serves dist/ locally to try the production build
 
 ---
 
-## ✨ Features
+## Features
 
-### 🌄 A world that feels alive
+### A world that feels alive
 - **Day and night.** A full day takes about 22 minutes, with golden hour, a red sunset, blue hour and a moonlit night (stars, fireflies, glowing windows).
 - **Weather.** Clear, cloudy, rain, storm, windy and fog mornings change gradually. Rainbows can follow the rain, and the ground dries slowly afterwards.
 - **Shared wind.** One wind field with travelling gusts moves the grass, flowers, trees, capes, the horse's mane and the drifting leaves.
@@ -88,13 +88,13 @@ npm run preview   # serves dist/ locally to try the production build
   - Songbirds scatter as you pass, fish leap from the lake, and crows burst off the gravestones.
   - Villagers chat, sit on benches, go home at dusk and gather at the tavern at night.
 
-### ⚔️ Combat that feels good
+### Combat that feels good
 - **Moves.** A 6-hit combo, a charged whirlwind, three abilities (Ember Bolt, Leap Slam, Flame Nova), a shield, a dodge roll and lock-on.
 - **Parry and riposte.** Gold glints mean the attack can be parried and red means it can't. Your first hit after a parry deals 2.6× damage.
 - **Hit feel.** Hit-stop, screen kick, directional flinches, elite-kill slow motion, and enemies that dissolve into embers.
 - **Bosses.** Six of them, each with an intro, phases and its own music layer.
 
-### 🗺️ Exploration
+### Exploration
 - **Places to explore.**
   - Six regions, a crypt dungeon and five large landmarks you can see from 150 m.
   - Small roadside scenes along the way: a broken cart, a knight's grave, a picnic with a view.
@@ -105,20 +105,20 @@ npm run preview   # serves dist/ locally to try the production build
   - Grass falls to your sword and grows back.
   - Boots and hooves leave footprints, and wading leaves ripples.
 
-### 🛡️ Progression you can see
+### Progression you can see
 - **Sword.** Each of the four forged tiers changes the blade, the guard and the gems.
 - **Armour.** Three tiers, plus Ember-forged Pauldrons and the Warden's Cloak, all shown on the knight.
 - **Milestones.**
   - The cape grows longer as you level up, and a circlet appears at level 15.
   - The shield gains gems and gold as you restore the Ember Shards.
 
-### 🎵 Generated sound and music
+### Generated sound and music
 - **Region themes.** Nine of them, written phrase by phrase with silences between (in the style of *Breath of the Wild*), crossfading as you travel.
 - **Music that follows the action.** Combat and boss layers, and short cues for discovering places, levelling up, finishing quests, opening chests and resting.
 - **Footsteps and voices.** Footsteps change with the surface (grass, stone, wood, mud, water), each NPC has their own voice, and sound is positioned in 3D.
 - **Reverb.** Wet in the crypt, dry indoors.
 
-### ♿ Options for everyone
+### Options for everyone
 - **Gamepad.** Full support, with rumble and the correct button glyphs.
 - **Keyboard.** Every key can be rebound.
 - **Comfort.** Hold or toggle sprint and block, field of view, screen-shake and flash sliders, and a colour-blind-friendly palette for attack warnings.
@@ -126,7 +126,7 @@ npm run preview   # serves dist/ locally to try the production build
 
 ---
 
-## 🎮 Controls
+## Controls
 
 | Action | Keyboard & mouse | Gamepad |
 |---|---|---|
@@ -146,7 +146,7 @@ npm run preview   # serves dist/ locally to try the production build
 
 ---
 
-## 🧱 How it's built
+## How it's built
 
 All of the game is TypeScript: about **35,000 lines across 100 files**. Nothing is loaded from disk.
 
@@ -228,7 +228,7 @@ src/
 
 ---
 
-## 🛠️ Debugging and hacking
+## Debugging and hacking
 
 Open the browser console while the game is running. A `game` object is exposed for playtesting:
 
@@ -244,7 +244,7 @@ Add `?win=anyname` to the URL to get a separate save slot, which is useful for t
 
 ---
 
-## 🧭 Roadmap
+## Roadmap
 
 The polish backlog and known issues are tracked in **[CHANGELOG.md](CHANGELOG.md)**.
 
