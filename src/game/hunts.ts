@@ -35,6 +35,11 @@ const HUNTS: Hunt[] = [
 
 let target: Enemy | null = null;
 let announced = false;
+// standing contract once the named bounties are done: slay elites anywhere
+const ELITES_NEEDED = 5;
+let eliteCount = 0, eliteRewards = 0;
+const deadElites = new WeakSet<Enemy>();
+let standingArmed = false;
 
 function spawnTarget(h: Hunt) {
   const e = spawnEnemy(h.kind, h.x, h.z, { elite: true });
@@ -48,7 +53,7 @@ function spawnTarget(h: Hunt) {
 }
 
 function boardText(): string {
-  if (quest.hunt >= HUNTS.length) return 'The board is bare but for a note:\n"Every bounty claimed. The Guild thanks you, hunter."';
+  if (quest.hunt >= HUNTS.length) return `STANDING BOUNTY\nThe Guild pays for every five champions slain: the gold-barred brutes that lead the packs and camps.\n\nProgress: ${eliteCount}/${ELITES_NEEDED}. Reward: ${200 + eliteRewards * 25} gold.`;
   const h = HUNTS[quest.hunt];
   if (quest.huntActive) return h.notice + '\n\n(Contract taken. The target is marked on your compass.)';
   return h.notice;
@@ -105,7 +110,8 @@ export function buildHuntBoard(x: number, z: number, rotY: number) {
 
 /** One line for the quest panel while a contract is open. */
 export function huntLine(): string | null {
-  if (!quest.huntActive || quest.hunt >= HUNTS.length) return null;
+  if (quest.hunt >= HUNTS.length) return `Standing bounty: ${eliteCount}/${ELITES_NEEDED} elites`;
+  if (!quest.huntActive) return null;
   const h = HUNTS[quest.hunt];
   const d = Math.hypot(h.x - game.player.position.x, h.z - game.player.position.z);
   return `Contract: ${h.name} · ${Math.round(d)} m`;
@@ -117,6 +123,23 @@ export function restoreHunt() {
 }
 
 export function updateHunts() {
+  if (quest.hunt >= HUNTS.length) {
+    // elites already lying dead when the standing bounty starts don't count
+    if (!standingArmed) { standingArmed = true; for (const e of game.enemies) if (e.elite && !e.alive) deadElites.add(e); }
+    for (const e of game.enemies) {
+      if (!e.elite || e.alive || deadElites.has(e)) continue;
+      deadElites.add(e);
+      eliteCount++;
+      if (eliteCount >= ELITES_NEEDED) {
+        const gold = 200 + eliteRewards * 25;
+        eliteCount = 0;
+        eliteRewards++;
+        addGold(gold);
+        gainXp(250);
+        ui.banner('Standing bounty paid', `+${gold} gold`);
+      } else ui.toast(`Elite slain: ${eliteCount}/${ELITES_NEEDED} for the Guild`);
+    }
+  }
   if (!target) return;
   const h = HUNTS[quest.hunt];
   if (!announced && target.alive && target.position.distanceTo(game.player.position) < 24) {
