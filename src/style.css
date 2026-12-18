@@ -54,6 +54,7 @@ canvas { display: block; }
 .cpin.shrine.unknown::before { background: rgba(122, 224, 255, 0.35); }
 .cpin.town::before { background: #f6ecd8; transform: none; border-radius: 2px; }
 .cpin.danger::before { background: #e2554a; }
+.cpin.purse::before { background: #ffe08a; box-shadow: 0 0 10px #ffc040; border-radius: 50% 50% 40% 40%; transform: none; }
 .cpin.boss::before { background: #ff3a2a; box-shadow: 0 0 10px #ff2a10; width: 11px; height: 11px; }
 .cpin.poi::before { background: #c8b4ff; }
 .cpin.town small, .cpin.poi small, .cpin.danger small { opacity: 0.6; }

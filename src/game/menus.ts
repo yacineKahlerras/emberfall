@@ -4,6 +4,7 @@ import { sfx } from '../core/audio';
 import { angleDelta, smoothstep } from '../core/math';
 import { game } from './state';
 import { quest } from './story';
+import { pursePos } from './purse';
 import { ui } from './ui';
 import { shrines } from './interact';
 import { fx, damageNumber } from './fx';
@@ -106,6 +107,8 @@ function updateCompass() {
     if (d < 240 && d > 30) show(pl.x, pl.z, pl.kind, pl.name);
   }
   for (const l of lairs) if (l.alive() && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 120) show(l.pos.x, l.pos.z, 'boss', l.name);
+  const purse = pursePos();
+  if (purse) show(purse.x, purse.z, 'purse', 'Your purse');
   for (let i = n; i < pinPool.length; i++) pinPool[i].el.style.display = 'none';
 }
 

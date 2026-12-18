@@ -15,6 +15,7 @@ import { buildTrial, updateTrial } from './game/trials';
 import { updateTips } from './game/tips';
 import { buildShards, updateShards, shards } from './game/shards';
 import { buildWayside } from './world/wayside';
+import { updatePurse } from './game/purse';
 import { buildHuntBoard, updateHunts, restoreHunt } from './game/hunts';
 import { buildFen, updateFen, graveSpots, chapelAltar } from './world/fen';
 import { buildFrontier, updateFrontier, frontierSpots as FS } from './world/frontier';
@@ -329,6 +330,7 @@ function frame() {
   updateMenus(raw);
   updateHunts();
   updateTips(raw);
+  updatePurse(raw);
   if (game.mode === 'play') updateShards(dt);
   if (game.mode === 'play') updateTrial(dt);
   // music: drums when something is fighting you nearby, a darker key in haunted places
