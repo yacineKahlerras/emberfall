@@ -151,6 +151,10 @@ canvas { display: block; }
 #banner-title::after { content: ''; display: block; width: 280px; height: 1px; margin: 10px auto 0; background: linear-gradient(90deg, transparent, #ffcf7a, transparent); }
 #toast { position: fixed; top: 34%; left: 50%; transform: translate(-50%, 10px); padding: 10px 22px; background: rgba(20, 14, 8, 0.8); border: 1px solid #ffcf7a; border-radius: 6px; font-size: 18px; opacity: 0; transition: all 0.4s; pointer-events: none; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+#tip { position: fixed; left: 24px; top: 150px; max-width: 300px; padding: 12px 16px 13px; background: linear-gradient(rgba(28, 20, 12, 0.9), rgba(18, 12, 8, 0.9)); border: 1px solid rgba(255, 207, 122, 0.55); border-left: 3px solid #ffcf7a; border-radius: 4px; font-size: 14px; line-height: 1.5; color: #f1e4c8; opacity: 0; transform: translateX(-16px); transition: opacity 0.5s, transform 0.5s; pointer-events: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+#tip.show { opacity: 1; transform: none; }
+#tip .tip-h { display: block; font-family: Georgia, serif; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #ffcf7a; margin-bottom: 4px; }
+#tip kbd { display: inline-block; padding: 0 6px; margin: 0 1px; border: 1px solid rgba(255, 207, 122, 0.6); border-radius: 3px; background: rgba(255, 255, 255, 0.06); font: 12px/18px system-ui, sans-serif; color: #ffe3a8; }
 
 /* ---------- Death / fade ---------- */
 #death { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(rgba(60,0,0,0.3), rgba(20,0,0,0.85)); opacity: 0; pointer-events: none; transition: opacity 1.2s; font-size: 56px; color: #e2554a; letter-spacing: 0.1em; text-shadow: 0 0 20px #000; }

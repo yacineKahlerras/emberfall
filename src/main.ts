@@ -12,6 +12,7 @@ import { updateInteriors } from './world/interiors';
 import { updateCulling } from './core/cull';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
 import { buildTrial, updateTrial } from './game/trials';
+import { updateTips } from './game/tips';
 import { buildHuntBoard, updateHunts, restoreHunt } from './game/hunts';
 import { buildFen, updateFen, graveSpots, chapelAltar } from './world/fen';
 import { buildFrontier, updateFrontier, frontierSpots as FS } from './world/frontier';
@@ -323,6 +324,7 @@ function frame() {
   ui.update(raw);
   updateMenus(raw);
   updateHunts();
+  updateTips(raw);
   if (game.mode === 'play') updateTrial(dt);
   // music: drums when something is fighting you nearby, a darker key in haunted places
   if (game.mode !== 'start') {
