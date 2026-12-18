@@ -11,12 +11,14 @@ import { buildNature, updateNature, isFree, focusView } from './world/nature';
 import { updateInteriors } from './world/interiors';
 import { updateCulling } from './core/cull';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
+import { buildTrial, updateTrial } from './game/trials';
 import { buildHuntBoard, updateHunts, restoreHunt } from './game/hunts';
+import { buildFen, updateFen, graveSpots, chapelAltar } from './world/fen';
 import { buildFrontier, updateFrontier, frontierSpots as FS } from './world/frontier';
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
 import { spawnDog, updateDog, dog } from './actors/dog';
-import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP } from './world/layout';
+import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
 import { spawnEnemy, updateSpikes } from './actors/enemies';
 import { updateProjectiles } from './game/projectiles';
@@ -39,6 +41,7 @@ for (const s of smokeSpots) addSmokeSource(s, s.y < 6);
 buildCamp();
 buildCastle();
 buildFrontier();
+buildFen();
 buildNature();
 buildGrass();
 batch.build();
@@ -107,6 +110,17 @@ chest(FS.ruinsPosts[4].x + 1.5, FS.ruinsPosts[4].z + 1.5, 0, rewards.vitality(15
 spawnEnemy('wraith', STONES.x + 8, STONES.z + 4);
 spawnEnemy('wraith', STONES.x - 6, STONES.z - 8);
 chest(FS.stonesCenter.x + 2.4, FS.stonesCenter.z + 1.5, 1.2, rewards.might(1.08), 'Take the offering');
+buildTrial(FS.stonesAltar, FS.stonesCenter);
+// Hollow Rest: the dead claw out of the open graves as you pass; a wraith keeps watch
+for (const p of graveSpots.slice(0, 4)) spawnEnemy('ghoul', p.x, p.z, { buried: true });
+spawnEnemy('wraith', GRAVEYARD.x + 4, GRAVEYARD.z - 2);
+// Gloamfen: ghouls on the boardwalk approach, slimes in the shallows, wraiths over the black water
+camp('ghoul', MARSH.x - 26, MARSH.z - 6, 5, 2);
+camp('slime', MARSH.x - 8, MARSH.z + 26, 6, 3);
+camp('wraith', MARSH.x + 6, MARSH.z - 24, 6, 2);
+// The Drowned Chapel: the Hollow King waits before the altar
+lair(spawnEnemy('lich', chapelAltar.x - 3.5, chapelAltar.z, { dormant: true, y: chapelAltar.y }));
+chest(chapelAltar.x + 0.5, chapelAltar.z + 3.2, -Math.PI / 2, rewards.loot(chapelAltar, 200, 3), 'Open the reliquary');
 // Skeleton stragglers on the moor road to the Old Watch
 camp('skeleton', RUINS.x + 62, RUINS.z + 22, 5, 2);
 // The undead garrison of Ravenhold: swordsmen, shield-bearers, archers on the walls, fire mages
@@ -283,6 +297,7 @@ function frame() {
   }
   updateTown(dt);
   updateFrontier(dt);
+  updateFen(dt, game.player.position);
   updateSmoke(dt, game.time);
 
   fx.update(dt);
@@ -308,6 +323,7 @@ function frame() {
   ui.update(raw);
   updateMenus(raw);
   updateHunts();
+  if (game.mode === 'play') updateTrial(dt);
   // music: drums when something is fighting you nearby, a darker key in haunted places
   if (game.mode !== 'start') {
     const pp = game.player.position;

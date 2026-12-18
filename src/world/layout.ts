@@ -83,16 +83,16 @@ export function heightAt(x: number, z: number) {
     smoothstep(GRAVEYARD.r, GRAVEYARD.r + 10, Math.hypot(x - GRAVEYARD.x, z - GRAVEYARD.z)),
   );
   h *= flat;
-  // Gloamfen: low, waterlogged ground broken into black pools
+  // rolling heath to the east, raised moor around the old watch
+  h += smoothstep(150, 230, x) * fbm(x * 0.02 - 4, z * 0.02 + 2) * 6 * smoothstep(STONES.r, STONES.r + 30, Math.hypot(x - STONES.x, z - STONES.z));
+  // Gloamfen: low, waterlogged ground broken into shallow black pools (the graveyard stays dry)
   const dm = Math.hypot(x - MARSH.x, z - MARSH.z);
-  const fen = 1 - smoothstep(MARSH.r * 0.55, MARSH.r * 1.15, dm);
+  const fen = (1 - smoothstep(MARSH.r * 0.55, MARSH.r * 1.15, dm)) * smoothstep(GRAVEYARD.r, GRAVEYARD.r + 8, Math.hypot(x - GRAVEYARD.x, z - GRAVEYARD.z));
   if (fen > 0) {
     const pools = fbm(x * 0.045 + 21, z * 0.045 - 8, 3);
     const chapel = smoothstep(CHAPEL.r, CHAPEL.r + 8, Math.hypot(x - CHAPEL.x, z - CHAPEL.z));
-    h = h * (1 - fen * 0.85) + fen * (MARSH_WATER + 0.25 - smoothstep(-0.1, 0.35, pools) * 1.2 * chapel);
+    h = h * (1 - fen) + fen * (MARSH_WATER + 0.25 - smoothstep(-0.1, 0.35, pools) * 0.75 * chapel);
   }
-  // rolling heath to the east, raised moor around the old watch
-  h += smoothstep(150, 230, x) * fbm(x * 0.02 - 4, z * 0.02 + 2) * 6 * smoothstep(STONES.r, STONES.r + 30, Math.hypot(x - STONES.x, z - STONES.z));
   const r = Math.hypot(x, z);
   const R = edgeRadius(x, z);
   // mountains ring the map, but open into a valley around the castle
