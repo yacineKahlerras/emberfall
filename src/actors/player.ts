@@ -58,7 +58,7 @@ const HALF_H = 0.5, RADIUS = 0.35;
 const WALK = 5.2, RUN = 9, GRAVITY = 28, JUMP = 9.5;
 const CHARGE_START = 0.22, CHARGE_FULL = 1.1;
 
-export interface DamageOpts { ranged?: boolean; unblockable?: boolean; attacker?: { stagger(t: number): void }; projectile?: string }
+export interface DamageOpts { ranged?: boolean; unblockable?: boolean; attacker?: { stagger(t: number, riposte?: boolean): void }; projectile?: string }
 export type DamageResult = 'hit' | 'blocked' | 'parried' | null;
 
 export class Player {
@@ -181,7 +181,7 @@ export class Player {
         damageNumber(chest.clone().add(new THREE.Vector3(0, 0.9, 0)), 'PARRY!', 'crit');
         feel.freeze(0.16);
         feel.addShake(0.25);
-        opts.attacker?.stagger(1.8);
+        opts.attacker?.stagger(1.8, true);
         this.invuln = 0.25;
         return 'parried';
       }

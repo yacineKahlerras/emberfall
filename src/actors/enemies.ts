@@ -385,6 +385,7 @@ export class Enemy implements Hittable {
   private hurtAnim = 0;
   private deadT = 0;
   private staggerT = 0;
+  private riposte = false; // parried: the next blow lands as a riposte
   private losT = 0;
   private canSee = false;
   private unseenT = 0;
@@ -512,10 +513,11 @@ export class Enemy implements Hittable {
   }
 
   /** Reel after a parry or a heavy blow: wide open. */
-  stagger(t: number) {
+  stagger(t: number, riposte = false) {
     if (!this.alive || this.state === 'dormant') return;
     if (this.isBoss) t *= 0.5;
     this.staggerT = t;
+    this.riposte = riposte;
     this.setState('stagger');
     this.attack = null;
     this.humanoid?.flash(0, 0);
@@ -541,10 +543,20 @@ export class Enemy implements Hittable {
         return;
       }
     }
-    if (this.state === 'stagger') dmg = Math.round(dmg * 1.5);
+    // the first blow after a parry is a riposte: a big, crunchy payoff for timing the shield
+    const riposte = this.state === 'stagger' && this.riposte;
+    if (riposte) {
+      this.riposte = false;
+      dmg = Math.round(dmg * 2.6);
+      feel.freeze(0.2);
+      feel.addShake(0.5);
+      fx.sparks(hitPos, new THREE.Color(6, 3.5, 1.2), 30, 11);
+      flashLight(hitPos, new THREE.Color(1, 0.7, 0.35), 10, 0.2);
+      damageNumber(hitPos.clone().add(new THREE.Vector3(0, 1.3, 0)), 'RIPOSTE', 'crit');
+    } else if (this.state === 'stagger') dmg = Math.round(dmg * 1.5);
     this.hp -= dmg;
     this.flashT = 0.12;
-    damageNumber(hitPos.clone().add(new THREE.Vector3(0, 0.6, 0)), info.crit ? `${dmg}!` : `${dmg}`, info.crit ? 'crit' : 'hit');
+    damageNumber(hitPos.clone().add(new THREE.Vector3(0, 0.6, 0)), info.crit || riposte ? `${dmg}!` : `${dmg}`, info.crit || riposte ? 'crit' : 'hit');
     const k = this.kind;
     if (k === 'slime') {
       fx.burst(hitPos, this.slime!.color.clone().multiplyScalar(2.5), 14, 4, 0.12);

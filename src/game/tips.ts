@@ -36,7 +36,7 @@ export function updateTips(dt: number) {
   // --- triggers ---
   const fighting = game.enemies.some((e) => e.engaged && e.alive && e.position.distanceToSquared(p.position) < 400);
   if (fighting && !wasFighting) tip('lock', '<kbd>T</kbd> or <kbd>Middle-click</kbd> locks on to a foe. <kbd>Q</kbd> dodges through attacks.');
-  if (fighting && p.hp < p.maxHp * 0.85 && lastHp > p.hp) tip('block', 'Hold <kbd>Right-click</kbd> to raise your shield. Tap it just as a blow lands to <b>parry</b> and stagger the attacker.');
+  if (fighting && p.hp < p.maxHp * 0.85 && lastHp > p.hp) tip('block', 'Hold <kbd>Right-click</kbd> to raise your shield. Tap it just as a blow lands to <b>parry</b>: the attacker reels, and your next blow is a crushing <b>riposte</b>.');
   wasFighting = fighting;
   if (p.alive && p.hp < p.maxHp * 0.45 && progress.potions > 0) tip('flask', 'Wounded! Press <kbd>4</kbd> to drink from your flask. Pray at a shrine to refill it.');
   if (gold0 < 0) gold0 = progress.gold;
