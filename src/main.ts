@@ -24,6 +24,8 @@ import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from
 import { spawnCritters, updateCritters } from './actors/critters';
 import { spawnDog, updateDog, dog } from './actors/dog';
 import { buildHorse, updateHorse, horseDebug } from './actors/horse';
+import { buildCrypt, updateCrypt, inCrypt } from './world/crypt';
+import { mausoleumDoor } from './world/fen/graveyard';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
 import { spawnEnemy, updateSpikes } from './actors/enemies';
@@ -123,6 +125,7 @@ buildShards();
 // Hollow Rest: the dead claw out of the open graves as you pass; a wraith keeps watch
 for (const p of graveSpots.slice(0, 4)) spawnEnemy('ghoul', p.x, p.z, { buried: true });
 spawnEnemy('wraith', GRAVEYARD.x + 4, GRAVEYARD.z - 2);
+buildCrypt();
 // Gloamfen: ghouls on the boardwalk approach, slimes in the shallows, wraiths over the black water
 camp('ghoul', MARSH.x - 26, MARSH.z - 6, 5, 2);
 camp('slime', MARSH.x - 8, MARSH.z + 26, 6, 3);
@@ -255,6 +258,8 @@ function frame() {
     if (deathT > 3.6) ui.fade(true);
     if (deathT > 4.4) {
       const fell = game.player.position.clone();
+      // the barrow lies far off the map: measure from its door instead
+      if (inCrypt(fell.x, fell.z)) fell.copy(mausoleumDoor.pos);
       game.player.respawn();
       // wake at the nearest shrine you have found (or in town)
       let best = game.player.position.distanceTo(fell);
@@ -308,6 +313,7 @@ function frame() {
   updateTown(dt);
   updateFrontier(dt);
   updateFen(dt, game.player.position);
+  updateCrypt(dt);
   updateSmoke(dt, game.time);
 
   fx.update(dt);

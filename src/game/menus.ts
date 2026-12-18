@@ -6,6 +6,8 @@ import { game } from './state';
 import { quest } from './story';
 import { pursePos } from './purse';
 import { horse, ride, HORSE_NAME } from '../actors/horse';
+import { inCrypt } from '../world/layout';
+import { mausoleumDoor } from '../world/fen/graveyard';
 import { ui } from './ui';
 import { shrines } from './interact';
 import { fx, damageNumber } from './fx';
@@ -233,7 +235,9 @@ function drawMapPins() {
   if (questTarget.pos) add(questTarget.pos.x, questTarget.pos.z, 'quest', '<i></i>');
   if (horse && !ride.on) add(horse.pos.x, horse.pos.z, 'horse', '<i></i>', `${HORSE_NAME} (G to whistle)`);
   const p = game.player;
-  const me = add(p.position.x, p.position.z, 'me', '<i></i>');
+  // underground in the barrow: show the player at its door
+  const under = inCrypt(p.position.x, p.position.z);
+  const me = add(under ? mausoleumDoor.pos.x : p.position.x, under ? mausoleumDoor.pos.z : p.position.z, 'me', '<i></i>');
   (me.firstChild as HTMLElement).style.transform = `rotate(${Math.PI - p.yaw}rad)`;
 }
 

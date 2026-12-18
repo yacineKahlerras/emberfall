@@ -123,7 +123,7 @@ const spikeMats = {
   ice: new THREE.MeshStandardMaterial({ color: 0xa8e4ff, roughness: 0.15, metalness: 0.1, flatShading: true, emissive: 0x2a8ab0, emissiveIntensity: 0.6, transparent: true, opacity: 0.88 }),
 };
 const spikes: { g: THREE.Group; t: number }[] = [];
-function eruptSpikes(at: THREE.Vector3, radius: number, kind: 'wood' | 'stone' | 'ice') {
+export function eruptSpikes(at: THREE.Vector3, radius: number, kind: 'wood' | 'stone' | 'ice') {
   const g = new THREE.Group();
   const n = Math.round(5 + radius * 3);
   for (let i = 0; i < n; i++) {
@@ -505,6 +505,8 @@ export class Enemy implements Hittable {
 
   awaken() {
     if (this.state !== 'dormant') return;
+    // only bosses have a roar intro; a struck sleeper simply gets up and fights
+    if (!this.def.boss) { if (this.buried) this.rise(); else this.setState('alert'); return; }
     this.humanoid?.setGlow(1);
     this.setState('intro');
   }

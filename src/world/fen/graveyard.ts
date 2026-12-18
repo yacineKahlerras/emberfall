@@ -16,6 +16,8 @@ import { addFenTree } from './trees';
 
 /** Spots in front of headstones where the dead can claw their way out. */
 export const graveSpots: THREE.Vector3[] = [];
+/** The mausoleum's black doorway (ground level) and the yaw that faces out of it: the way down into the barrow. */
+export const mausoleumDoor = { pos: new THREE.Vector3(), yaw: 0 };
 
 const GX = GRAVEYARD.x, GZ = GRAVEYARD.z;
 const X0 = GX - 13, X1 = GX + 13, Z0 = GZ - 12, Z1 = GZ + 12;
@@ -294,6 +296,8 @@ function mausoleum(cx: number, cz: number, rot: number) {
   }
   // the doorway: black inside, framed in stone, a rusted grille hanging open
   const [dx, dz] = W2(0, 1.93);
+  mausoleumDoor.pos.set(dx, g, dz);
+  mausoleumDoor.yaw = rot;
   batch.box(1.5, 2.0, 0.06, DARK, dx, g + 1.4, dz, rot);
   batch.add(new THREE.CylinderGeometry(0.75, 0.75, 0.06, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), DARK, { x: dx, y: g + 2.4, z: dz }, [0, rot, 0]);
   for (const sx of [-0.92, 0.92]) box(0.3, 2.85, 0.24, TRIM, sx, 1.82, 2.0);

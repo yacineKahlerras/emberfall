@@ -29,6 +29,12 @@ export function edgeRadius(x: number, z: number) {
 }
 export const BOUNDARY = 300; // legacy: the widest the walkable land gets
 export const SPAWN = { x: 0, z: 68 };
+/**
+ * The Barrow of Hollow Rest (src/world/crypt.ts): a sealed crypt built north of the map, outside the
+ * terrain mesh, reached through the graveyard mausoleum. Inside this rect the ground is its flat floor.
+ */
+export const CRYPT = { x0: -14, x1: 14, z0: -500, z1: -390, floor: 0 };
+export const inCrypt = (x: number, z: number) => x > CRYPT.x0 && x < CRYPT.x1 && z > CRYPT.z0 && z < CRYPT.z1;
 
 /** Places in the wilds that need open ground: boss arenas, camps, shrines. Trees keep clear of them. */
 export const POI = {
@@ -68,6 +74,7 @@ export const distLake = (x: number, z: number) => Math.hypot(x - LAKE.x, z - LAK
 
 /** Terrain height. Towns, roads and the castle are flattened; mountains ring the edge. */
 export function heightAt(x: number, z: number) {
+  if (inCrypt(x, z)) return CRYPT.floor;
   let h = fbm(x * 0.011 + 3.1, z * 0.011 - 1.7) * 9 + fbm(x * 0.06, z * 0.06, 2) * 0.5;
   const flat = Math.min(
     smoothstep(CITY.r, CITY.r + 20, distCity(x, z)),
@@ -120,6 +127,7 @@ export const ZONE_NAMES: Record<Zone, [string, string]> = {
 };
 
 export function zoneAt(x: number, z: number): Zone {
+  if (inCrypt(x, z)) return 'graveyard'; // the barrow lies under Hollow Rest
   if (distCity(x, z) < CITY.r + 6) return 'city';
   if (distCastle(x, z) < CASTLE.half + 8) return 'castle';
   if (Math.hypot(x - FOREST_W.x, z - FOREST_W.z) < FOREST_W.r) return 'forestW';
