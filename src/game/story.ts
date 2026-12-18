@@ -10,6 +10,7 @@ import { game } from './state';
 import { ui } from './ui';
 import { CAMP, CASTLE, CITY, FOREST_W, LAKE, POI, HAMLET, GRAVEYARD, BANDITS, CHAPEL } from '../world/layout';
 import { addGold, upgradeFlask } from './progress';
+import { saveGame } from './save';
 import { interiors } from '../world/interiors';
 import { questTarget, openShop } from './menus';
 
@@ -53,6 +54,7 @@ function objective(): { title: string; text: string; at: THREE.Vector3 | null } 
 
 function advance(stage: number, toast?: string) {
   quest.stage = stage;
+  setTimeout(saveGame, 100);
   sfx.chime();
   ui.questFlash();
   if (toast) ui.toast(toast);

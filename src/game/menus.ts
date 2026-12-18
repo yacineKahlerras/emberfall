@@ -231,7 +231,7 @@ const shopEl = $('shop');
 const shopList = $('shop-list');
 const shopGold = $('shop-gold');
 let shopOpen = false;
-const bought = { edge: 0, armor: 0, charm: 0 };
+export const bought = { edge: 0, armor: 0, charm: 0 };
 interface Ware { name: string; desc: string; price: () => number; can: () => string | null; buy: () => void }
 const WARES: Ware[] = [
   {

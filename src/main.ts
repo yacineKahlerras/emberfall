@@ -27,6 +27,8 @@ import { buildPeople, updateStory, quest } from './game/story';
 import { updateCamera, snapCamera, cam } from './game/camera';
 import { progress, xpToNext, MAX_LEVEL, HP_PER_LEVEL } from './game/progress';
 import { updateMenus, setTravelHandler, lairs } from './game/menus';
+import { hasSave, loadGame, saveGame, clearSave, updateSave } from './game/save';
+import { shrines } from './game/interact';
 
 // ---------- Build the world ----------
 buildTerrain();
@@ -144,9 +146,14 @@ drawProgress();
 
 // ---------- Start screen ----------
 const playBtn = document.getElementById('play') as HTMLButtonElement;
-playBtn.textContent = 'Begin';
-function start() {
+const newBtn = document.getElementById('newgame') as HTMLButtonElement;
+const saved = hasSave();
+playBtn.textContent = saved ? 'Continue' : 'Begin';
+newBtn.classList.toggle('hidden', !saved);
+newBtn.addEventListener('click', () => { clearSave(); start(false); });
+function start(cont = saved) {
   if (game.mode !== 'start') return;
+  if (cont && loadGame()) { cam.yaw = game.player.yaw; snapCamera(); }
   initAudio();
   ui.hideStart();
   ui.showHud(true);
@@ -157,7 +164,7 @@ function start() {
   ui.banner(...ZONE_NAMES.city);
   lastZone = 'city';
 }
-playBtn.addEventListener('click', start);
+playBtn.addEventListener('click', () => start());
 addEventListener('keydown', (e) => { if (e.code === 'Enter' && game.mode === 'start') start(); });
 document.getElementById('victory-close')!.addEventListener('click', () => { ui.victory(false); input.requestLock(); });
 
@@ -200,8 +207,15 @@ function frame() {
     if (deathT > 1.2) ui.death(true);
     if (deathT > 3.6) ui.fade(true);
     if (deathT > 4.4) {
+      const fell = game.player.position.clone();
       game.player.respawn();
-      cam.yaw = Math.PI;
+      // wake at the nearest shrine you have found (or in town)
+      let best = game.player.position.distanceTo(fell);
+      for (const s of shrines) {
+        const d = s.pos.distanceTo(fell);
+        if (s.found && d < best) { best = d; game.player.teleport(s.pos.x + 2.5, s.pos.z + 2.5, Math.PI); }
+      }
+      cam.yaw = game.player.yaw;
       snapCamera();
       ui.death(false);
       ui.fade(false);
@@ -269,6 +283,7 @@ function frame() {
   ui.combo(game.player.comboHits);
   ui.update(raw);
   updateMenus(raw);
+  updateSave(raw);
   grade.uniforms.uTime.value = game.time % 100;
 
   input.endFrame();
@@ -287,6 +302,7 @@ const debugView = { on: false };
   },
   game, quest, cam, engine: { bloom, scene, renderer, sun, grade, camera, composer },
   get dog() { return dog; },
+  progress, save: saveGame,
   get mode() { return game.mode; },
   get player() { const p = game.player; return { x: p.position.x, y: p.position.y, z: p.position.z, hp: p.hp, alive: p.alive, attacking: p.attacking }; },
   enemies: () => game.enemies.map((e) => ({ kind: e.kind, state: e.state, hp: Math.round(e.hp), x: Math.round(e.position.x), z: Math.round(e.position.z) })),

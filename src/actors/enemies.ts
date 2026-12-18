@@ -957,6 +957,17 @@ export class Enemy implements Hittable {
     sfx.fire();
   }
 
+  /** Already defeated in a saved game: gone without a trace or a reward. */
+  vanish() {
+    if (this.state === 'dead') return;
+    this.setState('dead');
+    this.deadT = 999;
+    this.hp = 0;
+    this.root.visible = false;
+    this.bar.visible = false;
+    world.removeCollider(this.collider, false);
+  }
+
   private cleanup() {
     scene.remove(this.root, this.bar);
     const i = game.enemies.indexOf(this);

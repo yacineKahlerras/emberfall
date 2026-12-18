@@ -167,6 +167,7 @@ canvas { display: block; }
 .keys b { display: inline-block; min-width: 92px; color: #ffcf7a; }
 .card button { font-family: inherit; font-size: 20px; padding: 12px 36px; border: 1px solid #ffcf7a; border-radius: 6px; background: linear-gradient(#b8732a, #7c4514); color: #fff4e0; cursor: pointer; letter-spacing: 0.06em; }
 .card button:hover { filter: brightness(1.15); }
+.card button.secondary { margin-left: 12px; font-size: 16px; padding: 10px 22px; background: rgba(60, 40, 20, 0.6); }
 .card button:disabled { opacity: 0.6; cursor: wait; }
 
 /* ---------- Abilities ---------- */
