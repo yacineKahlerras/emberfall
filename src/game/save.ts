@@ -10,6 +10,7 @@ import { horseSave, horseLoad } from '../actors/horse';
 import { fishingSave, fishingLoad } from './fishing';
 import { atmosphereSave, atmosphereLoad } from '../world/atmosphere';
 import { fogSave, fogLoad } from './fog'; // ---- map fog of war (ui agent)
+import { purseSave, purseLoad } from './purse';
 
 /**
  * Autosave to localStorage: character, quests, discovered shrines and slain
@@ -29,6 +30,7 @@ interface Save {
   fishing?: ReturnType<typeof fishingSave>;
   tod?: number;
   fog?: string; // ---- map fog of war: base64 bitset of visited cells
+  purse?: ReturnType<typeof purseSave>; // gold dropped at death, still lying out there
 }
 
 export const hasSave = () => !!localStorage.getItem(KEY);
@@ -69,6 +71,7 @@ export function saveGame(quiet: boolean | Event = false) {
     fishing: fishingSave(),
     tod: atmosphereSave(),
     fog: fogSave(), // ---- map fog of war
+    purse: purseSave(),
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); if (quiet === false) showSaved(); } catch { /* private mode: no saves */ }
 }
@@ -102,6 +105,7 @@ export function loadGame(): boolean {
   atmosphereLoad(d.tod);
   // ---- map fog of war: older saves reveal around the shrines found and where you stand
   fogLoad(d.fog, [...shrines.filter((s) => s.found).map((s) => s.pos), { x: d.player.x, z: d.player.z }]);
+  purseLoad(d.purse);
   progress.onChange?.();
   return true;
 }

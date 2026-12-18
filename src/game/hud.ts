@@ -4,7 +4,7 @@ import { input } from '../core/input';
 import { sfx } from '../core/audio';
 import { game } from './state';
 import { ride } from '../actors/horse';
-import { hudWake, promptState } from './ui';
+import { hudWake, promptState, ui } from './ui';
 
 /**
  * The HUD's quiet life, ticked once a frame from updateMenus:
@@ -85,7 +85,10 @@ function updatePrompt(raw: number) {
       on = true;
       const W = innerWidth, H = innerHeight;
       const tx = Math.min(W - 140, Math.max(140, (_v.x * 0.5 + 0.5) * W));
-      const ty = Math.min(H - 150, Math.max(110, (-_v.y * 0.5 + 0.5) * H));
+      // stay out of the banner's lane: the prompt (anchored by its bottom edge) sits below it
+      const lanes = ui.lanes();
+      const top = Math.max(110, lanes.banner != null ? lanes.banner + 52 : 0);
+      const ty = Math.min(H - 150, Math.max(top, (-_v.y * 0.5 + 0.5) * H));
       // ease toward the target so a bobbing head or a walking villager doesn't make it jitter
       const k = !anchored || px < 0 ? 1 : 1 - Math.exp(-raw * 18);
       px += (tx - px) * k;
@@ -93,6 +96,8 @@ function updatePrompt(raw: number) {
       promptEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
   }
+  // a callout ("Emberblade acquired!") briefly owns the middle: the prompt steps back for it
+  promptEl.classList.toggle('yield', ui.lanes().callout);
   if (on !== anchored) {
     anchored = on;
     promptEl.classList.toggle('world', on);
@@ -105,4 +110,6 @@ export function updateHud(raw: number) {
   updateCalm(raw);
   updateCooldowns();
   updatePrompt(raw);
+  // the riding hint means nothing once you're back on your feet
+  if (!ride.on) ui.clearToast('Shift: gallop');
 }

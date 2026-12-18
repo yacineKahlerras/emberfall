@@ -38,10 +38,21 @@ export const places: Place[] = [
   { name: 'Mirrormere', zone: 'lake', x: LAKE.x, z: LAKE.z, kind: 'poi' },
   { name: 'Waystation', x: 128, z: -2, kind: 'shop' },
 ];
-/** Bosses register here so the map can mark their lairs. */
-export const lairs: { name: string; pos: THREE.Vector3; alive: () => boolean }[] = [];
+/**
+ * Bosses register here so the map can mark their lairs. `hunt` marks an accepted
+ * hunt-board contract: the compass shows it at any distance, like the quest.
+ */
+export const lairs: { name: string; pos: THREE.Vector3; alive: () => boolean; hunt?: boolean }[] = [];
 /** Where the current quest wants you to go (set by the story every frame). */
 export const questTarget = { pos: null as THREE.Vector3 | null };
+/**
+ * Where distances and bearings to overworld places are measured from: the player, or
+ * the mausoleum door while underground in the barrow (which lies far off the map).
+ */
+export function navOrigin(): { x: number; z: number } {
+  const p = game.player.position;
+  return inCrypt(p.x, p.z) ? mausoleumDoor.pos : p;
+}
 
 // ======================================================================
 // Compass bar
@@ -50,6 +61,7 @@ const compass = $('compass');
 const strip = $('compass-strip');
 const HALF_FOV = Math.PI * 0.55;
 const W = 520;
+// bearings are atan2(dx, dz), the camera's convention: S = +z = 0, E = +x = pi/2, N = -z = pi
 const ticks: { el: HTMLElement; a: number }[] = [];
 for (const [label, a] of [['N', Math.PI], ['NE', Math.PI * 0.75], ['E', Math.PI / 2], ['SE', Math.PI / 4], ['S', 0], ['SW', -Math.PI / 4], ['W', -Math.PI / 2], ['NW', -Math.PI * 0.75]] as const) {
   const el = document.createElement('div');
@@ -77,40 +89,52 @@ function pin(i: number): Pin {
   }
   return pinPool[i];
 }
-function placeOnStrip(el: HTMLElement, bearing: number, yaw: number) {
+/**
+ * Screen x (0..W) of a bearing on the strip, or null when it's out of view.
+ * The camera looks along (sin yaw, cos yaw) and its right is (-cos yaw, sin yaw), so a
+ * bearing b lies to the right by sin(yaw - b) = -sin(angleDelta(yaw, b)): right is -d.
+ */
+function stripX(bearing: number, yaw: number): number | null {
   const d = angleDelta(yaw, bearing);
-  const vis = Math.abs(d) < HALF_FOV;
-  el.style.display = vis ? '' : 'none';
-  if (vis) {
-    el.style.transform = `translateX(${(d / HALF_FOV) * (W / 2) + W / 2}px)`;
-    el.style.opacity = String(1 - smoothstep(HALF_FOV * 0.7, HALF_FOV, Math.abs(d)));
-  }
-  return vis;
+  return Math.abs(d) < HALF_FOV ? (-d / HALF_FOV) * (W / 2) + W / 2 : null;
 }
+function placeOnStrip(el: HTMLElement, bearing: number, yaw: number) {
+  const x = stripX(bearing, yaw);
+  el.style.display = x == null ? 'none' : '';
+  if (x != null) {
+    el.style.transform = `translateX(${x}px)`;
+    el.style.opacity = String(1 - smoothstep(HALF_FOV * 0.7, HALF_FOV, Math.abs(angleDelta(yaw, bearing))));
+  }
+  return x != null;
+}
+// rough caption width at 10px system-ui: enough to keep two captions apart
+const capWidth = (t: string) => t.length * 5.6 + 6;
 
 function updateCompass() {
-  const p = game.player.position;
-  // the camera looks along (sin yaw, cos yaw); bearings use the same convention
+  const p = navOrigin();
   const yaw = game.camYaw;
   for (const t of ticks) placeOnStrip(t.el, t.a, yaw);
   let n = 0;
-  // captions: the quest marker always, plus the one other marker closest to the middle
-  let best = -1, bestOff = 0.22, bestSigned = 0, questSigned = 9;
-  const caps: string[] = [];
-  const show = (x: number, z: number, cls: string, text: string) => {
-    const i = n;
+  // captions: the quest's and the contract's always, plus the one other marker closest to the middle
+  // (each only if it doesn't run into a caption already placed)
+  const caps: { i: number; x: number; text: string; prio: number }[] = [];
+  const show = (x: number, z: number, cls: string, text: string, prio = 0) => {
     const pn = pin(n++);
     pn.el.className = `cpin ${cls}`;
+    pn.label.textContent = '';
     const d = Math.hypot(x - p.x, z - p.z);
     const bearing = Math.atan2(x - p.x, z - p.z);
-    const signed = angleDelta(yaw, bearing), off = Math.abs(signed);
-    caps[i] = text ? `${text} · ${Math.round(d)}m` : `${Math.round(d)}m`;
-    if (cls === 'quest') questSigned = signed;
-    else if (off < bestOff) { bestOff = off; bestSigned = signed; best = i; }
-    pn.label.textContent = '';
+    const sx = stripX(bearing, yaw);
     placeOnStrip(pn.el, bearing, yaw);
+    if (sx != null) caps.push({ i: n - 1, x: sx, text: text ? `${text} · ${Math.round(d)}m` : `${Math.round(d)}m`, prio: prio || -Math.abs(sx - W / 2) });
   };
-  if (questTarget.pos) show(questTarget.pos.x, questTarget.pos.z, 'quest', '');
+  if (questTarget.pos) show(questTarget.pos.x, questTarget.pos.z, 'quest', '', 2000);
+  for (const l of lairs) {
+    if (!l.alive()) continue;
+    const d = Math.hypot(l.pos.x - p.x, l.pos.z - p.z);
+    if (l.hunt) show(l.pos.x, l.pos.z, 'boss hunt', l.name, 1000);
+    else if (d < 120) show(l.pos.x, l.pos.z, 'boss', l.name);
+  }
   for (const s of shrines) {
     const d = Math.hypot(s.pos.x - p.x, s.pos.z - p.z);
     if (s.found ? d < 160 && d > 6 : d < 70) show(s.pos.x, s.pos.z, s.found ? 'shrine' : 'shrine unknown', s.found ? s.name : '');
@@ -119,17 +143,31 @@ function updateCompass() {
     const d = Math.hypot(pl.x - p.x, pl.z - p.z);
     if (d < 240 && d > 30) show(pl.x, pl.z, pl.kind, pl.name);
   }
-  for (const l of lairs) if (l.alive() && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 120) show(l.pos.x, l.pos.z, 'boss', l.name);
   const purse = pursePos();
-  if (purse) show(purse.x, purse.z, 'purse', 'Your purse');
+  if (purse) show(purse.x, purse.z, 'purse', 'Your purse', 1500);
   if (horse && !ride.on) {
     const d = Math.hypot(horse.pos.x - p.x, horse.pos.z - p.z);
     if (d > 12 && d < 220) show(horse.pos.x, horse.pos.z, 'horse', HORSE_NAME);
   }
   for (let i = n; i < pinPool.length; i++) pinPool[i].el.style.display = 'none';
-  if (questTarget.pos) pinPool[0].label.textContent = caps[0];
-  // skip the second caption if it would sit right on top of the quest's
-  if (best >= 0 && !(questTarget.pos && Math.abs(bestSigned - questSigned) < 0.12)) pinPool[best].label.textContent = caps[best];
+  // the pinned targets get their captions first; then the single marker nearest the middle,
+  // if it's near enough (about 0.22 rad) and has room
+  caps.sort((a, b) => b.prio - a.prio);
+  const placed: { x: number; w: number }[] = [];
+  let extra = 0;
+  for (const c of caps) {
+    if (c.prio < 500 && (extra >= 1 || -c.prio > 0.22 * (W / 2) / HALF_FOV)) continue;
+    const w = capWidth(c.text);
+    // slide the caption in from the strip's ends, which fade out under the mask
+    const lo = W * 0.12 + w / 2, hi = W * 0.88 - w / 2;
+    const x = lo > hi ? W / 2 : Math.min(hi, Math.max(lo, c.x));
+    if (placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 6)) continue;
+    placed.push({ x, w });
+    if (c.prio < 500) extra++;
+    const lab = pinPool[c.i].label;
+    lab.textContent = c.text;
+    lab.style.transform = Math.abs(x - c.x) > 0.5 ? `translateX(${(x - c.x).toFixed(1)}px)` : '';
+  }
 }
 
 // ======================================================================
@@ -366,6 +404,46 @@ function drawMapPins() {
     '<b class="cone"></b><em class="ring"></em><i><svg viewBox="0 0 24 24"><path d="M12 2 L20 21 L12 16.5 L4 21 Z"/></svg></i>');
   (me.querySelector('i') as HTMLElement).style.transform = `rotate(${Math.PI - p.yaw}rad)`;
   (me.querySelector('.cone') as HTMLElement).style.transform = `rotate(${Math.PI - game.camYaw}rad)`;
+  declutterMap();
+}
+
+/**
+ * Names must not sit under pins (the player's arrow, a lair's skull, a shrine) or on each other.
+ * Each label, most important first, tries its own spot, then a little lower, then above its
+ * marker; if every spot is taken it hides until hovered.
+ */
+function declutterMap() {
+  const scale = mapInner.getBoundingClientRect().width / (mapInner.offsetWidth || 1) || 1;
+  type Box = { l: number; t: number; r: number; b: number };
+  const box = (e: Element, pad = 0): Box => { const r = e.getBoundingClientRect(); return { l: r.left - pad, t: r.top - pad, r: r.right + pad, b: r.bottom + pad }; };
+  const hit = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const pins = [...mapPins.children] as HTMLElement[];
+  // the markers themselves are fixed: the player, lairs, shrines, the quest, the horse, place icons
+  const taken: { b: Box; owner: HTMLElement | null }[] = [];
+  for (const el of pins) {
+    // (the player's arrow, not its pulsing ring, whose box breathes with the animation)
+    const icon = el.querySelector('i');
+    if (icon) taken.push({ b: box(icon, (el.classList.contains('me') ? 4 : 2) * scale), owner: el });
+  }
+  const rank = (el: HTMLElement) => el.classList.contains('unknown') ? 4 : el.classList.contains('shrine') ? 0 : el.classList.contains('town') ? 1 : el.classList.contains('region') ? 3 : 2;
+  const labels = pins.filter((el) => el.querySelector('span')).sort((a, b) => rank(a) - rank(b));
+  for (const el of labels) {
+    const span = el.querySelector('span') as HTMLElement;
+    span.classList.remove('crowded');
+    const ownIcon = el.querySelector('i');
+    const sr = span.getBoundingClientRect();
+    const h = sr.height / scale, w = sr.width / scale;
+    const up = h + (ownIcon ? 22 : 8);
+    // beside the marker (level with its icon) when above and below are both taken
+    const side = w / 2 + 16, level = ownIcon ? -h - 2 : 0;
+    let ok = false;
+    for (const [dx, dy] of [[0, 0], [0, 7], [0, h * 0.6], [side, level], [-side, level], [0, h * 1.2], [0, -up], [side + 12, level], [-side - 12, level], [0, h * 1.9], [0, -up - h * 0.7], [0, h * 2.6]]) {
+      span.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
+      const b = box(span);
+      if (!taken.some((t) => t.owner !== el && hit(t.b, b))) { taken.push({ b, owner: el }); ok = true; break; }
+    }
+    if (!ok) { span.style.transform = ''; span.classList.add('crowded'); }
+  }
 }
 
 let travelT = -1;
@@ -467,6 +545,7 @@ function closeShop() {
 }
 function drawShop() {
   $('shop-name').textContent = shopName;
+  $('shop-keys').textContent = `1–${WARES.length}`; // one number key per row
   shopGold.textContent = String(progress.gold);
   shopList.innerHTML = '';
   WARES.forEach((w, i) => {

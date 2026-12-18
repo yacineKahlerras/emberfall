@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { camera, scene, glowPointsMaterial, glowTexture } from '../core/engine';
 import { range, rng } from '../core/math';
 import { heightAt } from '../world/layout';
+import { ui } from './ui';
 
 // ---------- Particle pools ----------
 interface P { pos: THREE.Vector3; vel: THREE.Vector3; life: number; max: number; size: number; color: THREE.Color; gravity: number; spin: THREE.Vector3; rot: THREE.Euler; drag: number; floor: boolean; grow: boolean }
@@ -447,6 +448,9 @@ const NUM_LIFE: Record<NumKind, number> = { hit: 0.9, crit: 1.2, hurt: 1, heal: 
  */
 export function damageNumber(pos: THREE.Vector3, text: string, kind: NumKind = 'hit', key: unknown = null) {
   const val = parseInt(text, 10);
+  // big words ("LEVEL UP", "Emberblade acquired!", a boss's name) get their own screen lane
+  // under the banner instead of floating into the compass, the banner or a prompt
+  if (kind === 'crit' && Number.isNaN(val)) { ui.callout(text); return; }
   if (key && (kind === 'hit' || kind === 'crit') && !Number.isNaN(val)) {
     for (const n of numbers) {
       if (n.key !== key || numClock - n.born > 0.45 || n.life < n.max - 0.45) continue;

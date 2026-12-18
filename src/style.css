@@ -37,7 +37,7 @@ canvas { display: block; }
 #quest-dist { font-size: 12px; opacity: 0.65; margin-top: 4px; font-family: system-ui, sans-serif; }
 
 /* ---------- Compass ---------- */
-#compass { position: fixed; top: 12px; left: 50%; width: 520px; height: 34px; transform: translateX(-50%); pointer-events: none;
+#compass { position: fixed; top: 12px; left: 50%; width: 520px; height: 48px; /* tall enough that pin captions aren't masked off */ transform: translateX(-50%); pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 #compass::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 220, 160, 0.55), transparent); }
 #compass-strip { position: absolute; inset: 0; }
@@ -57,6 +57,9 @@ canvas { display: block; }
 .cpin.purse::before { background: #ffe08a; box-shadow: 0 0 10px #ffc040; border-radius: 50% 50% 40% 40%; transform: none; }
 .cpin.boss::before { background: #ff3a2a; box-shadow: 0 0 10px #ff2a10; width: 11px; height: 11px; }
 .cpin.poi::before { background: #c8b4ff; }
+/* an accepted hunt contract: a red target ring, shown at any distance */
+.cpin.boss.hunt::before { width: 9px; height: 9px; transform: none; border-radius: 50%; background: radial-gradient(#ffd0b0 0 2px, transparent 2.5px), #b8241a; border: 2px solid #ffb08a; box-shadow: 0 0 9px #ff4a20, 0 0 2px #000; margin-top: -4px; }
+.cpin.boss.hunt small { color: #ffc4a8; }
 .cpin.town small, .cpin.poi small, .cpin.danger small { opacity: 0.6; }
 
 /* ---------- Lock-on reticle ---------- */
@@ -220,13 +223,25 @@ canvas { display: block; }
 .dmg.xp { color: #b9a4ff; font-size: 15px; }
 
 /* ---------- Banner & toast ---------- */
-#banner { position: fixed; top: 20%; left: 0; right: 0; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1s; }
+#banner { position: fixed; top: clamp(108px, 16vh, 170px); left: 0; right: 0; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1s; }
 #banner.show { opacity: 1; }
 #banner-title { font-size: 52px; letter-spacing: 0.08em; text-shadow: 0 0 30px rgba(255, 160, 60, 0.6), 0 3px 6px #000; color: #fff1d6; }
 #banner-sub { font-size: 18px; font-style: italic; opacity: 0.85; margin-top: 6px; text-shadow: 0 2px 4px #000; }
 #banner-title::after { content: ''; display: block; width: 280px; height: 1px; margin: 10px auto 0; background: linear-gradient(90deg, transparent, #ffcf7a, transparent); }
-#toast { position: fixed; top: 34%; left: 50%; transform: translate(-50%, 10px); padding: 10px 22px; background: rgba(20, 14, 8, 0.8); border: 1px solid #ffcf7a; border-radius: 6px; font-size: 18px; opacity: 0; transition: all 0.4s; pointer-events: none; }
-#toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* toasts: their own lane just above the ability bar, stacking upward (above the dialog box while one is open) */
+#toasts { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(720px, 90vw); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 6; transition: bottom 0.25s; }
+body:has(#dialog:not(.hidden)) #toasts { bottom: 300px; }
+.toast { padding: 8px 20px; background: rgba(20, 14, 8, 0.82); border: 1px solid #ffcf7a; border-radius: 6px; font-size: 17px; text-align: center; opacity: 0; transform: translateY(10px); transition: opacity 0.35s, transform 0.35s; }
+.toast.show { opacity: 1; transform: none; }
+.toast.gone { opacity: 0; transform: translateY(-6px); }
+/* callouts: one big word at a time, in the lane right under the banner */
+#callout { position: fixed; left: 0; right: 0; top: calc(clamp(108px, 16vh, 170px) + 118px); text-align: center; pointer-events: none; opacity: 0; z-index: 6;
+  font: italic 900 34px system-ui, sans-serif; letter-spacing: 0.02em; color: #ffd23f; background: linear-gradient(#fff6c0 10%, #ffc21a 55%, #ff8a1a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 8px rgba(255, 120, 20, 0.55)); }
+#callout.show { animation: calloutin 1.5s ease-out both; }
+@keyframes calloutin { 0% { opacity: 0; transform: scale(1.6); } 12% { opacity: 1; transform: scale(0.95); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+#prompt { transition: opacity 0.15s; }
+#prompt.yield { opacity: 0; }
 #tip { position: fixed; left: 24px; top: 150px; max-width: 300px; padding: 12px 16px 13px; background: linear-gradient(rgba(28, 20, 12, 0.9), rgba(18, 12, 8, 0.9)); border: 1px solid rgba(255, 207, 122, 0.55); border-left: 3px solid #ffcf7a; border-radius: 4px; font-size: 14px; line-height: 1.5; color: #f1e4c8; opacity: 0; transform: translateX(-16px); transition: opacity 0.5s, transform 0.5s; pointer-events: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 #tip.show { opacity: 1; transform: none; }
 #tip .tip-h { display: block; font-family: Georgia, serif; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #ffcf7a; margin-bottom: 4px; }
@@ -240,7 +255,7 @@ canvas { display: block; }
 #fade.show { opacity: 1; }
 
 /* ---------- Start / victory cards ---------- */
-#start, #victory { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(rgba(30,18,8,0.2), rgba(10,6,2,0.75)); }
+#start, #victory { position: fixed; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: center; background: radial-gradient(rgba(30,18,8,0.2), rgba(10,6,2,0.75)); }
 .card { text-align: center; padding: 40px 54px; background: rgba(20, 14, 8, 0.78); border: 1px solid rgba(255, 210, 140, 0.4); border-radius: 10px; max-width: 620px; box-shadow: 0 10px 60px rgba(0,0,0,0.6); }
 .card h1 { font-size: 64px; letter-spacing: 0.08em; color: #ffd9a0; text-shadow: 0 0 30px rgba(255, 140, 40, 0.5); }
 .card .tag { font-style: italic; opacity: 0.8; margin: 4px 0 24px; }
@@ -398,3 +413,11 @@ details.keys { display: block; width: 100%; }
 details.keys summary { display: list-item; }
 details.keys .keygrid { width: 100%; }
 .pause-card { scrollbar-width: thin; scrollbar-color: rgba(255, 207, 122, 0.45) transparent; }
+
+/* ---------- the victory card and the title screen sit over everything in play ---------- */
+#victory .card h1 { font-size: 46px; white-space: nowrap; }
+body:has(#victory:not(.hidden)) :is(#prompt, #banner, #toasts, #callout, #tip, #lock-reticle, #numbers),
+body:has(#start:not(.hidden)) :is(#prompt, #banner, #toasts, #callout, #tip, #numbers) { visibility: hidden; }
+/* a map name with no free spot near its marker waits for the cursor */
+.mpin span.crowded { visibility: hidden; }
+.mpin:hover span.crowded { visibility: visible; position: relative; z-index: 5; }

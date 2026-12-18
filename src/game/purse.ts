@@ -73,3 +73,12 @@ export function updatePurse(dt: number) {
 
 /** Where the purse lies, for the compass. */
 export const pursePos = () => purse?.pos ?? null;
+
+/** For the save: a purse still lying where you fell survives a reload. */
+export const purseSave = () => (purse ? { x: purse.pos.x, y: purse.pos.y, z: purse.pos.z, gold: purse.gold } : undefined);
+export function purseLoad(d: { x: number; y: number; z: number; gold: number } | undefined) {
+  purse = d && d.gold > 0 && [d.x, d.y, d.z].every(Number.isFinite) ? { pos: new THREE.Vector3(d.x, d.y, d.z), gold: d.gold } : null;
+  g.visible = !!purse;
+  if (purse) g.position.copy(purse.pos);
+  wasAlive = true;
+}

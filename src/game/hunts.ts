@@ -4,7 +4,7 @@ import { cullable } from '../core/cull';
 import { spawnEnemy, type Enemy, type Kind } from '../actors/enemies';
 import { heightAt } from '../world/layout';
 import { interactables, readText } from './interact';
-import { lairs } from './menus';
+import { lairs, navOrigin } from './menus';
 import { quest } from './story';
 import { addGold, gainXp } from './progress';
 import { game } from './state';
@@ -49,7 +49,7 @@ function spawnTarget(h: Hunt) {
   e.grow(1.15);
   target = e;
   announced = false;
-  lairs.push({ name: h.name, pos: e.home, alive: () => e.alive });
+  lairs.push({ name: h.name, pos: e.home, alive: () => e.alive, hunt: true });
 }
 
 function boardText(): string {
@@ -113,7 +113,8 @@ export function huntLine(): string | null {
   if (quest.hunt >= HUNTS.length) return `Standing bounty: ${eliteCount}/${ELITES_NEEDED} elites`;
   if (!quest.huntActive) return null;
   const h = HUNTS[quest.hunt];
-  const d = Math.hypot(h.x - game.player.position.x, h.z - game.player.position.z);
+  const o = navOrigin(); // underground in the barrow: from its door
+  const d = Math.hypot(h.x - o.x, h.z - o.z);
   return `Contract: ${h.name} · ${Math.round(d)} m`;
 }
 

@@ -7,7 +7,7 @@ const el = {
   prompt: $('prompt'), dialog: $('dialog'), dialogName: $('dialog-name'), dialogText: $('dialog-text'),
   boss: $('boss'), bossName: $('boss-name'), bossFill: $('boss-fill'), bossGhost: $('boss-ghost'),
   banner: $('banner'), bannerTitle: $('banner-title'), bannerSub: $('banner-sub'),
-  toast: $('toast'), death: $('death'), fade: $('fade'), start: $('start'), hud: $('hud'),
+  toasts: $('toasts'), callout: $('callout'), death: $('death'), fade: $('fade'), start: $('start'), hud: $('hud'),
   lvl: $('lvl'), xpFill: $('xp-fill'), gold: $('gold'), goldN: $('gold-n'), potionN: $('potion-n'),
   victory: $('victory'), side: $('quest-side'), abilities: $('abilities'), combo: $('combo'), comboN: $('combo-n'), charge: $('charge'), chargeFill: $('charge-fill'),
 };
@@ -55,8 +55,42 @@ promptBox.append(promptIco, promptText);
 
 // the purse counter rolls up to the real total instead of jumping
 let goldShown = -1, goldTarget = 0, goldTick = 0;
-let bannerTimer = 0, toastTimer = 0, bannerAge = 9;
+let bannerTimer = 0, bannerAge = 9;
 const bannerQueue: [string, string][] = [];
+
+/*
+ * Centre-screen lanes, top to bottom, so nothing lands on anything else:
+ *   compass + boss bar (top) -> zone/level banner -> callout ("LEVEL UP", "Emberblade acquired!",
+ *   a boss's name) -> world prompts (hud.ts keeps them under the banner and hides them under a
+ *   callout) -> toasts, stacked just above the ability bar (or above the dialog box).
+ */
+// toasts: up to three at once, newest at the bottom; more wait their turn
+const TOAST_MAX = 3, TOAST_LIFE = 3.4;
+const toasts: { el: HTMLElement; text: string; t: number }[] = [];
+const toastQueue: string[] = [];
+function pushToast(text: string) {
+  const e = document.createElement('div');
+  e.className = 'toast';
+  e.textContent = text;
+  el.toasts.appendChild(e);
+  void e.offsetWidth;
+  e.classList.add('show');
+  toasts.push({ el: e, text, t: TOAST_LIFE });
+}
+function dropToast(i: number) {
+  const [t] = toasts.splice(i, 1);
+  t.el.classList.remove('show');
+  t.el.classList.add('gone');
+  setTimeout(() => t.el.remove(), 400);
+}
+// callouts: one at a time, each held long enough to read
+const calloutQueue: string[] = [];
+let calloutT = 0;
+function showCallout(text: string) {
+  el.callout.textContent = text;
+  el.callout.classList.remove('show'); void el.callout.offsetWidth; el.callout.classList.add('show');
+  calloutT = 1.5;
+}
 
 const sword = { name: 'Iron Sword', honed: 0 };
 export const ui = {
@@ -179,9 +213,26 @@ export const ui = {
     bannerTimer = 3.5;
   },
   toast(text: string) {
-    el.toast.textContent = text;
-    el.toast.classList.add('show');
-    toastTimer = 3;
+    const same = toasts.find((t) => t.text === text);
+    if (same) { same.t = TOAST_LIFE; return; } // already up: keep it there longer
+    if (toastQueue.includes(text)) return;
+    if (toasts.length < TOAST_MAX) pushToast(text);
+    else toastQueue.push(text);
+  },
+  /** Take down toasts (shown or waiting) whose text starts with `prefix`, once they no longer apply. */
+  clearToast(prefix: string) {
+    for (let i = toasts.length - 1; i >= 0; i--) if (toasts[i].text.startsWith(prefix)) dropToast(i);
+    for (let i = toastQueue.length - 1; i >= 0; i--) if (toastQueue[i].startsWith(prefix)) toastQueue.splice(i, 1);
+  },
+  /** A big word in its own lane under the banner: "LEVEL UP", "Emberblade acquired!", a boss's name. */
+  callout(text: string) {
+    if (calloutT > 0 && el.callout.textContent === text) return;
+    if (calloutT > 0.6) { if (!calloutQueue.includes(text)) calloutQueue.push(text); return; }
+    showCallout(text);
+  },
+  /** For the prompt (hud.ts): the bottom of the banner while one shows, and whether a callout is up. */
+  lanes() {
+    return { banner: bannerTimer > 0 ? el.banner.getBoundingClientRect().bottom : null, callout: calloutT > 0 };
   },
   death(v: boolean) { el.death.classList.toggle('show', v); },
   fade(v: boolean) { el.fade.classList.toggle('show', v); },
@@ -227,7 +278,14 @@ export const ui = {
     bannerAge += dt;
     if (bannerQueue.length && bannerAge >= 1.6) { const [t, s] = bannerQueue.shift()!; ui.banner(t, s); }
     else if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) el.banner.classList.remove('show');
-    if (toastTimer > 0 && (toastTimer -= dt) <= 0) el.toast.classList.remove('show');
+    // toasts: the oldest leaves first; a full lane makes it leave a little sooner
+    for (let i = toasts.length - 1; i >= 0; i--) if ((toasts[i].t -= dt * (toastQueue.length && i === 0 ? 1.6 : 1)) <= 0) dropToast(i);
+    while (toastQueue.length && toasts.length < TOAST_MAX) pushToast(toastQueue.shift()!);
+    if (calloutT > 0) {
+      calloutT -= dt;
+      if (calloutQueue.length && calloutT < 0.9) showCallout(calloutQueue.shift()!);
+      else if (calloutT <= 0) el.callout.classList.remove('show');
+    }
   },
 };
 
