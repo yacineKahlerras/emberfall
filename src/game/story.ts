@@ -18,6 +18,7 @@ import { frontierSpots as FS } from '../world/frontier';
 import { WAYSIDE } from '../world/wayside';
 import { interiors } from '../world/interiors';
 import { questTarget, openShop } from './menus';
+import { isMounted } from '../actors/horse';
 
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
@@ -586,7 +587,8 @@ export function updateStory(dt: number) {
     return;
   }
 
-  if (game.mode !== 'play' || !p.alive) { ui.prompt(null); return; }
+  // in the saddle, E belongs to the horse (dismount); talk and loot on foot
+  if (game.mode !== 'play' || !p.alive || isMounted()) { ui.prompt(null); return; }
   let best: Npc | null = null, bestD = 3;
   for (const n of game.npcs) {
     const d = n.position.distanceTo(p.position);
