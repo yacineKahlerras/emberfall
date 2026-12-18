@@ -3,7 +3,7 @@ import { camera, composer, followSun, grade, timeUniform, bloom, scene, renderer
 import { world } from './core/physics';
 import { batch } from './core/batch';
 import { input } from './core/input';
-import { initAudio, sfx } from './core/audio';
+import { initAudio, sfx, music } from './core/audio';
 import { range, rng } from './core/math';
 import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
@@ -11,6 +11,7 @@ import { buildNature, updateNature, isFree, focusView } from './world/nature';
 import { updateInteriors } from './world/interiors';
 import { updateCulling } from './core/cull';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
+import { buildFrontier, updateFrontier, frontierSpots as FS } from './world/frontier';
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
 import { spawnDog, updateDog, dog } from './actors/dog';
@@ -36,6 +37,7 @@ buildTown();
 for (const s of smokeSpots) addSmokeSource(s, s.y < 6);
 buildCamp();
 buildCastle();
+buildFrontier();
 buildNature();
 buildGrass();
 batch.build();
@@ -56,6 +58,7 @@ const scatter = (cx: number, cz: number, r: number, n: number, fn: (x: number, z
     placed++;
   }
 };
+const lair = (e: ReturnType<typeof spawnEnemy>) => lairs.push({ name: e.def.boss![0], pos: e.home, alive: () => e.alive });
 // Encounters are small camps (2-4) with quiet stretches between them; the fields near town stay peaceful.
 const camp = (kind: Parameters<typeof spawnEnemy>[0], cx: number, cz: number, r: number, n: number) => scatter(cx, cz, r, n, (x, z) => spawnEnemy(kind, x, z));
 // The Whispering Woods: slimes in the glades, a wolf den, spiders in the deep shade
@@ -86,6 +89,23 @@ const patrol = (kind: Parameters<typeof spawnEnemy>[0], pts: [number, number][],
 patrol('bandit', [[-36, 184], [-72, 172], [-112, 160], [-130, 140]], 3);
 patrol('skeleton', [[-34, -58], [-10, -66], [26, -62], [44, -50]], 3);
 patrol('wolf', [[150, 30], [190, 10], [200, -30], [170, -40]], 3);
+// Redcap Hollow: the bandits' stockade, archers on the platforms, the chief by his tent
+for (const p of FS.banditPosts.slice(0, 6)) spawnEnemy('bandit', p.x, p.z);
+for (const p of FS.banditPlatforms) spawnEnemy('banditArcher', p.x, p.z, { y: p.y, sentry: true });
+spawnEnemy('banditArcher', FS.banditFire.x + 3, FS.banditFire.z - 2);
+lair(spawnEnemy('chief', FS.chiefSpot.x, FS.chiefSpot.z, { dormant: true }));
+chest(FS.banditChest.x, FS.banditChest.z, FS.banditChestYaw, rewards.loot(FS.banditChest, 120, 2), 'Open the chief\'s strongbox');
+// A bandit lookout camp by the road
+camp('bandit', -96, 120, 5, 2);
+// The Old Watch: the dead still hold the tower; an archer on the ledge
+for (const p of FS.ruinsPosts.slice(0, 4)) spawnEnemy(rng() < 0.3 ? 'shieldSkel' : 'skeleton', p.x, p.z);
+spawnEnemy('mage', FS.ruinsPosts[4].x, FS.ruinsPosts[4].z);
+if (FS.ruinsLedge) spawnEnemy('archer', FS.ruinsLedge.x, FS.ruinsLedge.z, { y: FS.ruinsLedge.y, sentry: true });
+chest(FS.ruinsPosts[4].x + 1.5, FS.ruinsPosts[4].z + 1.5, 0, rewards.vitality(15), 'Open the old armory chest');
+// The Ninefold Stones: spirits drift around the altar, an offering waits
+spawnEnemy('wraith', STONES.x + 8, STONES.z + 4);
+spawnEnemy('wraith', STONES.x - 6, STONES.z - 8);
+chest(FS.stonesCenter.x + 2.4, FS.stonesCenter.z + 1.5, 1.2, rewards.might(1.08), 'Take the offering');
 // Skeleton stragglers on the moor road to the Old Watch
 camp('skeleton', RUINS.x + 62, RUINS.z + 22, 5, 2);
 // The undead garrison of Ravenhold: swordsmen, shield-bearers, archers on the walls, fire mages
@@ -98,7 +118,6 @@ for (const [x, z] of [[-22, -10], [22, -10]]) spawnEnemy('skeleton', C.x + x, C.
 for (const [x, z] of [[-20, 20], [20, 20]]) spawnEnemy('shieldSkel', C.x + x, C.z + z);
 for (const [x, z] of [[-24, 4], [24, 4]]) spawnEnemy('mage', C.x + x, C.z + z);
 // Bosses: the Warden sleeps in the courtyard, Mossroot in its grove, the Broodmother in her web
-const lair = (e: ReturnType<typeof spawnEnemy>) => lairs.push({ name: e.def.boss![0], pos: e.home, alive: () => e.alive });
 lair(spawnEnemy('golem', C.x, C.z + 4, { dormant: true }));
 lair(spawnEnemy('treant', POI.treant.x, POI.treant.z, { dormant: true }));
 lair(spawnEnemy('brood', POI.brood.x, POI.brood.z, { dormant: true }));
@@ -113,6 +132,7 @@ chest(C.x - 8, C.z - 26, 0.2, rewards.might(1.1));
 shrine(POI.glade.x, POI.glade.z, 'Glade of Whispers');
 shrine(POI.thornShrine.x, POI.thornShrine.z, 'Thorn Altar');
 shrine(CITY.x + 9, CITY.z + 46, 'Emberfall South Gate');
+shrine(FS.hamletShrine.x, FS.hamletShrine.z, 'Millbrook Green');
 shrine(CAMP.x - 10, CAMP.z - 14, 'Keep Road');
 shrine(RUINS.x + 34, RUINS.z + 22, 'Watchman\'s Rest');
 shrine(STONES.x - 24, STONES.z + 12, 'Ninefold Heath');
@@ -260,6 +280,7 @@ function frame() {
     }
   }
   updateTown(dt);
+  updateFrontier(dt);
   updateSmoke(dt, game.time);
 
   fx.update(dt);
@@ -284,6 +305,13 @@ function frame() {
   ui.combo(game.player.comboHits);
   ui.update(raw);
   updateMenus(raw);
+  // music: drums when something is fighting you nearby, a darker key in haunted places
+  if (game.mode !== 'start') {
+    const pp = game.player.position;
+    const fighting = game.enemies.some((e) => e.engaged && e.position.distanceToSquared(pp) < 900);
+    music.update(raw, fighting && game.player.alive, ['castle', 'marsh', 'graveyard', 'ruins'].includes(lastZone));
+    if (input.pressed('KeyN')) ui.toast(music.toggle() ? 'Music on' : 'Music off');
+  }
   updateSave(raw);
   grade.uniforms.uTime.value = game.time % 100;
 

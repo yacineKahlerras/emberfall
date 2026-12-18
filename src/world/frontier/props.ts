@@ -289,8 +289,8 @@ export function greenFlame(x: number, y: number, z: number, withLight: boolean, 
 }
 
 /** Iron brazier on three legs, coals glowing in the bowl. Returns the y of the coals. */
-export function brazier(x: number, z: number, h = 1.1) {
-  const y = gy(x, z);
+export function brazier(x: number, z: number, h = 1.1, y0?: number) {
+  const y = y0 ?? gy(x, z);
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2;
     line(V(x + Math.cos(a) * 0.45, y - 0.05, z + Math.sin(a) * 0.45), V(x + Math.cos(a) * 0.2, y + h - 0.2, z + Math.sin(a) * 0.2), 0.04, IRON, 4);

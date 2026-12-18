@@ -5,7 +5,7 @@ import { staticBox } from '../core/physics';
 import { sfx } from '../core/audio';
 import { range, rng } from '../core/math';
 import { fx, damageNumber, flashLight, glowSprite } from './fx';
-import { dropOrb } from './combat';
+import { dropOrb, dropGold } from './combat';
 import { refillPotions, progress } from './progress';
 import { resetCamps } from '../actors/enemies';
 import { game } from './state';
@@ -247,6 +247,12 @@ export function updateInteractables(dt: number) {
 /** Rewards. */
 export const rewards = {
   orbs: (pos: THREE.Vector3, n: number) => () => { for (let i = 0; i < n; i++) dropOrb(pos); },
+  /** A pile of coins and, optionally, a few flask charges. */
+  loot: (pos: THREE.Vector3, gold: number, potions = 0) => () => {
+    const at = pos.clone().setY(heightAt(pos.x, pos.z));
+    dropGold(at, gold);
+    for (let i = 0; i < potions; i++) dropOrb(at, 'potion');
+  },
   vitality: (amount: number) => () => {
     game.player.maxHp += amount;
     game.player.heal(999);

@@ -91,3 +91,120 @@ export const sfx = {
   warp: () => { tone('sine', 200, 1400, 0.9, 0.2); noiseBurst('bandpass', 400, 3000, 0.8, 0.25, 0.7); },
   death: () => { tone('sawtooth', 200, 40, 1.2, 0.25); noiseBurst('lowpass', 600, 80, 1.0, 0.3); },
 };
+
+// ---------- Generative music: a calm pad and plucked melody, drums when fighting ----------
+const CHORDS: Record<string, number[][]> = {
+  // semitones above A2 (110 Hz)
+  calm: [[0, 7, 12, 15], [-4, 3, 8, 12], [3, 10, 15, 19], [-2, 5, 10, 14]], // Am F C G
+  dark: [[0, 7, 12, 15], [1, 8, 13, 16], [-2, 5, 10, 13], [0, 3, 7, 12]], // Am Bb Gm Am(low)
+};
+const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
+const hz = (semi: number) => 110 * Math.pow(2, semi / 12);
+let musicGain: GainNode | null = null, padGain: GainNode, combatGain: GainNode, padFilter: BiquadFilterNode;
+let nextChord = 0, chordI = 0, nextNote = 0, nextBeat = 0, beatI = 0;
+let combatK = 0, mood: 'calm' | 'dark' = 'calm';
+let musicOn = true;
+
+function musicInit() {
+  if (!ctx || musicGain) return;
+  musicGain = ctx.createGain();
+  musicGain.gain.value = 0.0001;
+  musicGain.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 4);
+  musicGain.connect(master);
+  padFilter = ctx.createBiquadFilter();
+  padFilter.type = 'lowpass';
+  padFilter.frequency.value = 900;
+  padFilter.Q.value = 0.4;
+  padGain = ctx.createGain();
+  padGain.gain.value = 0.11;
+  padFilter.connect(padGain).connect(musicGain);
+  combatGain = ctx.createGain();
+  combatGain.gain.value = 0;
+  combatGain.connect(musicGain);
+  nextChord = nextNote = nextBeat = ctx.currentTime + 0.5;
+}
+
+/** One sustained chord: detuned saws through a soft filter, slow swell and fade. */
+function padChord(notes: number[], t: number, dur: number) {
+  for (const n of notes) for (const det of [-7, 6]) {
+    const o = ctx!.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = hz(n);
+    o.detune.value = det;
+    const g = ctx!.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.06, t + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.1);
+    o.connect(g).connect(padFilter);
+    o.start(t);
+    o.stop(t + dur * 1.15);
+  }
+}
+
+function pluck(semi: number, t: number, vol = 0.07) {
+  const o = ctx!.createOscillator();
+  o.type = 'triangle';
+  o.frequency.value = hz(semi + 12);
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+  o.connect(g).connect(musicGain!);
+  o.start(t);
+  o.stop(t + 1.7);
+}
+
+function drum(t: number, low: boolean) {
+  const o = ctx!.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(low ? 95 : 160, t);
+  o.frequency.exponentialRampToValueAtTime(low ? 38 : 70, t + 0.25);
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(low ? 0.5 : 0.22, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (low ? 0.45 : 0.2));
+  o.connect(g).connect(combatGain);
+  o.start(t);
+  o.stop(t + 0.5);
+}
+
+export const music = {
+  get on() { return musicOn; },
+  toggle() {
+    musicOn = !musicOn;
+    if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicOn ? 0.55 : 0.0001, ctx.currentTime, 0.4);
+    return musicOn;
+  },
+  /** Call every frame. \`combat\`: enemies are fighting you; \`dark\`: haunted places. */
+  update(dt: number, combat: boolean, dark: boolean) {
+    if (!ctx) return;
+    musicInit();
+    combatK += ((combat ? 1 : 0) - combatK) * Math.min(1, dt * (combat ? 1.5 : 0.35));
+    combatGain.gain.setTargetAtTime(combatK * 0.9, ctx.currentTime, 0.1);
+    padFilter.frequency.setTargetAtTime((dark ? 600 : 950) + combatK * 900, ctx.currentTime, 0.5);
+    mood = dark ? 'dark' : 'calm';
+    const now = ctx.currentTime, ahead = now + 0.3;
+    // chords every 8 s (4 s in combat)
+    if (nextChord < ahead) {
+      const len = combatK > 0.5 ? 4 : 8;
+      const ch = CHORDS[mood][chordI++ % 4];
+      padChord(ch, nextChord, len);
+      nextChord += len;
+    }
+    // sparse melody that leans on the chord tones
+    if (nextNote < ahead) {
+      if (Math.random() < (combatK > 0.5 ? 0.3 : 0.55)) {
+        const s = SCALE[Math.floor(Math.random() * SCALE.length)];
+        pluck(s + (Math.random() < 0.3 ? 12 : 0), nextNote);
+        if (Math.random() < 0.25) pluck(s + 7, nextNote + 0.25, 0.04);
+      }
+      nextNote += [0.5, 0.75, 1, 1.5][Math.floor(Math.random() * 4)];
+    }
+    // war drums: low on 1 and 3, light on the off-beats
+    if (nextBeat < ahead) {
+      if (combatK > 0.05) { const b = beatI % 8; if (b === 0 || b === 3 || b === 4) drum(nextBeat, true); else if (b % 2 === 1) drum(nextBeat, false); }
+      beatI++;
+      nextBeat += 60 / 110 / 2;
+    }
+  },
+};

@@ -10,14 +10,17 @@ import { game } from './state';
 import { ui } from './ui';
 import { CAMP, CASTLE, CITY, FOREST_W, LAKE, POI, HAMLET, GRAVEYARD, BANDITS, CHAPEL } from '../world/layout';
 import { addGold, upgradeFlask } from './progress';
+import { dropOrb } from './combat';
+const dropOrbAt = (p: THREE.Vector3) => dropOrb(p.clone().add(new THREE.Vector3(0, 0, 1.5)), 'potion');
 import { saveGame } from './save';
+import { frontierSpots as FS } from '../world/frontier';
 import { interiors } from '../world/interiors';
 import { questTarget, openShop } from './menus';
 
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
 // → 5 skeletons → 6 return Brann → 7 defeat the Warden → 8 return elder → 9 done
-export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false };
+export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false, cobbFree: false };
 // 9 go south to Millbrook → 10 defeat Varg Redcap → 11 return to the reeve → 12 find Brother Osric
 // → 13 destroy the Hollow King → 14 return to Osric → 15 free roam
 const WOLVES_NEEDED = 5;
@@ -271,12 +274,25 @@ function southFolk() {
   };
   const W = (x: number, z: number) => new THREE.Vector3(x, 0, z);
   const H = HAMLET;
+  const V = FS.villagers;
+  const cobb = (): Talk => quest.chief
+    ? quest.cobbFree
+      ? { lines: ['Free air! I\'ll be on the road to Millbrook. Watch for my cart, I owe you a ride.'] }
+      : { lines: ['Varg\'s dead? Then nobody\'s holding the key... Here, pull that peg. Yes!', 'I hid these from them. Take them, you\'ve earned every drop.'], onEnd: () => { quest.cobbFree = true; for (let i = 0; i < 3; i++) dropOrbAt(FS.prisoner); } }
+    : { lines: ['Psst! Knight! They grabbed me off the road with my whole cart.', 'Varg keeps the key on his belt. Deal with him and I\'ll make it worth your while.'] };
   return [
+    new Npc('Marta the Trader', { skin: 0xe8b896, shirt: 0x6a3a5a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x3a2a1a, hairStyle: 'bun', dress: 0x6a3a5a, dressLength: 0.8, apron: 0xe8dcc0, belt: 0xd4af37 }, FS.merchant.x, FS.merchant.z, FS.merchantYaw, () => ({
+      lines: [pick(['Potions, steel and stitching. Whatever keeps you breathing, I sell.', 'Since the Redcaps took the road, nobody comes to buy. You\'re a sight for sore eyes.'])],
+      onEnd: () => openShop('Marta the Trader'),
+    })),
+    new Npc('Cobb the Carter', { skin: 0xc58c6a, shirt: 0x8a6a3a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x6a4a2a, beard: 0x6a4a2a, hairStyle: 'short' }, FS.prisoner.x, FS.prisoner.z, Math.PI, cobb),
+    new Npc('Hamlet Child', { skin: 0xf0c8a8, shirt: 0x3a7aa0, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xe8c070, hairStyle: 'spiky', blush: true }, V[0].x, V[0].z, 0,
+      () => ({ lines: [pick(['Are you here to fight the Redcaps? Can I watch? From really far away?', 'Brother Osric says the fen lights are souls. I think they\'re just big fireflies.'])] }), V.slice(0, 5).map((v) => v.clone()), 3.2, 0.7),
     new Npc('Reeve Holt', { skin: 0xc58c6a, shirt: 0x5a6a3a, pants: 0x4a3a2a, boots: 0x2a1f18, hair: 0x8a8a8a, beard: 0x8a8a8a, hat: 'cap', hatColor: 0x3a4a2a, belt: 0x6a4a2a }, REEVE.x, REEVE.z, Math.PI, reeve),
     new Npc('Brother Osric', { skin: 0xe0ac8a, shirt: 0x4a3a2a, pants: 0x3a2a1e, boots: 0x2a1f18, hair: 0x6a6a6a, hairStyle: 'bald', hood: 0x3a2a1e, dress: 0x4a3a2a, dressLength: 0.95, belt: 0x8a6a3a }, OSRIC.x, OSRIC.z, -Math.PI / 2, osric),
     new Npc('Wilma', { skin: 0xf0c8a8, shirt: 0xd8b56a, pants: 0x5a4a3a, boots: 0x3a2a1e, hair: 0xc07030, hairStyle: 'bun', dress: 0x8a3a2a, dressLength: 0.75, apron: 0xf3ead8, blush: true }, H.x - 6, H.z + 4, 0,
       () => ({ lines: [pick(['The windmill creaks all night. You get used to it. Mostly.', 'My husband went to sell flour in Emberfall. The Redcaps took the cart and the flour. Left him the donkey, at least.'])] }),
-      [W(H.x - 6, H.z + 4), W(H.x + 2, H.z + 8), W(H.x + 8, H.z + 2), W(H.x - 2, H.z - 6)]),
+      V.length > 6 ? [V[5], V[6], V[7], V[1]].map((v) => v.clone()) : [W(H.x - 6, H.z + 4), W(H.x + 2, H.z + 8)]),
     new Npc('Tobias', { skin: 0xc58c6a, shirt: 0x7a5a3a, pants: 0x4a4a3a, boots: 0x3a2a1e, hair: 0x2a1a10, hat: 'straw', beard: 0x2a1a10 }, H.x + 9, H.z + 9, Math.PI,
       () => ({ lines: [pick(['Wheat\'s good this year. If the bandits don\'t burn it.', 'Lights in the fen at night. Blue ones. My nan said never follow them.'])] }),
       [W(H.x + 9, H.z + 9), W(H.x + 14, H.z - 2), W(H.x + 4, H.z - 10)]),
