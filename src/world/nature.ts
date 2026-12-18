@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { scene, glowPointsMaterial } from '../core/engine';
 import { addSway } from './wind';
 import { staticBall, staticBox, staticCylinder, camIgnore } from '../core/physics';
-import { fbm, range, rng } from '../core/math';
+import { fbm, range, rng, smoothstep } from '../core/math';
+import { daylight } from './atmosphere';
 import {
   CAMP, CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, LAKE, POIS, MARSH, MARSH_WATER, KEEP_CLEAR, distCastle, distCity, distLake, heightAt, roadDistance, edgeRadius,
 } from './layout';
@@ -557,10 +558,8 @@ function buildMushroomsAndFireflies() {
   caps.forEach((mm, i) => { capMesh.setMatrixAt(i, mm); capMesh.setColorAt(i, capTint[i]); });
   scene.add(capMesh);
 
-  fireflies = new THREE.Points(
-    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(flyPos, 3)),
-    glowPointsMaterial(new THREE.Color(0xd8ff7a).multiplyScalar(3), 0.35, 22),
-  );
+  fireflyMat = glowPointsMaterial(fireflyColor.clone(), 0.35, 22);
+  fireflies = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(flyPos, 3)), fireflyMat);
   fireflyBase = Float32Array.from(flyPos);
   scene.add(fireflies);
 }
@@ -606,9 +605,16 @@ function buildFlowers() {
 }
 
 let fireflies: THREE.Points | null = null;
+let fireflyMat: THREE.ShaderMaterial | null = null;
+const fireflyColor = new THREE.Color(0xd8ff7a).multiplyScalar(3);
 let fireflyBase = new Float32Array();
 export function updateNature(t: number, _center?: THREE.Vector3) {
-  if (!fireflies) return;
+  if (!fireflies || !fireflyMat) return;
+  // they come out as the light goes: gone in daylight, faint in the forest gloom of late afternoon, full at dusk
+  const amt = Math.max(daylight.night, 1 - smoothstep(0.12, 0.45, daylight.light));
+  (fireflyMat.uniforms.uColor.value as THREE.Color).copy(fireflyColor).multiplyScalar(amt);
+  fireflies.visible = amt > 0.01;
+  if (!fireflies.visible) return;
   const p = fireflies.geometry.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
     const bx = fireflyBase[i * 3], by = fireflyBase[i * 3 + 1], bz = fireflyBase[i * 3 + 2];

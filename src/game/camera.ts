@@ -6,7 +6,7 @@ import { angleDelta, clamp, damp, lerp, noise2 } from '../core/math';
 import { feel } from './fx';
 import { game } from './state';
 import { dialogNpc } from './story';
-import { heightAt } from '../world/layout';
+import { LAKE, MARSH, MARSH_WATER, distLake, heightAt } from '../world/layout';
 import { indoor } from '../world/interiors';
 import { lock, updateLock } from './lockon';
 import { ride } from '../actors/horse';
@@ -99,7 +99,9 @@ export function updateCamera(dt: number, snap = false) {
   cam.dist = snap ? want : want < cam.dist ? lerp(cam.dist, want, damp(25, dt)) : lerp(cam.dist, want, damp(3, dt));
 
   const pos = pivot.clone().addScaledVector(dir, cam.dist);
-  const ground = heightAt(pos.x, pos.z) + 0.4;
+  let ground = heightAt(pos.x, pos.z) + 0.4;
+  // never dip under the lake or the fen pools: the water has no underwater view
+  if (distLake(pos.x, pos.z) < LAKE.r + 4 || Math.hypot(pos.x - MARSH.x, pos.z - MARSH.z) < MARSH.r * 1.3) ground = Math.max(ground, MARSH_WATER + 0.35);
   if (pos.y < ground) pos.y = ground;
 
   // Screen shake from smooth noise, decays quickly.

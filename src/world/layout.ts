@@ -106,8 +106,31 @@ export function heightAt(x: number, z: number) {
   h += smoothstep(R - 62, R, r) * (30 + fbm(x * 0.03, z * 0.03) * 22) * smoothstep(CASTLE.half + 6, CASTLE.half + 34, distCastle(x, z));
   // behind the keep the cliffs rise straight up, so its back wall stands against rock, not in it
   h += smoothstep(CASTLE.z - CASTLE.half - 8, CASTLE.z - CASTLE.half - 40, z) * smoothstep(60, 20, Math.abs(x)) * 20;
-  h -= (1 - smoothstep(LAKE.r * 0.35, LAKE.r, distLake(x, z))) * 3.4;
-  return h;
+  return lakeShore(x, z, h);
+}
+
+/**
+ * Mirrormere's basin. Inside a slightly wavy shoreline the ground follows a designed profile: a sandy beach,
+ * a wide wadeable shelf (1.1-1.5 m deep) and a deep bowl in the middle. Around it the land is lifted to sit
+ * just above the waterline, so the low ground south and west of the lake no longer drops below the water,
+ * then eases back into the natural terrain over a few dozen metres.
+ */
+function lakeShore(x: number, z: number, h0: number) {
+  const d = distLake(x, z);
+  if (d > LAKE.r + 58) return h0;
+  const W = MARSH_WATER;
+  const s = d - (LAKE.r + fbm(x * 0.06 + 40, z * 0.06 - 12, 2) * 3); // signed distance to the shoreline
+  // the lake bed, relative to the water
+  let bed = -1.45 + 0.35 * smoothstep(-10, -3, s); // the shelf: deeper towards the middle
+  bed += smoothstep(-3, 1, s) * 1.35; // the beach rising out of the water
+  bed -= 3.2 * (1 - smoothstep(-17, -9, s)); // the deep bowl
+  bed += fbm(x * 0.15 + 7, z * 0.15, 2) * 0.3 * (1 - smoothstep(-2, 0, s)); // ripples and sandbars
+  // the land around it: never below a gentle bank just above the water, fading back to the natural ground
+  const bank = W + 0.3 + 0.05 * Math.max(0, s);
+  const k = 1.2; // soft max, so the bank meets higher ground without a crease
+  const soft = Math.max(h0, bank) + Math.max(0, k - Math.abs(h0 - bank)) ** 2 / (4 * k);
+  const land = soft + (h0 - soft) * smoothstep(LAKE.r + 12, LAKE.r + 55, d);
+  return W + bed + (land - (W + bed)) * smoothstep(-1, 2.5, s);
 }
 
 export type Zone = 'city' | 'castle' | 'forestW' | 'forestE' | 'lake' | 'fields' | 'hamlet' | 'bandits' | 'marsh' | 'graveyard' | 'ruins' | 'stones';

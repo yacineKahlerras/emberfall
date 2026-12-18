@@ -87,7 +87,9 @@ const ONE = () => lin(1, 1, 1);
 const KEYS: Key[] = [
   K({ el: -40, sunI: 0, sunC: hex(0xffc48a), hemiI: 0.7, hemiS: hex(0x5068a8), hemiG: hex(0x20263a), env: 0.12, fog: lin(0.03, 0.045, 0.085), near: 45, far: 300, turb: 4, ray: 1.2, gain: 0.62, sat: 0.84, shafts: 0.35, bloomS: 0.62, bloomT: 0.7, glow: 1.7, zen: lin(0.012, 0.022, 0.06), hor: lin(0.05, 0.075, 0.14), aglow: BLACK(), tint: lin(0.9, 0.97, 1.14), exposure: 1.0, ranges: 1 }),
   K({ el: -12, sunI: 0, sunC: hex(0xffc48a), hemiI: 0.7, hemiS: hex(0x5068a8), hemiG: hex(0x20263a), env: 0.12, fog: lin(0.03, 0.045, 0.085), near: 45, far: 300, turb: 4, ray: 1.2, gain: 0.62, sat: 0.84, shafts: 0.35, bloomS: 0.62, bloomT: 0.7, glow: 1.7, zen: lin(0.012, 0.022, 0.06), hor: lin(0.05, 0.075, 0.14), aglow: BLACK(), tint: lin(0.9, 0.97, 1.14), exposure: 1.0, ranges: 1 }),
-  K({ el: -5, sunI: 0, sunC: hex(0xff6a2a), hemiI: 0.72, hemiS: hex(0x6a7cc4), hemiG: hex(0x2a2a3a), env: 0.22, fog: lin(0.07, 0.08, 0.15), near: 55, far: 320, turb: 6, ray: 2.6, gain: 0.62, sat: 0.94, shafts: 0, bloomS: 0.55, bloomT: 0.8, glow: 1.55, zen: lin(0.03, 0.05, 0.15), hor: lin(0.16, 0.15, 0.25), aglow: lin(0.3, 0.1, 0.05), tint: lin(0.95, 0.97, 1.08), exposure: 1.0, ranges: 1 }),
+  // deep blue twilight: the sun 6-9 degrees down still lights the sky, so the fields keep a readable blue
+  K({ el: -8, sunI: 0, sunC: hex(0xffc48a), hemiI: 1.2, hemiS: hex(0x7890dc), hemiG: hex(0x2e3454), env: 0.32, fog: lin(0.05, 0.065, 0.13), near: 50, far: 310, turb: 5, ray: 1.9, gain: 0.62, sat: 0.9, shafts: 0.2, bloomS: 0.58, bloomT: 0.75, glow: 1.62, zen: lin(0.02, 0.035, 0.11), hor: lin(0.1, 0.11, 0.2), aglow: lin(0.12, 0.04, 0.03), tint: lin(0.9, 0.97, 1.14), exposure: 1.1, ranges: 1 }),
+  K({ el: -5, sunI: 0, sunC: hex(0xff6a2a), hemiI: 0.92, hemiS: hex(0x6a7cc4), hemiG: hex(0x2a2a3a), env: 0.28, fog: lin(0.07, 0.08, 0.15), near: 55, far: 320, turb: 6, ray: 2.6, gain: 0.62, sat: 0.94, shafts: 0, bloomS: 0.55, bloomT: 0.8, glow: 1.55, zen: lin(0.03, 0.05, 0.15), hor: lin(0.16, 0.15, 0.25), aglow: lin(0.3, 0.1, 0.05), tint: lin(0.95, 0.97, 1.08), exposure: 1.0, ranges: 1 }),
   K({ el: -1, sunI: 0, sunC: hex(0xff5a1e), hemiI: 0.78, hemiS: hex(0x8c96d0), hemiG: hex(0x3a3038), env: 0.3, fog: lin(0.2, 0.13, 0.17), near: 70, far: 330, turb: 8, ray: 3.0, gain: 0.62, sat: 1.04, shafts: 0.5, bloomS: 0.46, bloomT: 0.9, glow: 1.3, zen: lin(0.02, 0.03, 0.09), hor: lin(0.12, 0.08, 0.1), aglow: lin(0.45, 0.16, 0.05), tint: lin(1, 0.98, 1.03), exposure: 0.96, ranges: 1 }),
   K({ el: 3, sunI: 1.5, sunC: hex(0xff7a38), hemiI: 0.66, hemiS: hex(0x8c9cd8), hemiG: hex(0x4c382c), env: 0.42, fog: lin(0.6, 0.27, 0.18), near: 80, far: 340, turb: 8, ray: 2.9, gain: 0.62, sat: 1.14, shafts: 0.9, bloomS: 0.4, bloomT: 1.0, glow: 1.12, zen: BLACK(), hor: BLACK(), aglow: lin(0.1, 0.03, 0), tint: ONE(), exposure: 0.9, ranges: 1 }),
   K({ el: 10, sunI: 2.6, sunC: hex(0xffac6a), hemiI: 0.75, hemiS: hex(0xa0bcf4), hemiG: hex(0x604830), env: 0.5, fog: lin(0.74, 0.38, 0.22), near: 85, far: 350, turb: 7.5, ray: 2.4, gain: 0.62, sat: 1.14, shafts: 0.85, bloomS: 0.38, bloomT: 1.0, glow: 1, zen: BLACK(), hor: BLACK(), aglow: BLACK(), tint: ONE(), exposure: 0.9, ranges: 1 }),
@@ -96,7 +98,7 @@ const KEYS: Key[] = [
   K({ el: 36, sunI: 2.9, sunC: hex(0xffdcb0), hemiI: 0.85, hemiS: hex(0xaccfff), hemiG: hex(0x6c5a40), env: 0.58, fog: hex(0xd8c2a6), near: 95, far: 370, turb: 6, ray: 1.9, gain: 0.62, sat: 1.1, shafts: 0.6, bloomS: 0.36, bloomT: 1.0, glow: 1, zen: BLACK(), hor: BLACK(), aglow: BLACK(), tint: ONE(), exposure: 0.9, ranges: 1 }),
   K({ el: 52, sunI: 3.0, sunC: hex(0xffeed6), hemiI: 0.9, hemiS: hex(0xb4d2ff), hemiG: hex(0x6e5c42), env: 0.6, fog: hex(0xc9cdcc), near: 100, far: 380, turb: 5, ray: 1.6, gain: 0.62, sat: 1.08, shafts: 0.5, bloomS: 0.34, bloomT: 1.0, glow: 1, zen: BLACK(), hor: BLACK(), aglow: BLACK(), tint: ONE(), exposure: 0.9, ranges: 1 }),
 ];
-const cur: Key = { ...KEYS[6], sunC: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color(), fog: new THREE.Color(), zen: new THREE.Color(), hor: new THREE.Color(), aglow: new THREE.Color(), tint: new THREE.Color() };
+const cur: Key = { ...KEYS.find((k) => k.el === 21)!, sunC: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color(), fog: new THREE.Color(), zen: new THREE.Color(), hor: new THREE.Color(), aglow: new THREE.Color(), tint: new THREE.Color() };
 const NUMS = ['sunI', 'hemiI', 'env', 'near', 'far', 'turb', 'ray', 'gain', 'sat', 'shafts', 'bloomS', 'bloomT', 'glow', 'exposure', 'ranges'] as const;
 const COLS = ['sunC', 'hemiS', 'hemiG', 'fog', 'zen', 'hor', 'aglow', 'tint'] as const;
 function sample(el: number) {
@@ -114,11 +116,27 @@ const HAUNT = {
   shaftC: lin(0.78, 0.86, 0.82), tint: lin(0.95, 1.0, 0.97),
 };
 const PINE = { hemiS: hex(0x88a6c4), fog: lin(0.5, 0.6, 0.6), tint: lin(0.96, 0.99, 1.03) };
+/**
+ * Rain doesn't swap in a fixed grey: it pulls the current palette toward an overcast version of itself
+ * (mostly desaturated, a touch cooler, a little darker), so a golden-hour shower stays faintly amber,
+ * a dusk one blue-violet and a noon one silver.
+ */
 const WET = {
-  sun: 0.3, sunC: hex(0xd6dbe6), hemi: 1.05, hc: hex(0xaab4c4), hg: hex(0x4c4a44), env: 0.75,
-  fc: hex(0x8a9298), near: 0.45, far: 0.6, turb: 10, cover: 0.85, dens: 0.85, gain: 0.7, shafts: 0.1, sat: 0.86,
+  sun: 0.3, hemi: 1.05, env: 0.75, near: 0.45, far: 0.6, turb: 10, cover: 0.85, dens: 0.85, gain: 0.7, shafts: 0.1, sat: 0.82,
+  /** how much of each colour's own hue survives the overcast */
+  keepSun: 0.55, keepHemi: 0.45, keepGround: 0.5, keepFog: 0.5, keepSky: 0.6,
+  /** brightness of the overcast versions, relative to the clear-sky colour */
+  litSun: 1.0, litHemi: 0.95, litGround: 0.85, litFog: 0.5, litSky: 0.72,
+  cool: lin(0.97, 0.99, 1.04), tint: lin(0.97, 0.99, 1.03),
 };
-const RAIN_SKY = lin(0.5, 0.53, 0.58);
+const RAIN_SKY_L = lum(lin(0.5, 0.53, 0.58));
+/** An overcast version of a colour: mostly grey at the same luminance, slightly cool, scaled by `lit`. */
+function overcastOf(out: THREE.Color, c: THREE.Color, keep: number, lit: number) {
+  const l = lum(c);
+  out.setRGB(l, l, l).lerp(c, keep).multiply(WET.cool);
+  const l2 = lum(out);
+  return l2 > 1e-6 ? out.multiplyScalar((l * lit) / l2) : out;
+}
 const MOON_C = hex(0x9fb6e8);
 const GOLD_FOG_L = lum(hex(0xe2b48c));
 const SHAFT_SUN = lin(1.0, 0.86, 0.62), SHAFT_MOON = lin(0.55, 0.68, 1.0);
@@ -271,7 +289,10 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   skyU.time.value = timeUniform.value;
   const overcast = 1 - (1 - 0.6 * h) * (1 - k);
   (skyU.uOvercast as Uni).value = overcast;
-  tmpC.copy(RAIN_SKY).lerp(HAUNT.sky, h * (1 - k * 0.5)).multiplyScalar(Math.max(bright, 0.08));
+  // the cloud deck takes its colour from the current fog (the light of the hour), greyed down
+  overcastOf(tmpC, cur.fog, WET.keepSky, 1);
+  tmpC.multiplyScalar((RAIN_SKY_L * WET.litSky * Math.max(bright, 0.08)) / Math.max(lum(tmpC), 1e-4));
+  tmpC.lerp(tmpC2.copy(HAUNT.sky).multiplyScalar(Math.max(bright, 0.08)), h * (1 - k * 0.5));
   (skyU.uOverCol as Uni<THREE.Color>).value.copy(tmpC);
   (skyU.turbidity as Uni).value = THREE.MathUtils.lerp(cur.turb + 3 * h, WET.turb, k);
   (skyU.rayleigh as Uni).value = cur.ray;
@@ -315,14 +336,16 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   const moonPart = 0.6 * (1 - sm(el, -7, -1.5));
   const useMoon = el < -1.5;
   SUN_DIR.copy(useMoon ? MOON_DIR : SKY_SUN_DIR);
-  sun.color.copy(useMoon ? MOON_C : cur.sunC).lerp(HAUNT.sunC, 0.6 * h).lerp(WET.sunC, k);
+  sun.color.copy(useMoon ? MOON_C : cur.sunC).lerp(HAUNT.sunC, 0.6 * h);
+  sun.color.lerp(overcastOf(tmpC, sun.color, WET.keepSun, WET.litSun), k);
   sun.intensity = (useMoon ? moonPart : sunPart) * (1 - 0.5 * h) * (1 - 0.2 * p) * (1 - k * (1 - WET.sun));
 
   // ---- ambient
   hemi.color.copy(cur.hemiS).lerp(tmpC.copy(HAUNT.hemiS).multiplyScalar(Math.max(bright, 0.3)), 0.55 * h)
-    .lerp(PINE.hemiS, 0.35 * p * bright).lerp(tmpC2.copy(WET.hc).multiplyScalar(Math.max(bright, 0.3)), k);
-  hemi.groundColor.copy(cur.hemiG).lerp(tmpC.copy(HAUNT.hemiG).multiplyScalar(Math.max(bright, 0.4)), 0.5 * h)
-    .lerp(tmpC2.copy(WET.hg).multiplyScalar(Math.max(bright, 0.4)), k);
+    .lerp(PINE.hemiS, 0.35 * p * bright);
+  hemi.color.lerp(overcastOf(tmpC2, hemi.color, WET.keepHemi, WET.litHemi), k);
+  hemi.groundColor.copy(cur.hemiG).lerp(tmpC.copy(HAUNT.hemiG).multiplyScalar(Math.max(bright, 0.4)), 0.5 * h);
+  hemi.groundColor.lerp(overcastOf(tmpC2, hemi.groundColor, WET.keepGround, WET.litGround), k);
   hemi.intensity = cur.hemiI * (1 - 0.08 * h) * (1 - k * (1 - WET.hemi));
   scene.environmentIntensity = cur.env * (1 - 0.3 * h) * (1 - k * (1 - WET.env));
 
@@ -331,8 +354,8 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   const fl = lum(cur.fog);
   fog.color.copy(cur.fog)
     .lerp(tmpC.copy(HAUNT.fog).multiplyScalar((fl * 0.85) / lum(HAUNT.fog)), 0.85 * h)
-    .lerp(tmpC2.copy(PINE.fog).multiplyScalar(fl / lum(PINE.fog)), 0.45 * p)
-    .lerp(tmpC.copy(WET.fc).multiplyScalar(Math.min(1, fl / lum(WET.fc) * 1.1 + 0.15 * bright)), k);
+    .lerp(tmpC2.copy(PINE.fog).multiplyScalar(fl / lum(PINE.fog)), 0.45 * p);
+  fog.color.lerp(overcastOf(tmpC, fog.color, WET.keepFog, WET.litFog), k);
   let near = THREE.MathUtils.lerp(cur.near, 14, h), far = THREE.MathUtils.lerp(cur.far, 170, h);
   near = THREE.MathUtils.lerp(near, 50, p * 0.6); far = THREE.MathUtils.lerp(far, 290, p * 0.6);
   fog.near = near * (1 - k * (1 - WET.near));
@@ -351,9 +374,11 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   // ---- post: shafts, grade, bloom, exposure
   sunShafts.strength = (useMoon ? 0.3 * night : cur.shafts) * (1 - 0.45 * h) * (1 - k * (1 - WET.shafts));
   sunShafts.color.copy(useMoon ? SHAFT_MOON : SHAFT_SUN).lerp(HAUNT.shaftC, 0.7 * h);
-  grade.uniforms.uSaturation.value = THREE.MathUtils.lerp(THREE.MathUtils.lerp(THREE.MathUtils.lerp(cur.sat, 0.74, h), 1.0, p * 0.6), WET.sat, k);
+  const sat = THREE.MathUtils.lerp(THREE.MathUtils.lerp(cur.sat, 0.74, h), 1.0, p * 0.6);
+  grade.uniforms.uSaturation.value = THREE.MathUtils.lerp(sat, sat * WET.sat, k);
   (grade.uniforms.uTint.value as THREE.Color).copy(cur.tint)
-    .multiply(tmpC.setRGB(1, 1, 1).lerp(HAUNT.tint, h)).multiply(tmpC2.setRGB(1, 1, 1).lerp(PINE.tint, p));
+    .multiply(tmpC.setRGB(1, 1, 1).lerp(HAUNT.tint, h)).multiply(tmpC2.setRGB(1, 1, 1).lerp(PINE.tint, p))
+    .multiply(tmpC.setRGB(1, 1, 1).lerp(WET.tint, k));
   bloom.strength = cur.bloomS;
   bloom.threshold = cur.bloomT;
   renderer.toneMappingExposure = cur.exposure;
