@@ -357,4 +357,7 @@ export const feel = {
   hitStop: 0,
   addShake(a: number) { this.shake = Math.min(1.2, this.shake + a); },
   freeze(sec: number) { this.hitStop = Math.max(this.hitStop, sec); },
+  /** Slow motion (time scale) for a moment: the last foe of a fight falling. */
+  slowT: 0,
+  slowmo(sec: number) { this.slowT = Math.max(this.slowT, sec); },
 };

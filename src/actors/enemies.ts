@@ -43,6 +43,7 @@ const DEFS: Record<Kind, Def> = {
 };
 
 const CULL = 85;
+let fightKills = 0; // kills in the current skirmish
 /** Fallen enemies come back after this long, and only while the player is far from their post. */
 const RESPAWN_AFTER = 600;
 const RESPAWN_FAR = 80;
@@ -639,6 +640,13 @@ export class Enemy implements Hittable {
       sfx.roar();
     }
     feel.freeze(this.isBoss ? 0.45 : 0.09);
+    // the last foe of a fight falls in slow motion
+    fightKills++;
+    if (!game.enemies.some((o) => o !== this && o.engaged && o.position.distanceTo(this.position) < 25)) {
+      if (fightKills >= 3 && !this.isBoss) feel.slowmo(0.45);
+      fightKills = 0;
+    }
+    if (this.isBoss) feel.slowmo(1.4);
     if (rng() < (k === 'slime' ? 0.3 : 0.45)) dropOrb(this.position);
     if (this.isBoss) for (let i = 0; i < 6; i++) dropOrb(this.position);
     // bounty: experience straight away, gold and the odd flask charge on the ground

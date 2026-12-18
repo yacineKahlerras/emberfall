@@ -80,6 +80,7 @@ export const sfx = {
   hiss: () => noiseBurst('highpass', 3000, 5000, 0.4, 0.25, 0.5),
   chest: () => [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, 0.3, 0.14, i * 0.07)),
   pick: () => tone('sine', 880, 1320, 0.12, 0.12),
+  heartbeat: () => { tone('sine', 70, 45, 0.14, 0.5); tone('sine', 65, 40, 0.16, 0.4, 0.2); },
   coin: () => { tone('square', 1568, 1568, 0.05, 0.05); tone('square', 2093, 2093, 0.18, 0.05, 0.05); },
   drink: () => { for (let i = 0; i < 4; i++) tone('sine', 300 + i * 40, 180, 0.09, 0.12, i * 0.13); },
   levelUp: () => {

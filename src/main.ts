@@ -3,7 +3,7 @@ import { camera, composer, followSun, grade, timeUniform, bloom, scene, renderer
 import { world } from './core/physics';
 import { batch } from './core/batch';
 import { input } from './core/input';
-import { initAudio } from './core/audio';
+import { initAudio, sfx } from './core/audio';
 import { range, rng } from './core/math';
 import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
@@ -155,6 +155,7 @@ let lastZone: Zone = 'city';
 let zoneT = 0;
 let deathT = 0;
 let emberT = 0;
+let beatT = 0;
 const clock = new THREE.Timer();
 
 function frame() {
@@ -162,7 +163,8 @@ function frame() {
   const raw = Math.min(clock.getDelta(), 1 / 20);
   // Hit-stop: gameplay freezes for a few frames when big hits land.
   feel.hitStop -= raw;
-  const dt = feel.hitStop > 0 ? raw * 0.05 : raw;
+  feel.slowT -= raw;
+  const dt = feel.hitStop > 0 ? raw * 0.05 : feel.slowT > 0 ? raw * 0.4 : raw;
   game.time += dt;
   timeUniform.value += raw;
 
@@ -246,6 +248,12 @@ function frame() {
   camera.updateMatrixWorld();
   focusView.value.copy(game.player.position).setY(game.player.position.y + 1.1).applyMatrix4(camera.matrixWorldInverse);
   ui.health(game.player.hp, game.player.maxHp);
+  // low health: the edges pulse red with a heartbeat
+  const lowK = game.player.alive ? 1 - game.player.hp / (game.player.maxHp * 0.25) : 0;
+  if (lowK > 0 && game.mode === 'play') {
+    beatT -= raw;
+    if (beatT <= 0) { beatT = 1.05 - lowK * 0.35; sfx.heartbeat(); grade.uniforms.uHurt.value = Math.max(grade.uniforms.uHurt.value, 0.35 + lowK * 0.35); }
+  }
   ui.abilities(game.player.cooldowns.map((c, i) => c / ABILITIES[i].cd), game.player.charge, game.player.blocking);
   ui.combo(game.player.comboHits);
   ui.update(raw);
