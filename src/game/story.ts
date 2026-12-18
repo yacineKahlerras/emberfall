@@ -516,7 +516,8 @@ function villagers() {
 const makeNpc = (...a: ConstructorParameters<typeof Npc>) => new Npc(...a);
 
 // ---------- Dialogue runner ----------
-const dlg = { npc: null as Npc | null, talk: null as Talk | null, line: 0, chars: 0 };
+const dlg = { npc: null as Npc | null, talk: null as Talk | null, line: 0, chars: 0, hold: 0 };
+const dialogHint = document.querySelector('.dialog-hint');
 
 function openDialog(npc: Npc) {
   dlg.npc = npc;
@@ -584,13 +585,21 @@ export function updateStory(dt: number) {
   if (game.mode === 'dialog' && dlg.talk && dlg.npc) {
     const text = dlg.talk.lines[dlg.line];
     const before = Math.floor(dlg.chars);
-    dlg.chars = Math.min(text.length, dlg.chars + dt * 55);
-    if (Math.floor(dlg.chars) > before && Math.floor(dlg.chars) % 4 === 0) sfx.talk();
-    ui.dialog(dlg.npc.name, text.slice(0, Math.floor(dlg.chars)));
+    // speak in phrases: a breath after commas, a beat after full stops
+    if (dlg.hold > 0) dlg.hold -= dt;
+    else dlg.chars = Math.min(text.length, dlg.chars + dt * 55);
+    const now = Math.floor(dlg.chars);
+    if (now > before) {
+      const c = text[now - 1];
+      if (now < text.length) dlg.hold = c === '.' || c === '!' || c === '?' ? 0.24 : c === ',' || c === ';' || c === ':' ? 0.1 : 0;
+      if (now % 4 === 0 && c !== ' ') sfx.talk();
+    }
+    ui.dialog(dlg.npc.name, text.slice(0, now));
+    dialogHint?.classList.toggle('ready', now >= text.length);
     if (input.pressed('KeyE') || input.pressed('Mouse0') || input.pressed('Space') || input.pressed('Enter')) {
-      if (dlg.chars < text.length) dlg.chars = text.length;
+      if (dlg.chars < text.length) { dlg.chars = text.length; dlg.hold = 0; }
       else if (++dlg.line >= dlg.talk.lines.length) closeDialog();
-      else dlg.chars = 0;
+      else { dlg.chars = 0; dlg.hold = 0; }
     }
     return;
   }
