@@ -12,7 +12,7 @@ A third-person, low-poly action RPG built with **three.js** and **Rapier** physi
 ![Vite](https://img.shields.io/badge/build-Vite-646cff?logo=vite&logoColor=white)
 ![Assets](https://img.shields.io/badge/asset%20files-0-brightgreen)
 
-<img src="docs/screenshots/hero-town.jpg" alt="The knight and his dog walking into Emberfall's market plaza at golden hour" width="100%">
+<img src="docs/screenshots/hero-valley.jpg" alt="The town of Emberfall at golden hour: smoking chimneys, lit windows, the fountain plaza, the keep and the mountains beyond, with the knight and his dog at the town gate" width="100%">
 
 </div>
 
@@ -45,6 +45,10 @@ npm run preview   # serves dist/ locally to try the production build
 ## 📸 Screenshots
 
 <table>
+  <tr>
+    <td><img src="docs/screenshots/lake-valley.jpg" alt="Mirrormere lake with the town, windmills and Ravenhold Keep behind it"><br><sub><b>The valley.</b> Mirrormere lake, the town, the windmills and Ravenhold Keep.</sub></td>
+    <td><img src="docs/screenshots/keep.jpg" alt="The knight fighting skeletons on the road to Ravenhold Keep"><br><sub><b>Ravenhold Keep.</b> The dead hold the gate, and the Stone Warden waits inside.</sub></td>
+  </tr>
   <tr>
     <td><img src="docs/screenshots/town-night.jpg" alt="Emberfall at night with lit windows and lanterns"><br><sub><b>Night falls.</b> Windows glow, villagers head home, and the watchman starts his rounds.</sub></td>
     <td><img src="docs/screenshots/combat.jpg" alt="Fighting three skeletons in a pumpkin patch"><br><sub><b>Combat.</b> A 6-hit combo, a parry window, a dodge roll, lock-on and hit-stop.</sub></td>
