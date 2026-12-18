@@ -275,7 +275,7 @@ const WARES: Ware[] = [
     name: 'Whetstone', desc: 'Hone your blade: +12% damage.',
     price: () => [90, 200, 380, 600][bought.edge] ?? 0,
     can: () => bought.edge >= 4 ? 'Sold out' : null,
-    buy: () => { bought.edge++; game.player.damageMult *= 1.12; },
+    buy: () => { bought.edge++; game.player.damageMult *= 1.12; ui.honed(bought.edge); },
   },
   {
     get name() { return ['Padded Gambeson', 'Blued Steel Plate', 'Gilded Plate'][Math.min(bought.armor, 2)]; }, desc: 'Better armor: +20 max health, and it shows.',

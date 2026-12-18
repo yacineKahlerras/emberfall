@@ -53,6 +53,7 @@ export function loadGame(): boolean {
   Object.assign(quest, d.quest);
   Object.assign(bought, d.bought);
   p.armorTier(bought.armor);
+  ui.honed(bought.edge);
   if (d.player.ember) p.upgradeSword();
   p.maxHp = d.player.maxHp;
   p.hp = p.maxHp;

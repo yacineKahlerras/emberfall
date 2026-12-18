@@ -16,6 +16,7 @@ let hpGhost = 1, bossGhost = 1;
 let bannerTimer = 0, toastTimer = 0, bannerAge = 9;
 const bannerQueue: [string, string][] = [];
 
+const sword = { name: 'Iron Sword', honed: 0 };
 export const ui = {
   showHud(v: boolean) { el.hud.classList.toggle('hidden', !v); },
   hideStart() { el.start.classList.add('hidden'); },
@@ -53,8 +54,14 @@ export const ui = {
     el.hpFill.classList.toggle('low', k < 0.3);
   },
   swordName(name: string, glow: boolean) {
-    el.sword.textContent = name;
+    sword.name = name;
+    el.sword.textContent = sword.honed ? `${name} +${sword.honed}` : name;
     el.sword.classList.toggle('glow', glow);
+  },
+  /** Whetstone tiers show on the blade's name: "Iron Sword +2". */
+  honed(n: number) {
+    sword.honed = n;
+    el.sword.textContent = n ? `${sword.name} +${n}` : sword.name;
   },
   quest(title: string, text: string, dist: number | null) {
     el.questTitle.textContent = title;
