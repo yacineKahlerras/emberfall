@@ -1,4 +1,5 @@
 import { game } from './state';
+import { input } from '../core/input';
 import { progress } from './progress';
 import { shrines } from './interact';
 
@@ -17,9 +18,19 @@ function tip(id: string, html: string) {
 }
 
 let lastHp = 0, wasFighting = false, gold0 = -1;
+// the full controls line tucks itself away after a few minutes; ? brings it back
+const controls = document.getElementById('controls')!;
+let playT = 0, tucked = false, pinned = false;
+function tuck(v: boolean) {
+  tucked = v;
+  controls.classList.toggle('tucked', v);
+}
 export function updateTips(dt: number) {
   const p = game.player;
   if (!p || game.mode === 'start') return;
+  if (game.mode === 'play') playT += dt;
+  if (!tucked && !pinned && playT > 150) tuck(true);
+  if (input.pressed('Slash')) { pinned = tucked; tuck(!tucked); }
   // --- triggers ---
   const fighting = game.enemies.some((e) => e.engaged && e.alive && e.position.distanceToSquared(p.position) < 400);
   if (fighting && !wasFighting) tip('lock', '<kbd>T</kbd> or <kbd>Middle-click</kbd> locks on to a foe. <kbd>Q</kbd> dodges through attacks.');
