@@ -3,7 +3,7 @@ import { spawnEnemy, type Enemy, type Kind } from '../actors/enemies';
 import { heightAt } from '../world/layout';
 import { interactables, type Interactable } from './interact';
 import { fx, shockwave, FROST } from './fx';
-import { addGold, gainXp, refillPotions } from './progress';
+import { addGold, gainXp, refillPotions, progress } from './progress';
 import { game } from './state';
 import { ui } from './ui';
 import { sfx } from '../core/audio';
@@ -28,11 +28,14 @@ let altar: Interactable;
 
 function spawnWave(i: number) {
   live = [];
-  const kinds = WAVES[i];
+  // the stones measure you: one more foe every four levels, and veterans face more elites
+  const extra = Math.floor((progress.level - 1) / 4);
+  const pool: Kind[] = ['ghoul', 'skeleton', 'wraith', 'shieldSkel'];
+  const kinds = [...WAVES[i], ...Array.from({ length: extra }, (_, k) => pool[(i + k) % pool.length])];
   kinds.forEach((k, j) => {
     const a = (j / kinds.length) * Math.PI * 2 + range(-0.2, 0.2);
     const x = center.x + Math.sin(a) * RING, z = center.z + Math.cos(a) * RING;
-    const e = spawnEnemy(k, x, z, { elite: i === 2 && j === 0 });
+    const e = spawnEnemy(k, x, z, { elite: (i === 2 && j === 0) || (progress.level >= 8 && j === kinds.length - 1) });
     e.summoned = true;
     e.state = 'chase';
     fx.burst(new THREE.Vector3(x, heightAt(x, z) + 1, z), FROST[0], 22, 4, 0.16);
@@ -48,8 +51,9 @@ function end(won: boolean) {
   altar.enabled = true;
   cooldown = COOLDOWN;
   if (won) {
-    const gold = wins === 0 ? 300 : 120;
-    const xp = wins === 0 ? 400 : 150;
+    const lv = 1 + (progress.level - 1) * 0.12;
+    const gold = Math.round((wins === 0 ? 300 : 120) * lv);
+    const xp = Math.round((wins === 0 ? 400 : 150) * lv);
     wins++;
     addGold(gold);
     gainXp(xp);
