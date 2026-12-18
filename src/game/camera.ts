@@ -7,6 +7,7 @@ import { feel } from './fx';
 import { game } from './state';
 import { dialogNpc } from './story';
 import { heightAt } from '../world/layout';
+import { indoor } from '../world/interiors';
 
 const SENS = 0.0024;
 
@@ -59,6 +60,8 @@ export function updateCamera(dt: number, snap = false) {
     focusTarget.lerp(npc.position.clone().setY(npc.position.y + 1.55), 0.45);
     zoom = 3.6;
   }
+  // indoors: a closer, slightly higher view into the room
+  if (indoor.k > 0.01) zoom = lerp(zoom, Math.min(zoom, 4.4), indoor.k);
   cam.focus.lerp(focusTarget, snap ? 1 : damp(npc ? 4 : 16, dt));
 
   const look = new THREE.Vector3(Math.sin(cam.yaw), 0, Math.cos(cam.yaw));

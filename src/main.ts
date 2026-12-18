@@ -8,6 +8,7 @@ import { range, rng } from './core/math';
 import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
 import { buildNature, updateNature, isFree, focusView } from './world/nature';
+import { updateInteriors } from './world/interiors';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
@@ -205,6 +206,7 @@ function frame() {
   fx.update(dt);
   updateFlames(game.time);
   updateNature(game.time, game.player.position);
+  updateInteriors(dt, game.player.position);
   updateGrass(game.player.position, game.player.position);
   if (!debugView.on) updateCamera(raw);
   updateSunSprite();

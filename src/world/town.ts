@@ -7,6 +7,7 @@ import { reserve } from './nature';
 import { flame, lampPost, stall } from './structures';
 import { CITY, heightAt } from './layout';
 import { waterSurfaceMaterial, waterFallMaterial, pourSheet } from './water';
+import { tavern, cottage } from './interiors';
 
 // Town palette: warm plaster, terracotta and slate roofs, painted shutters.
 const PLASTER = [0xf3ead8, 0xeadcc0, 0xf6f0e6, 0xe9d4b4, 0xdfe4e2, 0xf0dcc8];
@@ -370,6 +371,9 @@ export function buildTown() {
     if (!free(a, 0.3)) continue;
     const r = 25 + range(-0.6, 0.8);
     const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+    // two of the houses can be entered: the tavern and a family cottage
+    if (i === 5) { const R = 26.5, tx = cx + Math.cos(a) * R, tz = cz + Math.sin(a) * R; tavern(tx, tz, Math.atan2(cx - tx, cz - tz), smokeSpots); continue; }
+    if (i === 2) { const R = 26, tx = cx + Math.cos(a) * R, tz = cz + Math.sin(a) * R; cottage(tx, tz, Math.atan2(cx - tx, cz - tz), smokeSpots); continue; }
     house(x, z, Math.atan2(cx - x, cz - z) + range(-0.06, 0.06), range(5.2, 6.4), range(4.6, 5.4), rng() < 0.75 ? 2 : 1, i % 3 === 0);
   }
   const outer = 22;
