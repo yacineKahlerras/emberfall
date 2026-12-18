@@ -7,7 +7,7 @@ import { initAudio } from './core/audio';
 import { range, rng } from './core/math';
 import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
-import { buildNature, updateNature, isFree } from './world/nature';
+import { buildNature, updateNature, isFree, focusView } from './world/nature';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
 import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
@@ -209,6 +209,8 @@ function frame() {
   if (!debugView.on) updateCamera(raw);
   updateSunSprite();
   followSun(game.player.position);
+  camera.updateMatrixWorld();
+  focusView.value.copy(game.player.position).setY(game.player.position.y + 1.1).applyMatrix4(camera.matrixWorldInverse);
   ui.health(game.player.hp, game.player.maxHp);
   ui.abilities(game.player.cooldowns.map((c, i) => c / ABILITIES[i].cd), game.player.charge, game.player.blocking);
   ui.combo(game.player.comboHits);

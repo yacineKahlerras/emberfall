@@ -105,6 +105,7 @@ export class Player {
 
   constructor() {
     scene.add(this.model.root);
+    this.model.enableXray();
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.position.x, this.position.y + HALF_H + RADIUS, this.position.z));
     this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF_H, RADIUS), this.body);
     this.bladeMat = (this.model.blade?.material as THREE.MeshStandardMaterial) ?? null;

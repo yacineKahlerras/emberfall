@@ -114,6 +114,7 @@ export function followSun(target: THREE.Vector3) {
 const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
   type: THREE.HalfFloatType,
   samples: 4, // MSAA
+  stencilBuffer: true, // player x-ray silhouette
 });
 export const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));

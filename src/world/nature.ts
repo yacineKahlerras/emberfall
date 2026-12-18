@@ -216,6 +216,38 @@ function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.M
 }
 
 /** Leaves sway gently: the higher above the trunk, the more they move. */
+/** The player's chest in view space, updated every frame: trees between it and the camera dissolve. */
+export const focusView = { value: new THREE.Vector3(0, 0, -6) };
+
+/**
+ * See-through cone: pixels of trees lying between the camera and the player (and anything right in
+ * front of the lens) are discarded with an ordered 4x4 dither, so the hero is never swallowed by a canopy.
+ */
+function seeThrough(sh: THREE.WebGLProgramParametersWithUniforms) {
+  sh.uniforms.uFocus = focusView;
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform vec3 uFocus;
+      float bayer4(vec2 p) {
+        ivec2 q = ivec2(mod(p, 4.0));
+        int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+        return (float(m[q.x + q.y * 4]) + 0.5) / 16.0;
+      }`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      {
+        vec3 p = -vViewPosition;
+        float camD = length(p);
+        float t = dot(p, uFocus) / max(dot(uFocus, uFocus), 0.01);
+        float d = length(p - uFocus * clamp(t, 0.0, 1.0));
+        // cone: narrow at the lens, widest around the player; nothing behind the player is touched
+        float r = mix(0.9, 2.2, clamp(t, 0.0, 1.0));
+        float cone = (t > 0.0 && t < 0.97) ? 1.0 - smoothstep(r * 0.55, r, d) : 0.0;
+        float lens = 1.0 - smoothstep(1.2, 3.2, camD);
+        float fade = max(cone, lens);
+        if (fade > 0.001 && fade > bayer4(gl_FragCoord.xy)) discard;
+      }`);
+}
+
 function swayMaterial(flat: boolean, amount: number) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: flat, roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
@@ -233,15 +265,9 @@ function swayMaterial(flat: boolean, amount: number) {
        transformed.z += sin(uTime * 1.1 + ip.y * 0.17 + position.y) * sway * 0.6;`,
     );
     // dissolve foliage that gets between the camera and the player
-    sh.fragmentShader = sh.fragmentShader.replace(
-      '#include <clipping_planes_fragment>',
-      `#include <clipping_planes_fragment>
-       { float camD = length(vViewPosition);
-         float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-         if (n > (camD - 1.5) / 3.0) discard; }`,
-    );
+    seeThrough(sh);
   };
-  m.customProgramCacheKey = () => `sway${flat}${amount}`;
+  m.customProgramCacheKey = () => `sway${flat}${amount}see`;
   return m;
 }
 
@@ -323,6 +349,8 @@ export function buildNature() {
   const plantMat = swayMaterial(false, 0.08);
   plantMat.side = THREE.DoubleSide;
   const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
+  solidMat.onBeforeCompile = (sh) => seeThrough(sh);
+  solidMat.customProgramCacheKey = () => 'treeSolid';
   const kinds = ['pine', 'oak0', 'oak1', 'oak2', 'birch', 'apple', 'pear', 'dead', 'ancient'] as const;
   type TreeKind = typeof kinds[number];
   const lists = Object.fromEntries(kinds.map((k) => [k, { m: [] as THREE.Matrix4[], t: [] as THREE.Color[] }])) as Record<TreeKind, { m: THREE.Matrix4[]; t: THREE.Color[] }>;

@@ -325,6 +325,41 @@ export class Humanoid {
     this.root.scale.setScalar(scale);
   }
 
+  /**
+   * Silhouette that shows through anything standing between the camera and this character.
+   * Each mesh gets a child twin drawn only where it is hidden (depth test inverted). The stencil keeps
+   * the silhouette off the character's own visible pixels and stops overlapping parts stacking up.
+   */
+  enableXray(color = new THREE.Color(1.0, 0.7, 0.36), opacity = 0.42) {
+    const xmat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false,
+      stencilWrite: true, stencilRef: 0, stencilFunc: THREE.EqualStencilFunc,
+      stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.IncrementStencilOp,
+    });
+    const meshes: THREE.Mesh[] = [];
+    this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material) && !m.userData.xray) meshes.push(m); });
+    for (const m of meshes) {
+      const mat = m.material as THREE.Material;
+      if ((mat as THREE.MeshBasicMaterial).transparent || (mat as THREE.Material).blending === THREE.AdditiveBlending) continue; // glows, trails
+      // the character's own pixels mark the stencil so the silhouette never draws over them
+      mat.stencilWrite = true; mat.stencilRef = 1; mat.stencilFunc = THREE.AlwaysStencilFunc;
+      mat.stencilZPass = THREE.ReplaceStencilOp;
+      let twin: THREE.Mesh;
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
+        const sm = m as THREE.SkinnedMesh;
+        const t = new THREE.SkinnedMesh(sm.geometry, xmat);
+        t.bindMode = sm.bindMode;
+        t.bind(sm.skeleton, sm.bindMatrix);
+        twin = t;
+      } else twin = new THREE.Mesh(m.geometry, xmat);
+      twin.userData.xray = true;
+      twin.renderOrder = 20;
+      twin.frustumCulled = false;
+      twin.castShadow = twin.receiveShadow = false;
+      m.add(twin);
+    }
+  }
+
   /** Longsword: tapered diamond-section blade with a fuller, curved guard, wrapped grip, pommel. */
   private buildSword(rusty: boolean) {
     const s = new THREE.Group();
