@@ -229,7 +229,7 @@ export const sfx = {
   heal: () => {
     [67, 72, 76, 79].forEach((m, i) => mnote('harp', i * 0.09, m, 0.3, 1.5));
     for (let i = 0; i < 4; i++) play(tinkBuf(), { cat: 'sfx', gain: 0.12, rate: Math.pow(2, (PENTA[3 + Math.floor(Math.random() * 6)] - 12) / 12), delay: 0.3 + i * 0.08 + Math.random() * 0.05, send: 0.5 });
-    chord('warm', now(), [60, 67, 76], 0.3, 1, E!.bus.stinger, 0.3);
+    if (E) chord('warm', now(), [60, 67, 76], 0.3, 1, E.bus.stinger, 0.3);
   },
   fire: () => variant('fire', 3, (i) => buf(`sfx:fire:${i}`, (sr) => D.fireWhoosh(sr, i + 1)), { gain: 0.42, send: 0.2 }),
   boom: () => {
@@ -607,7 +607,7 @@ export const ambience = {
   /** 0..1 how far inside a house the player is (outdoors gets muffled, the room gets dry). */
   indoors: 0,
   update(dt: number, biome: Biome, altitude: number) {
-    if (!E || !amb) return;
+    if (!E || !amb || !Number.isFinite(dt) || !Number.isFinite(altitude) || !Number.isFinite(this.rain) || !Number.isFinite(this.indoors)) return;
     amb.update(dt, biome, altitude, this.rain, this.rainMuffled, this.indoors);
   },
 };

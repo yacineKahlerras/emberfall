@@ -225,14 +225,17 @@ function start(cont = saved) {
   input.enabled = true;
   input.requestLock();
   game.mode = 'play';
-  ui.banner(...ZONE_NAMES.city);
-  lastZone = 'city';
+  const pp0 = game.player.position;
+  lastZone = zoneAt(pp0.x, pp0.z);
+  if (!inCrypt(pp0.x, pp0.z) && lastZone !== 'fields') ui.banner(...ZONE_NAMES[lastZone]);
 }
 playBtn.addEventListener('click', () => start());
 addEventListener('keydown', (e) => { if (e.code === 'Enter' && game.mode === 'start') start(); });
 document.getElementById('victory-close')!.addEventListener('click', () => { ui.victory(false); input.requestLock(); });
 
 // ---------- Main loop ----------
+const victoryEl = document.getElementById('victory');
+const victoryShown = () => !!victoryEl && !victoryEl.classList.contains('hidden');
 let lastZone: Zone = 'city';
 let zoneT = 0;
 let deathT = 0;
@@ -240,7 +243,19 @@ let emberT = 0;
 let beatT = 0;
 const clock = new THREE.Timer();
 
+/** One bad frame must never stop the game: log it once and carry on. */
+const seenErrors = new Set<string>();
 function frame() {
+  try { tick(); } catch (err) {
+    const key = String((err as Error)?.stack ?? err);
+    if (!seenErrors.has(key)) { seenErrors.add(key); console.error('[frame]', err); }
+    input.endFrame();
+    try { composer.render(); } catch { /* keep looping */ }
+  }
+  requestAnimationFrame(frame);
+}
+
+function tick() {
   clock.update();
   const raw = Math.min(clock.getDelta(), 1 / 20);
   // Hit-stop: gameplay freezes for a few frames when big hits land.
@@ -251,8 +266,11 @@ function frame() {
   timeUniform.value += raw;
 
   if (game.mode !== 'start' && game.mode !== 'menu') {
+    // talking or reading holds the fight still (no free hits either way, no free stalling)
+    const still = game.mode === 'dialog' || victoryShown();
+    const wdt = still ? 0 : dt;
     game.player.update(dt);
-    for (const e of game.enemies) e.update(dt);
+    for (const e of game.enemies) e.update(wdt);
     for (const n of game.npcs) n.update(dt);
     updateStory(dt);
     updateCritters(dt);
@@ -260,8 +278,8 @@ function frame() {
     updateHorse(dt);
     updateOrbs(dt);
     updateReactive(dt);
-    updateProjectiles(dt);
-    updateSpikes(dt);
+    updateProjectiles(wdt);
+    updateSpikes(wdt);
     updateInteractables(dt);
     updateFishing(dt);
   }
@@ -385,7 +403,6 @@ function frame() {
 
   input.endFrame();
   composer.render();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

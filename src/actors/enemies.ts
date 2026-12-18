@@ -522,7 +522,7 @@ export class Enemy implements Hittable {
   }
 
   get alive() { return this.state !== 'dead'; }
-  canBeHit() { return this.state !== 'dead'; }
+  canBeHit() { return this.state !== 'dead' && this.state !== 'intro'; } // the roar is a cutscene beat: no free hits
   get isBoss() { return !!this.def.boss; }
   get engaged() { return this.alive && !['dormant', 'idle', 'return'].includes(this.state); }
 

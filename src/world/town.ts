@@ -334,6 +334,8 @@ export function buildTown() {
   batch.cyl(0.25, 0.35, 1.1, 10, FST, cx, 3.8, cz);
   batch.cyl(0.7, 0.25, 0.3, 16, FST, cx, 4.4, cz);
   batch.add(new THREE.SphereGeometry(0.22, 12, 8), 0xd4af37, { x: cx, y: 4.7, z: cz });
+  // the spray column is solid to the camera: conversation shots by the rim must not cut into the water
+  staticCylinder(cx, 2.9, cz, 2.4, 3.3);
   fountainSpout.set(cx, 5.3, cz);
 
   // living water: three pools and the sheets pouring between them
