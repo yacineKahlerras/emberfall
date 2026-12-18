@@ -3,7 +3,7 @@ import { camera, composer, followSun, grade, timeUniform, bloom, scene, renderer
 import { world } from './core/physics';
 import { batch } from './core/batch';
 import { input } from './core/input';
-import { initAudio, sfx, music } from './core/audio';
+import { initAudio, sfx, music, ambience, type Biome } from './core/audio';
 import { range, rng } from './core/math';
 import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
@@ -332,6 +332,9 @@ function frame() {
     const fighting = game.enemies.some((e) => e.engaged && e.position.distanceToSquared(pp) < 900);
     music.update(raw, fighting && game.player.alive, ['castle', 'marsh', 'graveyard', 'ruins'].includes(lastZone));
     if (input.pressed('KeyN')) ui.toast(music.toggle() ? 'Music on' : 'Music off');
+    const BIOME: Record<Zone, Biome> = { city: 'town', hamlet: 'town', castle: 'haunt', graveyard: 'haunt', ruins: 'haunt', forestW: 'forest', forestE: 'forest', lake: 'field', fields: 'field', bandits: 'field', marsh: 'marsh', stones: 'heath' };
+    const nearWoods = [FOREST_S, PINES_W].some((f) => Math.hypot(pp.x - f.x, pp.z - f.z) < f.r);
+    ambience.update(raw, nearWoods && BIOME[lastZone] === 'field' ? 'forest' : BIOME[lastZone], pp.y);
   }
   updateSave(raw);
   grade.uniforms.uTime.value = game.time % 100;

@@ -208,3 +208,107 @@ export const music = {
     }
   },
 };
+
+// ---------- Ambience: wind everywhere, birdsong in the green places, frogs and drips in the fen ----------
+export type Biome = 'town' | 'field' | 'forest' | 'marsh' | 'haunt' | 'heath';
+let ambGain: GainNode | null = null, windGain: GainNode, windFilter: BiquadFilterNode;
+let nextBird = 0, nextFrog = 0, nextDrip = 0, windT = 0;
+
+function ambInit() {
+  if (!ctx || ambGain) return;
+  ambGain = ctx.createGain();
+  ambGain.gain.value = 0.0001;
+  ambGain.gain.exponentialRampToValueAtTime(0.9, ctx.currentTime + 3);
+  ambGain.connect(master);
+  // looping noise through a band-pass whose centre wanders: gusts
+  const src = ctx.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  windFilter = ctx.createBiquadFilter();
+  windFilter.type = 'bandpass';
+  windFilter.frequency.value = 420;
+  windFilter.Q.value = 0.7;
+  windGain = ctx.createGain();
+  windGain.gain.value = 0.03;
+  src.connect(windFilter).connect(windGain).connect(ambGain);
+  src.start();
+}
+
+/** A songbird: a few quick, rising-falling whistles. */
+function bird(t: number, pan: number) {
+  const base = 2400 + Math.random() * 2200, n = 2 + Math.floor(Math.random() * 4), step = 0.07 + Math.random() * 0.06;
+  const p = ctx!.createStereoPanner();
+  p.pan.value = pan;
+  p.connect(ambGain!);
+  for (let i = 0; i < n; i++) {
+    const s = t + i * step, f = base * (1 + (Math.random() - 0.5) * 0.25);
+    const o = ctx!.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, s);
+    o.frequency.exponentialRampToValueAtTime(f * (Math.random() < 0.5 ? 1.35 : 0.75), s + step * 0.8);
+    const g = ctx!.createGain();
+    env(g, s, 0.018 + Math.random() * 0.014, 0.008, step * 0.8);
+    o.connect(g).connect(p);
+    o.start(s);
+    o.stop(s + step);
+  }
+}
+
+/** A frog: a throaty, pulsing croak. */
+function frog(t: number, pan: number) {
+  const f = 90 + Math.random() * 70, pulses = 2 + Math.floor(Math.random() * 3);
+  const p = ctx!.createStereoPanner();
+  p.pan.value = pan;
+  p.connect(ambGain!);
+  for (let i = 0; i < pulses; i++) {
+    const s = t + i * 0.11;
+    const o = ctx!.createOscillator();
+    o.type = 'square';
+    o.frequency.setValueAtTime(f * 1.15, s);
+    o.frequency.exponentialRampToValueAtTime(f, s + 0.08);
+    const lp = ctx!.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 520;
+    const g = ctx!.createGain();
+    env(g, s, 0.05, 0.01, 0.08);
+    o.connect(lp).connect(g).connect(p);
+    o.start(s);
+    o.stop(s + 0.12);
+  }
+}
+
+/** A water drip: a short pitched plink. */
+function drip(t: number, pan: number) {
+  const o = ctx!.createOscillator();
+  o.type = 'sine';
+  const f = 900 + Math.random() * 900;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(f * 2.2, t + 0.05);
+  const g = ctx!.createGain();
+  env(g, t, 0.025, 0.003, 0.09);
+  const p = ctx!.createStereoPanner();
+  p.pan.value = pan;
+  o.connect(g).connect(p).connect(ambGain!);
+  o.start(t);
+  o.stop(t + 0.12);
+}
+
+export const ambience = {
+  update(dt: number, biome: Biome, altitude: number) {
+    if (!ctx) return;
+    ambInit();
+    const now = ctx.currentTime;
+    windT += dt;
+    // wind: stronger in the open and up high, gusting slowly
+    const gust = 0.6 + 0.4 * Math.sin(windT * 0.23) * Math.sin(windT * 0.07 + 1.3);
+    const open = biome === 'heath' ? 1.4 : biome === 'field' ? 1 : biome === 'forest' ? 0.55 : biome === 'town' ? 0.4 : 0.8;
+    windGain.gain.setTargetAtTime((0.012 + 0.03 * gust * open) * (1 + Math.min(altitude, 30) / 20), now, 0.6);
+    windFilter.frequency.setTargetAtTime(300 + gust * 380, now, 0.6);
+    const pan = () => Math.random() * 1.6 - 0.8;
+    const birdy = biome === 'forest' ? 1.3 : biome === 'field' || biome === 'town' ? 3.5 : biome === 'heath' ? 6 : 0;
+    if (birdy && now > nextBird) { bird(now + 0.05, pan()); nextBird = now + birdy * (0.4 + Math.random() * 1.2); }
+    if (!birdy) nextBird = now + 1;
+    if (biome === 'marsh' && now > nextFrog) { frog(now + 0.05, pan()); nextFrog = now + 0.5 + Math.random() * 2.2; }
+    if ((biome === 'marsh' || biome === 'haunt') && now > nextDrip) { drip(now + 0.05, pan()); nextDrip = now + 1.2 + Math.random() * 3; }
+  },
+};
