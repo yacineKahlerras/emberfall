@@ -643,7 +643,7 @@ export function spawnCritters() {
 // ---------- Butterflies fluttering over meadows and gardens ----------
 const BUTTERFLIES = 120;
 let bfly: THREE.InstancedMesh | null = null;
-const bstate: { home: THREE.Vector3; ph: number; sp: number }[] = [];
+const bstate: { home: THREE.Vector3; ph: number; sp: number; far: boolean }[] = [];
 function spawnButterflies() {
   const wing = new THREE.CircleGeometry(0.07, 6).scale(1, 0.8, 1).translate(0.07, 0, 0).rotateX(-Math.PI / 2);
   bfly = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), BUTTERFLIES * 2);
@@ -653,7 +653,7 @@ function spawnButterflies() {
   for (let i = 0; i < BUTTERFLIES; i++) {
     const [x, z, r] = spots[i % spots.length];
     const a = rng() * 6.28, d = Math.sqrt(rng()) * r;
-    bstate.push({ home: new THREE.Vector3(x + Math.cos(a) * d, 0, z + Math.sin(a) * d), ph: rng() * 100, sp: range(0.6, 1.2) });
+    bstate.push({ home: new THREE.Vector3(x + Math.cos(a) * d, 0, z + Math.sin(a) * d), ph: rng() * 100, sp: range(0.6, 1.2), far: false });
     const c = new THREE.Color(colors[i % colors.length]);
     bfly.setColorAt(i * 2, c);
     bfly.setColorAt(i * 2 + 1, c);
@@ -661,10 +661,18 @@ function spawnButterflies() {
   scene.add(bfly);
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
-function updateButterflies(t: number) {
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+function updateButterflies(t: number, p: THREE.Vector3) {
   if (!bfly) return;
   for (let i = 0; i < bstate.length; i++) {
     const b = bstate[i];
+    // only the ones near the player flutter (and cost anything); the rest fold away
+    const far = Math.abs(b.home.x - p.x) > 75 || Math.abs(b.home.z - p.z) > 75;
+    if (far) {
+      if (!b.far) { b.far = true; bfly.setMatrixAt(i * 2, _zero); bfly.setMatrixAt(i * 2 + 1, _zero); }
+      continue;
+    }
+    b.far = false;
     const k = t * b.sp + b.ph;
     const x = b.home.x + Math.sin(k * 0.7) * 2.5 + Math.sin(k * 1.9) * 0.6;
     const z = b.home.z + Math.cos(k * 0.5) * 2.5 + Math.cos(k * 2.3) * 0.6;
@@ -691,5 +699,5 @@ export function updateCritters(dt: number) {
     c.update(dt);
   }
   for (const f of flocks) f.update(dt);
-  updateButterflies(game.time);
+  updateButterflies(game.time, p);
 }

@@ -28,6 +28,7 @@ import { buildCrypt, updateCrypt, inCrypt } from './world/crypt';
 import { buildWeather, updateWeather, forceWeather, weather } from './world/weather';
 import { buildFishing, updateFishing } from './game/fishing';
 import { buildSecrets, updateSecrets, secrets } from './game/secrets';
+import { buildLife, updateLife } from './world/life';
 import { mausoleumDoor } from './world/fen/graveyard';
 import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone, RUINS, STONES, GRAVEYARD, CAMP, MARSH } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
@@ -58,6 +59,7 @@ buildFishing();
 buildSecrets(); // before nature: trees keep clear of the spirits' stones
 buildNature();
 buildGrass();
+buildLife(); // wind, cloud shadows, leaves, pollen, dragonflies, songbirds, lake life (needs the grass ground map)
 batch.build();
 
 game.player = new Player();
@@ -332,6 +334,7 @@ function frame() {
   if (!debugView.on) updateCamera(raw);
   updateSunSprite();
   updateWeather(dt, camera.position, game.player.position);
+  updateLife(raw, camera.position, game.player.position);
   followSun(game.player.position);
   camera.updateMatrixWorld();
   focusView.value.copy(game.player.position).setY(game.player.position.y + 1.1).applyMatrix4(camera.matrixWorldInverse);

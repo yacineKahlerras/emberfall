@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { scene, glowPointsMaterial, timeUniform } from '../core/engine';
+import { scene, glowPointsMaterial } from '../core/engine';
+import { addSway } from './wind';
 import { staticBall, staticBox, staticCylinder, camIgnore } from '../core/physics';
 import { fbm, range, rng } from '../core/math';
 import {
@@ -191,7 +192,7 @@ function logGeometry() {
  * Instanced meshes split into 40 m chunks, so frustum culling (camera and
  * shadow map) skips the parts of the forest that aren't around you.
  */
-function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], tints?: THREE.Color[], shadows = true) {
+function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], tints?: THREE.Color[], shadows = true, depth?: THREE.Material) {
   // dense lists get small chunks (good culling), sparse lists big ones (few draw calls)
   const CELL = list.length > 1500 ? 45 : list.length > 400 ? 80 : 400;
   const cells = new Map<string, number[]>();
@@ -211,6 +212,7 @@ function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.M
     });
     mesh.computeBoundingSphere();
     mesh.castShadow = shadows;
+    if (depth) mesh.customDepthMaterial = depth;
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
@@ -249,26 +251,32 @@ function seeThrough(sh: THREE.WebGLProgramParametersWithUniforms) {
       }`);
 }
 
-function swayMaterial(flat: boolean, amount: number) {
+/**
+ * Foliage swaying in the shared wind (see wind.ts): gust fronts roll through the canopies.
+ * 'tree': rooted below 1.5 m (trunks stay still), the crown moves more the higher it is.
+ * 'plant': rooted at the ground (bushes, ferns). 'stem'/'head': flowers, which also part around actors.
+ */
+type SwayKind = 'tree' | 'plant' | 'stem' | 'head';
+const swayMask = (kind: SwayKind, amount: number) => {
+  const a = amount.toFixed(3);
+  return kind === 'tree' ? `max(0.0, position.y - 1.5) * ${a}` : kind === 'head' ? a : `max(0.0, position.y) * ${a}`;
+};
+function swayMaterial(flat: boolean, amount: number, kind: SwayKind = 'tree', see = true) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: flat, roughness: 0.85 });
+  const bend = kind === 'stem' || kind === 'head';
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = timeUniform;
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-       #ifdef USE_INSTANCING
-         vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
-       #else
-         vec2 ip = vec2(0.0);
-       #endif
-       float sway = max(0.0, position.y - 1.5) * ${amount.toFixed(3)};
-       transformed.x += sin(uTime * 1.3 + ip.x * 0.2 + ip.y * 0.13) * sway;
-       transformed.z += sin(uTime * 1.1 + ip.y * 0.17 + position.y) * sway * 0.6;`,
-    );
+    addSway(sh, swayMask(kind, amount), bend);
     // dissolve foliage that gets between the camera and the player
-    seeThrough(sh);
+    if (see) seeThrough(sh);
   };
-  m.customProgramCacheKey = () => `sway${flat}${amount}see`;
+  m.customProgramCacheKey = () => `wsway${flat}${amount}${kind}${see}`;
+  return m;
+}
+/** Shadow-pass twin of a sway material, so the dappled canopy shadows move with the leaves. */
+function swayDepth(amount: number, kind: SwayKind = 'tree') {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.onBeforeCompile = (sh) => addSway(sh, swayMask(kind, amount));
+  m.customProgramCacheKey = () => `wswayDepth${amount}${kind}`;
   return m;
 }
 
@@ -346,8 +354,10 @@ function ancientOakGeometry() {
 }
 
 export function buildNature() {
-  const leafMat = swayMaterial(true, 0.035);
-  const plantMat = swayMaterial(false, 0.08);
+  const leafMat = swayMaterial(true, 0.05);
+  const leafDepth = swayDepth(0.05);
+  const bushMat = swayMaterial(true, 0.12, 'plant');
+  const plantMat = swayMaterial(false, 0.28, 'plant');
   plantMat.side = THREE.DoubleSide;
   const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
   solidMat.onBeforeCompile = (sh) => seeThrough(sh);
@@ -367,6 +377,7 @@ export function buildNature() {
     m.compose(new THREE.Vector3(x, y - 0.1, z), q, new THREE.Vector3(scale, scale * range(0.85, 1.25), scale));
     const v = range(0.85, 1.1);
     lists[kind].m.push(m.clone());
+    if (kind !== 'pine' && kind !== 'dead') canopySpots.push({ x, z, r: (kind === 'ancient' ? 4.6 : kind === 'birch' ? 1.7 : 2.5) * scale });
     lists[kind].t.push(new THREE.Color(v * range(0.92, 1.08), v, v * range(0.85, 1.0)));
     const r = (kind === 'birch' ? 0.22 : kind === 'ancient' ? 0.85 : kind === 'apple' || kind === 'pear' ? 0.26 : 0.34) * scale;
     camIgnore.add(staticCylinder(x, y + 1.5, z, 1.5, r).handle);
@@ -419,15 +430,15 @@ export function buildNature() {
     if (!openGround(x, z) || !isFree(x, z, 3) || distCastle(x, z) < CASTLE.half + 42) continue;
     placeTree(x, z, rng() < 0.3 ? 'pine' : rng() < 0.06 ? 'dead' : pickBroad(), range(0.9, 1.4));
   }
-  instanced(pineGeometry(), leafMat, lists.pine.m, lists.pine.t);
-  instanced(oakGeometry(0), leafMat, lists.oak0.m, lists.oak0.t);
-  instanced(oakGeometry(1), leafMat, lists.oak1.m, lists.oak1.t);
-  instanced(oakGeometry(2), leafMat, lists.oak2.m, lists.oak2.t);
-  instanced(birchGeometry(), leafMat, lists.birch.m, lists.birch.t);
-  instanced(fruitTreeGeometry(1, 0xd2392b), leafMat, lists.apple.m, lists.apple.t);
-  instanced(fruitTreeGeometry(2, 0xe8b830), leafMat, lists.pear.m, lists.pear.t);
+  instanced(pineGeometry(), leafMat, lists.pine.m, lists.pine.t, true, leafDepth);
+  instanced(oakGeometry(0), leafMat, lists.oak0.m, lists.oak0.t, true, leafDepth);
+  instanced(oakGeometry(1), leafMat, lists.oak1.m, lists.oak1.t, true, leafDepth);
+  instanced(oakGeometry(2), leafMat, lists.oak2.m, lists.oak2.t, true, leafDepth);
+  instanced(birchGeometry(), leafMat, lists.birch.m, lists.birch.t, true, leafDepth);
+  instanced(fruitTreeGeometry(1, 0xd2392b), leafMat, lists.apple.m, lists.apple.t, true, leafDepth);
+  instanced(fruitTreeGeometry(2, 0xe8b830), leafMat, lists.pear.m, lists.pear.t, true, leafDepth);
   instanced(deadTreeGeometry(3), solidMat, lists.dead.m, lists.dead.t);
-  instanced(ancientOakGeometry(), leafMat, lists.ancient.m, lists.ancient.t);
+  instanced(ancientOakGeometry(), leafMat, lists.ancient.m, lists.ancient.t, true, leafDepth);
   instanced(colorize(new THREE.SphereGeometry(0.1, 6, 5), 0xc8302a), solidMat, fallen, undefined, false);
   for (const k of kinds) for (const mm of lists[k].m) treeSpots.push(new THREE.Vector3().setFromMatrixPosition(mm));
 
@@ -489,8 +500,8 @@ export function buildNature() {
     solid(staticCylinder(x, heightAt(x, z) + 0.5, z, 0.5, 0.6 * s));
     reserve(x, z, 0.8);
   }
-  instanced(bushGeometry(1), leafMat, bushes[0], undefined, false);
-  instanced(bushGeometry(2), leafMat, bushes[1], undefined, false);
+  instanced(bushGeometry(1), bushMat, bushes[0], undefined, false);
+  instanced(bushGeometry(2), bushMat, bushes[1], undefined, false);
   instanced(fernGeometry(), plantMat, ferns, undefined, false);
   instanced(logGeometry(), solidMat, logs);
   const stump = mergeGeometries([
@@ -504,60 +515,18 @@ export function buildNature() {
 
   buildMushroomsAndFireflies();
   buildFlowers();
-  buildLeaves();
+  // the old CPU falling leaves drew 3000 numbers from the seeded rng here: keep the sequence, so every
+  // later placement (grass, critters, enemy camps) stays exactly where it was
+  for (let i = 0; i < 3000; i++) rng();
 }
+
+/** Leafy crowns (broadleaf trees): where leaves fall from. */
+export const canopySpots: { x: number; z: number; r: number }[] = [];
 
 /** Tree trunk positions (for critters that scurry up to them). */
 export const treeSpots: THREE.Vector3[] = [];
 
-// ---------- Falling leaves drifting through the forests ----------
-const LEAVES = 500;
-let leaves: THREE.Points | null = null;
-const leafVel = new Float32Array(LEAVES * 3);
-function buildLeaves() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#fff';
-  g.beginPath();
-  g.ellipse(16, 16, 13, 7, 0.6, 0, Math.PI * 2);
-  g.fill();
-  const pos = new Float32Array(LEAVES * 3), col = new Float32Array(LEAVES * 3);
-  const palette = [0xd98a2a, 0xc0562a, 0xe8b840, 0x8aa83a, 0x6a9a34];
-  for (let i = 0; i < LEAVES; i++) {
-    pos.set([range(-25, 25), range(0, 9), range(-25, 25)], i * 3);
-    const cc = new THREE.Color(palette[i % palette.length]);
-    col.set([cc.r, cc.g, cc.b], i * 3);
-    leafVel.set([range(-0.3, 0.3), range(-0.9, -0.5), range(-0.3, 0.3)], i * 3);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  leaves = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.22, map: new THREE.CanvasTexture(c), vertexColors: true, alphaTest: 0.5, transparent: false }));
-  leaves.frustumCulled = false;
-  scene.add(leaves);
-}
-function updateLeaves(t: number, center: THREE.Vector3) {
-  if (!leaves) return;
-  const inW = Math.hypot(center.x - FOREST_W.x, center.z - FOREST_W.z) < FOREST_W.r + 12;
-  const inE = Math.hypot(center.x - FOREST_E.x, center.z - FOREST_E.z) < FOREST_E.r + 12;
-  leaves.visible = inW || inE;
-  if (!leaves.visible) return;
-  const p = leaves.geometry.attributes.position as THREE.BufferAttribute;
-  const a = p.array as Float32Array;
-  const dt = 1 / 60;
-  for (let i = 0; i < LEAVES; i++) {
-    const k = i * 3;
-    a[k] += (leafVel[k] + Math.sin(t * 1.7 + i) * 0.6) * dt;
-    a[k + 1] += leafVel[k + 1] * dt * (1 + Math.sin(t * 3 + i) * 0.4);
-    a[k + 2] += (leafVel[k + 2] + Math.cos(t * 1.3 + i * 0.7) * 0.6) * dt;
-    const gx = a[k] - center.x, gz = a[k + 2] - center.z;
-    if (gx > 25) a[k] -= 50; else if (gx < -25) a[k] += 50;
-    if (gz > 25) a[k + 2] -= 50; else if (gz < -25) a[k + 2] += 50;
-    if (a[k + 1] < heightAt(a[k], a[k + 2])) a[k + 1] = heightAt(a[k], a[k + 2]) + range(6, 10);
-  }
-  p.needsUpdate = true;
-}
+// Falling leaves: GPU-animated in life.ts (they fall wherever canopySpots says there are leafy crowns).
 
 /** Glowing mushrooms and fireflies make the forests feel magical. */
 function buildMushroomsAndFireflies() {
@@ -629,15 +598,16 @@ function buildFlowers() {
       tint.push(new THREE.Color(col).multiplyScalar(range(0.85, 1.1)));
     }
   }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
-  instanced(stem, mat, stems, undefined, false);
-  instanced(head, mat, heads, tint, false);
+  // stems bend from the root, heads ride on the stem tips; both part around the player's legs
+  const stemMat = swayMaterial(false, 0.2, 'stem', false), headMat = swayMaterial(false, 0.2, 'head', false);
+  stemMat.roughness = headMat.roughness = 0.6;
+  instanced(stem, stemMat, stems, undefined, false);
+  instanced(head, headMat, heads, tint, false);
 }
 
 let fireflies: THREE.Points | null = null;
 let fireflyBase = new Float32Array();
-export function updateNature(t: number, center?: THREE.Vector3) {
-  if (center) updateLeaves(t, center);
+export function updateNature(t: number, _center?: THREE.Vector3) {
   if (!fireflies) return;
   const p = fireflies.geometry.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {

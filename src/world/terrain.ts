@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { scene, timeUniform } from '../core/engine';
+import { windU, WIND_GLSL, BEND_GLSL, setBender } from './wind';
+import { canopySpots } from './nature';
+import { buildLake, lakeGround } from './lake';
 import { RAPIER, world, staticBody, staticBox } from '../core/physics';
 import { fbm, range, rng, smoothstep } from '../core/math';
 
@@ -97,15 +100,8 @@ export function buildTerrain() {
     staticBox(dx * R, heightAt(dx * R, dz * R) + 10, dz * R, 1, 40, R * Math.PI / 120 + 2, q);
   }
 
-  // Lake water: glossy so it reflects the sunset sky.
-  const water = new THREE.Mesh(
-    new THREE.CircleGeometry(LAKE.r + 3, 48),
-    new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: 0.06, metalness: 0.3, transparent: true, opacity: 0.82 }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(LAKE.x, -0.55, LAKE.z);
-  water.receiveShadow = true;
-  scene.add(water);
+  // Lake water: wind ripples, sun sparkle, shoreline foam, rain rings, jumping fish (lake.ts)
+  buildLake();
 }
 
 /**
@@ -124,7 +120,20 @@ export const grassUniforms = {
 };
 
 function bakeGroundMap(size: number) {
-  // R = height, G = grass density, B = dryness (yellow tint)
+  // R = height, G = grass density, B = dryness (yellow tint), A = leafy canopy overhead (falling leaves)
+  const canopy = new Float32Array(size * size);
+  const cell = WORLD_SIZE / (size - 1);
+  for (const t of canopySpots) {
+    const ci = Math.round((t.x / WORLD_SIZE + 0.5) * (size - 1)), cj = Math.round((t.z / WORLD_SIZE + 0.5) * (size - 1));
+    const tr = t.r * 1.7; // leaves drift: the drop zone is wider than the crown
+    const rc = Math.ceil(tr / cell);
+    for (let dj = -rc; dj <= rc; dj++) for (let di = -rc; di <= rc; di++) {
+      const i = ci + di, j = cj + dj;
+      if (i < 0 || j < 0 || i >= size || j >= size) continue;
+      const k = 1 - Math.hypot(di, dj) * cell / tr;
+      if (k > 0) canopy[j * size + i] = Math.max(canopy[j * size + i], Math.min(1, k * 1.6));
+    }
+  }
   const data = new Float32Array(size * size * 4);
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
@@ -142,7 +151,7 @@ function bakeGroundMap(size: number) {
       data[k] = h;
       data[k + 1] = d;
       data[k + 2] = smoothstep(0.15, 0.55, fbm(x * 0.013 + 9, z * 0.013, 2));
-      data[k + 3] = 1;
+      data[k + 3] = canopy[j * size + i];
     }
   }
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.FloatType);
@@ -185,17 +194,18 @@ export function buildGrass() {
   geo.instanceCount = COUNT;
 
   const ground = bakeGroundMap(1024);
+  groundMap.value = ground;
+  lakeGround(ground);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: timeUniform, uGround: { value: ground }, uSize: { value: WORLD_SIZE }, uR: { value: GRASS_R }, ...grassUniforms });
+    Object.assign(sh.uniforms, { uTime: timeUniform, uGround: { value: ground }, uSize: { value: WORLD_SIZE }, uR: { value: GRASS_R }, ...grassUniforms, ...windU });
     sh.vertexShader = `
       uniform float uTime, uSize, uR;
       uniform sampler2D uGround;
       uniform vec2 uCenter;
-      uniform vec3 uPlayer;
       attribute vec4 aBlade;
-      varying vec3 vGrass;
-      ` + sh.vertexShader
+      varying vec4 vGrass;
+      ` + WIND_GLSL + BEND_GLSL + sh.vertexShader
       .replace('#include <beginnormal_vertex>', `
         vec3 objectNormal = vec3(0.0, 1.0, 0.0);`)
       .replace('#include <begin_vertex>', `
@@ -211,24 +221,28 @@ export function buildGrass() {
         float c = cos(aBlade.z), s = sin(aBlade.z);
         vec3 p = vec3(position.x * c, position.y * hgt, position.x * s);
         float t = position.y;
-        // natural curve, wind gusts rolling across the field
-        float gust = sin(uTime * 0.8 + wp.x * 0.045 + wp.y * 0.03) * 0.5 + 0.5;
-        float wave = sin(uTime * 2.3 + wp.x * 0.35 + wp.y * 0.27 + rnd * 2.0);
-        vec2 bend = vec2(0.18 + rnd * 0.15, 0.05) * (0.6 + 0.4 * wave) + vec2(0.25, 0.12) * gust * gust;
-        // push away from the player's feet
-        vec2 away = wp - uPlayer.xz;
-        float pd = length(away);
-        bend += (pd < 1.4 ? normalize(away + 1e-4) * (1.4 - pd) * 0.9 : vec2(0.0));
+        // natural droop along the blade's facing, plus the shared wind: gust fronts roll across the field
+        vec2 bend = vec2(c, s) * (0.06 + rnd * 0.1);
+        bend += windSway(wp, rnd * 6.283) * (0.42 + fract(rnd * 3.7) * 0.2);
+        // a quick flutter at the tips
+        bend += uWind.xy * sin(uWindT * 7.0 + rnd * 40.0 + wp.x * 0.9) * 0.04 * uWind.z;
+        // part around the player, the horse and anyone fighting nearby, and flatten under their feet
+        vec2 push = bendAway(wp, g.r);
+        bend += push * 1.05;
+        float bl = length(bend);
+        bend *= min(1.0, 1.15 / max(bl, 1e-3));
         p.xz += bend * t * t * hgt;
         p.y -= length(bend) * t * t * hgt * 0.35;
         vec3 transformed = p + vec3(wp.x, g.r - 0.04, wp.y);
-        vGrass = vec3(t, g.b, rnd);`);
-    sh.fragmentShader = 'varying vec3 vGrass;\n' + sh.fragmentShader.replace(
+        vGrass = vec4(t, g.b, rnd, windGust(wp) * min(1.0, uWind.z * 1.2));`);
+    sh.fragmentShader = 'varying vec4 vGrass;\n' + sh.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
        vec3 root = vec3(0.16, 0.3, 0.08);
        vec3 tip = mix(vec3(0.5, 0.72, 0.24), vec3(0.78, 0.74, 0.34), vGrass.y * 0.7);
        tip *= 0.85 + vGrass.z * 0.3;
+       // a passing gust lays the blades over and they catch the light: a bright wave crossing the field
+       tip *= 1.0 + vGrass.w * 0.22;
        diffuseColor.rgb = mix(root, tip, smoothstep(0.0, 1.0, vGrass.x));`,
     );
   };
@@ -239,7 +253,11 @@ export function buildGrass() {
   scene.add(mesh);
 }
 
+/** Baked ground map (R height, G grass, B dryness, A canopy), shared with the lake and the ambient particles. */
+export const groundMap = { value: null as THREE.DataTexture | null };
+
 export function updateGrass(center: THREE.Vector3, player: THREE.Vector3) {
   grassUniforms.uCenter.value.set(center.x, center.z);
   grassUniforms.uPlayer.value.copy(player);
+  setBender(0, player.x, player.y, player.z, 1.5); // the player always parts the grass; life.ts fills the other slots
 }
