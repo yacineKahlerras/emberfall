@@ -247,7 +247,12 @@ const clock = new THREE.Timer();
 
 /** One bad frame must never stop the game: log it once and carry on. */
 const seenErrors = new Set<string>();
-function frame() {
+/** Test windows (?win=NAME) idle at ~12 fps while unfocused, leaving the shared GPU to the one being looked at. */
+const TEST_WIN = new URLSearchParams(location.search).has('win');
+let lastTick = 0;
+function frame(now = 0) {
+  if (TEST_WIN && !document.hasFocus() && now - lastTick < 80) { requestAnimationFrame(frame); return; }
+  lastTick = now;
   try { tick(); } catch (err) {
     const key = String((err as Error)?.stack ?? err);
     if (!seenErrors.has(key)) { seenErrors.add(key); console.error('[frame]', err); }

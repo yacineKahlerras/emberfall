@@ -16,7 +16,9 @@ import { purseSave, purseLoad } from './purse';
  * Autosave to localStorage: character, quests, discovered shrines and slain
  * bosses. Saved every half minute and whenever something important happens.
  */
-const KEY = 'emberfall-save-v1';
+/** Test windows opened with ?win=NAME keep their own slot, so parallel playtests never overwrite each other. */
+const WIN = new URLSearchParams(location.search).get('win');
+const KEY = 'emberfall-save-v1' + (WIN ? ':' + WIN : '');
 
 interface Save {
   v: 1;
