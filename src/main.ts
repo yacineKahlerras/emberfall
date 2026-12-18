@@ -73,6 +73,17 @@ camp('spider', PINES_W.x + 8, PINES_W.z - 12, 9, 3);
 camp('wolf', PINES_W.x - 14, PINES_W.z + 20, 8, 3);
 // A wolf pack hunting on the eastern heath
 camp('wolf', STONES.x - 40, STONES.z + 34, 9, 3);
+// Patrols walk the roads between places: a bandit gang, a skeleton squad near the keep
+const patrol = (kind: Parameters<typeof spawnEnemy>[0], pts: [number, number][], n: number) => {
+  const route = [...pts, ...pts.slice(1, -1).reverse()].map(([x, z]) => new THREE.Vector3(x, 0, z));
+  for (let i = 0; i < n; i++) {
+    const off = new THREE.Vector3((i - (n - 1) / 2) * 1.8, 0, -i * 1.2);
+    spawnEnemy(kind, route[0].x + off.x, route[0].z + off.z, { patrol: route.map((p) => p.clone().add(off)) });
+  }
+};
+patrol('bandit', [[-36, 184], [-72, 172], [-112, 160], [-130, 140]], 3);
+patrol('skeleton', [[-34, -58], [-10, -66], [26, -62], [44, -50]], 3);
+patrol('wolf', [[150, 30], [190, 10], [200, -30], [170, -40]], 3);
 // Skeleton stragglers on the moor road to the Old Watch
 camp('skeleton', RUINS.x + 62, RUINS.z + 22, 5, 2);
 // The undead garrison of Ravenhold: swordsmen, shield-bearers, archers on the walls, fire mages

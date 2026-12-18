@@ -343,6 +343,9 @@ export class Enemy implements Hittable {
   elite = false;
   dmgMult = 1;
   summoned = false; // raised mid-fight: gone for good once killed
+  private patrol: THREE.Vector3[] | null = null; // walks a loop of waypoints when idle
+  private patrolI = 0;
+  private spawnPos = new THREE.Vector3();
   buried = false; // ghouls wait under the graves
   private reset = false;
   position: THREE.Vector3;
@@ -400,6 +403,8 @@ export class Enemy implements Hittable {
     this.sentry = !!opts.sentry;
     if (opts.dormant) this.state = 'dormant';
     if (opts.buried) { this.buried = true; this.state = 'dormant'; }
+    this.spawnPos.copy(this.position);
+    if (opts.patrol?.length) this.patrol = opts.patrol.map((p) => p.clone());
 
     const skel = (extra: Partial<Look>): Look => ({ skin: 0xe6dcc4, shirt: 0x5a2626, pants: 0x4a4038, boots: 0x3a3028, eyes: 0xff3a1a, sword: 'rusty', bony: true, helmet: rng() < 0.5 ? 0x6a6a70 : undefined, armor: rng() < 0.4 ? 0x5e5a55 : undefined, ...extra });
     switch (kind) {
@@ -670,6 +675,7 @@ export class Enemy implements Hittable {
 
   private respawn() {
     this.reset = false;
+    if (this.patrol) { this.home.copy(this.spawnPos); this.patrolI = 0; }
     this.hp = this.maxHp;
     this.position.copy(this.home);
     this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(this.def.halfH, this.def.radius), this.body);
@@ -751,6 +757,13 @@ export class Enemy implements Hittable {
         break;
       }
       case 'idle':
+        if (this.patrol) {
+          // march the route; the current waypoint becomes "home" so a chase returns to the road
+          const wp = this.patrol[this.patrolI];
+          const d = wp.clone().sub(this.position).setY(0);
+          if (d.length() < 1.2) { this.home.copy(wp).setY(heightAt(wp.x, wp.z)); this.patrolI = (this.patrolI + 1) % this.patrol.length; this.wanderT = range(1.5, 3.5); }
+          else if ((this.wanderT -= dt) <= 0) { move = d.normalize(); moveSpeed = this.def.speed * 0.36; }
+        } else {
         this.wanderT -= dt;
         if (this.wanderT <= 0) {
           this.wanderT = range(2, 5);
@@ -760,6 +773,7 @@ export class Enemy implements Hittable {
           const d = this.wanderTarget.clone().sub(this.position).setY(0);
           if (d.length() < 0.6) this.wanderTarget = null;
           else { move = d.normalize(); moveSpeed = this.def.speed * 0.3; }
+        }
         }
         // spots you only if it can actually see you (or you're right on top of it)
         if (playerOk && ((dist < this.def.aggro && this.canSee) || dist < 2.5)) this.alert();
@@ -1101,7 +1115,7 @@ export function setKillHandler(fn: (k: Kind, e: Enemy) => void) { onKill = fn; }
 let onBossIntro: ((name: string, sub: string) => void) | null = null;
 export function setBossIntroHandler(fn: (name: string, sub: string) => void) { onBossIntro = fn; }
 
-export interface SpawnOpts { dormant?: boolean; y?: number; sentry?: boolean; elite?: boolean; buried?: boolean }
+export interface SpawnOpts { dormant?: boolean; y?: number; sentry?: boolean; elite?: boolean; buried?: boolean; patrol?: THREE.Vector3[] }
 export function spawnEnemy(kind: Kind, x: number, z: number, opts: SpawnOpts = {}) {
   if (opts.elite === undefined) opts.elite = !DEFS[kind].boss && kind !== 'spiderling' && !opts.sentry && rng() < 0.1;
   const e = new Enemy(kind, x, z, opts);
