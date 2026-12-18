@@ -1,5 +1,6 @@
 import { input } from '../core/input';
 import { volume } from '../core/audio';
+import { feel } from './fx';
 import { renderer, composer, sun, bloom, sunShafts } from '../core/engine';
 import { game } from './state';
 import { saveGame } from './save';
@@ -13,8 +14,8 @@ import { secretsFound, SECRET_COUNT } from './secrets';
  * settings persist between sessions.
  */
 const KEY = 'emberfall-settings-v1';
-interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number }
-const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number; shake: number; flash: number }
+const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, shake: 1, flash: 1, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
 
 const el = document.getElementById('pause')!;
 let open = false;
@@ -24,6 +25,8 @@ function apply() {
   input.sens = settings.sens;
   input.invertY = settings.invertY;
   volume.set(settings.vol, settings.mus);
+  feel.shakeScale = settings.shake;
+  feel.flashScale = settings.flash;
   sunShafts.enabled = settings.shafts;
   bloom.enabled = settings.bloom;
   const size = settings.shadows === 'high' ? 4096 : 2048;
@@ -76,7 +79,7 @@ function journal() {
 
 function render() {
   el.innerHTML = `
-    <div class="pause-card wide">
+    <div class="pause-card wide" style="max-height: 94vh; overflow-y: auto">
       <h2>Paused</h2>
       <button class="pbtn primary" data-act="resume">Resume</button>
       <div class="pause-cols"><div>
@@ -86,6 +89,9 @@ function render() {
       <h3>Sound</h3>
       ${row('Master volume', `<input type="range" min="0" max="1" step="0.05" value="${settings.vol}" data-set="vol"><em>${Math.round(settings.vol * 100)}%</em>`)}
       ${row('Music volume', `<input type="range" min="0" max="1" step="0.05" value="${settings.mus}" data-set="mus"><em>${Math.round(settings.mus * 100)}%</em>`)}
+      <h3>Comfort</h3>
+      ${row('Screen shake', `<input type="range" min="0" max="1" step="0.05" value="${settings.shake}" data-set="shake"><em>${Math.round(settings.shake * 100)}%</em>`)}
+      ${row('Flashes', `<input type="range" min="0" max="1" step="0.05" value="${settings.flash}" data-set="flash"><em>${Math.round(settings.flash * 100)}%</em>`)}
       <h3>Graphics</h3>
       ${row('Sun shafts', `<input type="checkbox" ${settings.shafts ? 'checked' : ''} data-set="shafts">`)}
       ${row('Bloom', `<input type="checkbox" ${settings.bloom ? 'checked' : ''} data-set="bloom">`)}
@@ -107,7 +113,7 @@ el.addEventListener('input', (e) => {
   else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
   const em = t.parentElement?.querySelector('em');
   if (em && k === 'sens') em.textContent = `${settings.sens.toFixed(2)}×`;
-  if (em && (k === 'vol' || k === 'mus')) em.textContent = `${Math.round(settings[k] * 100)}%`;
+  if (em && (k === 'vol' || k === 'mus' || k === 'shake' || k === 'flash')) em.textContent = `${Math.round(settings[k] * 100)}%`;
   apply();
 });
 el.addEventListener('click', (e) => {

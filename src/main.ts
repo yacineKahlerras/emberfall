@@ -342,6 +342,8 @@ function frame() {
     beatT -= raw;
     if (beatT <= 0) { beatT = 1.05 - lowK * 0.35; sfx.heartbeat(); grade.uniforms.uHurt.value = Math.max(grade.uniforms.uHurt.value, 0.35 + lowK * 0.35); }
   }
+  // comfort setting: soften the red damage flash
+  if (feel.flashScale < 1) grade.uniforms.uHurt.value = Math.min(grade.uniforms.uHurt.value, 0.2 + 0.8 * feel.flashScale);
   ui.abilities(game.player.cooldowns.map((c, i) => c / ABILITIES[i].cd), game.player.charge, game.player.blocking);
   ui.combo(game.player.comboHits);
   ui.update(raw);
