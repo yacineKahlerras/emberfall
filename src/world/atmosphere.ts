@@ -6,12 +6,14 @@ import {
 import { CASTLE, FOREST_E, FOREST_S, FOREST_W, GRAVEYARD, LAKE, MARSH, PINES_W, RUINS, distCastle, heightAt } from './layout';
 import { game } from '../game/state';
 import { buildHorizon, horizonU } from './horizon';
+import { groundFogU } from './groundfog';
 
 /**
  * The one place that decides the light. Every frame the target look is composed as
  *   time of day  ->  region mood (haunted fen, dark pines)  ->  rain
  * and written once to the sun, sky, fog, ambient light, environment, grade, bloom, shafts and the
- * horizon. weather.ts feeds the rain amount in; crypt.ts takes over while the player is underground
+ * horizon. weather.ts feeds the rain amount in (and the rest of the weather through `atmosWeather`:
+ * cloud cover, storm darkness, lightning flashes, morning ground fog, windy days); crypt.ts takes over while the player is underground
  * (we write nothing there, and the next frame outside re-applies everything).
  *
  * Time of day: `time` is solar time (0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset). The clock runs at
@@ -19,6 +21,24 @@ import { buildHorizon, horizonU } from './horizon';
  * and blue hour; the night (moonlit, cool, readable) and the morning go by quickly. A new game starts at
  * golden hour (sun at 21 degrees in the west), which is exactly the original look.
  */
+
+// ---------- weather inputs (written by weather.ts each frame) ----------
+export const atmosWeather = {
+  /** 0..1 cloud cover without rain (cloudy spells; 1 = about half the rain overcast) */
+  cloud: 0,
+  /** 0..1 thunderstorm: a darker, heavier overcast on top of the rain */
+  storm: 0,
+  /** 0..~1.2 lightning flash, already scaled by the comfort setting */
+  flash: 0,
+  /** 0..1 morning ground fog */
+  fog: 0,
+  /** 0..1 windy day: fast clouds, crisp air */
+  windy: 0,
+};
+const STORM = { sun: 0.3, hemi: 0.5, env: 0.45, sky: 0.42, fog: 0.5, exposure: 0.88, near: 0.7, far: 0.72, sat: 0.9, tint: new THREE.Color(0.95, 0.98, 1.04) };
+const FLASH_C = new THREE.Color(0.82, 0.88, 1.0);
+const MIST_LIFT = new THREE.Color(1.0, 0.97, 0.92);
+const tmpC3 = new THREE.Color();
 
 // ---------- clock ----------
 const PEAK_EL = 52; // degrees at noon
@@ -253,6 +273,7 @@ export function buildAtmosphere() {
 
 // ---------- per frame ----------
 let bakedEl = 21;
+let cloudClock = 0;
 let scanT = 0, scans = 0;
 const tmpC = new THREE.Color(), tmpC2 = new THREE.Color();
 const envU = envSky.material.uniforms;
@@ -277,7 +298,10 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   daylight.haunt += (hauntAt(playerPos.x, playerPos.z) - daylight.haunt) * ease;
   daylight.pines += (pinesAt(playerPos.x, playerPos.z) - daylight.pines) * ease;
   const h = daylight.haunt, p = daylight.pines;
-  const k = 1 - (1 - rain) * (1 - rain); // the sky closes in before the rain gets heavy
+  const W = atmosWeather;
+  const st = W.storm, fla = W.flash, mist = W.fog;
+  // the sky closes in before the rain gets heavy; a cloudy spell is about half the overcast
+  const k = 1 - (1 - rain) * (1 - rain) * (1 - 0.5 * W.cloud);
   const bright = THREE.MathUtils.clamp(lum(cur.fog) / GOLD_FOG_L, 0.06, 1);
   daylight.light = bright;
 
@@ -286,18 +310,21 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   const mel = THREE.MathUtils.clamp(14 - el * 0.8, 14, 58);
   dirFrom(MOON_DIR, mel, az + 180 + 25);
   skyU.sunPosition.value.copy(SKY_SUN_DIR);
-  skyU.time.value = timeUniform.value;
+  // the cloud deck drifts faster on windy days and in a storm
+  cloudClock += dt * (1 + 2.6 * W.windy + 1.4 * st);
+  skyU.time.value = cloudClock;
   const overcast = 1 - (1 - 0.6 * h) * (1 - k);
   (skyU.uOvercast as Uni).value = overcast;
   // the cloud deck takes its colour from the current fog (the light of the hour), greyed down
   overcastOf(tmpC, cur.fog, WET.keepSky, 1);
   tmpC.multiplyScalar((RAIN_SKY_L * WET.litSky * Math.max(bright, 0.08)) / Math.max(lum(tmpC), 1e-4));
   tmpC.lerp(tmpC2.copy(HAUNT.sky).multiplyScalar(Math.max(bright, 0.08)), h * (1 - k * 0.5));
+  tmpC.multiplyScalar(1 - st * (1 - STORM.sky)).add(tmpC3.copy(FLASH_C).multiplyScalar(fla * 0.9));
   (skyU.uOverCol as Uni<THREE.Color>).value.copy(tmpC);
   (skyU.turbidity as Uni).value = THREE.MathUtils.lerp(cur.turb + 3 * h, WET.turb, k);
   (skyU.rayleigh as Uni).value = cur.ray;
   (skyU.cloudCoverage as Uni).value = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.45, 0.7, h), WET.cover, k);
-  (skyU.cloudDensity as Uni).value = THREE.MathUtils.lerp(0.5, WET.dens, k);
+  (skyU.cloudDensity as Uni).value = THREE.MathUtils.lerp(0.5, WET.dens, k) + 0.1 * st;
   (skyU.uSkyGain as Uni).value = cur.gain * (1 - k * (1 - WET.gain));
   (skyU.uNight as Uni).value = 1;
   (skyU.uNightZen as Uni<THREE.Color>).value.copy(cur.zen);
@@ -314,6 +341,7 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
     renderer.toneMappingExposure = 0.9;
     for (const m of glowMats) m.color.setScalar(1);
     if (fireflies) fireflies.visible = false;
+    groundFogU.fog.x = 0;
     return;
   }
 
@@ -338,7 +366,7 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   SUN_DIR.copy(useMoon ? MOON_DIR : SKY_SUN_DIR);
   sun.color.copy(useMoon ? MOON_C : cur.sunC).lerp(HAUNT.sunC, 0.6 * h);
   sun.color.lerp(overcastOf(tmpC, sun.color, WET.keepSun, WET.litSun), k);
-  sun.intensity = (useMoon ? moonPart : sunPart) * (1 - 0.5 * h) * (1 - 0.2 * p) * (1 - k * (1 - WET.sun));
+  sun.intensity = (useMoon ? moonPart : sunPart) * (1 - 0.5 * h) * (1 - 0.2 * p) * (1 - k * (1 - WET.sun)) * (1 - st * (1 - STORM.sun));
 
   // ---- ambient
   hemi.color.copy(cur.hemiS).lerp(tmpC.copy(HAUNT.hemiS).multiplyScalar(Math.max(bright, 0.3)), 0.55 * h)
@@ -346,8 +374,14 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   hemi.color.lerp(overcastOf(tmpC2, hemi.color, WET.keepHemi, WET.litHemi), k);
   hemi.groundColor.copy(cur.hemiG).lerp(tmpC.copy(HAUNT.hemiG).multiplyScalar(Math.max(bright, 0.4)), 0.5 * h);
   hemi.groundColor.lerp(overcastOf(tmpC2, hemi.groundColor, WET.keepGround, WET.litGround), k);
-  hemi.intensity = cur.hemiI * (1 - 0.08 * h) * (1 - k * (1 - WET.hemi));
-  scene.environmentIntensity = cur.env * (1 - 0.3 * h) * (1 - k * (1 - WET.env));
+  hemi.intensity = cur.hemiI * (1 - 0.08 * h) * (1 - k * (1 - WET.hemi)) * (1 - st * (1 - STORM.hemi));
+  scene.environmentIntensity = cur.env * (1 - 0.3 * h) * (1 - k * (1 - WET.env)) * (1 - st * (1 - STORM.env));
+  // lightning: the whole sky lights up for an instant
+  if (fla > 0.001) {
+    hemi.color.lerp(FLASH_C, Math.min(1, fla * 0.8));
+    hemi.intensity += fla * 2.2;
+    scene.environmentIntensity += fla * 0.6;
+  }
 
   // ---- fog: low, thick and grey-green in the fen; cooler under the pines; grey in the rain
   const fog = scene.fog as THREE.Fog;
@@ -356,10 +390,31 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
     .lerp(tmpC.copy(HAUNT.fog).multiplyScalar((fl * 0.85) / lum(HAUNT.fog)), 0.85 * h)
     .lerp(tmpC2.copy(PINE.fog).multiplyScalar(fl / lum(PINE.fog)), 0.45 * p);
   fog.color.lerp(overcastOf(tmpC, fog.color, WET.keepFog, WET.litFog), k);
+  fog.color.multiplyScalar(1 - st * (1 - STORM.fog));
+  // morning mist: the air goes milky and soft, a little brighter than the plain haze
+  if (mist > 0.001) fog.color.lerp(tmpC.copy(fog.color).multiply(MIST_LIFT).multiplyScalar(1.25), mist * 0.6);
+  if (fla > 0.001) fog.color.add(tmpC3.copy(FLASH_C).multiplyScalar(fla * 0.2 * Math.max(bright, 0.3)));
   let near = THREE.MathUtils.lerp(cur.near, 14, h), far = THREE.MathUtils.lerp(cur.far, 170, h);
   near = THREE.MathUtils.lerp(near, 50, p * 0.6); far = THREE.MathUtils.lerp(far, 290, p * 0.6);
+  // windy days are crisp and clear; storms close in; mist shortens the view
+  near *= (1 + 0.12 * W.windy) * (1 - st * (1 - STORM.near)) * (1 - 0.4 * mist);
+  far *= (1 + 0.1 * W.windy) * (1 - st * (1 - STORM.far)) * (1 - 0.15 * mist);
   fog.near = near * (1 - k * (1 - WET.near));
   fog.far = far * (1 - k * (1 - WET.far));
+
+  // ground fog pooling in the low ground: lit by the low sun, tinted by the sky
+  const gf = groundFogU;
+  gf.fog.x = mist > 0.001 ? mist * 0.03 : 0;
+  gf.fog.y = -0.6;
+  gf.fog.z = 1 / 3.4;
+  gf.fog.w = 0.93 * Math.min(1, mist * 1.5);
+  tmpC.copy(fog.color).multiplyScalar(0.55)
+    .add(tmpC3.copy(hemi.color).multiplyScalar(hemi.intensity * 0.22))
+    .add(tmpC3.copy(sun.color).multiplyScalar(sun.intensity * 0.09));
+  const gl = lum(tmpC);
+  tmpC.lerp(tmpC3.setRGB(gl, gl, gl), 0.3); // mist is paler than the coloured haze
+  gf.col.r = tmpC.r; gf.col.g = tmpC.g; gf.col.b = tmpC.b;
+  gf.noise.x += dt * 0.006; gf.noise.y += dt * 0.0035;
 
   // ---- sun and moon discs
   const red = 1 - sm(el, 2, 16);
@@ -372,16 +427,16 @@ export function updateAtmosphere(dt: number, playerPos: THREE.Vector3, rain: num
   (moonSprites.halo.material as THREE.SpriteMaterial).color.setRGB(0.07, 0.09, 0.16).multiplyScalar(moonVis);
 
   // ---- post: shafts, grade, bloom, exposure
-  sunShafts.strength = (useMoon ? 0.3 * night : cur.shafts) * (1 - 0.45 * h) * (1 - k * (1 - WET.shafts));
+  sunShafts.strength = (useMoon ? 0.3 * night : cur.shafts) * (1 - 0.45 * h) * (1 - k * (1 - WET.shafts)) * (1 + 0.6 * mist) * (1 - st);
   sunShafts.color.copy(useMoon ? SHAFT_MOON : SHAFT_SUN).lerp(HAUNT.shaftC, 0.7 * h);
   const sat = THREE.MathUtils.lerp(THREE.MathUtils.lerp(cur.sat, 0.74, h), 1.0, p * 0.6);
-  grade.uniforms.uSaturation.value = THREE.MathUtils.lerp(sat, sat * WET.sat, k);
+  grade.uniforms.uSaturation.value = THREE.MathUtils.lerp(sat, sat * WET.sat, k) * (1 - st * (1 - STORM.sat)) * (1 - 0.08 * mist);
   (grade.uniforms.uTint.value as THREE.Color).copy(cur.tint)
     .multiply(tmpC.setRGB(1, 1, 1).lerp(HAUNT.tint, h)).multiply(tmpC2.setRGB(1, 1, 1).lerp(PINE.tint, p))
-    .multiply(tmpC.setRGB(1, 1, 1).lerp(WET.tint, k));
+    .multiply(tmpC.setRGB(1, 1, 1).lerp(WET.tint, k)).multiply(tmpC2.setRGB(1, 1, 1).lerp(STORM.tint, st));
   bloom.strength = cur.bloomS;
   bloom.threshold = cur.bloomT;
-  renderer.toneMappingExposure = cur.exposure;
+  renderer.toneMappingExposure = cur.exposure * (1 - st * (1 - STORM.exposure));
 
   // ---- lit windows, lamps and flames read stronger as the light goes (and under rain clouds)
   const glow = cur.glow + 0.15 * k * bright + 0.1 * h;

@@ -17,13 +17,19 @@ import * as THREE from 'three';
 export const wind = {
   /** unit direction the wind blows towards (x, z) */
   dir: new THREE.Vector2(0.86, 0.5),
-  /** 0..~1.6: calm breeze ~0.5, rain squall ~1.3 */
+  /** 0..2: calm breeze ~0.5, rain squall ~1.3, windy-day gusts ~1.6, storm squalls ~2 */
   strength: 0.55,
   /** distance the gust fronts have travelled (world units) */
   travel: 0,
   /** sway clock: runs faster in strong wind */
   clock: 0,
 };
+
+/**
+ * Weather inputs, written by weather.ts each frame: `windy` 0..1 (a windy day: stronger, gustier wind and
+ * faster clouds), `storm` 0..1 (a thunderstorm's squalls on top of the rain).
+ */
+export const windWeather = { windy: 0, storm: 0 };
 
 /** Cloud shadow uniform: xy = scroll offset, z = strength (0 = off). Plain object: shared through ShaderLib by reference. */
 const cloudV = { x: 0, y: 0, z: 0, w: 0 };
@@ -152,15 +158,20 @@ export function updateWind(dt: number, rain: number, indoors = false) {
   wind.dir.set(Math.cos(a), Math.sin(a));
   // strength breathes over ~half a minute, and a shower brings a squall
   const breathe = 0.5 + 0.12 * Math.sin(tt * 0.21) + 0.08 * Math.sin(tt * 0.077 + 2.1);
-  wind.strength = breathe + rain * 0.75;
+  // windy days and storms: a stronger base and sharp gust bursts every few seconds
+  const ww = windWeather.windy, ws = windWeather.storm;
+  const burst = Math.max(0, Math.sin(tt * 0.83 + Math.sin(tt * 0.29) * 2.2)) ** 3 * 0.7
+    + Math.max(0, Math.sin(tt * 2.1 + Math.sin(tt * 0.53 + 1) * 1.5)) ** 4 * 0.3;
+  wind.strength = Math.min(2, breathe * (1 + ww * 0.35) + rain * 0.75 + ww * (0.35 + 0.55 * burst) + ws * (0.15 + 0.4 * burst));
   wind.travel += dt * (8 + wind.strength * 6);
   wind.clock += dt * (0.8 + wind.strength * 0.7);
   const u = windU.uWind.value;
   u.set(wind.dir.x, wind.dir.y, wind.strength, wind.travel);
   windU.uWindT.value = wind.clock;
   // cloud shadows scroll downwind; under the overcast of a shower the whole sky is cloud, so they fade
-  cloudV.x -= wind.dir.x * CLOUD_SPEED * dt;
-  cloudV.y -= wind.dir.y * CLOUD_SPEED * dt;
+  const cs = CLOUD_SPEED * (1 + windWeather.windy * 2.2 + windWeather.storm * 1.2);
+  cloudV.x -= wind.dir.x * cs * dt;
+  cloudV.y -= wind.dir.y * cs * dt;
   cloudV.z = indoors || cloudV.w ? 0 : CLOUD_DIM * (1 - Math.min(1, rain * 1.5));
 }
 
