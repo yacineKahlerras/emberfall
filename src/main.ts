@@ -9,7 +9,7 @@ import { addSmokeSource, updateSmoke } from './game/smoke';
 import { buildTerrain, buildGrass, updateGrass } from './world/terrain';
 import { buildNature, updateNature, isFree } from './world/nature';
 import { buildCamp, buildCastle, updateFlames, fireSpots } from './world/structures';
-import { buildTown, updateTown, smokeSpots, fountainSpout } from './world/town';
+import { buildTown, updateTown, smokeSpots, fountainSpout, fountainSplash } from './world/town';
 import { spawnCritters, updateCritters } from './actors/critters';
 import { CASTLE, CITY, FOREST_E, FOREST_W, POI, ZONE_NAMES, zoneAt, heightAt, type Zone } from './world/layout';
 import { Player, ABILITIES } from './actors/player';
@@ -191,7 +191,13 @@ function frame() {
     emberT = 0.05;
     const p = game.player.position;
     for (const s of fireSpots) if (s.distanceToSquared(p) < 3600 && rng() < 0.5) fx.ember(s);
-    if (fountainSpout.distanceToSquared(p) < 3600) for (let i = 0; i < 3; i++) fx.water(fountainSpout);
+    if (fountainSpout.distanceToSquared(p) < 3600) {
+      if (rng() < 0.6) fx.water(fountainSpout);
+      for (const [sx, sy, sz, sr] of fountainSplash) for (let i = 0; i < 3; i++) {
+        const a = rng() * Math.PI * 2;
+        fx.splash(new THREE.Vector3(sx + Math.sin(a) * sr, sy, sz + Math.cos(a) * sr));
+      }
+    }
   }
   updateTown(dt);
   updateSmoke(dt, game.time);

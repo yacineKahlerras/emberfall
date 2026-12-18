@@ -6,6 +6,7 @@ import { range, rng, pick } from '../core/math';
 import { reserve } from './nature';
 import { flame, lampPost, stall } from './structures';
 import { CITY, heightAt } from './layout';
+import { waterSurfaceMaterial, waterFallMaterial, pourSheet } from './water';
 
 // Town palette: warm plaster, terracotta and slate roofs, painted shutters.
 const PLASTER = [0xf3ead8, 0xeadcc0, 0xf6f0e6, 0xe9d4b4, 0xdfe4e2, 0xf0dcc8];
@@ -16,6 +17,8 @@ const FLOWERS = [0xff6b8a, 0xffd166, 0xf8f8ff, 0xb388ff, 0xff9f43, 0xe84a5f];
 
 export const smokeSpots: THREE.Vector3[] = [];
 export const fountainSpout = new THREE.Vector3();
+/** points where the falls land, for splash particles: [x, y, z, ringRadius] */
+export const fountainSplash: [number, number, number, number][] = [];
 let windmillBlades: THREE.Group | null = null;
 
 /** Builds a 1–2 storey half-timbered house. Front (door) faces local +Z. */
@@ -313,17 +316,49 @@ export function buildTown() {
   scene.add(cobble);
 
   // fountain
-  const water = hdr(0x5ab8e8, 1.15);
-  batch.solidCyl(3.6, 3.8, 0.9, 20, 0xa39a8c, cx, 0.45, cz);
-  batch.cyl(3.15, 3.15, 0.1, 20, water, cx, 0.8, cz, true);
-  batch.cyl(3.75, 3.75, 0.18, 20, 0xb8ad9c, cx, 0.95, cz);
+  const FST = 0xa39a8c, FST2 = 0xb8ad9c;
+  batch.solidCyl(3.6, 3.8, 0.9, 32, FST, cx, 0.45, cz);
+  batch.cyl(3.15, 3.15, 0.1, 32, 0x2a4f58, cx, 0.3, cz); // dark basin floor under the water
+  // the rim is a hollow ring so the water inside shows
+  batch.add(new THREE.LatheGeometry([new THREE.Vector2(3.12, 0.84), new THREE.Vector2(3.8, 0.84), new THREE.Vector2(3.8, 1.05), new THREE.Vector2(3.12, 1.05), new THREE.Vector2(3.12, 0.84)], 48), FST2, { x: cx, y: 0, z: cz });
+  batch.add(new THREE.TorusGeometry(3.72, 0.09, 6, 48).rotateX(Math.PI / 2), FST2, { x: cx, y: 0.84, z: cz });
+  // carved panels around the basin wall
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    batch.box(0.16, 0.66, 0.12, FST2, cx + Math.sin(a) * 3.78, 0.45, cz + Math.cos(a) * 3.78, a);
+  }
   batch.cyl(0.55, 0.75, 2.2, 10, 0xa39a8c, cx, 1.9, cz);
-  batch.cyl(1.7, 0.6, 0.45, 16, 0xa39a8c, cx, 3.1, cz);
-  batch.cyl(1.5, 1.5, 0.08, 16, water, cx, 3.3, cz, true);
-  batch.cyl(0.25, 0.35, 1.1, 8, 0xa39a8c, cx, 3.8, cz);
-  batch.cyl(0.7, 0.25, 0.3, 12, 0xa39a8c, cx, 4.4, cz);
-  batch.add(new THREE.SphereGeometry(0.28, 10, 8), 0xd4af37, { x: cx, y: 4.75, z: cz });
-  fountainSpout.set(cx, 4.6, cz);
+  batch.cyl(1.7, 0.6, 0.45, 24, FST, cx, 3.1, cz);
+  batch.add(new THREE.TorusGeometry(1.7, 0.07, 6, 32).rotateX(Math.PI / 2), FST2, { x: cx, y: 3.32, z: cz });
+  batch.cyl(0.25, 0.35, 1.1, 10, FST, cx, 3.8, cz);
+  batch.cyl(0.7, 0.25, 0.3, 16, FST, cx, 4.4, cz);
+  batch.add(new THREE.SphereGeometry(0.22, 12, 8), 0xd4af37, { x: cx, y: 4.7, z: cz });
+  fountainSpout.set(cx, 5.3, cz);
+
+  // living water: three pools and the sheets pouring between them
+  const pool = (r: number, y: number, impact: number) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 48).rotateX(-Math.PI / 2), waterSurfaceMaterial({ radius: r, impact }));
+    (m.material as THREE.ShaderMaterial).uniforms.uCenter.value.set(cx, y, cz);
+    m.position.set(cx, y, cz);
+    m.renderOrder = 2;
+    scene.add(m);
+  };
+  pool(3.14, 0.93, 2.45);
+  pool(1.62, 3.355, 1.15);
+  pool(0.64, 4.57, 0.0);
+  const falls = waterFallMaterial(1.6);
+  for (const [r0, y0, r1, y1, segs] of [[0.05, 5.35, 0.55, 4.58, 24], [0.72, 4.58, 1.15, 3.36, 32], [1.76, 3.38, 2.45, 0.94, 48]]) {
+    const sheet = pourSheet(r0, y0, r1, y1, falls, segs);
+    sheet.position.set(cx, 0, cz);
+    scene.add(sheet);
+  }
+  // the jet rising out of the gilded spout
+  const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.55, 8, 1, true), falls);
+  jet.position.set(cx, 5.08, cz);
+  jet.rotation.x = Math.PI; // streaks run upwards
+  jet.renderOrder = 3;
+  scene.add(jet);
+  fountainSplash.push([cx, 0.96, cz, 2.45], [cx, 3.38, cz, 1.15]);
   reserve(cx, cz, 5);
 
   // --- Houses around the plaza, leaving the four streets open ---

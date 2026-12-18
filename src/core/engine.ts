@@ -117,6 +117,21 @@ const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
 });
 export const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
+// Guard: one NaN/Inf pixel (a light touching a surface, a degenerate normal) would be smeared by the
+// bloom blur into big black blocks. Replace bad pixels and cap extreme HDR values before bloom.
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      // test the exponent bits directly: D3D compilers optimise isnan()/isinf() away
+      uvec3 e = floatBitsToUint(c.rgb) & uvec3(0x7f800000u);
+      bool bad = any(equal(e, uvec3(0x7f800000u)));
+      gl_FragColor = bad ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(min(c.rgb, vec3(64.0)), c.a);
+    }`,
+}));
 export const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.38, 0.4, 1.0);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());

@@ -105,6 +105,11 @@ export const fx = {
     softPool.spawn({ pos: pos.clone().add(new THREE.Vector3(range(-0.15, 0.15), 0, range(-0.15, 0.15))), vel: new THREE.Vector3(range(0.3, 0.7), range(0.8, 1.3), range(-0.2, 0.2)), life: range(2.5, 3.5), size: range(0.18, 0.3), color: new THREE.Color(g, g, g * 1.02), gravity: -0.05, drag: 0.15, spin: new THREE.Vector3(0.2, 0.3, 0.1), grow: true });
   },
   /** Fountain droplets arcing out of the spout. */
+  /** Small splash/mist off a water surface. */
+  splash(pos: THREE.Vector3) {
+    const a = rng() * Math.PI * 2, sp = range(0.3, 0.9);
+    waterPool.spawn({ pos, vel: new THREE.Vector3(Math.cos(a) * sp, range(0.8, 2), Math.sin(a) * sp), life: range(0.35, 0.6), size: range(0.03, 0.06), color: new THREE.Color(1.3, 1.7, 2), gravity: 9, drag: 0.4 });
+  },
   water(pos: THREE.Vector3) {
     const a = rng() * Math.PI * 2, sp = range(1.2, 1.8);
     waterPool.spawn({ pos, vel: new THREE.Vector3(Math.cos(a) * sp, range(2.5, 3.5), Math.sin(a) * sp), life: 0.9, size: range(0.04, 0.07), color: new THREE.Color(1.1, 1.6, 2.2), gravity: 9, drag: 0.1 });
