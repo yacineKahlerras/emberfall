@@ -7,7 +7,7 @@ import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, type SwingName } from './humanoid';
 import { SwordTrail, fx, damageNumber, feel, shockwave, flashLight, FIRE } from '../game/fx';
 import { playerStrike, flaskMesh, type StrikeDef } from '../game/combat';
-import { levelDamage, usePotion } from '../game/progress';
+import { levelDamage, usePotion, progress } from '../game/progress';
 import { lock } from '../game/lockon';
 import { spawnProjectile } from '../game/projectiles';
 import { game, type Hittable } from '../game/state';
@@ -462,7 +462,12 @@ export class Player {
         const dir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
         const target = this.softTarget(dir, 28, 0.6);
         const aim = target ? target.position.clone().add(new THREE.Vector3(0, target.height * 0.5, 0)).sub(hand).normalize() : dir.clone().setY(0.02).normalize();
-        spawnProjectile({ kind: 'bolt', owner: 'player', from: hand, vel: aim.multiplyScalar(26), damage: Math.round(26 * this.mult), splash: 2.4, size: 0.32, homing: target, life: 2.5 });
+        spawnProjectile({ kind: 'bolt', owner: 'player', from: hand, vel: aim.clone().multiplyScalar(26), damage: Math.round(26 * this.mult), splash: 2.4, size: 0.32, homing: target, life: 2.5 });
+        // level 4: twin side bolts that curve in on nearby foes
+        if (progress.level >= 4) for (const a of [-0.28, 0.28]) {
+          const side = this.softTarget(aim.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a * 2).setY(0).normalize(), 22, 0.7);
+          spawnProjectile({ kind: 'bolt', owner: 'player', from: hand, vel: aim.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(24), damage: Math.round(16 * this.mult), splash: 1.8, size: 0.24, homing: side ?? target, life: 2.2 });
+        }
         flashLight(hand, FIRE[1], 8, 0.2);
       }
       if (a.move === 'cast' && u < 0.46 && rng() < 0.4) fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 1, 0.05, 0.1);
@@ -547,7 +552,7 @@ export class Player {
       if (L.landed < 0 && this.grounded && L.t > 0.25) {
         L.landed = L.t;
         this.vel.set(0, 0, 0);
-        this.groundSlam(5.5, 34, true);
+        this.groundSlam(progress.level >= 10 ? 7 : 5.5, progress.level >= 10 ? 46 : 34, true);
       }
       if (L.landed >= 0 && L.t - L.landed > 0.42) this.leap = null;
     }
@@ -657,7 +662,10 @@ export class Player {
       fx.burst(c.clone().addScaledVector(d, 1), FIRE[i % 3], 1, 9, 0.16, -2);
     }
     fx.explosion(c, 3.2);
-    const hits = playerStrike(this.position, this.yaw, { damage: 30, reach: 6.5, arc: Math.PI, knock: 16, heavy: true }, this.mult);
+    // level 7: a wider, hotter nova
+    const big = progress.level >= 7;
+    if (big) { shockwave(this.position, 12, FIRE[0].clone()); fx.explosion(c, 4.2); }
+    const hits = playerStrike(this.position, this.yaw, { damage: big ? 40 : 30, reach: big ? 8.5 : 6.5, arc: Math.PI, knock: 16, heavy: true }, this.mult);
     if (hits) { this.comboHits += hits; this.comboT = 2.2; }
   }
 

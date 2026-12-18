@@ -130,8 +130,8 @@ function bakeMap() {
       const x = (i / (N - 1) * 2 - 1) * SPAN, z = (j / (N - 1) * 2 - 1) * SPAN;
       const h = heightAt(x, z);
       // hillshade from the slope toward the north-west light
-      const hx = heightAt(x + 1.5, z) - h, hz = heightAt(x, z + 1.5) - h;
-      const shade = 1 + (-hx - hz) * 0.16;
+      const hx = (heightAt(x + 4, z) - heightAt(x - 4, z)) / 2, hz = (heightAt(x, z + 4) - heightAt(x, z - 4)) / 2;
+      const shade = 1 + (-hx - hz) * 0.06;
       c.setHex(0x9bbf6a);
       const forest = Math.max(...forests.map((f) => 1 - smoothstep(f.r * 0.75, f.r * 1.05, Math.hypot(x - f.x, z - f.z))));
       c.lerp(tmp.setHex(0x4c7a3a), forest * 0.85);

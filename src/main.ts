@@ -141,7 +141,8 @@ setTravelHandler(() => { cam.yaw = game.player.yaw; snapCamera(); });
 
 const drawProgress = () => ui.progress(progress.level, progress.level >= MAX_LEVEL ? 1 : progress.xp / xpToNext(progress.level), progress.gold, progress.potions, progress.maxPotions);
 progress.onChange = drawProgress;
-progress.onLevel = (lv) => ui.banner(`Level ${lv}`, `+${HP_PER_LEVEL} max health · +5% damage`);
+const PERKS: Record<number, string> = { 4: 'Ember Bolt now looses twin seeking bolts', 7: 'Flame Nova burns wider and hotter', 10: 'Leap Slam lands with a greater blast' };
+progress.onLevel = (lv) => ui.banner(`Level ${lv}`, PERKS[lv] ?? `+${HP_PER_LEVEL} max health · +5% damage`);
 drawProgress();
 
 // ---------- Start screen ----------
