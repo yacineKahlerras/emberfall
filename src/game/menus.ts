@@ -87,14 +87,20 @@ function updateCompass() {
   const yaw = game.camYaw;
   for (const t of ticks) placeOnStrip(t.el, t.a, yaw);
   let n = 0;
+  // captions: the quest marker always, plus the one other marker closest to the middle
+  let best = -1, bestOff = 0.22, bestSigned = 0, questSigned = 9;
+  const caps: string[] = [];
   const show = (x: number, z: number, cls: string, text: string) => {
+    const i = n;
     const pn = pin(n++);
     pn.el.className = `cpin ${cls}`;
     const d = Math.hypot(x - p.x, z - p.z);
     const bearing = Math.atan2(x - p.x, z - p.z);
-    // only markers near the middle of the strip get a caption, so they never pile up
-    const centered = Math.abs(angleDelta(yaw, bearing)) < 0.22 || cls === 'quest';
-    pn.label.textContent = centered ? (text ? `${text} · ${Math.round(d)}m` : `${Math.round(d)}m`) : '';
+    const signed = angleDelta(yaw, bearing), off = Math.abs(signed);
+    caps[i] = text ? `${text} · ${Math.round(d)}m` : `${Math.round(d)}m`;
+    if (cls === 'quest') questSigned = signed;
+    else if (off < bestOff) { bestOff = off; bestSigned = signed; best = i; }
+    pn.label.textContent = '';
     placeOnStrip(pn.el, bearing, yaw);
   };
   if (questTarget.pos) show(questTarget.pos.x, questTarget.pos.z, 'quest', '');
@@ -110,6 +116,9 @@ function updateCompass() {
   const purse = pursePos();
   if (purse) show(purse.x, purse.z, 'purse', 'Your purse');
   for (let i = n; i < pinPool.length; i++) pinPool[i].el.style.display = 'none';
+  if (questTarget.pos) pinPool[0].label.textContent = caps[0];
+  // skip the second caption if it would sit right on top of the quest's
+  if (best >= 0 && !(questTarget.pos && Math.abs(bestSigned - questSigned) < 0.12)) pinPool[best].label.textContent = caps[best];
 }
 
 // ======================================================================
