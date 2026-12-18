@@ -3,7 +3,7 @@ import { scene } from '../core/engine';
 import { MARSH } from './layout';
 import { fenStone, farGroup, nearGroup } from './fen/common';
 import { registerChapelKeepOut, buildChapel, updateChapel } from './fen/chapel';
-import { registerGraveyardKeepOut, buildGraveyard } from './fen/graveyard';
+import { registerGraveyardKeepOut, buildGraveyard, updateGraveyard } from './fen/graveyard';
 import { registerWalkKeepOut, buildBoardwalks } from './fen/boardwalk';
 import { scatterFenTrees, buildTreeMeshes } from './fen/trees';
 import { buildPlants } from './fen/plants';
@@ -53,4 +53,5 @@ export function updateFen(dt: number, player: THREE.Vector3) {
   if (!near) return;
   setWispPlayer(player);
   updateChapel(time);
+  updateGraveyard(time, dt, player);
 }

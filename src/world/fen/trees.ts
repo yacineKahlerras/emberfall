@@ -135,9 +135,9 @@ function stumpGeometry(seed: number) {
 }
 const rn = (r: () => number, a: number, b: number) => a + r() * (b - a);
 
-type Kind = 'gnarl0' | 'gnarl1' | 'gnarl2' | 'willow' | 'stump';
+type Kind = 'gnarl0' | 'gnarl1' | 'gnarl2' | 'gnarl3' | 'willow' | 'stump';
 const lists: Record<Kind, { m: THREE.Matrix4[]; c: THREE.Color[] }> = {
-  gnarl0: { m: [], c: [] }, gnarl1: { m: [], c: [] }, gnarl2: { m: [], c: [] }, willow: { m: [], c: [] }, stump: { m: [], c: [] },
+  gnarl0: { m: [], c: [] }, gnarl1: { m: [], c: [] }, gnarl2: { m: [], c: [] }, gnarl3: { m: [], c: [] }, willow: { m: [], c: [] }, stump: { m: [], c: [] },
 };
 
 /** Plant one tree (also used by the graveyard). Gets a trunk collider the camera ignores. */
@@ -183,6 +183,7 @@ export function buildTreeMeshes() {
     gnarl0: () => gnarledGeometry(1, true),
     gnarl1: () => gnarledGeometry(2, false),
     gnarl2: () => gnarledGeometry(3, true),
+    gnarl3: () => gnarledGeometry(9, false),
     willow: () => willowGeometry(4),
     stump: () => stumpGeometry(5),
   };

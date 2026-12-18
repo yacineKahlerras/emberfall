@@ -12,7 +12,10 @@ import { levelDamage, usePotion, progress } from '../game/progress';
 import { lock } from '../game/lockon';
 import { spawnProjectile } from '../game/projectiles';
 import { game, type Hittable } from '../game/state';
-import { SPAWN, heightAt } from '../world/layout';
+import { SPAWN, heightAt, MARSH_WATER } from '../world/layout';
+import { waterDepthAt } from '../core/surface';
+import { waterRing } from '../world/reactive';
+import { findMantle, mantlePath, swimSurge, type MantlePlan } from '../game/traversal';
 import { ride, rideSteer, rideController, riderAction, knockOff } from './horse';
 import { KnightGear, type GearState } from './gear';
 import { bought, gearHooks, toughness, mending } from '../game/gearState';
@@ -60,6 +63,8 @@ export const ABILITIES = [
 const HALF_H = 0.5, RADIUS = 0.35;
 const WALK = 5.2, RUN = 9, GRAVITY = 28, JUMP = 9.5;
 const CHARGE_START = 0.22, CHARGE_FULL = 1.1;
+/** Swimming: start past this depth, stand again below SWIM_OUT; feet float FLOAT below the surface. */
+const SWIM_IN = 1.3, SWIM_OUT = 1.1, FLOAT = 1.1, SWIM = 2.4, SWIM_FAST = 4.1;
 const _step = new THREE.Vector3();
 
 export interface DamageOpts { ranged?: boolean; unblockable?: boolean; attacker?: { stagger(t: number, riposte?: boolean): void }; projectile?: string }
@@ -123,6 +128,18 @@ export class Player {
   readonly gear: KnightGear;
   /** Set while a calm activity (fishing) has the knight's hands full: no moving, attacks, abilities or flask. */
   held = false;
+  /** ---- rest (rest.ts): 0..1 sitting on the ground by a campfire; the rest ritual drives it. */
+  restSit = 0;
+  /** In deep water: floating at the surface, stroking along; no fighting. */
+  swimming = false;
+  private swimK = 0; // 0..1 blend of the swimming body
+  private stroke = 0; // breaststroke phase 0..1
+  private strokeMove = 0; // 0 treading .. 1 stroking forward
+  private wakeT = 0;
+  /** Hauling up onto a ledge. */
+  private mantle: (MantlePlan & { t: number; from: THREE.Vector3; planted: boolean }) | null = null;
+  private pushT = 0; // seconds spent pushing into a ledge on foot
+  get mantling() { return this.mantle !== null; }
 
   constructor() {
     scene.add(this.model.root);
@@ -262,7 +279,7 @@ export class Player {
   private die() {
     this.hp = 0;
     this.deadT = 0;
-    this.attack = this.roll = this.leap = this.drink = null;
+    this.attack = this.roll = this.leap = this.drink = this.mantle = null;
     sfx.death();
     music.stinger('death');
     game.mode = 'dead';
@@ -281,6 +298,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.vy = 0;
     this.yaw = yaw;
+    this.mantle = null;
     this.body.setTranslation({ x, y: this.position.y + HALF_H + RADIUS, z }, true);
     this.syncModel();
   }
@@ -333,6 +351,9 @@ export class Player {
     const canAct = game.mode === 'play' && this.alive && !this.held;
     const riding = ride.on;
     const act = canAct && !riding; // on horseback: no rolls, blocks, flask, abilities or combos
+    this.updateSwimState(riding);
+    // swimming or hauling up a ledge: no rolls, blocks, flask, abilities or combos either
+    const fight = act && !this.swimming && !this.mantle;
     const wish = new THREE.Vector3();
     let moveMag = 0;
     if (canAct) {
@@ -353,10 +374,10 @@ export class Player {
     for (let i = 0; i < 3; i++) this.cooldowns[i] = Math.max(0, this.cooldowns[i] - dt);
     if (!this.attack && !this.leap) { this.comboReset -= dt; if (this.comboReset <= 0) this.comboIdx = 0; }
 
-    const busy = !!(this.attack || this.roll || this.leap || this.drink);
+    const busy = !!(this.attack || this.roll || this.leap || this.drink || this.mantle);
 
     // --- Healing flask ---
-    if (act && (input.pressed('Digit4') || input.pressed('KeyH')) && !busy && this.grounded) {
+    if (fight && (input.pressed('Digit4') || input.pressed('KeyH')) && !busy && this.grounded) {
       if (this.hp >= this.maxHp) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'Already healthy', 'info');
       else if (!usePotion()) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'No potions left', 'info');
       else {
@@ -384,14 +405,14 @@ export class Player {
     if (this.flask) this.flask.visible = !!this.drink;
 
     // --- Shield (hold right mouse) ---
-    const wantBlock = act && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
+    const wantBlock = fight && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
     if (wantBlock && this.attack) this.attack = null;
     if (wantBlock && this.blockK < 0.5) this.blockAge = 0;
     this.blockAge += dt;
     this.blockK = wantBlock ? 1 : 0;
 
     // --- Dodge roll ---
-    const wantRoll = act && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC'));
+    const wantRoll = fight && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC'));
     if (wantRoll && !this.roll && !this.leap && this.grounded && (!this.attack || this.attack.t > MOVES[this.attack.move].dur * 0.35)) {
       const dir = wish.lengthSq() ? wish.clone() : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       this.roll = { t: 0, dir };
@@ -405,8 +426,8 @@ export class Player {
     }
 
     // --- Attack button: tap = combo, hold = charge ---
-    const atkDown = act && (input.isDown('Mouse0') || input.isDown('KeyF'));
-    const atkPressed = act && (input.pressed('Mouse0') || input.pressed('KeyF'));
+    const atkDown = fight && (input.isDown('Mouse0') || input.isDown('KeyF'));
+    const atkPressed = fight && (input.pressed('Mouse0') || input.pressed('KeyF'));
     if (atkPressed && !this.roll && !this.leap && !this.drink && this.blockK === 0) {
       if (this.attack) {
         if (this.attack.t > MOVES[this.attack.move].dur * 0.2) this.attack.queued = true;
@@ -425,7 +446,7 @@ export class Player {
     }
     if (this.press >= 0) {
       this.press += dt;
-      if (!atkDown || !canAct) {
+      if (!atkDown || !canAct || this.swimming) {
         // released: a tap fires the next combo move; a held charge unleashes it
         if (this.charge >= 1) this.startMove('whirl', aimDir);
         else if (this.charge > 0.3) this.startMove('heavy', aimDir);
@@ -449,7 +470,7 @@ export class Player {
     }
 
     // --- Abilities ---
-    if (act && !busy && this.blockK === 0) {
+    if (fight && !busy && this.blockK === 0) {
       if ((input.pressed('Digit1') || input.pressed('KeyR')) && this.cooldowns[0] <= 0) {
         this.cooldowns[0] = ABILITIES[0].cd * this.cdMult;
         this.startMove('cast', aimDir);
@@ -473,7 +494,7 @@ export class Player {
 
     // --- Horizontal movement ---
     const runKey = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
-    this.sprinting = !riding && runKey && wish.lengthSq() > 0 && !this.attack && !this.roll && !this.leap && this.grounded && this.blockK === 0 && this.press < 0;
+    this.sprinting = !riding && !this.swimming && !this.mantle && runKey && wish.lengthSq() > 0 && !this.attack && !this.roll && !this.leap && this.grounded && this.blockK === 0 && this.press < 0;
     const slowK = this.slowT > 0 ? 0.45 : 1;
     let speed = (this.sprinting ? RUN : WALK) * slowK;
     if (this.blockK > 0) speed = WALK * 0.45;
@@ -487,7 +508,7 @@ export class Player {
     let accel = this.grounded ? (speed > curSpeed + 0.5 ? (this.sprinting ? 6.5 : 9) : 11) : 3;
     // quick turn-around: reversing at speed plants a foot and pivots instead of drawing a wide arc
     this.pivotT = Math.max(0, this.pivotT - dt);
-    if (act && this.grounded && !busy && this.blockK === 0 && curSpeed > 4.5 && wish.lengthSq() > 0 && this.pivotT <= 0
+    if (fight && this.grounded && !busy && this.blockK === 0 && curSpeed > 4.5 && wish.lengthSq() > 0 && this.pivotT <= 0
       && (wish.x * this.vel.x + wish.z * this.vel.z) / curSpeed < -0.55) {
       this.pivotT = 0.26;
       this.vel.multiplyScalar(0.25);
@@ -568,6 +589,26 @@ export class Player {
     } else if (this.leap) {
       targetVel = this.vel.clone();
       accel = 0;
+    } else if (this.swimming) {
+      // breaststroke: a surge with each pull and kick, gliding in between; Shift strokes faster (nothing drains)
+      const fast = runKey && moveMag > 0.1;
+      const moving = moveMag > 0.1 && canAct;
+      this.strokeMove = lerp(this.strokeMove, moving ? 1 : 0, damp(moving ? 4 : 2.5, dt));
+      const before = this.stroke;
+      this.stroke = (this.stroke + dt * (moving ? (fast ? 1 / 0.85 : 1 / 1.3) : 0.5)) % 1;
+      const crossed = (at: number) => (before < at && this.stroke >= at) || (this.stroke < before && (before < at || this.stroke >= at));
+      const surge = swimSurge(this.stroke);
+      targetVel = wish.clone().multiplyScalar((fast ? SWIM_FAST : SWIM) * moveMag * lerp(1, surge, this.strokeMove));
+      accel = moving ? 3.2 : 1.4; // water drag: no sudden starts or stops
+      if (crossed(0.66)) this.strokeFx(moving ? (fast ? 1 : 0.75) : 0.3, true);
+      else if (crossed(0.08) && moving) this.strokeFx(fast ? 0.6 : 0.4, false);
+      // a wake trailing off the shoulders while moving
+      const sp = Math.hypot(this.vel.x, this.vel.z);
+      if ((this.wakeT -= dt) <= 0 && sp > 0.8) {
+        this.wakeT = 0.16;
+        const yawV = Math.atan2(this.vel.x, this.vel.z);
+        waterRing(this.position.x + Math.sin(yawV) * 0.55, this.position.z + Math.cos(yawV) * 0.55, 0.3, 0.9 + sp * 0.12, 0.8, yawV, 0.5);
+      }
     }
 
     // facing: toward input while moving; while blocking or charging, square up to the camera / target
@@ -579,34 +620,54 @@ export class Player {
         const f = t ? t.position.clone().sub(this.position).setY(0) : fwd;
         this.yaw += angleDelta(this.yaw, Math.atan2(f.x, f.z)) * damp(10, dt);
       } else if (wish.lengthSq() > 0) {
-        this.yaw += angleDelta(this.yaw, Math.atan2(wish.x, wish.z)) * damp(14, dt);
+        this.yaw += angleDelta(this.yaw, Math.atan2(wish.x, wish.z)) * damp(this.swimming ? 5 : 14, dt);
       }
     }
 
-    if (this.hurtT > 0.6) accel = 2;
+    if (this.hurtT > 0.6 && !this.swimming) accel = 2;
     if (riding) accel = rideSteer(dt, wish, runKey, this);
     if (accel > 0) {
       this.vel.x = lerp(this.vel.x, targetVel.x, damp(accel, dt));
       this.vel.z = lerp(this.vel.z, targetVel.z, damp(accel, dt));
     }
 
+    // --- Mantle: run, jump or swim into a waist-to-head-high ledge and haul yourself up onto it ---
+    if (!this.mantle && canAct && !riding && !this.attack && !this.roll && !this.leap && !this.drink && this.press < 0 && this.blockK === 0 && this.hurtT < 0.5 && wish.lengthSq() > 0) {
+      const facingOk = Math.cos(angleDelta(this.yaw, Math.atan2(wish.x, wish.z))) > 0.5;
+      const mode = this.swimming ? 'swim' : this.grounded ? 'ground' : 'air';
+      // on foot, lean on it for a moment first, so brushing past a crate doesn't vault you onto it
+      const plan = facingOk && (mode !== 'air' || this.vy < 7) ? findMantle(this.position, wish, mode, this.collider) : null;
+      this.pushT = plan && mode === 'ground' ? this.pushT + dt : 0;
+      if (plan && (mode !== 'ground' || this.pushT > 0.12 || Math.hypot(this.vel.x, this.vel.z) > 6.5)) this.startMantle(plan);
+    } else this.pushT = 0;
+
+    if (this.mantle) {
+      this.updateMantle(dt);
+    } else {
     // --- Jump & gravity ---
-    if (act && input.pressed('Space') && this.grounded && !this.attack && !this.roll && !this.leap) {
+    if (act && !this.swimming && input.pressed('Space') && this.grounded && !this.attack && !this.roll && !this.leap) {
       this.vy = JUMP;
       this.grounded = false;
       sfx.jump();
       fx.dust(this.position, 6);
     }
-    this.vy -= GRAVITY * dt;
+    if (this.swimming) {
+      // float: a damped spring to the surface (a dive in plunges deep, then bobs back up), a gentle swell
+      const bob = Math.sin(performance.now() * 0.0021) * 0.035;
+      this.vy += ((MARSH_WATER - FLOAT + bob - this.position.y) * 26 - this.vy * 9) * dt;
+    } else this.vy -= GRAVITY * dt;
 
     // --- Collide & move ---
     const desired = { x: this.vel.x * dt, y: this.vy * dt, z: this.vel.z * dt };
     // mounted: a gentler slope limit, and the horse shoulders through people rather than snagging on them
     const ctl = riding ? rideController : charController;
+    if (this.swimming) ctl.disableSnapToGround(); // the controller is shared: restored right after
     ctl.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, riding ? isScenery : undefined);
+    if (this.swimming) ctl.enableSnapToGround(0.5);
     const mv = ctl.computedMovement();
     const wasGrounded = this.grounded;
-    this.grounded = ctl.computedGrounded();
+    this.grounded = ctl.computedGrounded() && !this.swimming;
+    if (this.swimming) this.airTop = this.position.y; // no landing thump when you wade out
     if (!this.grounded) this.airTop = wasGrounded ? this.position.y : Math.max(this.airTop, this.position.y);
     if (this.grounded && this.vy < 0) {
       if (!wasGrounded && !riding) {
@@ -630,6 +691,7 @@ export class Player {
     if (next.y < heightAt(next.x, next.z) - 2) next.y = heightAt(next.x, next.z) + HALF_H + RADIUS; // safety net
     this.body.setNextKinematicTranslation(next);
     this.position.set(next.x, next.y - HALF_H - RADIUS, next.z);
+    }
 
     // plunge attack lands
     if (this.plunge && this.grounded) {
@@ -677,18 +739,29 @@ export class Player {
       action = samplePose(SWINGS.drink, u, IDLE_POSE);
       weight = 1;
     }
+    if (this.mantle) {
+      const u = Math.min(1, this.mantle.t / this.mantle.dur);
+      action = samplePose(SWINGS.mantle, u, IDLE_POSE);
+      weight = u > 0.85 ? 0.4 + 0.6 * (1 - u) / 0.15 : 1;
+    }
     if (ride.k > 0 && !this.roll && this.alive) { action = riderAction(); weight = ride.k; }
     // guard up while there's a fight about (and a few seconds after); at ease in town
     const fighting = !!(this.attack || this.leap || this.charge > 0 || this.blockK > 0 || lock.target)
       || game.enemies.some((e) => e.engaged && e.position.distanceToSquared(this.position) < 22 * 22);
-    this.combatT = fighting ? 0 : this.combatT + dt;
+    this.combatT = fighting && !this.swimming ? 0 : this.swimming ? Math.max(this.combatT, 4) + dt : this.combatT + dt;
     const idle = this.alive && !busy && !this.held && this.grounded && hspeed < 0.3 && !riding && game.mode === 'play';
     this.updateLook(dt, riding);
     const lowHp = this.alive ? clamp((0.25 - this.hp / this.maxHp) / 0.15, 0, 1) : 0;
     this.syncModel(); // place the root first so foot-plant events read this frame's position
+    this.swimK = lerp(this.swimK, this.swimming ? 1 : 0, damp(this.swimming ? 5 : 7, dt));
+    if (this.swimK < 0.02) this.swimK = 0;
+    // the blade goes on the back for the swim, and back to hand once out of the water
+    if (this.swimming) this.model.stowSword(true);
+    else if (this.swimK < 0.35) this.model.stowSword(false);
+    const mantleU = this.mantle ? this.mantle.t / this.mantle.dur : -1;
     this.model.update(dt, {
-      speed: this.roll ? 0 : hspeed,
-      grounded: this.grounded || !!this.attack,
+      speed: this.roll || this.swimK > 0.3 || this.mantle ? 0 : hspeed,
+      grounded: (this.grounded || !!this.attack) && this.swimK < 0.3 && (mantleU < 0 || mantleU > 0.8),
       action, actionWeight: weight,
       roll: this.roll ? this.roll.t : undefined,
       hurt: this.hurtT,
@@ -703,6 +776,10 @@ export class Player {
       limp: riding ? 0 : lowHp,
       fidget: idle && this.combatT > 4,
       sprint: this.sprinting ? 1 : 0,
+      swim: this.swimK,
+      stroke: this.stroke,
+      swimMove: this.strokeMove,
+      sit: this.restSit, sitY: 0.12, // ---- rest: sitting by the fire
     });
     this.syncModel();
 
@@ -731,6 +808,102 @@ export class Player {
     }
     grade.uniforms.uHurt.value = Math.max(this.alive ? 0 : 0.6, grade.uniforms.uHurt.value - dt * 1.8);
     this.gear.update(dt, this.gearState(), game.mode === 'start');
+  }
+
+  /** Into deep water and out again. Entering drops whatever the hands were doing; a fall in throws up a splash. */
+  private updateSwimState(riding: boolean) {
+    const p = this.position;
+    if (riding || !this.alive || this.mantle) { if (this.swimming && (riding || this.mantle)) this.swimming = false; return; }
+    const depth = waterDepthAt(p.x, p.z);
+    if (!this.swimming && depth > SWIM_IN && p.y < MARSH_WATER - FLOAT + 0.25) {
+      this.swimming = true;
+      this.attack = this.roll = this.leap = this.drink = null;
+      this.plunge = false;
+      this.press = -1;
+      this.charge = 0;
+      this.chargeFull = false;
+      this.blockK = 0;
+      this.landT = 0;
+      this.stroke = 0.85;
+      // a jump or fall in: a plunge and a splash, deeper and louder the harder you hit the water
+      const hit = clamp(-this.vy / 12, 0, 1);
+      _step.set(p.x, MARSH_WATER + 0.05, p.z);
+      for (let i = 0; i < 6 + hit * 18; i++) fx.splash(_step);
+      for (let i = 0; i < 2 + hit * 12; i++) fx.water(_step);
+      waterRing(p.x, p.z, 0.3, 1.6 + hit * 1.4, 1.6);
+      if (hit > 0.3) waterRing(p.x, p.z, 0.2, 2.6 + hit, 2.2);
+      sfx.wade(1.2, 0.6 + hit);
+      if (hit > 0.5) rumble(0.3 * hit, 0.15, 120);
+    } else if (this.swimming && (depth < SWIM_OUT || p.y > MARSH_WATER - 0.4)) {
+      this.swimming = false;
+      this.vy = Math.min(this.vy, 0);
+    }
+  }
+
+  /** One stroke's splash: rings and droplets at the hands (pull) or a ring and churn off the kick. */
+  private strokeFx(k: number, kick: boolean) {
+    const p = this.position, s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    if (kick) {
+      waterRing(p.x - s * 0.5, p.z - c * 0.5, 0.2, 0.9 + k * 0.7, 1.4);
+      _step.set(p.x - s * 0.7, MARSH_WATER + 0.03, p.z - c * 0.7);
+      for (let i = 0; i < 2 + k * 5; i++) fx.splash(_step);
+      sfx.wade(1.1, 0.3 + k * 0.5);
+    } else {
+      for (const side of [-0.35, 0.35]) {
+        const x = p.x + s * 0.75 + c * side, z = p.z + c * 0.75 - s * side;
+        waterRing(x, z, 0.08, 0.55 + k * 0.3, 1.1);
+        _step.set(x, MARSH_WATER + 0.03, z);
+        for (let i = 0; i < 1 + k * 3; i++) fx.splash(_step);
+      }
+      sfx.wade(0.9, 0.15 + k * 0.3);
+    }
+  }
+
+  private startMantle(plan: MantlePlan) {
+    this.mantle = { ...plan, t: 0, from: this.position.clone(), planted: false };
+    this.yaw = Math.atan2(plan.dir.x, plan.dir.z);
+    this.attack = this.roll = this.leap = this.drink = null;
+    this.vel.set(0, 0, 0);
+    this.vy = 0;
+    this.pushT = 0;
+    this.swimming = false;
+    sfx.jump();
+    if (plan.fromWater) {
+      _step.set(this.position.x, MARSH_WATER + 0.05, this.position.z);
+      for (let i = 0; i < 10; i++) fx.splash(_step);
+      waterRing(this.position.x, this.position.z, 0.3, 1.8, 1.6);
+      sfx.wade(1.1, 0.8);
+    }
+  }
+
+  /** The haul up: a scripted path (kinematic, the end spot was checked for room), then control comes back. */
+  private updateMantle(dt: number) {
+    const M = this.mantle!;
+    M.t += dt;
+    const u = Math.min(1, M.t / M.dur);
+    mantlePath(M.from, M.to, u, this.position);
+    // the hands land on the edge
+    if (!M.planted && u > 0.22) {
+      M.planted = true;
+      _step.copy(M.to).addScaledVector(M.dir, -0.25);
+      emitStep(_step, 0.45, 'player');
+      fx.dust(_step, 3);
+      rumble(0.15, 0.25, 60);
+    }
+    this.grounded = false;
+    this.vy = 0;
+    this.airTop = this.position.y;
+    this.body.setNextKinematicTranslation({ x: this.position.x, y: this.position.y + HALF_H + RADIUS, z: this.position.z });
+    if (u >= 1) {
+      // feet on top: a step to finish, and a little carry forward into whatever comes next
+      this.mantle = null;
+      this.grounded = true;
+      this.vy = -1;
+      this.landT = Math.max(this.landT, 0.32);
+      this.vel.copy(M.dir).multiplyScalar(2.2);
+      _step.set(this.position.x, this.position.y + 0.03, this.position.z);
+      emitStep(_step, 0.7, 'player');
+    }
   }
 
   /** Landing impact for leap and plunge attacks. */

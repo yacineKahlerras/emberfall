@@ -93,7 +93,7 @@ const EASE: Record<Ease, (t: number) => number> = {
  * load, the free arm counter-balances.
  */
 export type SwingName = 'slashR' | 'slashL' | 'overhead' | 'slam' | 'sweep' | 'thrust' | 'spin' | 'rising' | 'charge' | 'whirl'
-  | 'cast' | 'nova' | 'leap' | 'drink' | 'throwR' | 'bow' | 'staff' | 'staffSlam' | 'bash' | 'lunge' | 'roar' | 'grab';
+  | 'cast' | 'nova' | 'leap' | 'drink' | 'throwR' | 'bow' | 'staff' | 'staffSlam' | 'bash' | 'lunge' | 'roar' | 'grab' | 'mantle';
 export const SWINGS: Record<SwingName, Key[]> = {
   // Lunging stab: draw the blade back along the hip, drive the right shoulder through
   thrust: [
@@ -249,6 +249,14 @@ export const SWINGS: Record<SwingName, Key[]> = {
     { t: 0.78, e: 'io', p: { sx: -0.55, wr: 1.45, tp: 0.5, crouch: 0.28 } },
     { t: 1, e: 'io', p: { ...IDLE_POSE } },
   ],
+  // Mantling a ledge: both hands reach up and plant on the edge, the body is hauled up over them, the arms
+  // lock out pushing down, then the knight straightens up on top
+  mantle: [
+    { t: 0, p: { sx: -2.45, sy: 0, sz: -0.22, el: -0.4, wr: 0.25, wt: 0, lx: -2.45, ly: 0, lz: 0.22, lel: -0.4, ty: 0, tp: 0.2, tr: 0, hy: 0, crouch: 0.04, stance: 0 } },
+    { t: 0.28, e: 'out', p: { sx: -1.7, sz: -0.32, el: -1.25, lx: -1.7, lz: 0.32, lel: -1.25, tp: 0.6, crouch: 0.22 } },
+    { t: 0.62, e: 'io', p: { sx: -0.3, sz: -0.4, el: -0.2, wr: 0.6, lx: -0.3, lz: 0.4, lel: -0.2, tp: 0.5, crouch: 0.3 } },
+    { t: 1, e: 'io', p: { ...IDLE_POSE } },
+  ],
   // Golem: both fists up then down
   slam: [
     { t: 0, p: { sx: -1, lx: -1, el: -0.3, lel: -0.3, tp: 0, stance: 0.6 } },
@@ -306,7 +314,37 @@ export interface AnimState {
   speak?: number; // 0..1 lips moving
   nod?: number; // extra head nod (+ = down), e.g. a listener agreeing
   sprint?: number; // 0..1 extra forward lean when sprinting
+  // --- swimming (all optional) ---
+  swim?: number; // 0..1 blend into the swimming body: pitched forward in the water, arms and legs stroking
+  stroke?: number; // 0..1 breaststroke phase: 0 glide, ~0.3 outsweep, ~0.5 hands under the chin, ~0.65 kick, 0.8 reach
+  swimMove?: number; // 0 treading water on the spot .. 1 stroking forward
 }
+
+const SWIM_ARM: { t: number; sx: number; sz: number; el: number }[] = [
+  { t: 0, sx: -2.35, sz: -0.12, el: -0.1 }, // glide: arms reaching out ahead
+  { t: 0.3, sx: -1.75, sz: -1.05, el: -0.5 }, // outsweep: hands part wide
+  { t: 0.48, sx: -0.95, sz: -0.4, el: -2.05 }, // insweep: elbows in, hands under the chest
+  { t: 0.62, sx: -1.45, sz: -0.12, el: -1.75 }, // hands together under the chin
+  { t: 0.8, sx: -2.35, sz: -0.12, el: -0.1 }, // shoot forward
+  { t: 1, sx: -2.35, sz: -0.12, el: -0.1 },
+];
+const SWIM_LEG: { t: number; x: number; z: number; k: number; f: number }[] = [
+  { t: 0, x: 0.12, z: 0.05, k: 0.12, f: 0.7 }, // legs long and together, toes pointed
+  { t: 0.42, x: 0.1, z: 0.07, k: 0.25, f: 0.6 },
+  { t: 0.6, x: -0.6, z: 0.32, k: 1.95, f: -0.35 }, // heels drawn up, knees out
+  { t: 0.72, x: 0.0, z: 0.55, k: 0.45, f: 0.2 }, // the whip kick: feet sweep out and back
+  { t: 0.86, x: 0.15, z: 0.04, k: 0.1, f: 0.75 }, // and snap together
+  { t: 1, x: 0.12, z: 0.05, k: 0.12, f: 0.7 },
+];
+function sampleKeys<T extends { t: number }>(keys: T[], u: number, out: Record<string, number>) {
+  let i = 1;
+  while (i < keys.length - 1 && u > keys[i].t) i++;
+  const a = keys[i - 1] as unknown as Record<string, number>, b = keys[i] as unknown as Record<string, number>;
+  const k = EASE.io(clamp((u - a.t) / (b.t - a.t), 0, 1));
+  for (const key in a) if (key !== 't') out[key] = lerp(a[key], b[key], k);
+  return out;
+}
+const _arm: Record<string, number> = {}, _leg: Record<string, number> = {};
 
 /** Per-character gait personality. */
 export interface GaitStyle { stoop: number; swing: number; bounce: number; cadence: number }
@@ -395,6 +433,8 @@ export class Humanoid {
   private mouthOpen = 0;
   private speakT = 0;
   private waveT = 0;
+  private stowed = false;
+  private swimBob = 0;
 
   constructor(public look: Look, public scale = 1) {
     const L = look;
@@ -639,6 +679,25 @@ export class Humanoid {
 
   get head() { return this.rig.head; }
 
+  /**
+   * Sling the longsword across the back (along the baldric, hilt over the right shoulder) or put it back in the
+   * hand. Swimming stows it. Only for the knight's longsword; staffs and bows stay put.
+   */
+  stowSword(on: boolean) {
+    if (!this.sword || !this.swordParts || on === this.stowed) return;
+    this.stowed = on;
+    if (on) {
+      this.rig.torso.add(this.sword);
+      this.sword.position.set(-0.17, 0.5, -0.27);
+      this.sword.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0.42, -0.9, -0.08).normalize());
+    } else {
+      this.rig.handR.add(this.sword);
+      this.sword.position.set(0, -0.055, 0.02);
+      this.sword.rotation.set(0, 0, 0);
+    }
+  }
+  get swordStowed() { return this.stowed; }
+
   /** Spectral look: translucent and softly glowing (wraiths). */
   ghostly(color: number, opacity = 0.55) {
     for (const m of this.materials) {
@@ -678,6 +737,43 @@ export class Humanoid {
     leg.rotation.set(-(alpha + beta), 0, 0);
     knee.rotation.x = bend;
     foot.rotation.x = pitch - leg.rotation.x - bend;
+  }
+
+  /** Blend the whole body toward the swimming pose by w (after the land pose is built, so it overrides it). */
+  private swimPose(w: number, u: number, m: number, dt: number) {
+    const r = this.rig;
+    const L = (a: number, b: number) => lerp(a, b, w);
+    sampleKeys(SWIM_ARM, u, _arm);
+    sampleKeys(SWIM_LEG, u, _leg);
+    // treading water: forearms sculling side to side in front, an easy alternating eggbeater kick
+    const tt = this.t * 3.1;
+    const tread = { sx: -0.95 + Math.sin(tt) * 0.12, sz: -0.55 + Math.sin(tt) * 0.3, el: -0.95 };
+    const arm = { sx: lerp(tread.sx, _arm.sx, m), sz: lerp(tread.sz, _arm.sz, m), el: lerp(tread.el, _arm.el, m) };
+    // the chest lifts to breathe as the hands sweep in, and lies flat again in the glide
+    const lift = Math.sin(clamp((u - 0.25) / 0.45, 0, 1) * Math.PI);
+    const pitch = lerp(0.28, 0.86 - lift * 0.24, m);
+    this.swimBob = lerp(this.swimBob, (lift * 0.07 - 0.02) * m, damp(8, dt));
+    r.body.position.set(L(r.body.position.x, 0), L(r.body.position.y, REST_HIP + this.swimBob), L(r.body.position.z, -0.15 * m));
+    r.body.rotation.set(L(r.body.rotation.x, pitch), r.body.rotation.y * (1 - w), r.body.rotation.z * (1 - w) + Math.sin(this.t * 1.3) * 0.03 * w);
+    r.hips.rotation.set(L(r.hips.rotation.x, 0), r.hips.rotation.y * (1 - w), r.hips.rotation.z * (1 - w));
+    r.torso.rotation.set(L(r.torso.rotation.x, 0.04 - lift * 0.08 * m), r.torso.rotation.y * (1 - w), r.torso.rotation.z * (1 - w));
+    // head up, eyes on where you're going: undo the body's pitch
+    r.neck.rotation.x = L(r.neck.rotation.x, -pitch * 0.5);
+    r.head.rotation.x = L(r.head.rotation.x, -pitch * 0.45 + 0.05);
+    r.armR.rotation.set(L(r.armR.rotation.x, arm.sx), L(r.armR.rotation.y, 0), L(r.armR.rotation.z, arm.sz));
+    r.armL.rotation.set(L(r.armL.rotation.x, arm.sx), L(r.armL.rotation.y, 0), L(r.armL.rotation.z, -arm.sz));
+    r.elbowR.rotation.x = L(r.elbowR.rotation.x, arm.el);
+    r.elbowL.rotation.x = L(r.elbowL.rotation.x, arm.el);
+    r.handR.rotation.set(L(r.handR.rotation.x, 0.15), L(r.handR.rotation.y, 0), 0);
+    const legs = [[r.legR, r.kneeR, r.footR, -1, 0], [r.legL, r.kneeL, r.footL, 1, Math.PI]] as const;
+    for (const [leg, knee, foot, sd, off] of legs) {
+      const e = Math.sin(this.t * 4.2 + off);
+      const lx = lerp(-0.45 + e * 0.3, _leg.x, m), lz = lerp(0.22, _leg.z, m), kn = lerp(1.1 + e * 0.45, _leg.k, m), fp = lerp(0.1, _leg.f, m);
+      leg.rotation.set(L(leg.rotation.x, lx), leg.rotation.y * (1 - w), L(leg.rotation.z, sd * lz));
+      knee.rotation.x = L(knee.rotation.x, kn);
+      foot.rotation.x = L(foot.rotation.x, fp);
+    }
+    this.hipY = r.body.position.y;
   }
 
   /** Pick and play an idle fidget (look around, roll shoulders, stretch, check the blade, shift weight). */
@@ -904,7 +1000,7 @@ export class Humanoid {
     this.prevHip = this.hipY;
     this.swayV += (-this.swayX * 160 - this.swayV * 9 - clamp(hipVel, -3, 3) * 2.2) * dt;
     this.swayX = clamp(this.swayX + this.swayV * dt, -0.2, 0.2);
-    if (blade && this.sword) this.sword.rotation.x = this.swayX * (1 - actW) * (1 - blockK);
+    if (blade && this.sword && !this.stowed) this.sword.rotation.x = this.swayX * (1 - actW) * (1 - blockK);
     if (this.shield && this.shieldMesh) {
       this.blockW = lerp(this.blockW, blockK, damp(16, dt));
       // carried flat against the forearm, point down; turned to face forward when blocking
@@ -1017,6 +1113,10 @@ export class Humanoid {
       }
     }
 
+    // swimming: the body lies forward in the water, breaststroke arms and a frog kick (or treading on the spot)
+    const swimW = s.dead === undefined && s.roll === undefined ? s.swim ?? 0 : 0;
+    if (swimW > 0) this.swimPose(swimW, s.stroke ?? 0, s.swimMove ?? 0, dt);
+
     // riding: blend the legs into the seat (the root sits on the saddle)
     const seat = s.dead === undefined && s.roll === undefined ? s.seated ?? 0 : 0;
     if (seat > 0) {
@@ -1061,7 +1161,7 @@ export class Humanoid {
     if (this.cape) {
       const c = this.cape;
       const flutter = Math.sin(this.t * 9) * 0.05 * (0.3 + moveAmt) + Math.sin(this.t * 13.7 + 1) * 0.035 * gust;
-      const want = 0.08 + moveAmt * 0.35 + run * 0.35 + flutter + (s.grounded ? 0 : 0.6) - Math.min(0, P.tp) * 0.5 + seat * 0.45
+      const want = 0.08 + moveAmt * 0.35 + run * 0.35 + flutter + (s.grounded ? 0 : 0.6 - 0.75 * (s.swim ?? 0)) - Math.min(0, P.tp) * 0.5 + seat * 0.45
         + clamp(this.acc * 0.018, -0.15, 0.3) + Math.max(0, -windFwd) * 0.22 - Math.max(0, windFwd) * 0.05;
       this.capeV += ((want - c.rotation.x) * 70 - this.capeV * 8) * dt;
       c.rotation.x = clamp(c.rotation.x + this.capeV * dt, -0.05, 1.5);

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { batch, hdr } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { flame } from '../structures';
@@ -7,6 +6,9 @@ import { GRAVEYARD } from '../layout';
 import { reserve } from '../nature';
 import { addKeepOut, beamGeo, fenStone, gy, ignoreCam, pickR, quatY, rand, rr, toWorld } from './common';
 import { addFenTree } from './trees';
+import { buildStones, marker, perches, randomTilt, type StoneKind } from './stones';
+import { buildTributes, candleCluster, tribute, updateTributes, wiltedBunch } from './tributes';
+import { buildCrows, placeCrows, updateCrows } from './crows';
 
 /**
  * Hollow Rest: a walled-in-iron graveyard on the fen's edge. Gate to the west (toward the road),
@@ -71,20 +73,29 @@ function stonePost(x: number, z: number, big = false) {
     fenStone.cyl(0.12, 0.2, 0.14, 8, c, x, g + h + 0.2, z);
   } else fenStone.add(new THREE.ConeGeometry(0.33, 0.32, 4), c, { x, y: g + h + 0.3, z }, [0, Math.PI / 4, 0]);
   ignoreCam(staticBox(x, g + h / 2, z, w / 2, h / 2, w / 2));
+  return new THREE.Vector3(x, g + h + (big ? 0.66 : 0.46), z);
 }
+/** Tops of the fence's stone posts (crows like them). */
+const postTops: THREE.Vector3[] = [], gateTops: THREE.Vector3[] = [];
 
-function fenceRun(ax: number, az: number, bx: number, bz: number, leanAt = -1) {
+function fenceRun(ax: number, az: number, bx: number, bz: number, leanAt = -1, gapAt = -1) {
   const len = Math.hypot(bx - ax, bz - az);
   const n = Math.max(1, Math.ceil(len / 4.2));
   for (let i = 0; i < n; i++) {
     const t0 = i / n, t1 = (i + 1) / n;
     const pa: [number, number] = [ax + (bx - ax) * t0, az + (bz - az) * t0], pb: [number, number] = [ax + (bx - ax) * t1, az + (bz - az) * t1];
     const dx = (pb[0] - pa[0]) / (len / n), dz = (pb[1] - pa[1]) / (len / n);
+    if (i > 0) postTops.push(stonePost(pa[0], pa[1]));
+    if (i === gapAt) {
+      // the panel has come away and lies rusting in the grass: a gap you can step through
+      const w = len / n - 0.7;
+      gateLeaf(pa[0] + dx * 0.35 - dz * 0.6, pa[1] + dz * 0.35 + dx * 0.6, dx * Math.cos(0.25) - dz * Math.sin(0.25), dz * Math.cos(0.25) + dx * Math.sin(0.25), w, { flat: true });
+      continue;
+    }
     fencePanel(pa[0] + dx * 0.25, pa[1] + dz * 0.25, pb[0] - dx * 0.25, pb[1] - dz * 0.25, i === leanAt ? 0.2 : rr(-0.025, 0.025));
-    if (i > 0) stonePost(pa[0], pa[1]);
+    const g = (gy(pa[0], pa[1]) + gy(pb[0], pb[1])) / 2;
+    ignoreCam(staticBox((pa[0] + pb[0]) / 2, g + 0.8, (pa[1] + pb[1]) / 2, len / n / 2, 0.8, 0.07, quatY(Math.atan2(-dz, dx))));
   }
-  const g = (gy(ax, az) + gy(bx, bz)) / 2;
-  ignoreCam(staticBox((ax + bx) / 2, g + 0.8, (az + bz) / 2, len / 2, 0.8, 0.07, quatY(Math.atan2(-(bz - az), bx - ax))));
 }
 
 function gateLeaf(hx: number, hz: number, dirX: number, dirZ: number, width: number, opts: { lean?: number; flat?: boolean } = {}) {
@@ -112,15 +123,16 @@ function gateLeaf(hx: number, hz: number, dirX: number, dirZ: number, width: num
 }
 
 function buildFence() {
-  fenceRun(X0, Z0, X1, Z0, 3);                // north, one panel sagging outward
-  fenceRun(X0, Z1, X1, Z1);                   // south
+  fenceRun(X0, Z0, X1, Z0, 3, 5);             // north, one panel sagging outward, one fallen
+  fenceRun(X0, Z1, X1, Z1, -1, 2);            // south, a panel down
   fenceRun(X0, Z0, X0, WEST_GATE[0]);
   fenceRun(X0, WEST_GATE[1], X0, Z1);
   fenceRun(X1, Z0, X1, EAST_GATE[0]);
   fenceRun(X1, EAST_GATE[1], X1, Z1, 1);
-  for (const [x, z] of [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]]) stonePost(x, z, true);
+  for (const [x, z] of [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]]) postTops.push(stonePost(x, z, true));
   // west gate: tall pillars, an iron arch with a nameplate, both leaves swung in
-  for (const z of WEST_GATE) stonePost(X0, z, true);
+  gateTops.push(...WEST_GATE.map((z) => stonePost(X0, z, true)));
+  postTops.push(...gateTops);
   const g = gy(X0, GZ);
   for (const [r, tube] of [[1.6, 0.04], [1.38, 0.03]] as const) {
     batch.add(new THREE.TorusGeometry(r, tube, 4, 20, Math.PI), IRON, { x: X0, y: g + 2.45, z: GZ }, [0, Math.PI / 2, 0]);
@@ -141,59 +153,17 @@ function buildFence() {
 }
 
 // ---------- headstones ----------
-type Kind = 'round' | 'cross' | 'obelisk' | 'gothic' | 'broken' | 'small' | 'celtic';
-const geoCache = new Map<string, THREE.BufferGeometry>();
-function stoneGeo(kind: Kind) {
-  const hit = geoCache.get(kind);
-  if (hit) return hit;
-  const P: THREE.BufferGeometry[] = [];
-  const B = (w: number, h: number, d: number, x: number, y: number, z = 0) => P.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-  const halfDisc = (r: number, d: number, y: number) => P.push(new THREE.CylinderGeometry(r, r, d, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, y, 0));
-  switch (kind) {
-    case 'round': B(0.86, 0.14, 0.32, 0, 0.07); B(0.7, 0.8, 0.16, 0, 0.47); halfDisc(0.35, 0.16, 0.87); break;
-    case 'small': B(0.5, 0.42, 0.15, 0, 0.21); halfDisc(0.25, 0.15, 0.42); break;
-    case 'gothic': {
-      B(0.8, 0.16, 0.34, 0, 0.08); B(0.62, 1.0, 0.15, 0, 0.58);
-      P.push(new THREE.ConeGeometry(0.44, 0.4, 4).rotateY(Math.PI / 4).scale(1, 1, 0.26).translate(0, 1.28, 0));
-      break;
-    }
-    case 'cross': B(0.62, 0.28, 0.42, 0, 0.14); B(0.15, 1.35, 0.13, 0, 0.95); B(0.66, 0.14, 0.13, 0, 1.25); break;
-    case 'celtic':
-      B(0.6, 0.3, 0.42, 0, 0.15); B(0.16, 1.45, 0.14, 0, 1.0); B(0.68, 0.15, 0.14, 0, 1.33);
-      P.push(new THREE.TorusGeometry(0.22, 0.04, 4, 14).translate(0, 1.33, 0));
-      break;
-    case 'obelisk':
-      B(0.85, 0.35, 0.85, 0, 0.175); B(0.62, 0.55, 0.62, 0, 0.62); B(0.7, 0.1, 0.7, 0, 0.94);
-      P.push(new THREE.CylinderGeometry(0.17, 0.25, 1.7, 4).rotateY(Math.PI / 4).translate(0, 1.84, 0));
-      P.push(new THREE.ConeGeometry(0.17, 0.3, 4).rotateY(Math.PI / 4).translate(0, 2.84, 0));
-      break;
-    case 'broken': {
-      B(0.86, 0.14, 0.32, 0, 0.07); B(0.7, 0.42, 0.16, 0, 0.35);
-      P.push(new THREE.BoxGeometry(0.3, 0.16, 0.16).rotateZ(0.5).translate(-0.2, 0.58, 0));
-      P.push(new THREE.BoxGeometry(0.2, 0.12, 0.16).rotateZ(-0.4).translate(0.22, 0.6, 0));
-      break;
-    }
-  }
-  const g = mergeGeometries(P.map((p) => p.toNonIndexed()))!;
-  geoCache.set(kind, g);
-  return g;
-}
-const HALF: Record<Kind, [number, number, number]> = {
-  round: [0.4, 0.55, 0.15], small: [0.25, 0.35, 0.1], gothic: [0.38, 0.72, 0.16], cross: [0.32, 0.7, 0.2],
-  celtic: [0.32, 0.78, 0.2], obelisk: [0.42, 1.5, 0.42], broken: [0.4, 0.35, 0.15],
-};
+/** The headstone kinds for an ordinary grave, roughly in proportion. */
+const HEAD_KINDS: StoneKind[] = ['round', 'gothic', 'cross', 'tablet', 'small', 'celtic', 'broken', 'round', 'scroll', 'gothic', 'column', 'cross', 'tablet', 'broken', 'celtic', 'round', 'obelisk', 'scroll', 'small'];
 
-function headstone(kind: Kind, x: number, z: number, rotY: number) {
-  const g = gy(x, z);
-  const tilt: [number, number, number] = kind === 'obelisk' ? [rr(-0.03, 0.03), rotY, rr(-0.03, 0.03)] : [rr(-0.16, 0.12), rotY, rr(-0.12, 0.12)];
-  if (rand() < 0.15 && kind !== 'obelisk') tilt[0] = rr(0.22, 0.32) * (rand() < 0.5 ? -1 : 1); // badly listing
-  fenStone.add(stoneGeo(kind), pickR(STONES), { x, y: g - 0.06, z }, tilt);
-  const [hx, hy, hz] = HALF[kind];
-  ignoreCam(staticBox(x, g + hy, z, hx, hy, hz, quatY(rotY)));
+function headstone(kind: StoneKind, x: number, z: number, rotY: number) {
+  const s = kind === 'small' ? rr(1.05, 1.2) : rr(1.12, 1.32);
+  const tilt = randomTilt(kind);
+  marker(kind, x, z, rotY, s, tilt, kind === 'small' ? 0 : rand() < 0.2 ? rr(0.05, 0.14) : 0);
   if (kind === 'broken') {
-    // the snapped-off top lies face up in front
-    const [fx, fz] = toWorld(x, z, rotY, rr(-0.2, 0.2), 0.55);
-    fenStone.add(new THREE.BoxGeometry(0.62, 0.4, 0.15), pickR(STONES), { x: fx, y: g + 0.05, z: fz }, [-Math.PI / 2 + 0.08, rotY + rr(-0.4, 0.4), 0]);
+    // the snapped-off top lies in the grass in front
+    const [fx, fz] = toWorld(x, z, rotY, rr(-0.25, 0.25), 0.7);
+    marker('shard', fx, fz, rotY + rr(-0.5, 0.5) + Math.PI, s, [rr(-0.08, 0.08), rr(-0.08, 0.08)]);
   }
 }
 
@@ -213,8 +183,7 @@ function mound(x: number, z: number, rotY: number, fresh: boolean) {
   if (rand() < 0.2) {
     // wilted flowers left by someone who still remembers
     const [fx, fz] = toWorld(x, z, rotY, rr(-0.2, 0.2), rr(-0.3, 0.3));
-    for (let k = 0; k < 5; k++) batch.add(new THREE.SphereGeometry(0.05, 5, 3), pickR([0x5a1f2a, 0x3e2440, 0x6a5a2a]), { x: fx + rr(-0.12, 0.12), y: g + 0.18, z: fz + rr(-0.12, 0.12) });
-    batch.add(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 3), 0x3f4a26, { x: fx, y: g + 0.1, z: fz }, [0, 0, 1.3]);
+    wiltedBunch(fx, fz, rotY + rr(-0.6, 0.6), gy(fx, fz) + 0.1);
   }
 }
 
@@ -403,12 +372,20 @@ export function buildGraveyard() {
   }
   angel(GX, GZ, -Math.PI / 2);
   mausoleum(GX + 7.5, GZ + 8.3, Math.PI);
+  // dead trees: one twisted oak inside the fence, more crowding round it outside
   addFenTree('gnarl0', X0 + 3.3, Z1 - 2.6, 1.55, 0.8, 0.03);
+  addFenTree('gnarl3', GX + 0.3, Z0 + 1.6, 1.35, 2.2, 0.05);
+  addFenTree('gnarl3', X0 - 3.5, Z0 - 2.5, 1.5, 4.1, 0.09);
+  addFenTree('gnarl1', X1 + 3.2, Z1 + 2.6, 1.3, undefined, 0.1);
+  addFenTree('gnarl2', GX - 4, Z1 + 3.4, 1.2, undefined, 0.08);
 
   // rows of graves on both sides of the path, stones at the head, facing the path
   const cols = [GX - 9.8, GX - 6.4, GX - 3, GX + 3, GX + 6.4, GX + 9.8];
-  const kinds: Kind[] = ['round', 'gothic', 'cross', 'round', 'small', 'celtic', 'broken', 'round', 'obelisk', 'gothic', 'small', 'cross', 'round', 'broken', 'celtic', 'gothic', 'obelisk', 'round', 'small'];
   const open: Record<string, 'shovel' | 'lid' | 'none'> = { '1,1': 'shovel', '4,0': 'lid', '2,2': 'none' };
+  // the better-off lie under tombs: a family vault, chest tombs, an urn on a pedestal
+  const tombs: Record<string, StoneKind> = { '0,0': 'vault', '3,1': 'chest', '3,2': 'chest', '2,3': 'pedestal' };
+  // and some are still visited: candles and flowers at their feet
+  const visited = new Set(['0,1', '5,1', '3,0', '1,3', '0,2', '2,0']);
   const slots: { x: number; z: number; face: number; row: number; col: number }[] = [];
   [GZ - 9.4, GZ - 5.2].forEach((z, row) => cols.forEach((x, col) => slots.push({ x, z, face: 0, row, col })));
   [GZ + 5.4, GZ + 9.6].forEach((z, r) => cols.forEach((x, col) => { if (col < 4) slots.push({ x, z, face: Math.PI, row: r + 2, col }); }));
@@ -416,12 +393,34 @@ export function buildGraveyard() {
   let k = 0;
   for (const s of slots) {
     if (s.row === 3 && s.col === 0) continue; // the dead tree stands here
+    const key = `${s.col},${s.row}`;
     const x = s.x + rr(-0.35, 0.35), z = s.z + rr(-0.2, 0.2), rot = s.face + rr(-0.12, 0.12);
-    headstone(kinds[k++ % kinds.length], x, z, rot);
+    const tomb = tombs[key];
+    if (tomb) {
+      const [tx, tz] = toWorld(s.x, s.z, s.face, 0, tomb === 'pedestal' ? 0.6 : 1.0);
+      const sc = tomb === 'pedestal' ? 1.1 : 1;
+      const base = marker(tomb, tx, tz, s.face + rr(-0.04, 0.04), sc, randomTilt(tomb));
+      if (tomb === 'chest') candleCluster(tx + rr(-0.2, 0.2), tz + rr(-0.3, 0.3), 3, base + 0.94);
+      if (tomb === 'vault') tribute(tx, tz, s.face, 1.6, 4, true);
+      if (tomb === 'pedestal') tribute(tx, tz, s.face, 0.85, 3, true);
+      continue;
+    }
+    const kind = HEAD_KINDS[k++ % HEAD_KINDS.length];
+    headstone(kind, x, z, rot);
     const [mx, mz] = toWorld(x, z, rot, 0, 1.35);
-    const o = open[`${s.col},${s.row}`];
+    const o = open[key];
     if (o) { openGrave(mx, mz, rot, o); opens.push(new THREE.Vector3(mx, gy(mx, mz), mz)); }
-    else { mound(mx, mz, rot, rand() < 0.15); mounds.push(new THREE.Vector3(mx, gy(mx, mz), mz)); }
+    else {
+      mound(mx, mz, rot, rand() < 0.15);
+      mounds.push(new THREE.Vector3(mx, gy(mx, mz), mz));
+      if (visited.has(key)) tribute(x, z, rot, kind === 'obelisk' || kind === 'column' ? 0.6 : 0.38, 2 + Math.floor(rand() * 3), rand() < 0.75);
+    }
+  }
+  // a vigil at the angel's feet
+  {
+    const [ax, az] = toWorld(GX, GZ, -Math.PI / 2, 0, 1.25);
+    candleCluster(ax, az, 5, undefined, 0.3);
+    wiltedBunch(ax + 0.35, az + 0.3, -Math.PI / 2 + 0.4);
   }
   // paupers' graves: wooden crosses squeezed in along the fence
   for (const [x, z, r] of [[X1 - 1.4, Z0 + 2.6, 0], [X0 + 1.6, GZ + 5.4, Math.PI], [X1 - 1.5, Z0 + 6.8, 0.1]]) {
@@ -435,4 +434,18 @@ export function buildGraveyard() {
 
   lanternPost(X0 + 1.6, GZ + 2.6, 0, -1);
   lanternPost(X1 - 1.0, GZ + 1.8, 0, -1);
+
+  buildStones();
+  buildTributes();
+  // crows: on the gate posts to greet you, the rest on stones, tombs and the fence
+  const center = new THREE.Vector3(GX, gy(GX, GZ), GZ);
+  placeCrows(gateTops, 2, center);
+  placeCrows([...perches, ...postTops.filter((p) => !gateTops.includes(p)), new THREE.Vector3(GX, gy(GX, GZ) + 3.92, GZ + 0.05)], 7, center);
+  buildCrows();
+}
+
+/** Candle flicker and the crows (call while the player is near the fen). */
+export function updateGraveyard(t: number, dt: number, player: THREE.Vector3) {
+  updateTributes(t);
+  updateCrows(dt, player);
 }
