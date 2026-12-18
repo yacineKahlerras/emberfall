@@ -22,7 +22,7 @@ const lakeU = {
   uLakeSize: { value: WORLD_SIZE },
   uLakeY: { value: WATER_Y },
   uLakeRain: { value: 0 },
-  uLakeSun: { value: SUN_DIR.clone() },
+  uLakeSun: { value: SUN_DIR },
   // xy = where, z = start time, w = size
   uJumps: { value: Array.from({ length: JUMPS }, () => new THREE.Vector4(0, 0, -100, 1)) },
 };

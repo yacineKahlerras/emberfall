@@ -119,6 +119,48 @@ export const grassUniforms = {
   uPlayer: { value: new THREE.Vector3() },
 };
 
+/**
+ * Cut grass: a ring buffer of recent sword cuts (xz centre, radius, time cut). Blades inside a cut collapse
+ * to stubble at once and grow back after about a minute. 32 circles is plenty: a cut is a whole swing.
+ */
+const CUTS = 32;
+const cutU = { uCuts: { value: Array.from({ length: CUTS }, () => new THREE.Vector4(0, 0, 0, -1e4)) }, uCutN: { value: 0 } };
+export const GRASS_REGROW = 60;
+const CUT_GONE = GRASS_REGROW + 20; // fully grown back
+/** Mow a circle of grass at (x, z). */
+export function cutGrass(x: number, z: number, r: number) {
+  const c = cutU.uCuts.value, t = timeUniform.value;
+  let n = cutU.uCutN.value;
+  if (n >= CUTS) { // full: drop the oldest
+    for (let i = 1; i < CUTS; i++) c[i - 1].copy(c[i]);
+    n = CUTS - 1;
+  }
+  c[n].set(x, z, r, t);
+  cutU.uCutN.value = n + 1;
+}
+/** Forget cuts that have grown back, so the shader only loops over live ones. */
+function tidyCuts() {
+  const c = cutU.uCuts.value, t = timeUniform.value;
+  let n = 0;
+  for (let i = 0; i < cutU.uCutN.value; i++) if (t - c[i].w < CUT_GONE) c[n++].copy(c[i]);
+  cutU.uCutN.value = n;
+}
+/** True when (x, z) was mown recently (still stubble). */
+export function grassCutAt(x: number, z: number) {
+  const t = timeUniform.value;
+  for (let i = 0; i < cutU.uCutN.value; i++) { const c = cutU.uCuts.value[i]; if (t - c.w < GRASS_REGROW && (x - c.x) ** 2 + (z - c.y) ** 2 < c.z * c.z * 0.8) return true; }
+  return false;
+}
+/** Grass density 0..1 at (x, z) from the baked ground map (0 before the grass is built). */
+export function grassDensity(x: number, z: number) {
+  const tex = groundMap.value;
+  if (!tex) return 0;
+  const size = tex.image.width, data = tex.image.data as unknown as Float32Array;
+  const i = Math.round((x / WORLD_SIZE + 0.5) * (size - 1)), j = Math.round((z / WORLD_SIZE + 0.5) * (size - 1));
+  if (i < 0 || j < 0 || i >= size || j >= size) return 0;
+  return data[(j * size + i) * 4 + 1];
+}
+
 function bakeGroundMap(size: number) {
   // R = height, G = grass density, B = dryness (yellow tint), A = leafy canopy overhead (falling leaves)
   const canopy = new Float32Array(size * size);
@@ -198,11 +240,13 @@ export function buildGrass() {
   lakeGround(ground);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: timeUniform, uGround: { value: ground }, uSize: { value: WORLD_SIZE }, uR: { value: GRASS_R }, ...grassUniforms, ...windU });
+    Object.assign(sh.uniforms, { uTime: timeUniform, uGround: { value: ground }, uSize: { value: WORLD_SIZE }, uR: { value: GRASS_R }, ...grassUniforms, ...windU, ...cutU });
     sh.vertexShader = `
       uniform float uTime, uSize, uR;
       uniform sampler2D uGround;
       uniform vec2 uCenter;
+      uniform vec4 uCuts[${CUTS}];
+      uniform int uCutN;
       attribute vec4 aBlade;
       varying vec4 vGrass;
       ` + WIND_GLSL + BEND_GLSL + sh.vertexShader
@@ -218,6 +262,18 @@ export function buildGrass() {
         // density test + fade out at the edge of the patch
         float keep = step(rnd, g.g) * (1.0 - smoothstep(uR * 0.72, uR * 0.98, dist));
         float hgt = (0.32 + fract(rnd * 7.31) * 0.42) * (0.75 + g.g * 0.4) * keep;
+        // mown by a sword: stubble with a ragged edge, growing back after a minute
+        float mown = 0.0;
+        for (int i = 0; i < ${CUTS}; i++) {
+          if (i >= uCutN) break;
+          vec4 cu = uCuts[i];
+          vec2 dc = wp - cu.xy;
+          float age = uTime - cu.w;
+          if (age > ${CUT_GONE}.0 || dot(dc, dc) > cu.z * cu.z) continue;
+          float edge = 1.0 - smoothstep(cu.z * 0.6, cu.z, length(dc) + (fract(rnd * 13.7) - 0.5) * 0.6);
+          mown = max(mown, edge * (1.0 - smoothstep(${GRASS_REGROW - 5}.0, ${CUT_GONE}.0, age + fract(rnd * 5.3) * 12.0)));
+        }
+        hgt *= 1.0 - mown * (0.82 - fract(rnd * 3.1) * 0.12);
         float c = cos(aBlade.z), s = sin(aBlade.z);
         vec3 p = vec3(position.x * c, position.y * hgt, position.x * s);
         float t = position.y;
@@ -256,8 +312,10 @@ export function buildGrass() {
 /** Baked ground map (R height, G grass, B dryness, A canopy), shared with the lake and the ambient particles. */
 export const groundMap = { value: null as THREE.DataTexture | null };
 
+let cutTidy = 0;
 export function updateGrass(center: THREE.Vector3, player: THREE.Vector3) {
   grassUniforms.uCenter.value.set(center.x, center.z);
   grassUniforms.uPlayer.value.copy(player);
   setBender(0, player.x, player.y, player.z, 1.5); // the player always parts the grass; life.ts fills the other slots
+  if (cutU.uCutN.value && (cutTidy += 1) > 60) { cutTidy = 0; tidyCuts(); } // drop grown-back cuts
 }

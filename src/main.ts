@@ -27,6 +27,7 @@ import { spawnDog, updateDog, dog } from './actors/dog';
 import { buildHorse, updateHorse, horseDebug } from './actors/horse';
 import { buildCrypt, updateCrypt, inCrypt } from './world/crypt';
 import { buildWeather, updateWeather, forceWeather, weather } from './world/weather';
+import { daylight, setTimeOfDay, GOLDEN_HOUR } from './world/atmosphere';
 import { buildFishing, updateFishing } from './game/fishing';
 import { buildSecrets, updateSecrets, secrets } from './game/secrets';
 import { buildLife, updateLife } from './world/life';
@@ -38,6 +39,8 @@ import { updateProjectiles } from './game/projectiles';
 import { chest, herb, shrine, signpost, updateInteractables, rewards } from './game/interact';
 import { fx, feel } from './game/fx';
 import { spawnBreakable, updateOrbs } from './game/combat';
+import { buildBreakables, propsDebug } from './game/breakables';
+import { updateReactive, reactiveDebug } from './world/reactive';
 import { game } from './game/state';
 import { ui } from './game/ui';
 import { buildPeople, updateStory, quest } from './game/story';
@@ -191,6 +194,7 @@ for (const [x, z, k] of [
 for (const [x, z, k] of [[-10, 30, 'crate'], [10, 30, 'barrel'], [-28, 25, 'barrel'], [27, 26, 'crate'], [-26, -20, 'barrel'], [26, -22, 'crate']] as const) {
   spawnBreakable(CASTLE.x + x, CASTLE.z + z, k);
 }
+buildBreakables();
 
 snapCamera();
 followSun(game.player.position);
@@ -255,6 +259,7 @@ function frame() {
     updateDog(dt);
     updateHorse(dt);
     updateOrbs(dt);
+    updateReactive(dt);
     updateProjectiles(dt);
     updateSpikes(dt);
     updateInteractables(dt);
@@ -395,6 +400,8 @@ const debugView = { on: false };
   game, quest, cam, engine: { bloom, scene, renderer, sun, grade, camera, composer },
   get dog() { return dog; },
   horse: horseDebug,
+  props: propsDebug, reactive: reactiveDebug,
+  day: daylight, setTime: setTimeOfDay, golden: () => setTimeOfDay(GOLDEN_HOUR),
   get secrets() { return secrets.map((s) => [Math.round(s.pos.x), Math.round(s.pos.z), s.kind, s.found]); },
   weather, forceWeather,
   progress, save: saveGame,

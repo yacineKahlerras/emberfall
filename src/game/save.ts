@@ -8,6 +8,7 @@ import { bought } from './menus';
 import { ui } from './ui';
 import { horseSave, horseLoad } from '../actors/horse';
 import { fishingSave, fishingLoad } from './fishing';
+import { atmosphereSave, atmosphereLoad } from '../world/atmosphere';
 import { fogSave, fogLoad } from './fog'; // ---- map fog of war (ui agent)
 
 /**
@@ -26,6 +27,7 @@ interface Save {
   bosses: string[];
   horse?: { x: number; z: number; yaw: number };
   fishing?: ReturnType<typeof fishingSave>;
+  tod?: number;
   fog?: string; // ---- map fog of war: base64 bitset of visited cells
 }
 
@@ -65,6 +67,7 @@ export function saveGame(quiet: boolean | Event = false) {
     bosses: game.enemies.filter((e) => e.isBoss && !e.alive).map((e) => e.kind),
     horse: horseSave(),
     fishing: fishingSave(),
+    tod: atmosphereSave(),
     fog: fogSave(), // ---- map fog of war
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); if (quiet === false) showSaved(); } catch { /* private mode: no saves */ }
@@ -95,6 +98,7 @@ export function loadGame(): boolean {
   ui.swordName(p.swordName, d.player.ember);
   if (d.horse) horseLoad(d.horse);
   fishingLoad(d.fishing);
+  atmosphereLoad(d.tod);
   // ---- map fog of war: older saves reveal around the shrines found and where you stand
   fogLoad(d.fog, [...shrines.filter((s) => s.found).map((s) => s.pos), { x: d.player.x, z: d.player.z }]);
   progress.onChange?.();

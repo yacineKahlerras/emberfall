@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { scene, sun, grade, sunShafts, camera } from '../core/engine';
+import { scene, camera } from '../core/engine';
+import { buildAtmosphere, updateAtmosphere, daylight } from './atmosphere';
 import { ambience } from '../core/audio';
 import { inCrypt } from './layout';
 
 /**
  * Passing rain showers. Mostly clear golden hour; every 4-7 minutes a shower builds (~20 s), rains for a
- * minute or two, then clears (~25 s). Everything it touches (sun, sky, fog, ambient, grade, shafts,
- * ground roughness) is captured at build time and lerped from those base values, so rain = 0 is
- * exactly the clear look. Inside the crypt the weather writes nothing: crypt.ts owns the lighting there
- * (it restores the clear values on the way out, and the next updateWeather re-applies the rain).
+ * minute or two, then clears (~25 s). The rain amount is handed to atmosphere.ts, which composes it with
+ * the time of day and the region mood (rain = 0 is exactly the clear look). Inside the crypt nothing
+ * outdoors is written: crypt.ts owns the lighting there.
  */
 export const weather = { rain: 0 };
 
@@ -148,104 +148,22 @@ function buildRain() {
   scene.add(rainMesh);
 }
 
-// ---------- the look: base (clear) values captured at build, rain targets ----------
-type Uni = { value: number };
-const look = {
-  hemi: null as THREE.HemisphereLight | null,
-  skyU: null as Record<string, { value: unknown }> | null,
-  disc: null as THREE.SpriteMaterial | null,
-  corona: null as THREE.SpriteMaterial | null,
-  ground: null as THREE.MeshStandardMaterial | null,
-};
-const base = {
-  sun: 0, sunC: new THREE.Color(), hemi: 0, hc: new THREE.Color(), hg: new THREE.Color(), env: 0,
-  fc: new THREE.Color(), near: 0, far: 0, turb: 0, cover: 0, dens: 0, gain: 0, disc: new THREE.Color(), corona: new THREE.Color(),
-  shafts: 0, sat: 0, rough: 0,
-};
-const WET = {
-  sun: 0.3, sunC: new THREE.Color(0xd6dbe6), hemi: 1.05, hc: new THREE.Color(0xaab4c4), hg: new THREE.Color(0x4c4a44), env: 0.75,
-  fc: new THREE.Color(0x8a9298), near: 0.45, far: 0.6, turb: 10, cover: 0.85, dens: 0.85, gain: 0.7, shafts: 0.1, sat: 0.86, rough: 0.72,
-};
-const overcastU = { value: 0 };
-const overColU = { value: new THREE.Color(0.5, 0.53, 0.58) };
+// ---------- the look ----------
+// Sun, sky, fog, ambient, grade and shafts are composed in atmosphere.ts (time of day -> region mood -> rain);
+// the weather only feeds it the rain amount, and wets the ground itself.
+let ground: THREE.MeshStandardMaterial | null = null;
+let baseRough = 0;
+const WET_ROUGH = 0.72;
 
 export function buildWeather() {
-  look.hemi = (scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight) ?? null;
-  const skyMesh = scene.children.find((o) => ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms?.uSkyGain) as THREE.Mesh | undefined;
-  const skyMat = skyMesh?.material as THREE.ShaderMaterial | undefined;
-  if (skyMat) {
-    look.skyU = skyMat.uniforms;
-    const tail = 'gl_FragColor = vec4( skyC, 1.0 );';
-    if (skyMat.fragmentShader.includes(tail)) {
-      // overcast: pull the sky toward a soft blue-grey that keeps a little of its own brightness gradient
-      skyMat.uniforms.uOvercast = overcastU;
-      skyMat.uniforms.uOverCol = overColU;
-      skyMat.fragmentShader = 'uniform float uOvercast;\nuniform vec3 uOverCol;\n' + skyMat.fragmentShader.replace(tail,
-        `float skyO = dot(skyC, vec3(0.2126, 0.7152, 0.0722));
-         skyC = mix(skyC, uOverCol * (0.75 + 0.6 * skyO), uOvercast * 0.88);
-         ${tail}`);
-      skyMat.needsUpdate = true;
-    }
-  }
-  // our own sun sprites (crisp disc + additive corona) hide behind the clouds
-  for (const o of scene.children) {
-    const s = o as THREE.Sprite;
-    if (!s.isSprite || s.renderOrder !== -1) continue;
-    const m = s.material as THREE.SpriteMaterial;
-    if (m.blending === THREE.AdditiveBlending) look.corona = m; else look.disc = m;
-  }
   // the terrain: vertex-coloured, very rough standard material
   scene.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    if (!look.ground && m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial && m.vertexColors && m.roughness === 0.95) look.ground = m;
+    if (!ground && m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial && m.vertexColors && m.roughness === 0.95) ground = m;
   });
-  const fog = scene.fog as THREE.Fog;
-  const u = look.skyU;
-  Object.assign(base, {
-    sun: sun.intensity, hemi: look.hemi?.intensity ?? 0, env: scene.environmentIntensity, near: fog.near, far: fog.far,
-    turb: (u?.turbidity as Uni)?.value ?? 0, cover: (u?.cloudCoverage as Uni)?.value ?? 0, dens: (u?.cloudDensity as Uni)?.value ?? 0,
-    gain: (u?.uSkyGain as Uni)?.value ?? 0, shafts: sunShafts.strength, sat: grade.uniforms.uSaturation.value, rough: look.ground?.roughness ?? 0,
-  });
-  base.sunC.copy(sun.color);
-  base.fc.copy(fog.color);
-  if (look.hemi) { base.hc.copy(look.hemi.color); base.hg.copy(look.hemi.groundColor); }
-  if (look.disc) base.disc.copy(look.disc.color);
-  if (look.corona) base.corona.copy(look.corona.color);
+  baseRough = ground?.roughness ?? 0;
   buildRain();
-}
-
-let applied = -1;
-function applyLook(r: number) {
-  // the sky and light run a little ahead of the drops: clouds close in before the rain gets heavy
-  const k = 1 - (1 - r) * (1 - r);
-  if (k === applied) return;
-  applied = k;
-  const L = THREE.MathUtils.lerp;
-  const fog = scene.fog as THREE.Fog;
-  sun.intensity = L(base.sun, base.sun * WET.sun, k);
-  sun.color.lerpColors(base.sunC, WET.sunC, k);
-  if (look.hemi) {
-    look.hemi.intensity = L(base.hemi, base.hemi * WET.hemi, k);
-    look.hemi.color.lerpColors(base.hc, WET.hc, k);
-    look.hemi.groundColor.lerpColors(base.hg, WET.hg, k);
-  }
-  scene.environmentIntensity = L(base.env, base.env * WET.env, k);
-  fog.color.lerpColors(base.fc, WET.fc, k);
-  fog.near = L(base.near, base.near * WET.near, k);
-  fog.far = L(base.far, base.far * WET.far, k);
-  const u = look.skyU;
-  if (u) {
-    (u.turbidity as Uni).value = L(base.turb, WET.turb, k);
-    if (u.cloudCoverage) (u.cloudCoverage as Uni).value = L(base.cover, WET.cover, k);
-    if (u.cloudDensity) (u.cloudDensity as Uni).value = L(base.dens, WET.dens, k);
-    (u.uSkyGain as Uni).value = L(base.gain, base.gain * WET.gain, k);
-  }
-  overcastU.value = k;
-  if (look.disc) look.disc.color.copy(base.disc).multiplyScalar(1 - k);
-  if (look.corona) look.corona.color.copy(base.corona).multiplyScalar(1 - k * 0.95);
-  sunShafts.strength = L(base.shafts, base.shafts * WET.shafts, k);
-  grade.uniforms.uSaturation.value = L(base.sat, WET.sat, k);
-  if (look.ground) look.ground.roughness = L(base.rough, WET.rough, k);
+  buildAtmosphere();
 }
 
 /** Per frame, after updateCrypt (the crypt owns the lighting while the player is inside it). */
@@ -256,13 +174,12 @@ export function updateWeather(dt: number, cameraPos: THREE.Vector3, playerPos: T
   const indoors = inCrypt(playerPos.x, playerPos.z);
   ambience.rain = r;
   ambience.rainMuffled = indoors;
+  updateAtmosphere(dt, playerPos, r, indoors);
   if (indoors) {
     rainMesh.visible = false;
-    grade.uniforms.uSaturation.value = base.sat; // the barrow looks the same whatever the sky is doing
-    applied = -1; // crypt.ts restores the clear look on exit; re-apply ours then
     return;
   }
-  applyLook(r);
+  if (ground) ground.roughness = THREE.MathUtils.lerp(baseRough, WET_ROUGH, 1 - (1 - r) * (1 - r));
   rainMesh.visible = r > 0.001;
   if (!rainMesh.visible) return;
   rainU.uOff.value.addScaledVector(VEL, dt);
@@ -270,5 +187,6 @@ export function updateWeather(dt: number, cameraPos: THREE.Vector3, playerPos: T
   o.set(o.x % BOX.x, o.y % BOX.y, o.z % BOX.z);
   rainU.uCam.value.copy(cameraPos);
   rainU.uRain.value = r;
+  rainU.uColor.value.setRGB(0.85, 0.89, 0.95).multiplyScalar(0.4 + 0.6 * daylight.light); // dimmer streaks at night
   rainU.uPx.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / window.innerHeight;
 }

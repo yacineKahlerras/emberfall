@@ -1,22 +1,24 @@
 import * as THREE from 'three';
 import { scene } from '../core/engine';
-import { RAPIER, world, staticBody } from '../core/physics';
 import { sfx } from '../core/audio';
 import { range, rng } from '../core/math';
 import { fx, feel } from './fx';
-import { game, type Hittable, type HitInfo } from './state';
+import { game } from './state';
 import { heightAt } from '../world/layout';
 import { addGold, addPotion } from './progress';
 import { damageNumber } from './fx';
+import { spawnProp } from './breakables';
+import { strikeGrass } from '../world/reactive';
 
 export interface StrikeDef { damage: number; reach: number; arc: number; knock: number; heavy: boolean }
 
 /** Resolve one sword swing against everything nearby. Returns number of things hit. */
 export function playerStrike(origin: THREE.Vector3, facing: number, def: StrikeDef, mult: number) {
   const fwd = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
-  let hits = 0, best = 0, anyCrit = false;
+  let hits = 0, best = 0, anyCrit = false, smashed = 0;
   for (const t of game.targets) {
     if (!t.canBeHit()) continue;
+    const prop = (t as { prop?: boolean }).prop === true;
     const to = new THREE.Vector3(t.position.x - origin.x, 0, t.position.z - origin.z);
     const d = to.length();
     if (d - t.radius > def.reach) continue;
@@ -24,6 +26,8 @@ export function playerStrike(origin: THREE.Vector3, facing: number, def: StrikeD
     to.normalize();
     const angle = Math.acos(THREE.MathUtils.clamp(fwd.dot(to), -1, 1));
     if (angle > def.arc && d > t.radius + 0.8) continue;
+    // crates, barrels and pots (breakables.ts): they burst, but they are not foes (no combo, no flesh hit sound)
+    if (prop) { t.onHit({ damage: 1, dir: to, knock: def.knock, crit: false, heavy: def.heavy }); smashed++; continue; }
     const crit = rng() < 0.15;
     const dmg = Math.round(def.damage * mult * (crit ? 1.8 : 1) * range(0.9, 1.1));
     t.onHit({ damage: dmg, dir: to, knock: def.knock, crit, heavy: def.heavy });
@@ -37,7 +41,12 @@ export function playerStrike(origin: THREE.Vector3, facing: number, def: StrikeD
     feel.addShake((def.heavy ? 0.4 : 0.16) + (anyCrit ? 0.15 : 0));
     // the camera nudges along the swing, as if the blade pulled it
     feel.kick(fwd, (def.heavy ? 0.16 : 0.07) + (anyCrit ? 0.06 : 0));
+  } else if (smashed) {
+    feel.freeze(0.035);
+    feel.addShake(0.1);
   }
+  // the blade mows the grass it sweeps through
+  strikeGrass(origin, facing, def.reach, def.arc);
   return hits;
 }
 
@@ -148,48 +157,8 @@ export function updateOrbs(dt: number) {
   }
 }
 
-// ---------- Breakable barrels & crates ----------
+// ---------- Breakable barrels & crates (now in breakables.ts) ----------
+/** Kept for main.ts: the town and castle props. One rng() call per prop keeps the world's seeded sequence. */
 export function spawnBreakable(x: number, z: number, kind: 'barrel' | 'crate', rotY = rng() * 6) {
-  const y = heightAt(x, z);
-  const mat = new THREE.MeshStandardMaterial({ color: kind === 'barrel' ? 0x8b5a2b : 0xb58a4f, flatShading: true, roughness: 0.85 });
-  const band = new THREE.MeshStandardMaterial({ color: 0x3b3b40, metalness: 0.6, roughness: 0.5 });
-  const g = new THREE.Group();
-  if (kind === 'barrel') {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 10), mat);
-    b.position.y = 0.5;
-    const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.6, 10), mat);
-    b2.position.y = 0.5;
-    const r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.51, 0.06, 10), band);
-    r1.position.y = 0.22;
-    const r2 = r1.clone();
-    r2.position.y = 0.78;
-    g.add(b, b2, r1, r2);
-  } else {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), mat);
-    b.position.y = 0.45;
-    const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), new THREE.MeshStandardMaterial({ color: 0x7a5636, flatShading: true }));
-    s1.position.y = 0.45;
-    g.add(b, s1);
-  }
-  g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
-  g.position.set(x, y, z);
-  g.rotation.y = rotY;
-  scene.add(g);
-  const collider = world.createCollider(RAPIER.ColliderDesc.cylinder(0.5, 0.5).setTranslation(x, y + 0.5, z), staticBody);
-  let broken = false;
-  const target: Hittable = {
-    position: new THREE.Vector3(x, y, z),
-    radius: 0.5,
-    height: 1,
-    canBeHit: () => !broken,
-    onHit(info: HitInfo) {
-      broken = true;
-      scene.remove(g);
-      world.removeCollider(collider, false);
-      sfx.break();
-      fx.debris(target.position.clone().add(new THREE.Vector3(0, 0.5, 0)), new THREE.Color(kind === 'barrel' ? 0x8b5a2b : 0xb58a4f), 14, 6 + info.knock * 0.3, 0.28);
-      if (rng() < 0.5) dropOrb(target.position);
-    },
-  };
-  game.targets.push(target);
+  spawnProp(x, z, kind, rotY);
 }

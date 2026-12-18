@@ -122,7 +122,7 @@ function buildMotes() {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: timeUniform, uGround: groundMap, uWorld: { value: WORLD_SIZE }, uCenter: centerU, uBox: { value: MOTE_BOX }, uDrift: driftU,
-      uSun: { value: SUN_DIR.clone() }, uScale: { value: window.innerHeight / 2 }, uRain: { value: 0 },
+      uSun: { value: SUN_DIR }, uScale: { value: window.innerHeight / 2 }, uRain: { value: 0 },
     },
     vertexShader: /* glsl */ `
       uniform float uTime, uBox, uScale, uRain;
