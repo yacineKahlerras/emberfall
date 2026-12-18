@@ -1,6 +1,7 @@
 import { input } from '../core/input';
 import { volume } from '../core/audio';
 import { feel } from './fx';
+import { cam } from './camera';
 import { renderer, composer, sun, bloom, sunShafts } from '../core/engine';
 import { game } from './state';
 import { saveGame } from './save';
@@ -14,8 +15,8 @@ import { secretsFound, SECRET_COUNT } from './secrets';
  * settings persist between sessions.
  */
 const KEY = 'emberfall-settings-v1';
-interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number; shake: number; flash: number }
-const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, shake: 1, flash: 1, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+interface Settings { sens: number; invertY: boolean; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; vol: number; mus: number; shake: number; flash: number; fov: number }
+const settings: Settings = { sens: 1, invertY: false, shafts: true, bloom: true, shadows: 'high', scale: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
 
 const el = document.getElementById('pause')!;
 let open = false;
@@ -27,6 +28,7 @@ function apply() {
   volume.set(settings.vol, settings.mus);
   feel.shakeScale = settings.shake;
   feel.flashScale = settings.flash;
+  cam.baseFov = settings.fov;
   sunShafts.enabled = settings.shafts;
   bloom.enabled = settings.bloom;
   const size = settings.shadows === 'high' ? 4096 : 2048;
@@ -85,6 +87,7 @@ function render() {
       <div class="pause-cols"><div>
       <h3>Controls</h3>
       ${row('Mouse sensitivity', `<input type="range" min="0.3" max="2.5" step="0.05" value="${settings.sens}" data-set="sens"><em>${settings.sens.toFixed(2)}×</em>`)}
+      ${row('Field of view', `<input type="range" min="50" max="85" step="1" value="${settings.fov}" data-set="fov"><em>${settings.fov}°</em>`)}
       ${row('Invert vertical look', `<input type="checkbox" ${settings.invertY ? 'checked' : ''} data-set="invertY">`)}
       <h3>Sound</h3>
       ${row('Master volume', `<input type="range" min="0" max="1" step="0.05" value="${settings.vol}" data-set="vol"><em>${Math.round(settings.vol * 100)}%</em>`)}
@@ -112,6 +115,7 @@ el.addEventListener('input', (e) => {
   else if (k === 'shadows') settings.shadows = t.value as Settings['shadows'];
   else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
   const em = t.parentElement?.querySelector('em');
+  if (em && k === 'fov') em.textContent = `${settings.fov}°`;
   if (em && k === 'sens') em.textContent = `${settings.sens.toFixed(2)}×`;
   if (em && (k === 'vol' || k === 'mus' || k === 'shake' || k === 'flash')) em.textContent = `${Math.round(settings[k] * 100)}%`;
   apply();
