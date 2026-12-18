@@ -1,0 +1,27 @@
+import * as THREE from 'three';
+import type { Player } from '../actors/player';
+import type { Enemy } from '../actors/enemies';
+import type { Npc } from '../actors/npcs';
+
+export interface HitInfo { damage: number; dir: THREE.Vector3; knock: number; crit: boolean; heavy: boolean }
+
+/** Anything the sword can hit. */
+export interface Hittable {
+  position: THREE.Vector3; // feet
+  radius: number;
+  height: number;
+  canBeHit(): boolean;
+  onHit(info: HitInfo): void;
+}
+
+export type Mode = 'start' | 'play' | 'dialog' | 'dead';
+
+export const game = {
+  mode: 'start' as Mode,
+  time: 0,
+  player: null as unknown as Player,
+  enemies: [] as Enemy[],
+  npcs: [] as Npc[],
+  targets: [] as Hittable[],
+  camYaw: Math.PI,
+};

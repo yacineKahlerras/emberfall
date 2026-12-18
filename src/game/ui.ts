@@ -1,0 +1,102 @@
+const $ = (id: string) => document.getElementById(id)!;
+
+const el = {
+  hpFill: $('hp-fill'), hpGhost: $('hp-ghost'), hpText: $('hp-text'),
+  sword: $('sword-name'),
+  quest: $('quest'), questTitle: $('quest-title'), questText: $('quest-text'), questDist: $('quest-dist'),
+  prompt: $('prompt'), dialog: $('dialog'), dialogName: $('dialog-name'), dialogText: $('dialog-text'),
+  boss: $('boss'), bossName: $('boss-name'), bossFill: $('boss-fill'), bossGhost: $('boss-ghost'),
+  banner: $('banner'), bannerTitle: $('banner-title'), bannerSub: $('banner-sub'),
+  toast: $('toast'), death: $('death'), fade: $('fade'), start: $('start'), hud: $('hud'),
+  victory: $('victory'), side: $('quest-side'), abilities: $('abilities'), combo: $('combo'), comboN: $('combo-n'), charge: $('charge'), chargeFill: $('charge-fill'),
+};
+
+let hpGhost = 1, bossGhost = 1;
+let bannerTimer = 0, toastTimer = 0;
+
+export const ui = {
+  showHud(v: boolean) { el.hud.classList.toggle('hidden', !v); },
+  hideStart() { el.start.classList.add('hidden'); },
+  side(text: string | null) {
+    el.side.classList.toggle('hidden', !text);
+    if (text) el.side.textContent = text;
+  },
+  /** Cooldown sweep on each ability slot: k = remaining fraction (0 = ready). */
+  abilities(cds: number[], charge: number, blocking: boolean) {
+    const slots = el.abilities.children;
+    for (let i = 0; i < cds.length; i++) {
+      const s = slots[i + 1] as HTMLElement;
+      s.style.setProperty('--cd', String(cds[i]));
+      s.classList.toggle('ready', cds[i] <= 0);
+    }
+    (slots[0] as HTMLElement).classList.toggle('active', charge > 0);
+    (slots[4] as HTMLElement).classList.toggle('active', blocking);
+    el.charge.classList.toggle('hidden', charge <= 0);
+    el.chargeFill.style.width = `${charge * 100}%`;
+    el.charge.classList.toggle('full', charge >= 1);
+  },
+  combo(n: number) {
+    el.combo.classList.toggle('show', n >= 2);
+    if (n >= 2 && el.comboN.textContent !== String(n)) {
+      el.comboN.textContent = String(n);
+      el.combo.classList.remove('pop'); void el.combo.offsetWidth; el.combo.classList.add('pop');
+    }
+  },
+  health(hp: number, max: number) {
+    const k = Math.max(0, hp / max);
+    el.hpFill.style.width = `${k * 100}%`;
+    hpGhost = Math.max(k, hpGhost - 0.008);
+    el.hpGhost.style.width = `${hpGhost * 100}%`;
+    el.hpText.textContent = `${Math.ceil(Math.max(0, hp))} / ${max}`;
+    el.hpFill.classList.toggle('low', k < 0.3);
+  },
+  swordName(name: string, glow: boolean) {
+    el.sword.textContent = name;
+    el.sword.classList.toggle('glow', glow);
+  },
+  quest(title: string, text: string, dist: number | null) {
+    el.questTitle.textContent = title;
+    el.questText.textContent = text;
+    el.questDist.textContent = dist == null ? '' : `${Math.round(dist)} m away`;
+  },
+  questFlash() { el.quest.classList.remove('flash'); void el.quest.offsetWidth; el.quest.classList.add('flash'); },
+  prompt(text: string | null) {
+    el.prompt.classList.toggle('hidden', !text);
+    if (text) el.prompt.innerHTML = text;
+  },
+  dialog(name: string | null, text = '') {
+    el.dialog.classList.toggle('hidden', !name);
+    if (name) {
+      el.dialogName.textContent = name;
+      el.dialogText.textContent = text;
+    }
+  },
+  boss(name: string | null, k = 1) {
+    el.boss.classList.toggle('hidden', !name);
+    if (!name) { bossGhost = 1; return; }
+    el.bossName.textContent = name;
+    el.bossFill.style.width = `${k * 100}%`;
+    bossGhost = Math.max(k, bossGhost - 0.004);
+    el.bossGhost.style.width = `${bossGhost * 100}%`;
+  },
+  banner(title: string, sub: string) {
+    el.bannerTitle.textContent = title;
+    el.bannerSub.textContent = sub;
+    el.banner.classList.remove('show');
+    void el.banner.offsetWidth;
+    el.banner.classList.add('show');
+    bannerTimer = 3.5;
+  },
+  toast(text: string) {
+    el.toast.textContent = text;
+    el.toast.classList.add('show');
+    toastTimer = 3;
+  },
+  death(v: boolean) { el.death.classList.toggle('show', v); },
+  fade(v: boolean) { el.fade.classList.toggle('show', v); },
+  victory(v: boolean) { el.victory.classList.toggle('hidden', !v); },
+  update(dt: number) {
+    if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) el.banner.classList.remove('show');
+    if (toastTimer > 0 && (toastTimer -= dt) <= 0) el.toast.classList.remove('show');
+  },
+};

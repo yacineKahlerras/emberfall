@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.playwright-mcp/
+.vite/
+*.log
+.env
+.env.*
+.DS_Store

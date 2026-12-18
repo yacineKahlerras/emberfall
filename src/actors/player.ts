@@ -1,0 +1,615 @@
+import * as THREE from 'three';
+import { scene, grade } from '../core/engine';
+import { RAPIER, world, charController } from '../core/physics';
+import { input } from '../core/input';
+import { sfx } from '../core/audio';
+import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
+import { Humanoid, IDLE_POSE, SWINGS, samplePose, type SwingName } from './humanoid';
+import { SwordTrail, fx, damageNumber, feel, shockwave, flashLight, FIRE } from '../game/fx';
+import { playerStrike, type StrikeDef } from '../game/combat';
+import { spawnProjectile } from '../game/projectiles';
+import { game, type Hittable } from '../game/state';
+import { SPAWN, heightAt } from '../world/layout';
+
+/** One attack: which keyframed swing to play, when it hits, how it moves the body. */
+interface Move extends StrikeDef {
+  swing: SwingName;
+  dur: number;
+  hits: number[]; // normalized times the blade connects
+  lunge: number; // forward speed during the lunge window
+  lungeAt?: [number, number];
+  spin?: number; // extra body turn in radians (spin attacks)
+  spinAt?: [number, number];
+  chain: number; // from here a queued click flows into the next move
+  trail: [number, number];
+  fire?: boolean; // flames along the blade
+}
+
+const M = (m: Partial<Move> & Pick<Move, 'swing' | 'dur' | 'hits' | 'damage'>): Move => ({
+  reach: 2.6, arc: 1.25, knock: 5, heavy: false, lunge: 4, chain: 0.68, trail: [0.18, 0.62], ...m,
+});
+
+const MOVES = {
+  slashR: M({ swing: 'slashR', dur: 0.46, hits: [0.42], damage: 12 }),
+  slashL: M({ swing: 'slashL', dur: 0.46, hits: [0.42], damage: 13 }),
+  thrust: M({ swing: 'thrust', dur: 0.5, hits: [0.43], damage: 17, reach: 3.4, arc: 0.55, knock: 8, lunge: 8, lungeAt: [0.3, 0.5], trail: [0.32, 0.55] }),
+  spin: M({ swing: 'spin', dur: 0.64, hits: [0.5, 0.68], damage: 11, reach: 2.9, arc: Math.PI, knock: 7, lunge: 3, spin: Math.PI * 2, spinAt: [0.32, 0.8], trail: [0.3, 0.85], chain: 0.78 }),
+  rising: M({ swing: 'rising', dur: 0.56, hits: [0.38], damage: 16, arc: 1.1, knock: 3, lunge: 5, lungeAt: [0.22, 0.42], trail: [0.27, 0.55] }),
+  overhead: M({ swing: 'overhead', dur: 0.72, hits: [0.52], damage: 28, reach: 3.1, arc: 0.9, knock: 11, heavy: true, lunge: 6, chain: 0.85, trail: [0.42, 0.62] }),
+  dash: M({ swing: 'thrust', dur: 0.55, hits: [0.4, 0.46], damage: 14, reach: 3.2, arc: 0.8, knock: 10, lunge: 15, lungeAt: [0.15, 0.5], trail: [0.3, 0.6] }),
+  heavy: M({ swing: 'overhead', dur: 0.72, hits: [0.52], damage: 42, reach: 3.4, arc: 1.0, knock: 14, heavy: true, lunge: 7, trail: [0.38, 0.62], fire: true }),
+  whirl: M({ swing: 'whirl', dur: 1.45, hits: [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82], damage: 10, reach: 3.4, arc: Math.PI, knock: 5, lunge: 2.2, lungeAt: [0, 0.85], spin: Math.PI * 6, spinAt: [0.02, 0.86], trail: [0.02, 0.86], fire: true }),
+  cast: M({ swing: 'cast', dur: 0.62, hits: [], damage: 0, lunge: 0, chain: 0.6 }),
+  nova: M({ swing: 'nova', dur: 0.85, hits: [], damage: 0, lunge: 0, chain: 0.8 }),
+} satisfies Record<string, Move>;
+type MoveName = keyof typeof MOVES;
+const COMBO: MoveName[] = ['slashR', 'slashL', 'thrust', 'spin', 'rising', 'overhead'];
+
+export const ABILITIES = [
+  { key: 'Digit1', name: 'Ember Bolt', cd: 2.2 },
+  { key: 'Digit2', name: 'Leap Slam', cd: 7 },
+  { key: 'Digit3', name: 'Flame Nova', cd: 11 },
+];
+
+const HALF_H = 0.5, RADIUS = 0.35;
+const WALK = 5.2, RUN = 9, GRAVITY = 28, JUMP = 9.5;
+const CHARGE_START = 0.22, CHARGE_FULL = 1.1;
+
+export interface DamageOpts { ranged?: boolean; unblockable?: boolean; attacker?: { stagger(t: number): void }; projectile?: string }
+export type DamageResult = 'hit' | 'blocked' | 'parried' | null;
+
+export class Player {
+  model = new Humanoid({
+    skin: 0xe0ac8a, shirt: 0x2c4a8a, pants: 0x3b3027, boots: 0x2a1f18, armor: 0xa7b0bb,
+    helmet: 0xb3bcc6, plume: 0xc0392b, cape: 0x2c4a8a, sword: 'iron', shield: 0x2c4a8a, shieldRim: 0xb3bcc6,
+  });
+  position = new THREE.Vector3(SPAWN.x, heightAt(SPAWN.x, SPAWN.z), SPAWN.z);
+  vel = new THREE.Vector3();
+  vy = 0;
+  yaw = Math.PI;
+  grounded = true;
+  hp = 120;
+  maxHp = 120;
+  damageMult = 1;
+  swordName = 'Iron Sword';
+  cooldowns = [0, 0, 0];
+  comboHits = 0;
+  private comboT = 0;
+  private body: RAPIER.RigidBody;
+  collider: RAPIER.Collider;
+  private attack: { move: MoveName; t: number; hit: number; queued: boolean; whoosh: boolean; spin0: number } | null = null;
+  private comboIdx = 0;
+  private comboReset = 0;
+  private roll: { t: number; dir: THREE.Vector3 } | null = null;
+  private leap: { t: number; landed: number; target: THREE.Vector3 } | null = null;
+  private plunge = false;
+  private press = -1; // seconds the attack button has been held, -1 when up
+  charge = 0; // 0..1 while charging
+  private chargeFull = false;
+  blockK = 0;
+  private blockAge = 99;
+  private slowT = 0;
+  private hurtT = 0;
+  private invuln = 0;
+  private sinceDamage = 99;
+  private deadT: number | null = null;
+  private footT = 0;
+  private trail = new SwordTrail();
+  private tipW = new THREE.Vector3();
+  private baseW = new THREE.Vector3();
+  private spinOff = 0;
+  private bladeMat: THREE.MeshStandardMaterial | null = null;
+  private bladeE = new THREE.Color(0, 0, 0);
+  private bladeI = 0;
+  sprinting = false;
+
+  constructor() {
+    scene.add(this.model.root);
+    this.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.position.x, this.position.y + HALF_H + RADIUS, this.position.z));
+    this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF_H, RADIUS), this.body);
+    this.bladeMat = (this.model.blade?.material as THREE.MeshStandardMaterial) ?? null;
+    this.syncModel();
+  }
+
+  get alive() { return this.deadT === null; }
+  get attacking() { return this.attack !== null || this.leap !== null; }
+  get blocking() { return this.blockK > 0.5; }
+  /** Damage multiplier including a shrine blessing. */
+  get mult() { return this.damageMult * (this.blessT > 0 ? 1.35 : 1); }
+  blessT = 0;
+  bless(sec: number) { this.blessT = sec; }
+
+  upgradeSword() {
+    this.damageMult = 1.6;
+    this.swordName = 'Emberblade';
+    if (this.bladeMat) {
+      this.bladeMat.color.set(0xffd2a0);
+      this.bladeE.set(0xff6a1a);
+      this.bladeI = 2.2;
+    }
+    this.trail.color.setRGB(4, 1.7, 0.5);
+  }
+
+  heal(amount: number) {
+    if (!this.alive) return;
+    const before = this.hp;
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    if (this.hp > before) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.1, 0)), `+${Math.round(this.hp - before)}`, 'heal');
+  }
+
+  slow(t: number) {
+    this.slowT = Math.max(this.slowT, t);
+    damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 'Webbed!', 'info');
+  }
+
+  takeDamage(amount: number, from: THREE.Vector3, opts: DamageOpts = {}): DamageResult {
+    if (!this.alive || this.invuln > 0 || game.mode !== 'play') return null;
+    const to = from.clone().sub(this.position).setY(0).normalize();
+    const facing = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const inFront = facing.dot(to) > 0.25;
+    const chest = this.position.clone().add(new THREE.Vector3(0, 1.2, 0)).addScaledVector(to, 0.5);
+    if (this.blockK > 0.5 && inFront && !opts.unblockable) {
+      if (this.blockAge < 0.25) {
+        // perfect parry: no damage, attacker reels, time stutters
+        sfx.parry();
+        fx.sparks(chest, new THREE.Color(6, 4.5, 1.5), 36, 12);
+        flashLight(chest, new THREE.Color(1, 0.8, 0.4), 14, 0.25);
+        damageNumber(chest.clone().add(new THREE.Vector3(0, 0.9, 0)), 'PARRY!', 'crit');
+        feel.freeze(0.16);
+        feel.addShake(0.25);
+        opts.attacker?.stagger(1.8);
+        this.invuln = 0.25;
+        return 'parried';
+      }
+      const dmg = Math.max(1, Math.round(amount * 0.12));
+      this.hp -= dmg;
+      this.vel.addScaledVector(to, -3.5);
+      sfx.block();
+      fx.sparks(chest, undefined, 16, 7);
+      feel.addShake(0.15);
+      damageNumber(chest.clone().add(new THREE.Vector3(0, 0.8, 0)), 'Blocked', 'info');
+      if (this.hp <= 0) this.die();
+      return 'blocked';
+    }
+    this.hp -= amount;
+    this.sinceDamage = 0;
+    this.hurtT = 1;
+    this.invuln = 0.45;
+    this.vel.addScaledVector(to, -7);
+    // getting hit interrupts light attacks, not heavy ones
+    if (this.attack && !MOVES[this.attack.move].heavy && this.attack.move !== 'whirl') this.attack = null;
+    this.charge = 0;
+    this.press = -1;
+    damageNumber(this.position.clone().add(new THREE.Vector3(0, 2, 0)), `-${amount}`, 'hurt');
+    fx.sparks(this.position.clone().add(new THREE.Vector3(0, 1.2, 0)), new THREE.Color(4, 0.6, 0.4), 10, 5);
+    feel.addShake(0.4);
+    feel.freeze(0.05);
+    sfx.hurt();
+    grade.uniforms.uHurt.value = 1;
+    if (this.hp <= 0) this.die();
+    return 'hit';
+  }
+
+  private die() {
+    this.hp = 0;
+    this.deadT = 0;
+    this.attack = this.roll = this.leap = null;
+    sfx.death();
+    game.mode = 'dead';
+  }
+
+  respawn() {
+    this.deadT = null;
+    this.hp = this.maxHp;
+    this.cooldowns.fill(0);
+    this.teleport(SPAWN.x, SPAWN.z, Math.PI);
+    game.mode = 'play';
+  }
+
+  teleport(x: number, z: number, yaw = this.yaw) {
+    this.position.set(x, heightAt(x, z) + 0.1, z);
+    this.vel.set(0, 0, 0);
+    this.vy = 0;
+    this.yaw = yaw;
+    this.body.setTranslation({ x, y: this.position.y + HALF_H + RADIUS, z }, true);
+    this.syncModel();
+  }
+
+  /** Soft lock: the closest enemy roughly in front, if any. */
+  private softTarget(dir: THREE.Vector3, range = 6, cone = 1.4): Hittable | null {
+    let best: Hittable | null = null, bestScore = Infinity;
+    for (const e of game.enemies) {
+      if (!e.canBeHit()) continue;
+      const to = e.position.clone().sub(this.position).setY(0);
+      const d = to.length();
+      if (d > range + e.radius) continue;
+      const ang = Math.acos(clamp(to.normalize().dot(dir), -1, 1));
+      if (ang > cone) continue;
+      const score = d + ang * 3;
+      if (score < bestScore) { bestScore = score; best = e; }
+    }
+    return best;
+  }
+
+  private faceTarget(dir: THREE.Vector3) {
+    const t = this.softTarget(dir);
+    const f = t ? t.position.clone().sub(this.position).setY(0) : dir;
+    this.yaw = Math.atan2(f.x, f.z);
+  }
+
+  private startMove(move: MoveName, dir: THREE.Vector3) {
+    this.attack = { move, t: 0, hit: 0, queued: false, whoosh: false, spin0: 0 };
+    this.faceTarget(dir);
+  }
+
+  private nextCombo(dir: THREE.Vector3) {
+    const move = COMBO[this.comboIdx % COMBO.length];
+    this.comboIdx++;
+    this.startMove(move, dir);
+  }
+
+  private bladeGlow(k: number, color = new THREE.Color(1, 0.45, 0.1)) {
+    if (!this.bladeMat) return;
+    this.bladeMat.emissive.copy(this.bladeE).lerp(color, Math.min(1, k * 1.5));
+    this.bladeMat.emissiveIntensity = this.bladeI + k * 4;
+  }
+
+  update(dt: number) {
+    const camYaw = game.camYaw;
+    const fwd = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw));
+    const right = new THREE.Vector3(-Math.cos(camYaw), 0, Math.sin(camYaw));
+    const canAct = game.mode === 'play' && this.alive;
+    const wish = new THREE.Vector3();
+    if (canAct) {
+      if (input.isDown('KeyW') || input.isDown('ArrowUp')) wish.add(fwd);
+      if (input.isDown('KeyS') || input.isDown('ArrowDown')) wish.sub(fwd);
+      if (input.isDown('KeyD') || input.isDown('ArrowRight')) wish.add(right);
+      if (input.isDown('KeyA') || input.isDown('ArrowLeft')) wish.sub(right);
+    }
+    if (wish.lengthSq() > 0) wish.normalize();
+    const aimDir = wish.lengthSq() ? wish.clone() : fwd.clone();
+
+    this.invuln -= dt;
+    this.hurtT = Math.max(0, this.hurtT - dt * 3.5);
+    this.sinceDamage += dt;
+    this.slowT -= dt;
+    this.blessT -= dt;
+    this.comboT -= dt;
+    if (this.comboT <= 0) this.comboHits = 0;
+    for (let i = 0; i < 3; i++) this.cooldowns[i] = Math.max(0, this.cooldowns[i] - dt);
+    if (!this.attack && !this.leap) { this.comboReset -= dt; if (this.comboReset <= 0) this.comboIdx = 0; }
+
+    const busy = !!(this.attack || this.roll || this.leap);
+
+    // --- Shield (hold right mouse) ---
+    const wantBlock = canAct && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
+    if (wantBlock && this.attack) this.attack = null;
+    if (wantBlock && this.blockK < 0.5) this.blockAge = 0;
+    this.blockAge += dt;
+    this.blockK = wantBlock ? 1 : 0;
+
+    // --- Dodge roll ---
+    const wantRoll = canAct && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC') || input.pressed('Mouse1'));
+    if (wantRoll && !this.roll && !this.leap && this.grounded && (!this.attack || this.attack.t > MOVES[this.attack.move].dur * 0.35)) {
+      const dir = wish.lengthSq() ? wish.clone() : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      this.roll = { t: 0, dir };
+      this.attack = null;
+      this.charge = 0;
+      this.press = -1;
+      this.yaw = Math.atan2(dir.x, dir.z);
+      this.invuln = 0.4;
+      sfx.roll();
+    }
+
+    // --- Attack button: tap = combo, hold = charge ---
+    const atkDown = canAct && (input.isDown('Mouse0') || input.isDown('KeyF'));
+    const atkPressed = canAct && (input.pressed('Mouse0') || input.pressed('KeyF'));
+    if (atkPressed && !this.roll && !this.leap && this.blockK === 0) {
+      if (this.attack) {
+        if (this.attack.t > MOVES[this.attack.move].dur * 0.2) this.attack.queued = true;
+      } else if (!this.grounded && this.position.y - heightAt(this.position.x, this.position.z) > 0.8) {
+        // air attack: plunge straight down
+        this.plunge = true;
+        this.vy = -22;
+        this.attack = { move: 'overhead', t: 0.2, hit: 1, queued: false, whoosh: true, spin0: 0 };
+        sfx.swoosh(0.6);
+      } else if (this.sprinting) {
+        this.startMove('dash', aimDir);
+        this.comboIdx = 1;
+      } else {
+        this.press = 0;
+      }
+    }
+    if (this.press >= 0) {
+      this.press += dt;
+      if (!atkDown || !canAct) {
+        // released: a tap fires the next combo move; a held charge unleashes it
+        if (this.charge >= 1) this.startMove('whirl', aimDir);
+        else if (this.charge > 0.3) this.startMove('heavy', aimDir);
+        else if (!this.attack) this.nextCombo(aimDir);
+        if (this.charge > 0.3) { this.comboIdx = 0; this.trail.color.setRGB(5, 2, 0.5); }
+        this.press = -1;
+        this.charge = 0;
+        this.chargeFull = false;
+      } else if (this.press > CHARGE_START) {
+        const before = this.charge;
+        this.charge = Math.min(1, (this.press - CHARGE_START) / (CHARGE_FULL - CHARGE_START));
+        if (Math.floor(this.charge * 6) > Math.floor(before * 6)) sfx.charge(this.charge);
+        if (this.charge >= 1 && !this.chargeFull) {
+          this.chargeFull = true;
+          sfx.upgrade();
+          flashLight(this.tipW, FIRE[1], 10, 0.4);
+          fx.burst(this.tipW, FIRE[0], 20, 4, 0.12, -1);
+        }
+      }
+    }
+
+    // --- Abilities ---
+    if (canAct && !busy && this.blockK === 0) {
+      if ((input.pressed('Digit1') || input.pressed('KeyR')) && this.cooldowns[0] <= 0) {
+        this.cooldowns[0] = ABILITIES[0].cd;
+        this.startMove('cast', aimDir);
+      } else if ((input.pressed('Digit2') || input.pressed('KeyX')) && this.cooldowns[1] <= 0 && this.grounded) {
+        this.cooldowns[1] = ABILITIES[1].cd;
+        const t = this.softTarget(aimDir, 13, 0.9);
+        const dest = t ? t.position.clone() : this.position.clone().addScaledVector(aimDir, 7);
+        const flat = dest.clone().sub(this.position).setY(0);
+        if (flat.length() > 0.1) this.yaw = Math.atan2(flat.x, flat.z);
+        this.leap = { t: 0, landed: -1, target: dest };
+        this.vy = 12;
+        this.grounded = false;
+        this.vel.copy(flat.divideScalar(0.86));
+        sfx.swoosh(0.5);
+        fx.dust(this.position, 12);
+      } else if ((input.pressed('Digit3') || input.pressed('KeyV')) && this.cooldowns[2] <= 0) {
+        this.cooldowns[2] = ABILITIES[2].cd;
+        this.startMove('nova', aimDir);
+      }
+    }
+
+    // --- Horizontal movement ---
+    const runKey = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
+    this.sprinting = runKey && wish.lengthSq() > 0 && !this.attack && !this.roll && !this.leap && this.grounded && this.blockK === 0 && this.press < 0;
+    const slowK = this.slowT > 0 ? 0.45 : 1;
+    let speed = (this.sprinting ? RUN : WALK) * slowK;
+    if (this.blockK > 0) speed = WALK * 0.45;
+    if (this.press >= 0 && this.charge > 0) speed = WALK * 0.35;
+    let targetVel = wish.clone().multiplyScalar(speed);
+    let accel = this.grounded ? 12 : 3;
+
+    this.spinOff = 0;
+    if (this.attack) {
+      const a = this.attack, mv = MOVES[a.move];
+      a.t += dt;
+      const u = a.t / mv.dur;
+      const facing = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      const [l0, l1] = mv.lungeAt ?? [0.2, 0.5];
+      targetVel = facing.multiplyScalar(u > l0 && u < l1 ? mv.lunge : 0).add(wish.clone().multiplyScalar(a.move === 'whirl' ? 3 : 0.6));
+      accel = 18;
+      if (mv.spin && mv.spinAt) {
+        const k = clamp((u - mv.spinAt[0]) / (mv.spinAt[1] - mv.spinAt[0]), 0, 1);
+        this.spinOff = mv.spin * (a.move === 'whirl' ? k : k * k * (3 - 2 * k));
+      }
+      if (!a.whoosh && u > (mv.hits[0] ?? 0.4) - 0.15) { a.whoosh = true; sfx.swoosh(mv.heavy ? 0.7 : 1 + (this.comboIdx % 3) * 0.1); }
+      if (a.move === 'whirl' && Math.floor(a.t * 7) !== Math.floor((a.t - dt) * 7)) sfx.swoosh(0.8 + rng() * 0.3);
+      // blade connects
+      while (a.hit < mv.hits.length && u >= mv.hits[a.hit]) {
+        a.hit++;
+        const hits = playerStrike(this.position, this.yaw + this.spinOff, mv, this.mult);
+        if (hits) {
+          sfx.hit(mv.heavy);
+          this.comboHits += hits;
+          this.comboT = 2.2;
+        }
+        if (mv.heavy) {
+          const at = this.position.clone().add(new THREE.Vector3(Math.sin(this.yaw) * 2.2, 0, Math.cos(this.yaw) * 2.2));
+          fx.dust(at, 12);
+          shockwave(at, a.move === 'heavy' ? 6 : 4, a.move === 'heavy' ? FIRE[1].clone() : undefined);
+          if (a.move === 'heavy') { fx.explosion(at, 2.2); sfx.boom(); playerStrike(this.position, this.yaw, { damage: 18, reach: 4.6, arc: Math.PI, knock: 12, heavy: true }, this.mult); }
+        }
+      }
+      // spells
+      if (a.move === 'cast' && a.hit === 0 && u >= 0.46) {
+        a.hit = 1;
+        const hand = new THREE.Vector3();
+        this.model.rig.handL.getWorldPosition(hand);
+        const dir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+        const target = this.softTarget(dir, 28, 0.6);
+        const aim = target ? target.position.clone().add(new THREE.Vector3(0, target.height * 0.5, 0)).sub(hand).normalize() : dir.clone().setY(0.02).normalize();
+        spawnProjectile({ kind: 'bolt', owner: 'player', from: hand, vel: aim.multiplyScalar(26), damage: Math.round(26 * this.mult), splash: 2.4, size: 0.32, homing: target, life: 2.5 });
+        flashLight(hand, FIRE[1], 8, 0.2);
+      }
+      if (a.move === 'cast' && u < 0.46) fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 1, 0.05, 0.1);
+      if (a.move === 'nova' && a.hit === 0 && u >= 0.5) {
+        a.hit = 1;
+        this.flameNova();
+      }
+      if (a.move === 'nova' && u < 0.5) { const h = this.model.rig.handR.getWorldPosition(new THREE.Vector3()); fx.fire(h, 2, 0.1, 0.14); fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 2, 0.1, 0.14); }
+      // chain into the next combo move as soon as the swing allows it
+      if (a.queued && u >= mv.chain && COMBO.includes(a.move as MoveName) || a.queued && a.move === 'dash' && u >= mv.chain) {
+        this.nextCombo(wish.lengthSq() ? wish : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)));
+      } else if (a.t >= mv.dur) {
+        if (this.plunge) { /* wait for landing */ a.t = mv.dur * 0.5; }
+        else { this.attack = null; this.comboReset = 0.7; this.trail.color.copy(this.swordName === 'Emberblade' ? new THREE.Color(4, 1.7, 0.5) : new THREE.Color(0.7, 1.1, 2.0)); }
+      }
+    } else if (this.roll) {
+      this.roll.t += dt / 0.55;
+      targetVel = this.roll.dir.clone().multiplyScalar(11 * (1 - this.roll.t * this.roll.t * 0.5));
+      accel = 30;
+      if (this.roll.t >= 1) {
+        this.roll = null;
+        fx.dust(this.position, 5);
+      }
+    } else if (this.leap) {
+      targetVel = this.vel.clone();
+      accel = 0;
+    }
+
+    // facing: toward input while moving; while blocking or charging, square up to the camera / target
+    if (!this.attack && !this.roll && !this.leap && canAct) {
+      if (this.blockK > 0 || this.charge > 0) {
+        const t = this.softTarget(fwd, 8, 1.2);
+        const f = t ? t.position.clone().sub(this.position).setY(0) : fwd;
+        this.yaw += angleDelta(this.yaw, Math.atan2(f.x, f.z)) * damp(10, dt);
+      } else if (wish.lengthSq() > 0) {
+        this.yaw += angleDelta(this.yaw, Math.atan2(wish.x, wish.z)) * damp(14, dt);
+      }
+    }
+
+    if (this.hurtT > 0.6) accel = 2;
+    if (accel > 0) {
+      this.vel.x = lerp(this.vel.x, targetVel.x, damp(accel, dt));
+      this.vel.z = lerp(this.vel.z, targetVel.z, damp(accel, dt));
+    }
+
+    // --- Jump & gravity ---
+    if (canAct && input.pressed('Space') && this.grounded && !this.attack && !this.roll && !this.leap) {
+      this.vy = JUMP;
+      this.grounded = false;
+      fx.dust(this.position, 6);
+    }
+    this.vy -= GRAVITY * dt;
+
+    // --- Collide & move ---
+    const desired = { x: this.vel.x * dt, y: this.vy * dt, z: this.vel.z * dt };
+    charController.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
+    const mv = charController.computedMovement();
+    const wasGrounded = this.grounded;
+    this.grounded = charController.computedGrounded();
+    if (this.grounded && this.vy < 0) {
+      if (!wasGrounded && this.vy < -12 && !this.plunge) { fx.dust(this.position, 10); feel.addShake(0.1); }
+      this.vy = -1;
+    }
+    const t = this.body.translation();
+    const next = { x: t.x + mv.x, y: t.y + mv.y, z: t.z + mv.z };
+    if (next.y < heightAt(next.x, next.z) - 2) next.y = heightAt(next.x, next.z) + HALF_H + RADIUS; // safety net
+    this.body.setNextKinematicTranslation(next);
+    this.position.set(next.x, next.y - HALF_H - RADIUS, next.z);
+
+    // plunge attack lands
+    if (this.plunge && this.grounded) {
+      this.plunge = false;
+      this.attack = { move: 'overhead', t: MOVES.overhead.dur * 0.53, hit: 1, queued: false, whoosh: true, spin0: 0 };
+      this.groundSlam(3.8, 22, false);
+    }
+    // leap slam
+    if (this.leap) {
+      const L = this.leap;
+      L.t += dt;
+      if (L.landed < 0 && this.grounded && L.t > 0.25) {
+        L.landed = L.t;
+        this.vel.set(0, 0, 0);
+        this.groundSlam(5.5, 34, true);
+      }
+      if (L.landed >= 0 && L.t - L.landed > 0.42) this.leap = null;
+    }
+
+    // footstep dust when sprinting
+    const hspeed = Math.hypot(this.vel.x, this.vel.z);
+    if (this.grounded && hspeed > 7) {
+      this.footT -= dt;
+      if (this.footT <= 0) { this.footT = 0.18; fx.dust(this.position, 2); }
+    }
+
+    // --- Regen ---
+    if (this.alive && this.sinceDamage > 6) this.hp = Math.min(this.maxHp, this.hp + 3 * dt);
+    if (this.deadT !== null) this.deadT += dt;
+
+    // --- Animate ---
+    let action = null, weight = 0;
+    if (this.attack) {
+      const mv = MOVES[this.attack.move];
+      const u = this.plunge ? 0.36 : this.attack.t / mv.dur;
+      action = samplePose(SWINGS[mv.swing], u, IDLE_POSE);
+      weight = u > 0.85 ? (1 - u) / 0.15 : 1;
+      if (this.attack.move === 'whirl') weight = u > 0.9 ? (1 - u) / 0.1 : 1;
+    } else if (this.leap) {
+      const L = this.leap;
+      const u = L.landed < 0 ? Math.min(0.7, L.t / 0.86 * 0.7) : 0.8 + Math.min(1, (L.t - L.landed) / 0.42) * 0.2;
+      action = samplePose(SWINGS.leap, u, IDLE_POSE);
+      weight = u > 0.92 ? (1 - u) / 0.08 : 1;
+    } else if (this.charge > 0) {
+      action = samplePose(SWINGS.charge, 0, IDLE_POSE);
+      weight = Math.min(1, this.charge * 3);
+    }
+    this.model.update(dt, {
+      speed: this.roll ? 0 : hspeed,
+      grounded: this.grounded || !!this.attack,
+      action, actionWeight: weight,
+      roll: this.roll ? this.roll.t : undefined,
+      hurt: this.hurtT,
+      dead: this.deadT !== null ? this.deadT : undefined,
+      combat: true,
+      block: this.blockK,
+    });
+    this.syncModel();
+
+    // --- Sword trail, charge glow ---
+    if (this.model.sword) {
+      this.model.root.updateMatrixWorld(true);
+      this.model.bladeTip.getWorldPosition(this.tipW);
+      this.model.bladeBase.getWorldPosition(this.baseW);
+      let active = false;
+      let fire = false;
+      if (this.attack) {
+        const mv = MOVES[this.attack.move];
+        const u = this.attack.t / mv.dur;
+        active = u > mv.trail[0] && u < mv.trail[1];
+        fire = !!mv.fire && active;
+      }
+      if (this.leap) active = this.leap.t > 0.45;
+      this.trail.update(dt, this.baseW, this.tipW, active);
+      const glow = this.charge > 0 ? this.charge : fire ? 0.8 : this.blessT > 0 ? 0.35 : 0;
+      this.bladeGlow(glow);
+      if (this.charge > 0.05) {
+        const p = this.baseW.clone().lerp(this.tipW, rng());
+        fx.fire(p, this.charge >= 1 ? 3 : 1, 0.06, 0.08 + this.charge * 0.1);
+      }
+      if (fire) for (let i = 0; i < 3; i++) fx.fire(this.baseW.clone().lerp(this.tipW, rng()), 1, 0.05, 0.16);
+    }
+    grade.uniforms.uHurt.value = Math.max(this.alive ? 0 : 0.6, grade.uniforms.uHurt.value - dt * 1.8);
+  }
+
+  /** Landing impact for leap and plunge attacks. */
+  private groundSlam(radius: number, damage: number, fire: boolean) {
+    const at = this.position.clone().add(new THREE.Vector3(Math.sin(this.yaw) * 1.2, 0, Math.cos(this.yaw) * 1.2));
+    shockwave(at, radius * 1.3, fire ? FIRE[1].clone() : undefined);
+    fx.debris(at, new THREE.Color(0x6a5a48), 18, 8, 0.25);
+    fx.dust(at, 18);
+    if (fire) {
+      fx.explosion(at, radius * 0.6);
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        fx.fire(at.clone().add(new THREE.Vector3(Math.cos(a) * radius * 0.7, 0.2, Math.sin(a) * radius * 0.7)), 4, 0.3, 0.3);
+      }
+    }
+    feel.addShake(fire ? 0.8 : 0.5);
+    sfx.slam();
+    const hits = playerStrike(this.position, this.yaw, { damage, reach: radius, arc: Math.PI, knock: 13, heavy: true }, this.mult);
+    if (hits) { this.comboHits += hits; this.comboT = 2.2; }
+  }
+
+  /** Flame nova: a ring of fire bursts outward. */
+  private flameNova() {
+    const c = this.position.clone().add(new THREE.Vector3(0, 0.6, 0));
+    flashLight(c, FIRE[1], 30, 0.6);
+    sfx.boom();
+    feel.addShake(0.7);
+    shockwave(this.position, 9, FIRE[1].clone());
+    shockwave(this.position, 6, FIRE[0].clone());
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2 + range(-0.05, 0.05);
+      const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      for (let k = 0; k < 2; k++) fx.fire(c.clone().addScaledVector(d, 0.8 + k * 0.6), 2, 0.15, 0.3);
+      fx.burst(c.clone().addScaledVector(d, 1), FIRE[i % 3], 1, 0.1, 0.25, -2);
+    }
+    fx.explosion(c, 3.2);
+    const hits = playerStrike(this.position, this.yaw, { damage: 30, reach: 6.5, arc: Math.PI, knock: 16, heavy: true }, this.mult);
+    if (hits) { this.comboHits += hits; this.comboT = 2.2; }
+  }
+
+  private syncModel() {
+    this.model.root.position.copy(this.position);
+    this.model.root.rotation.y = this.yaw + this.spinOff;
+  }
+}

@@ -1,0 +1,97 @@
+import * as THREE from 'three';
+import { camera } from '../core/engine';
+import { RAPIER, world, blocksCamera } from '../core/physics';
+import { input } from '../core/input';
+import { clamp, damp, lerp, noise2 } from '../core/math';
+import { feel } from './fx';
+import { game } from './state';
+import { dialogNpc } from './story';
+import { heightAt } from '../world/layout';
+
+const SENS = 0.0024;
+
+export const cam = {
+  yaw: Math.PI,
+  pitch: 0.28,
+  zoom: 6.5,
+  dist: 6.5,
+  focus: new THREE.Vector3(),
+  fov: 62,
+  t: 0,
+};
+
+const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
+
+export function snapCamera() {
+  const p = game.player.position;
+  cam.focus.set(p.x, p.y + 1.6, p.z);
+  updateCamera(1 / 60, true);
+}
+
+export function updateCamera(dt: number, snap = false) {
+  cam.t += dt;
+  const m = input.consumeMouse();
+  if (game.mode === 'play' || game.mode === 'dead') {
+    cam.yaw -= m.dx * SENS;
+    cam.pitch = clamp(cam.pitch + m.dy * SENS, -0.35, 1.25);
+    cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);
+  }
+  // keyboard fallback for turning the camera
+  if (input.isDown('KeyJ')) cam.yaw += dt * 2.2;
+  if (input.isDown('KeyL')) cam.yaw -= dt * 2.2;
+  game.camYaw = cam.yaw;
+
+  const p = game.player;
+  const npc = dialogNpc();
+  const focusTarget = new THREE.Vector3(p.position.x, p.position.y + 1.6, p.position.z);
+  let zoom = cam.zoom;
+  if (npc) {
+    // over-the-shoulder conversation shot: look from behind the player toward the speaker,
+    // from whichever side the camera is already on, at a calm eye-level angle
+    const toNpc = npc.position.clone().sub(p.position).setY(0);
+    if (toNpc.lengthSq() > 0.01) {
+      const faceYaw = Math.atan2(toNpc.x, toNpc.z);
+      const side = Math.sign(Math.sin(cam.yaw - faceYaw)) || 1;
+      const want = faceYaw + side * 0.55;
+      cam.yaw += Math.atan2(Math.sin(want - cam.yaw), Math.cos(want - cam.yaw)) * damp(3, dt);
+      cam.pitch += (0.12 - cam.pitch) * damp(3, dt);
+    }
+    focusTarget.lerp(npc.position.clone().setY(npc.position.y + 1.55), 0.45);
+    zoom = 3.6;
+  }
+  cam.focus.lerp(focusTarget, snap ? 1 : damp(npc ? 4 : 16, dt));
+
+  const look = new THREE.Vector3(Math.sin(cam.yaw), 0, Math.cos(cam.yaw));
+  const right = new THREE.Vector3(-Math.cos(cam.yaw), 0, Math.sin(cam.yaw));
+  const pivot = cam.focus.clone().addScaledVector(right, npc ? 0.35 : 0.55);
+  const dir = look.clone().multiplyScalar(-Math.cos(cam.pitch)).setY(Math.sin(cam.pitch)).normalize();
+
+  // Pull the camera in if a wall or hill is in the way.
+  let want = zoom;
+  ray.origin = { x: pivot.x, y: pivot.y, z: pivot.z };
+  ray.dir = { x: dir.x, y: dir.y, z: dir.z };
+  const hit = world.castRay(ray, want + 0.3, true, undefined, undefined, undefined, undefined, blocksCamera);
+  if (hit) want = Math.max(0.8, hit.timeOfImpact - 0.3);
+  // move in fast, back out slowly
+  cam.dist = snap ? want : want < cam.dist ? lerp(cam.dist, want, damp(25, dt)) : lerp(cam.dist, want, damp(3, dt));
+
+  const pos = pivot.clone().addScaledVector(dir, cam.dist);
+  const ground = heightAt(pos.x, pos.z) + 0.4;
+  if (pos.y < ground) pos.y = ground;
+
+  // Screen shake from smooth noise, decays quickly.
+  feel.shake = Math.max(0, feel.shake - dt * 2.2);
+  const s = feel.shake * feel.shake * 0.45;
+  if (s > 0) {
+    pos.x += noise2(cam.t * 25, 0) * s;
+    pos.y += noise2(0, cam.t * 25) * s;
+    pos.z += noise2(cam.t * 25, 9) * s * 0.5;
+  }
+  camera.position.copy(pos);
+  camera.lookAt(pivot.clone().addScaledVector(look, 1.5).add(new THREE.Vector3(0, -0.15, 0)));
+
+  const fov = 62 + (p.sprinting ? 9 : 0) + (npc ? -8 : 0);
+  cam.fov = lerp(cam.fov, fov, damp(5, dt));
+  camera.fov = cam.fov;
+  camera.updateProjectionMatrix();
+}

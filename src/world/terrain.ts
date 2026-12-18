@@ -1,0 +1,235 @@
+import * as THREE from 'three';
+import { scene, timeUniform } from '../core/engine';
+import { RAPIER, world, staticBody, staticBox } from '../core/physics';
+import { fbm, range, rng, smoothstep } from '../core/math';
+
+import {
+  BOUNDARY, CASTLE, CITY, LAKE, WORLD_SIZE, distCastle, distCity, distLake, heightAt, roadDistance,
+} from './layout';
+
+const SEG = 220;
+
+export function buildTerrain() {
+  const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const colors = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  const grassA = new THREE.Color(0x6aa84f), grassB = new THREE.Color(0x9bbf4a), grassDry = new THREE.Color(0xc2b25a);
+  const dirt = new THREE.Color(0x9c7a52), stone = new THREE.Color(0x8d8578), rock = new THREE.Color(0x7c7a76);
+  const snow = new THREE.Color(0xf2f0ea), sand = new THREE.Color(0xd8c38a), forest = new THREE.Color(0x4f8a3c);
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const h = heightAt(x, z);
+    pos.setY(i, h);
+
+    const n = fbm(x * 0.05, z * 0.05, 3);
+    c.copy(grassA).lerp(grassB, smoothstep(-0.3, 0.4, n));
+    c.lerp(grassDry, smoothstep(0.25, 0.55, fbm(x * 0.013 + 9, z * 0.013, 2)) * 0.6);
+    const forestMask = 1 - Math.min(
+      smoothstep(40, 62, Math.hypot(x + 100, z + 10)),
+      smoothstep(30, 48, Math.hypot(x - 105, z + 70)),
+    );
+    c.lerp(forest, forestMask * 0.7);
+    if (distLake(x, z) < LAKE.r + 2.5) c.lerp(sand, smoothstep(LAKE.r + 2.5, LAKE.r - 1, distLake(x, z)));
+    c.lerp(dirt, 1 - smoothstep(2.2, 4, roadDistance(x, z) + n * 0.8));
+    if (distCity(x, z) < 17) c.lerp(stone, 0.85);
+    if (distCastle(x, z) < CASTLE.half) c.lerp(stone, 0.7);
+    c.lerp(rock, smoothstep(9, 16, h));
+    c.lerp(snow, smoothstep(30, 40, h + n * 4));
+    colors.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+
+  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  groundMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec3 vWorldP;\nvarying vec3 vWorldN;\n' + sh.vertexShader.replace(
+      '#include <worldpos_vertex>',
+      `#include <worldpos_vertex>
+       vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+       vWorldN = normalize(mat3(modelMatrix) * objectNormal);`,
+    );
+    sh.fragmentShader = `varying vec3 vWorldP;
+      varying vec3 vWorldN;
+      float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h2(i), h2(i + vec2(1, 0)), u.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), u.x), u.y);
+      }
+      ` + sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+       // painted detail: soft mottling at two scales and rocky cliffs on steep slopes
+       float n1 = vnoise(vWorldP.xz * 0.35);
+       float n2 = vnoise(vWorldP.xz * 2.1);
+       diffuseColor.rgb *= 0.86 + n1 * 0.2 + n2 * 0.08;
+       float steep = smoothstep(0.82, 0.62, vWorldN.y);
+       vec3 cliff = vec3(0.42, 0.39, 0.36) * (0.8 + n2 * 0.35);
+       diffuseColor.rgb = mix(diffuseColor.rgb, cliff, steep * 0.85);`,
+    );
+  };
+  const mesh = new THREE.Mesh(geo, groundMat);
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  // The physics collider uses the exact same triangles as the visible ground.
+  world.createCollider(
+    RAPIER.ColliderDesc.trimesh(new Float32Array(pos.array), new Uint32Array(geo.index!.array)),
+    staticBody,
+  );
+
+  // Invisible wall ring so nobody walks off the map.
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
+    staticBox(Math.cos(a) * BOUNDARY, 20, Math.sin(a) * BOUNDARY, 1, 40, 12, q);
+  }
+
+  // Lake water: glossy so it reflects the sunset sky.
+  const water = new THREE.Mesh(
+    new THREE.CircleGeometry(LAKE.r + 3, 48),
+    new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: 0.06, metalness: 0.3, transparent: true, opacity: 0.82 }),
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(LAKE.x, -0.55, LAKE.z);
+  water.receiveShadow = true;
+  scene.add(water);
+}
+
+/**
+ * Dense grass that follows the player.
+ *
+ * A fixed set of ~80k blades lives in a square around the camera. In the
+ * vertex shader every blade wraps around (modulo) so the field is always
+ * centered on the player, looks up the ground height and grass density from a
+ * baked texture, and sways in the wind. Blades near the player bend away
+ * from their feet. Far away, the painted ground colour takes over.
+ */
+const GRASS_R = 34;
+export const grassUniforms = {
+  uCenter: { value: new THREE.Vector2() },
+  uPlayer: { value: new THREE.Vector3() },
+};
+
+function bakeGroundMap(size: number) {
+  // R = height, G = grass density, B = dryness (yellow tint)
+  const data = new Float32Array(size * size * 4);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const x = (i / (size - 1) - 0.5) * WORLD_SIZE, z = (j / (size - 1) - 0.5) * WORLD_SIZE;
+      const h = heightAt(x, z);
+      let d = 1;
+      d = Math.min(d, smoothstep(2.6, 4.6, roadDistance(x, z)));
+      d = Math.min(d, smoothstep(CITY.r - 7, CITY.r - 2, distCity(x, z)) * 0.85 + (distCity(x, z) > CITY.r ? 0.15 : 0));
+      d = Math.min(d, smoothstep(CASTLE.half + 1, CASTLE.half + 5, distCastle(x, z)));
+      d = Math.min(d, smoothstep(LAKE.r + 1, LAKE.r + 3.5, distLake(x, z)));
+      d = Math.min(d, 1 - smoothstep(8, 13, h));
+      d *= 0.75 + 0.25 * smoothstep(-0.4, 0.3, fbm(x * 0.08, z * 0.08, 2)); // patchy meadows
+      const k = (j * size + i) * 4;
+      data[k] = h;
+      data[k + 1] = d;
+      data[k + 2] = smoothstep(0.15, 0.55, fbm(x * 0.013 + 9, z * 0.013, 2));
+      data[k + 3] = 1;
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.FloatType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function buildGrass() {
+  const COUNT = 80000;
+  // A curved, tapered blade with 4 segments (local: x = width, y = height).
+  const SEGS = 4, H = 1;
+  const verts: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= SEGS; i++) {
+    const t = i / SEGS;
+    const w = 0.045 * (1 - t * 0.92);
+    verts.push(-w, t * H, 0, w, t * H, 0);
+  }
+  for (let i = 0; i < SEGS; i++) {
+    const a = i * 2;
+    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const base = new THREE.BufferGeometry();
+  base.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  base.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(verts.length).fill(0).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+  base.setIndex(idx);
+
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.setAttribute('position', base.attributes.position);
+  geo.setAttribute('normal', base.attributes.normal);
+  const inst = new Float32Array(COUNT * 4);
+  for (let i = 0; i < COUNT; i++) {
+    inst[i * 4] = range(-GRASS_R, GRASS_R);
+    inst[i * 4 + 1] = range(-GRASS_R, GRASS_R);
+    inst[i * 4 + 2] = rng() * Math.PI * 2; // facing
+    inst[i * 4 + 3] = rng(); // random per blade
+  }
+  geo.setAttribute('aBlade', new THREE.InstancedBufferAttribute(inst, 4));
+  geo.instanceCount = COUNT;
+
+  const ground = bakeGroundMap(512);
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, color: 0xffffff });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uTime: timeUniform, uGround: { value: ground }, uSize: { value: WORLD_SIZE }, uR: { value: GRASS_R }, ...grassUniforms });
+    sh.vertexShader = `
+      uniform float uTime, uSize, uR;
+      uniform sampler2D uGround;
+      uniform vec2 uCenter;
+      uniform vec3 uPlayer;
+      attribute vec4 aBlade;
+      varying vec3 vGrass;
+      ` + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', `
+        vec3 objectNormal = vec3(0.0, 1.0, 0.0);`)
+      .replace('#include <begin_vertex>', `
+        // wrap the blade into the square around the camera
+        vec2 rel = mod(aBlade.xy - uCenter + uR, 2.0 * uR) - uR;
+        vec2 wp = uCenter + rel;
+        vec4 g = texture2D(uGround, wp / uSize + 0.5);
+        float dist = length(rel);
+        float rnd = aBlade.w;
+        // density test + fade out at the edge of the patch
+        float keep = step(rnd, g.g) * (1.0 - smoothstep(uR * 0.72, uR * 0.98, dist));
+        float hgt = (0.32 + fract(rnd * 7.31) * 0.42) * (0.75 + g.g * 0.4) * keep;
+        float c = cos(aBlade.z), s = sin(aBlade.z);
+        vec3 p = vec3(position.x * c, position.y * hgt, position.x * s);
+        float t = position.y;
+        // natural curve, wind gusts rolling across the field
+        float gust = sin(uTime * 0.8 + wp.x * 0.045 + wp.y * 0.03) * 0.5 + 0.5;
+        float wave = sin(uTime * 2.3 + wp.x * 0.35 + wp.y * 0.27 + rnd * 2.0);
+        vec2 bend = vec2(0.18 + rnd * 0.15, 0.05) * (0.6 + 0.4 * wave) + vec2(0.25, 0.12) * gust * gust;
+        // push away from the player's feet
+        vec2 away = wp - uPlayer.xz;
+        float pd = length(away);
+        bend += (pd < 1.4 ? normalize(away + 1e-4) * (1.4 - pd) * 0.9 : vec2(0.0));
+        p.xz += bend * t * t * hgt;
+        p.y -= length(bend) * t * t * hgt * 0.35;
+        vec3 transformed = p + vec3(wp.x, g.r - 0.04, wp.y);
+        vGrass = vec3(t, g.b, rnd);`);
+    sh.fragmentShader = 'varying vec3 vGrass;\n' + sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+       vec3 root = vec3(0.16, 0.3, 0.08);
+       vec3 tip = mix(vec3(0.5, 0.72, 0.24), vec3(0.78, 0.74, 0.34), vGrass.y * 0.7);
+       tip *= 0.85 + vGrass.z * 0.3;
+       diffuseColor.rgb = mix(root, tip, smoothstep(0.0, 1.0, vGrass.x));`,
+    );
+  };
+  mat.customProgramCacheKey = () => 'grassfield';
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+export function updateGrass(center: THREE.Vector3, player: THREE.Vector3) {
+  grassUniforms.uCenter.value.set(center.x, center.z);
+  grassUniforms.uPlayer.value.copy(player);
+}

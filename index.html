@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Emberfall</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 5 L58 70 L50 95 L42 70 Z' fill='%23ffb347'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="numbers"></div>
+
+    <div id="hud" class="hidden">
+      <div id="vitals">
+        <div class="bar hp"><div id="hp-ghost" class="ghost"></div><div id="hp-fill" class="fill"></div><span id="hp-text"></span></div>
+        <div id="sword-name">Iron Sword</div>
+      </div>
+
+      <div id="quest">
+        <div class="quest-label">Quest</div>
+        <div id="quest-title"></div>
+        <div id="quest-text"></div>
+        <div id="quest-dist"></div>
+        <div id="quest-side" class="hidden"></div>
+      </div>
+
+      <div id="boss" class="hidden">
+        <div id="boss-name"></div>
+        <div class="bar boss"><div id="boss-ghost" class="ghost"></div><div id="boss-fill" class="fill"></div></div>
+      </div>
+
+      <div id="prompt" class="hidden"></div>
+      <div id="dialog" class="hidden">
+        <div id="dialog-name"></div>
+        <div id="dialog-text"></div>
+        <div class="dialog-hint">E / Click ▸</div>
+      </div>
+
+      <div id="abilities">
+        <div class="slot charge-slot"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20 L15 9 M13 7 l4 -4 l4 4 l-4 4 Z M6 14 l4 4 M3 21 l2 -2"/></svg></div><kbd>Hold LMB</kbd><span>Whirlwind</span></div>
+        <div class="slot" style="--c:#ff8a2a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 C14 7 19 8 17 14 C16 18 13 20 12 22 C11 20 7 18 7 14 C7 10 11 9 12 2 Z"/></svg></div><div class="cd"></div><kbd>1</kbd><span>Ember Bolt</span></div>
+        <div class="slot" style="--c:#ffc04a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 L12 15 M8 11 L12 15 L16 11 M4 21 L20 21 M6 18 L9 20 M18 18 L15 20"/></svg></div><div class="cd"></div><kbd>2</kbd><span>Leap Slam</span></div>
+        <div class="slot" style="--c:#ff5a2a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 12 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M12 2 v4 M12 18 v4 M2 12 h4 M18 12 h4 M5 5 l3 3 M16 16 l3 3 M5 19 l3 -3 M16 8 l3 -3"/></svg></div><div class="cd"></div><kbd>3</kbd><span>Flame Nova</span></div>
+        <div class="slot shield-slot"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 16 16 20 12 22 C8 20 4 16 4 11 V5 Z"/></svg></div><kbd>RMB</kbd><span>Block</span></div>
+      </div>
+      <div id="charge" class="hidden"><div id="charge-fill"></div></div>
+      <div id="combo"><span id="combo-n">0</span><small>hits</small></div>
+
+      <div id="controls">
+        <b>WASD</b> move · <b>Click</b> combo · <b>Hold click</b> charge · <b>Right-click</b> shield (tap to parry) · <b>Q</b> dodge · <b>1 2 3</b> abilities · <b>Shift</b> sprint · <b>E</b> interact
+      </div>
+    </div>
+
+    <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
+    <div id="toast"></div>
+    <div id="death"><div>You have fallen</div><small>Returning to Emberfall…</small></div>
+    <div id="fade"></div>
+    <div id="victory" class="hidden">
+      <div class="card">
+        <h1>Emberfall is saved</h1>
+        <p>The Stone Warden has fallen and the keep is quiet again.<br />Keep exploring as long as you like.</p>
+        <button id="victory-close">Continue</button>
+      </div>
+    </div>
+
+    <div id="start">
+      <div class="card">
+        <h1>Emberfall</h1>
+        <p class="tag">A small sword-and-sunset adventure</p>
+        <div class="keys">
+          <span><b>WASD</b> Move</span><span><b>Mouse</b> Look</span>
+          <span><b>Left click</b> 6-hit combo</span><span><b>Hold click</b> Charge a whirlwind</span>
+          <span><b>Right click</b> Shield · parry</span><span><b>Q / Ctrl</b> Dodge roll</span>
+          <span><b>1 · 2 · 3</b> Bolt · Leap · Nova</span><span><b>Sprint + click</b> Dash strike</span>
+          <span><b>Space</b> Jump (click in air: plunge)</span><span><b>Shift</b> Sprint</span>
+          <span><b>E</b> Talk / interact</span><span><b>Scroll</b> Zoom</span>
+        </div>
+        <button id="play">Loading…</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

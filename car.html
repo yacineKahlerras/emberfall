@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Coin Rush</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23ffd34d'/></svg>" />
+    <link rel="stylesheet" href="/src/car/style.css" />
+  </head>
+  <body>
+    <div id="hud">
+      <div class="pill"><span class="label">Coins</span> <span id="coins">0/0</span></div>
+      <div class="pill"><span class="label">Time</span> <span id="time">90</span></div>
+      <div class="pill"><span class="label">Crates</span> <span id="crates">0</span></div>
+      <div class="pill"><span class="label">Speed</span> <span id="speed">0</span></div>
+    </div>
+    <div id="help">WASD / Arrows drive · Space handbrake · R reset car · Enter restart</div>
+    <div id="overlay">
+      <div class="card">
+        <h1 id="title">Coin Rush</h1>
+        <p id="subtitle">Collect every coin before the timer runs out.<br />Smash crates for style points.</p>
+        <button id="start">Press Enter or click to start</button>
+      </div>
+    </div>
+    <script type="module" src="/src/car/main.ts"></script>
+  </body>
+</html>
