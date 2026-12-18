@@ -8,6 +8,7 @@ const el = {
   boss: $('boss'), bossName: $('boss-name'), bossFill: $('boss-fill'), bossGhost: $('boss-ghost'),
   banner: $('banner'), bannerTitle: $('banner-title'), bannerSub: $('banner-sub'),
   toast: $('toast'), death: $('death'), fade: $('fade'), start: $('start'), hud: $('hud'),
+  lvl: $('lvl'), xpFill: $('xp-fill'), gold: $('gold'), goldN: $('gold-n'), potionN: $('potion-n'),
   victory: $('victory'), side: $('quest-side'), abilities: $('abilities'), combo: $('combo'), comboN: $('combo-n'), charge: $('charge'), chargeFill: $('charge-fill'),
 };
 
@@ -30,7 +31,7 @@ export const ui = {
       s.classList.toggle('ready', cds[i] <= 0);
     }
     (slots[0] as HTMLElement).classList.toggle('active', charge > 0);
-    (slots[4] as HTMLElement).classList.toggle('active', blocking);
+    el.abilities.querySelector('.shield-slot')!.classList.toggle('active', blocking);
     el.charge.classList.toggle('hidden', charge <= 0);
     el.chargeFill.style.width = `${charge * 100}%`;
     el.charge.classList.toggle('full', charge >= 1);
@@ -95,6 +96,28 @@ export const ui = {
   death(v: boolean) { el.death.classList.toggle('show', v); },
   fade(v: boolean) { el.fade.classList.toggle('show', v); },
   victory(v: boolean) { el.victory.classList.toggle('hidden', !v); },
+  /** Level, experience, gold and flask charges. */
+  progress(level: number, xpK: number, gold: number, potions: number, maxPotions: number) {
+    if (el.lvl.textContent !== String(level)) {
+      const first = el.lvl.textContent === '';
+      el.lvl.textContent = String(level);
+      if (!first) { el.lvl.classList.remove('pop'); void el.lvl.offsetWidth; el.lvl.classList.add('pop'); }
+    }
+    el.xpFill.style.width = `${xpK * 100}%`;
+    if (el.goldN.textContent !== String(gold)) {
+      el.goldN.textContent = String(gold);
+      el.gold.classList.remove('pop'); void el.gold.offsetWidth; el.gold.classList.add('pop');
+    }
+    const slot = el.potionN.parentElement!;
+    const before = Number(el.potionN.dataset.n ?? potions);
+    el.potionN.textContent = maxPotions > 0 ? String(potions) : '';
+    el.potionN.dataset.n = String(potions);
+    slot.classList.toggle('empty', potions <= 0);
+    slot.classList.toggle('ready', potions > 0);
+    if (potions > before) { slot.classList.remove('flash'); void slot.offsetWidth; slot.classList.add('flash'); }
+  },
+  /** Draining sweep over the potion slot while drinking. */
+  potionCd(k: number) { (el.potionN.parentElement as HTMLElement).style.setProperty('--cd', String(k)); },
   update(dt: number) {
     if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) el.banner.classList.remove('show');
     if (toastTimer > 0 && (toastTimer -= dt) <= 0) el.toast.classList.remove('show');

@@ -6,7 +6,8 @@ import { angleDelta, clamp, damp, range, rng } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, type Pose, type SwingName, type Look } from './humanoid';
 import { WolfModel, SpiderModel, type BeastMode } from './beasts';
 import { fx, damageNumber, feel, shockwave, telegraph, flashLight, FIRE, VENOM, ARCANE } from '../game/fx';
-import { dropOrb } from '../game/combat';
+import { dropOrb, dropGold } from '../game/combat';
+import { BOUNTY, gainXp } from '../game/progress';
 import { spawnProjectile, lob, leadTarget } from '../game/projectiles';
 import { game, type HitInfo, type Hittable } from '../game/state';
 import { heightAt } from '../world/layout';
@@ -35,6 +36,11 @@ const DEFS: Record<Kind, Def> = {
 };
 
 const CULL = 85;
+/** Fallen enemies come back after this long, and only while the player is far from their post. */
+const RESPAWN_AFTER = 600;
+const RESPAWN_FAR = 80;
+/** Praying at a shrine wakes the fallen: every camp refills once the player is away from it. */
+export function resetCamps() { for (const e of game.enemies) e.markReset(); }
 type State = 'idle' | 'alert' | 'intro' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stagger' | 'search' | 'return' | 'dead' | 'dormant';
 
 interface Atk {
@@ -76,14 +82,14 @@ function melee(e: Enemy, dmg: number, reach: number, arc = 1.2, unblockable = fa
   const fwd = new THREE.Vector3(Math.sin(e.yaw), 0, Math.cos(e.yaw));
   const ang = Math.acos(clamp(fwd.dot(to.normalize()), -1, 1));
   if (ang > arc) return false;
-  const res = p.takeDamage(dmg, e.position, { attacker: e, unblockable });
+  const res = p.takeDamage(Math.round(dmg * e.dmgMult), e.position, { attacker: e, unblockable });
   if (res === 'hit') sfx.hit(dmg > 18);
   return !!res;
 }
 function areaHit(center: THREE.Vector3, radius: number, dmg: number, e: Enemy | null, unblockable = true) {
   const p = game.player;
   if (Math.hypot(p.position.x - center.x, p.position.z - center.z) < radius + 0.3 && p.position.y - heightAt(p.position.x, p.position.z) < 1.4) {
-    if (p.takeDamage(dmg, center, { attacker: e ?? undefined, unblockable }) === 'hit') sfx.hit(true);
+    if (p.takeDamage(Math.round(dmg * (e?.dmgMult ?? 1)), center, { attacker: e ?? undefined, unblockable }) === 'hit') sfx.hit(true);
   }
 }
 const ahead = (e: Enemy, d: number) => e.position.clone().add(new THREE.Vector3(Math.sin(e.yaw) * d, 0, Math.cos(e.yaw) * d));
@@ -248,6 +254,10 @@ const SLIME_COLORS = [0x5fd35f, 0x4fb8e8, 0xb76fe0];
 export class Enemy implements Hittable {
   def: Def;
   hp: number;
+  maxHp: number;
+  elite = false;
+  dmgMult = 1;
+  private reset = false;
   position: THREE.Vector3;
   home: THREE.Vector3;
   radius: number;
@@ -293,9 +303,9 @@ export class Enemy implements Hittable {
   private speedNow = 0;
   private stars: THREE.Group | null = null;
 
-  constructor(public kind: Kind, x: number, z: number, opts: { dormant?: boolean; y?: number; sentry?: boolean } = {}) {
+  constructor(public kind: Kind, x: number, z: number, opts: SpawnOpts = {}) {
     this.def = DEFS[kind];
-    this.hp = this.def.hp;
+    this.maxHp = this.hp = this.def.hp;
     this.radius = this.def.radius;
     this.height = this.def.height;
     this.position = new THREE.Vector3(x, opts.y ?? heightAt(x, z), z);
@@ -319,6 +329,16 @@ export class Enemy implements Hittable {
     }
     if (this.humanoid) this.root.add(this.humanoid.root);
     if (this.beast) { this.root.add(this.beast.root); this.scale = this.beast.scale; }
+    // elites: bigger, tougher, hit harder, wreathed in embers; they always carry loot
+    if (opts.elite) {
+      this.elite = true;
+      this.maxHp = this.hp = Math.round(this.maxHp * 2.5);
+      this.dmgMult = 1.3;
+      const s = 1.18;
+      (this.humanoid?.root ?? this.beast?.root ?? this.root.children[0]).scale.multiplyScalar(s);
+      this.radius *= s;
+      this.height *= s;
+    }
     if (opts.dormant) this.humanoid?.setGlow(0.05);
     scene.add(this.root);
 
@@ -328,7 +348,8 @@ export class Enemy implements Hittable {
     // floating health bar
     this.bar = new THREE.Group();
     const bg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.13), new THREE.MeshBasicMaterial({ color: 0x110808, transparent: true, opacity: 0.7, depthWrite: false }));
-    this.barFill = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.09), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.35, 0.25), toneMapped: false, depthWrite: false }));
+    this.barFill = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.09), new THREE.MeshBasicMaterial({ color: this.elite ? new THREE.Color(2.6, 1.6, 0.3) : new THREE.Color(2.2, 0.35, 0.25), toneMapped: false, depthWrite: false }));
+    if (this.elite) this.bar.scale.set(1.3, 1.3, 1);
     this.barFill.position.z = 0.001;
     this.barFill.geometry.translate(0.53, 0, 0);
     this.barFill.position.x = -0.53;
@@ -448,7 +469,7 @@ export class Enemy implements Hittable {
     }
     this.lastSeen.copy(game.player.position);
     this.unseenT = 0;
-    if (this.isBoss && !this.enraged && this.hp < this.def.hp * 0.5) this.enrage();
+    if (this.isBoss && !this.enraged && this.hp < this.maxHp * 0.5) this.enrage();
   }
 
   private enrage() {
@@ -496,13 +517,28 @@ export class Enemy implements Hittable {
     feel.freeze(this.isBoss ? 0.45 : 0.09);
     if (rng() < (k === 'slime' ? 0.3 : 0.45)) dropOrb(this.position);
     if (this.isBoss) for (let i = 0; i < 6; i++) dropOrb(this.position);
+    // bounty: experience straight away, gold and the odd flask charge on the ground
+    const [xp, [g0, g1]] = BOUNTY[k] ?? [10, [1, 3]];
+    const xpGain = Math.round(xp * (this.elite ? 3 : 1));
+    gainXp(xpGain);
+    damageNumber(this.position.clone().add(new THREE.Vector3(0, this.height + 0.9, 0)), `+${xpGain} xp`, 'xp');
+    dropGold(this.position, Math.round(range(g0, g1 + 0.99) * (this.elite ? 4 : 1)) | 0);
+    if (this.elite || this.isBoss || (k !== 'spiderling' && rng() < 0.08)) dropOrb(this.position, 'potion');
     this.knock.addScaledVector(info.dir, info.knock);
     this.stars && (this.stars.visible = false);
     onKill?.(this.kind, this);
   }
 
+  markReset() { if (this.state === 'dead' && this.def.respawn) this.reset = true; }
+  private readyToRespawn() {
+    if (!this.def.respawn || this.deadT < 5) return false;
+    if (this.deadT < RESPAWN_AFTER && !this.reset) return false;
+    return this.home.distanceTo(game.player.position) > RESPAWN_FAR;
+  }
+
   private respawn() {
-    this.hp = this.def.hp;
+    this.reset = false;
+    this.hp = this.maxHp;
     this.position.copy(this.home);
     this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(this.def.halfH, this.def.radius), this.body);
     this.body.setTranslation({ x: this.home.x, y: this.home.y + this.def.halfH + this.def.radius, z: this.home.z }, true);
@@ -539,7 +575,7 @@ export class Enemy implements Hittable {
     const pp = game.player.position;
     if ((Math.abs(this.position.x - pp.x) > CULL || Math.abs(this.position.z - pp.z) > CULL) && !this.engaged) {
       if (this.root.parent) this.root.removeFromParent();
-      if (this.state === 'dead') { this.deadT += dt; if (this.def.respawn && this.deadT > this.def.respawn) this.respawn(); }
+      if (this.state === 'dead') { this.deadT += dt; if (this.readyToRespawn()) this.respawn(); }
       return;
     }
     if (!this.root.parent) scene.add(this.root);
@@ -705,10 +741,10 @@ export class Enemy implements Hittable {
         break;
       case 'return': {
         const d = this.home.clone().sub(this.position).setY(0);
-        if (d.length() < 1.5) { this.setState('idle'); this.hp = this.def.hp; break; }
+        if (d.length() < 1.5) { this.setState('idle'); this.hp = this.maxHp; break; }
         move = d.normalize();
         moveSpeed = this.def.speed * 0.8;
-        this.hp = Math.min(this.def.hp, this.hp + this.def.hp * 0.2 * dt);
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.2 * dt);
         if (playerOk && dist < this.def.aggro * 0.6 && this.canSee) this.setState('chase');
         break;
       }
@@ -716,7 +752,7 @@ export class Enemy implements Hittable {
         this.deadT += dt;
         if (this.deadT > 2.4) this.root.position.y -= dt * 0.8;
         if (this.deadT > 3.5) this.root.visible = false;
-        if (this.def.respawn && this.deadT > this.def.respawn) this.respawn();
+        if (this.readyToRespawn()) this.respawn();
         if (!this.def.respawn && this.deadT > 4 && this.kind === 'spiderling') this.cleanup();
         break;
     }
@@ -793,6 +829,10 @@ export class Enemy implements Hittable {
 
   private animate(dt: number) {
     this.sync();
+    if (this.elite && this.alive && rng() < 0.35) {
+      const a = rng() * Math.PI * 2, r = this.radius * 1.1;
+      fx.fire(this.position.clone().add(new THREE.Vector3(Math.cos(a) * r, range(0.1, this.height * 0.9), Math.sin(a) * r)), 1, 0.04, 0.07);
+    }
     const a = this.attack;
     if (this.humanoid) {
       let action: Pose | null = null;
@@ -863,12 +903,12 @@ export class Enemy implements Hittable {
       this.stars.rotation.y += dt * 5;
     } else if (this.stars) this.stars.visible = false;
     // health bar
-    const showBar = !this.isBoss && this.alive && this.hp < this.def.hp && camera.position.distanceTo(this.position) < 30;
+    const showBar = !this.isBoss && this.alive && this.hp < this.maxHp && camera.position.distanceTo(this.position) < 30;
     this.bar.visible = showBar;
     if (showBar) {
       this.bar.position.copy(this.position).add(new THREE.Vector3(0, this.height + 0.35, 0));
       this.bar.quaternion.copy(camera.quaternion);
-      this.barFill.scale.x = Math.max(0.001, this.hp / this.def.hp);
+      this.barFill.scale.x = Math.max(0.001, this.hp / this.maxHp);
     }
   }
 
@@ -884,7 +924,9 @@ export function setKillHandler(fn: (k: Kind, e: Enemy) => void) { onKill = fn; }
 let onBossIntro: ((name: string, sub: string) => void) | null = null;
 export function setBossIntroHandler(fn: (name: string, sub: string) => void) { onBossIntro = fn; }
 
-export function spawnEnemy(kind: Kind, x: number, z: number, opts: { dormant?: boolean; y?: number; sentry?: boolean } = {}) {
+export interface SpawnOpts { dormant?: boolean; y?: number; sentry?: boolean; elite?: boolean }
+export function spawnEnemy(kind: Kind, x: number, z: number, opts: SpawnOpts = {}) {
+  if (opts.elite === undefined) opts.elite = !DEFS[kind].boss && kind !== 'spiderling' && !opts.sentry && rng() < 0.1;
   const e = new Enemy(kind, x, z, opts);
   game.enemies.push(e);
   game.targets.push(e);

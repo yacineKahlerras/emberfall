@@ -6,6 +6,8 @@ import { range, rng } from '../core/math';
 import { fx, feel } from './fx';
 import { game, type Hittable, type HitInfo } from './state';
 import { heightAt } from '../world/layout';
+import { addGold, addPotion } from './progress';
+import { damageNumber } from './fx';
 
 export interface StrikeDef { damage: number; reach: number; arc: number; knock: number; heavy: boolean }
 
@@ -34,24 +36,57 @@ export function playerStrike(origin: THREE.Vector3, facing: number, def: StrikeD
   return hits;
 }
 
-// ---------- Health orbs ----------
-const orbs: { mesh: THREE.Mesh; vel: THREE.Vector3; life: number }[] = [];
+// ---------- Pickups: health orbs, gold coins, flask charges ----------
+type PickKind = 'heal' | 'gold' | 'potion';
+const orbs: { mesh: THREE.Object3D; vel: THREE.Vector3; life: number; kind: PickKind; value: number }[] = [];
 const orbGeo = new THREE.OctahedronGeometry(0.16, 0);
 const orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 4, 1.6), toneMapped: false });
-export function dropOrb(pos: THREE.Vector3) {
-  const mesh = new THREE.Mesh(orbGeo, orbMat);
+const coinGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.035, 14).rotateX(Math.PI / 2);
+const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 0.9, roughness: 0.25, emissive: 0x7a4a00, emissiveIntensity: 0.6 });
+const flaskGlass = new THREE.MeshStandardMaterial({ color: 0xff3a3a, emissive: 0xff1a1a, emissiveIntensity: 1.4, roughness: 0.15, transparent: true, opacity: 0.92 });
+const flaskCork = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.9 });
+/** A small red healing flask (also used in the hero's hand while drinking). */
+export function flaskMesh(s = 1) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.11 * s, 12, 10), flaskGlass);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * s, 0.045 * s, 0.1 * s, 8), flaskGlass);
+  neck.position.y = 0.12 * s;
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.035 * s, 0.05 * s, 8), flaskCork);
+  cork.position.y = 0.19 * s;
+  g.add(body, neck, cork);
+  return g;
+}
+export function dropOrb(pos: THREE.Vector3, kind: PickKind = 'heal', value = 15) {
+  const mesh = kind === 'heal' ? new THREE.Mesh(orbGeo, orbMat) : kind === 'gold' ? new THREE.Mesh(coinGeo, coinMat) : flaskMesh(1.4);
   mesh.position.copy(pos).add(new THREE.Vector3(0, 1, 0));
   scene.add(mesh);
-  orbs.push({ mesh, vel: new THREE.Vector3(range(-2, 2), 5, range(-2, 2)), life: 20 });
+  orbs.push({ mesh, vel: new THREE.Vector3(range(-2, 2), 5 + (kind === 'gold' ? range(0, 2) : 0), range(-2, 2)), life: kind === 'heal' ? 20 : 90, kind, value });
 }
+/** Scatter a pile of coins worth `total` gold. */
+export function dropGold(pos: THREE.Vector3, total: number) {
+  if (total <= 0) return;
+  const n = Math.min(8, Math.max(1, Math.ceil(total / 5)));
+  let left = total;
+  for (let i = 0; i < n; i++) {
+    const v = i === n - 1 ? left : Math.max(1, Math.round(total / n));
+    left -= v;
+    dropOrb(pos, 'gold', v);
+  }
+}
+let coinTally = 0, coinTallyT = 0;
 export function updateOrbs(dt: number) {
   const p = game.player;
+  // coins picked up in a burst show one combined number
+  if (coinTallyT > 0 && (coinTallyT -= dt) <= 0) {
+    damageNumber(p.position.clone().add(new THREE.Vector3(0, 2.2, 0)), `+${coinTally} gold`, 'gold');
+    coinTally = 0;
+  }
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
     o.life -= dt;
     const target = p.position.clone().add(new THREE.Vector3(0, 1, 0));
     const d = o.mesh.position.distanceTo(target);
-    if (d < 5 && p.alive) {
+    if (d < (o.kind === 'heal' ? 5 : 7) && p.alive && o.life < (o.kind === 'heal' ? 99 : 89.4)) {
       // magnet toward the player
       o.vel.lerp(target.clone().sub(o.mesh.position).normalize().multiplyScalar(14), 0.15);
     } else {
@@ -60,11 +95,24 @@ export function updateOrbs(dt: number) {
     o.mesh.position.addScaledVector(o.vel, dt);
     const g = heightAt(o.mesh.position.x, o.mesh.position.z) + 0.35;
     if (o.mesh.position.y < g) { o.mesh.position.y = g; o.vel.set(0, 0, 0); }
-    o.mesh.rotation.y += dt * 3;
+    o.mesh.rotation.y += dt * (o.kind === 'gold' ? 6 : 3);
     o.mesh.position.y += Math.sin(game.time * 4 + i) * 0.003;
     if (d < 0.9 && p.alive) {
-      p.heal(15);
-      fx.burst(o.mesh.position, new THREE.Color(1, 4, 1.6), 14, 3, 0.08, 0);
+      if (o.kind === 'heal') {
+        p.heal(o.value);
+        fx.burst(o.mesh.position, new THREE.Color(1, 4, 1.6), 14, 3, 0.08, 0);
+      } else if (o.kind === 'gold') {
+        addGold(o.value);
+        sfx.coin();
+        fx.burst(o.mesh.position, new THREE.Color(4, 2.8, 0.6), 6, 2, 0.06, 0);
+        coinTally += o.value;
+        coinTallyT = 0.35;
+      } else {
+        sfx.pick();
+        if (addPotion(1)) damageNumber(p.position.clone().add(new THREE.Vector3(0, 2.3, 0)), '+1 Potion', 'heal');
+        else p.heal(30);
+        fx.burst(o.mesh.position, new THREE.Color(4, 0.6, 0.5), 14, 3, 0.08, 0);
+      }
       o.life = 0;
     }
     if (o.life <= 0) { scene.remove(o.mesh); orbs.splice(i, 1); }

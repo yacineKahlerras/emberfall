@@ -13,6 +13,16 @@ canvas { display: block; }
 .bar.hp .fill.low { animation: pulse 0.8s infinite; }
 .bar .ghost { background: #f3d9a0; opacity: 0.8; }
 #hp-text { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 19px; text-shadow: 0 1px 2px #000; font-family: system-ui, sans-serif; font-weight: 600; }
+.xp-row { display: flex; align-items: center; gap: 8px; margin-top: -1px; }
+#lvl { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: system-ui, sans-serif; font-weight: 800; font-size: 13px; color: #1e1406; background: radial-gradient(circle at 35% 30%, #ffe7a6, #d49a2a 60%, #8a5a12); border: 1px solid #ffe2a0; box-shadow: 0 0 10px rgba(255, 190, 80, 0.45), 0 2px 6px rgba(0,0,0,0.5); }
+#lvl.pop { animation: lvlpop 1s; }
+@keyframes lvlpop { 0% { transform: scale(1.9); filter: brightness(2); } 100% { transform: none; } }
+.bar.xp { flex: 1; height: 7px; margin: 0; border-color: rgba(200, 180, 255, 0.35); }
+.bar.xp .fill { background: linear-gradient(90deg, #7a5cff, #c4a8ff); box-shadow: 0 0 8px #9a7aff; transition: width 0.4s ease-out; }
+.meta-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+#gold { display: flex; align-items: center; gap: 6px; font-family: system-ui, sans-serif; font-weight: 700; font-size: 14px; color: #ffd86a; text-shadow: 0 1px 3px #000; }
+#gold i { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b0, #f0b820 55%, #9a6a08); box-shadow: 0 0 6px rgba(255, 200, 60, 0.6); }
+#gold.pop span { animation: pop 0.3s; display: inline-block; }
 #sword-name { font-size: 14px; opacity: 0.85; margin-top: 4px; text-shadow: 0 1px 3px #000; letter-spacing: 0.04em; }
 #sword-name.glow { color: #ffb347; text-shadow: 0 0 8px #ff7a1a, 0 1px 3px #000; }
 @keyframes pulse { 50% { filter: brightness(1.6); } }
@@ -49,6 +59,8 @@ canvas { display: block; }
 .dmg.hurt { color: #ff5b4a; }
 .dmg.heal { color: #7dffa8; }
 .dmg.info { color: #ffe9b0; font-size: 16px; }
+.dmg.gold { color: #ffd34a; font-size: 18px; }
+.dmg.xp { color: #b9a4ff; font-size: 15px; }
 
 /* ---------- Banner & toast ---------- */
 #banner { position: fixed; top: 20%; left: 0; right: 0; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1s; }
@@ -91,6 +103,10 @@ canvas { display: block; }
 #abilities .slot:not(.ready):not(.charge-slot):not(.shield-slot) svg { filter: grayscale(0.7) brightness(0.6); }
 #abilities .slot.active { border-color: #ffcf7a; box-shadow: 0 0 18px rgba(255, 160, 60, 0.7); }
 #abilities .charge-slot, #abilities .shield-slot { width: 74px; }
+#abilities .potion-slot b { position: absolute; top: 2px; right: 6px; font-family: system-ui, sans-serif; font-size: 15px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000, 0 0 6px #ff4a3a; }
+#abilities .potion-slot.empty svg { filter: grayscale(1) brightness(0.45); }
+#abilities .potion-slot.empty b { color: #888; text-shadow: 0 1px 2px #000; }
+#abilities .potion-slot.flash { animation: qflash 0.8s; }
 #charge { position: fixed; left: 50%; top: 58%; width: 140px; height: 6px; transform: translateX(-50%); background: rgba(0,0,0,0.55); border: 1px solid rgba(255, 200, 120, 0.5); border-radius: 4px; overflow: hidden; }
 #charge-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff7a1a, #ffd23f); box-shadow: 0 0 10px #ff8a2a; }
 #charge.full { animation: pulse 0.3s infinite; border-color: #ffd23f; }

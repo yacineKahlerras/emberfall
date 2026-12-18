@@ -80,5 +80,13 @@ export const sfx = {
   hiss: () => noiseBurst('highpass', 3000, 5000, 0.4, 0.25, 0.5),
   chest: () => [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, 0.3, 0.14, i * 0.07)),
   pick: () => tone('sine', 880, 1320, 0.12, 0.12),
+  coin: () => { tone('square', 1568, 1568, 0.05, 0.05); tone('square', 2093, 2093, 0.18, 0.05, 0.05); },
+  drink: () => { for (let i = 0; i < 4; i++) tone('sine', 300 + i * 40, 180, 0.09, 0.12, i * 0.13); },
+  levelUp: () => {
+    [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f * 1.005, 0.6, 0.14, i * 0.06));
+    tone('sine', 131, 131, 1.2, 0.2, 0.05);
+  },
+  shop: () => [784, 988].forEach((f, i) => tone('triangle', f, f, 0.2, 0.12, i * 0.08)),
+  warp: () => { tone('sine', 200, 1400, 0.9, 0.2); noiseBurst('bandpass', 400, 3000, 0.8, 0.25, 0.7); },
   death: () => { tone('sawtooth', 200, 40, 1.2, 0.25); noiseBurst('lowpass', 600, 80, 1.0, 0.3); },
 };

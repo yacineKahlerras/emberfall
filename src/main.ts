@@ -25,6 +25,7 @@ import { game } from './game/state';
 import { ui } from './game/ui';
 import { buildPeople, updateStory, quest } from './game/story';
 import { updateCamera, snapCamera, cam } from './game/camera';
+import { progress, xpToNext, MAX_LEVEL, HP_PER_LEVEL } from './game/progress';
 
 // ---------- Build the world ----------
 buildTerrain();
@@ -104,6 +105,11 @@ for (const [x, z, k] of [[-10, 30, 'crate'], [10, 30, 'barrel'], [-28, 25, 'barr
 snapCamera();
 followSun(game.player.position);
 
+const drawProgress = () => ui.progress(progress.level, progress.level >= MAX_LEVEL ? 1 : progress.xp / xpToNext(progress.level), progress.gold, progress.potions, progress.maxPotions);
+progress.onChange = drawProgress;
+progress.onLevel = (lv) => ui.banner(`Level ${lv}`, `+${HP_PER_LEVEL} max health · +5% damage`);
+drawProgress();
+
 // ---------- Start screen ----------
 const playBtn = document.getElementById('play') as HTMLButtonElement;
 playBtn.textContent = 'Begin';
@@ -176,7 +182,7 @@ function frame() {
     const d = e.position.distanceTo(game.player.position);
     if (d < bossD) { bossD = d; boss = e; }
   }
-  if (boss) ui.boss(boss.def.boss![0], Math.max(0, boss.hp / boss.def.hp));
+  if (boss) ui.boss(boss.def.boss![0], Math.max(0, boss.hp / boss.maxHp));
   else ui.boss(null);
 
   // zone banners

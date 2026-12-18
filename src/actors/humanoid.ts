@@ -65,7 +65,7 @@ const EASE: Record<Ease, (t: number) => number> = {
  * load, the free arm counter-balances.
  */
 export type SwingName = 'slashR' | 'slashL' | 'overhead' | 'slam' | 'sweep' | 'thrust' | 'spin' | 'rising' | 'charge' | 'whirl'
-  | 'cast' | 'nova' | 'leap' | 'throwR' | 'bow' | 'staff' | 'staffSlam' | 'bash' | 'lunge' | 'roar' | 'grab';
+  | 'cast' | 'nova' | 'leap' | 'drink' | 'throwR' | 'bow' | 'staff' | 'staffSlam' | 'bash' | 'lunge' | 'roar' | 'grab';
 export const SWINGS: Record<SwingName, Key[]> = {
   // Lunging stab: draw the blade back along the hip, drive the right shoulder through
   thrust: [
@@ -108,6 +108,14 @@ export const SWINGS: Record<SwingName, Key[]> = {
     { t: 0.35, e: 'io', p: { lx: -0.9, ly: -0.6, lz: -0.3, lel: -2.1, ty: -0.55, tp: 0.05, hy: -0.2, sx: 0.25, sy: 0, sz: -0.35, el: -0.5, wr: 0.6, crouch: 0.12, stance: 1 } },
     { t: 0.48, e: 'in', p: { lx: -1.6, ly: -0.25, lz: 0.05, lel: -0.05, ty: 0.55, tp: 0.15, hy: 0.25, crouch: 0.17 } },
     { t: 0.7, e: 'out', p: { lx: -1.5, lel: -0.15, ty: 0.5 } },
+    { t: 1, e: 'io', p: { ...IDLE_POSE } },
+  ],
+  // Drinking a flask: left hand to the lips, head tipped back, then wipe down
+  drink: [
+    { t: 0, p: {} },
+    { t: 0.3, e: 'io', p: { lx: -2.05, ly: -0.75, lz: -0.35, lel: -2.35, tp: -0.08, ty: 0.15, hy: 0.1, sx: -0.1, sz: -0.2, el: -0.9, wr: 0.4, crouch: 0.04, stance: 0.4 } },
+    { t: 0.5, e: 'io', p: { lx: -2.5, ly: -0.6, lz: -0.3, lel: -2.2, tp: -0.32 } },
+    { t: 0.85, e: 'lin', p: { lx: -2.55, lel: -2.15, tp: -0.36 } },
     { t: 1, e: 'io', p: { ...IDLE_POSE } },
   ],
   // Flame nova: gather overhead, then fling both arms out and down

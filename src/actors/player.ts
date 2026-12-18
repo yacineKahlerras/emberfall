@@ -6,7 +6,8 @@ import { sfx } from '../core/audio';
 import { angleDelta, clamp, damp, lerp, range, rng } from '../core/math';
 import { Humanoid, IDLE_POSE, SWINGS, samplePose, type SwingName } from './humanoid';
 import { SwordTrail, fx, damageNumber, feel, shockwave, flashLight, FIRE } from '../game/fx';
-import { playerStrike, type StrikeDef } from '../game/combat';
+import { playerStrike, flaskMesh, type StrikeDef } from '../game/combat';
+import { levelDamage, usePotion, progress } from '../game/progress';
 import { spawnProjectile } from '../game/projectiles';
 import { game, type Hittable } from '../game/state';
 import { SPAWN, heightAt } from '../world/layout';
@@ -109,6 +110,11 @@ export class Player {
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.position.x, this.position.y + HALF_H + RADIUS, this.position.z));
     this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF_H, RADIUS), this.body);
     this.bladeMat = (this.model.blade?.material as THREE.MeshStandardMaterial) ?? null;
+    this.flask = flaskMesh(1);
+    this.flask.position.set(0, -0.1, 0.06);
+    this.flask.rotation.x = -0.6;
+    this.flask.visible = false;
+    this.model.rig.handL.add(this.flask);
     this.syncModel();
   }
 
@@ -116,7 +122,11 @@ export class Player {
   get attacking() { return this.attack !== null || this.leap !== null; }
   get blocking() { return this.blockK > 0.5; }
   /** Damage multiplier including a shrine blessing. */
-  get mult() { return this.damageMult * (this.blessT > 0 ? 1.35 : 1); }
+  get mult() { return this.damageMult * levelDamage() * (this.blessT > 0 ? 1.35 : 1); }
+  /** Drinking from the flask: a committed second, healing flows in near the end. */
+  private drink: { t: number; healed: number } | null = null;
+  private flask: THREE.Group | null = null;
+  get drinking() { return this.drink !== null; }
   blessT = 0;
   bless(sec: number) { this.blessT = sec; }
 
@@ -179,6 +189,7 @@ export class Player {
     this.vel.addScaledVector(to, -7);
     // getting hit interrupts light attacks, not heavy ones
     if (this.attack && !MOVES[this.attack.move].heavy && this.attack.move !== 'whirl') this.attack = null;
+    if (this.drink) { this.drink = null; damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.5, 0)), 'Spilled!', 'info'); }
     this.charge = 0;
     this.press = -1;
     damageNumber(this.position.clone().add(new THREE.Vector3(0, 2, 0)), `-${amount}`, 'hurt');
@@ -194,7 +205,7 @@ export class Player {
   private die() {
     this.hp = 0;
     this.deadT = 0;
-    this.attack = this.roll = this.leap = null;
+    this.attack = this.roll = this.leap = this.drink = null;
     sfx.death();
     game.mode = 'dead';
   }
@@ -280,10 +291,38 @@ export class Player {
     for (let i = 0; i < 3; i++) this.cooldowns[i] = Math.max(0, this.cooldowns[i] - dt);
     if (!this.attack && !this.leap) { this.comboReset -= dt; if (this.comboReset <= 0) this.comboIdx = 0; }
 
-    const busy = !!(this.attack || this.roll || this.leap);
+    const busy = !!(this.attack || this.roll || this.leap || this.drink);
+
+    // --- Healing flask ---
+    if (canAct && (input.pressed('Digit4') || input.pressed('KeyH')) && !busy && this.grounded) {
+      if (this.hp >= this.maxHp) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'Already healthy', 'info');
+      else if (!usePotion()) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'No potions left', 'info');
+      else {
+        this.drink = { t: 0, healed: 0 };
+        this.charge = 0;
+        this.press = -1;
+        sfx.drink();
+      }
+    }
+    if (this.drink) {
+      const d = this.drink;
+      d.t += dt;
+      // the heal pours in over 0.4 s once the flask is at the lips
+      const total = this.maxHp * 0.4;
+      const want = clamp((d.t - 0.5) / 0.4, 0, 1) * total;
+      if (want > d.healed) {
+        const before = this.hp;
+        this.hp = Math.min(this.maxHp, this.hp + (want - d.healed));
+        d.healed = want;
+        if (this.hp > before && rng() < 0.5) fx.burst(this.position.clone().add(new THREE.Vector3(range(-0.4, 0.4), range(0.3, 1.8), range(-0.4, 0.4))), new THREE.Color(1, 4, 1.6), 2, 1.5, 0.06, -3);
+      }
+      if (d.t >= 0.5 && d.t - dt < 0.5) { fx.heal(this.position); damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.2, 0)), `+${Math.round(total)}`, 'heal'); }
+      if (d.t >= 1.05) this.drink = null;
+    }
+    if (this.flask) this.flask.visible = !!this.drink;
 
     // --- Shield (hold right mouse) ---
-    const wantBlock = canAct && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
+    const wantBlock = canAct && (input.isDown('Mouse2') || input.isDown('KeyB')) && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
     if (wantBlock && this.attack) this.attack = null;
     if (wantBlock && this.blockK < 0.5) this.blockAge = 0;
     this.blockAge += dt;
@@ -295,6 +334,7 @@ export class Player {
       const dir = wish.lengthSq() ? wish.clone() : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       this.roll = { t: 0, dir };
       this.attack = null;
+      this.drink = null;
       this.charge = 0;
       this.press = -1;
       this.yaw = Math.atan2(dir.x, dir.z);
@@ -305,7 +345,7 @@ export class Player {
     // --- Attack button: tap = combo, hold = charge ---
     const atkDown = canAct && (input.isDown('Mouse0') || input.isDown('KeyF'));
     const atkPressed = canAct && (input.pressed('Mouse0') || input.pressed('KeyF'));
-    if (atkPressed && !this.roll && !this.leap && this.blockK === 0) {
+    if (atkPressed && !this.roll && !this.leap && !this.drink && this.blockK === 0) {
       if (this.attack) {
         if (this.attack.t > MOVES[this.attack.move].dur * 0.2) this.attack.queued = true;
       } else if (!this.grounded && this.position.y - heightAt(this.position.x, this.position.z) > 0.8) {
@@ -375,6 +415,7 @@ export class Player {
     let speed = (this.sprinting ? RUN : WALK) * slowK;
     if (this.blockK > 0) speed = WALK * 0.45;
     if (this.press >= 0 && this.charge > 0) speed = WALK * 0.35;
+    if (this.drink) speed = WALK * 0.3;
     let targetVel = wish.clone().multiplyScalar(speed);
     let accel = this.grounded ? 12 : 3;
 
@@ -448,7 +489,9 @@ export class Player {
 
     // facing: toward input while moving; while blocking or charging, square up to the camera / target
     if (!this.attack && !this.roll && !this.leap && canAct) {
-      if (this.blockK > 0 || this.charge > 0) {
+      if (this.drink) {
+        if (wish.lengthSq() > 0) this.yaw += angleDelta(this.yaw, Math.atan2(wish.x, wish.z)) * damp(5, dt);
+      } else if (this.blockK > 0 || this.charge > 0) {
         const t = this.softTarget(fwd, 8, 1.2);
         const f = t ? t.position.clone().sub(this.position).setY(0) : fwd;
         this.yaw += angleDelta(this.yaw, Math.atan2(f.x, f.z)) * damp(10, dt);
@@ -513,7 +556,8 @@ export class Player {
     }
 
     // --- Regen ---
-    if (this.alive && this.sinceDamage > 6) this.hp = Math.min(this.maxHp, this.hp + 3 * dt);
+    // slow out-of-combat recovery up to 60%: the flask does the rest
+    if (this.alive && this.sinceDamage > 8 && this.hp < this.maxHp * 0.6) this.hp = Math.min(this.maxHp * 0.6, this.hp + 1.2 * dt);
     if (this.deadT !== null) this.deadT += dt;
 
     // --- Animate ---
@@ -532,6 +576,10 @@ export class Player {
     } else if (this.charge > 0) {
       action = samplePose(SWINGS.charge, 0, IDLE_POSE);
       weight = Math.min(1, this.charge * 3);
+    } else if (this.drink) {
+      const u = Math.min(1, this.drink.t / 1.05);
+      action = samplePose(SWINGS.drink, u, IDLE_POSE);
+      weight = 1;
     }
     this.model.update(dt, {
       speed: this.roll ? 0 : hspeed,

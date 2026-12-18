@@ -13,7 +13,8 @@
     <div id="hud" class="hidden">
       <div id="vitals">
         <div class="bar hp"><div id="hp-ghost" class="ghost"></div><div id="hp-fill" class="fill"></div><span id="hp-text"></span></div>
-        <div id="sword-name">Iron Sword</div>
+        <div class="xp-row"><div id="lvl">1</div><div class="bar xp"><div id="xp-fill" class="fill"></div></div></div>
+        <div class="meta-row"><div id="sword-name">Iron Sword</div><div id="gold"><i></i><span id="gold-n">0</span></div></div>
       </div>
 
       <div id="quest">
@@ -41,13 +42,14 @@
         <div class="slot" style="--c:#ff8a2a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 C14 7 19 8 17 14 C16 18 13 20 12 22 C11 20 7 18 7 14 C7 10 11 9 12 2 Z"/></svg></div><div class="cd"></div><kbd>1</kbd><span>Ember Bolt</span></div>
         <div class="slot" style="--c:#ffc04a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 L12 15 M8 11 L12 15 L16 11 M4 21 L20 21 M6 18 L9 20 M18 18 L15 20"/></svg></div><div class="cd"></div><kbd>2</kbd><span>Leap Slam</span></div>
         <div class="slot" style="--c:#ff5a2a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 12 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M12 2 v4 M12 18 v4 M2 12 h4 M18 12 h4 M5 5 l3 3 M16 16 l3 3 M5 19 l3 -3 M16 8 l3 -3"/></svg></div><div class="cd"></div><kbd>3</kbd><span>Flame Nova</span></div>
+        <div class="slot potion-slot" style="--c:#ff5a4a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M10 2 h4 M10.5 2 v5 C6 8.5 5 12 5 14.5 C5 18.5 8 21.5 12 21.5 C16 21.5 19 18.5 19 14.5 C19 12 18 8.5 13.5 7 V2 M6 13.5 C9 12 15 15 18 13"/></svg></div><div class="cd"></div><kbd>4</kbd><span>Potion</span><b id="potion-n">3</b></div>
         <div class="slot shield-slot"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 16 16 20 12 22 C8 20 4 16 4 11 V5 Z"/></svg></div><kbd>RMB</kbd><span>Block</span></div>
       </div>
       <div id="charge" class="hidden"><div id="charge-fill"></div></div>
       <div id="combo"><span id="combo-n">0</span><small>hits</small></div>
 
       <div id="controls">
-        <b>WASD</b> move · <b>Click</b> combo · <b>Hold click</b> charge · <b>Right-click</b> shield (tap to parry) · <b>Q</b> dodge · <b>1 2 3</b> abilities · <b>Shift</b> sprint · <b>E</b> interact
+        <b>WASD</b> move · <b>Click</b> combo · <b>Hold click</b> charge · <b>Right-click</b> shield (tap to parry) · <b>Q</b> dodge · <b>1 2 3</b> abilities · <b>4</b> potion · <b>Shift</b> sprint · <b>E</b> interact
       </div>
     </div>
 
@@ -73,7 +75,8 @@
           <span><b>Right click</b> Shield · parry</span><span><b>Q / Ctrl</b> Dodge roll</span>
           <span><b>1 · 2 · 3</b> Bolt · Leap · Nova</span><span><b>Sprint + click</b> Dash strike</span>
           <span><b>Space</b> Jump (click in air: plunge)</span><span><b>Shift</b> Sprint</span>
-          <span><b>E</b> Talk / interact</span><span><b>Scroll</b> Zoom</span>
+          <span><b>E</b> Talk / interact</span><span><b>4 / H</b> Drink a potion</span>
+          <span><b>Scroll</b> Zoom</span><span><b>Shrines</b> Refill potions</span>
         </div>
         <button id="play">Loading…</button>
       </div>

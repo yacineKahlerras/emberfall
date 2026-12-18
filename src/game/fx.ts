@@ -302,7 +302,7 @@ export class SwordTrail {
 // ---------- Floating damage numbers ----------
 const numbers: { el: HTMLDivElement; pos: THREE.Vector3; life: number; vy: number }[] = [];
 const layer = document.getElementById('numbers')!;
-export function damageNumber(pos: THREE.Vector3, text: string, kind: 'hit' | 'crit' | 'hurt' | 'heal' | 'info' = 'hit') {
+export function damageNumber(pos: THREE.Vector3, text: string, kind: 'hit' | 'crit' | 'hurt' | 'heal' | 'info' | 'gold' | 'xp' = 'hit') {
   const el = document.createElement('div');
   el.className = `dmg ${kind}`;
   el.textContent = text;

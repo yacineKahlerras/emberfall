@@ -6,6 +6,8 @@ import { sfx } from '../core/audio';
 import { range, rng } from '../core/math';
 import { fx, damageNumber, flashLight, glowSprite } from './fx';
 import { dropOrb } from './combat';
+import { refillPotions, progress } from './progress';
+import { resetCamps } from '../actors/enemies';
 import { game } from './state';
 import { heightAt } from '../world/layout';
 
@@ -192,7 +194,12 @@ export function shrine(x: number, z: number) {
       flashLight(new THREE.Vector3(x, y + 3, z), new THREE.Color(0.5, 0.9, 1.6), 20, 1);
       fx.burst(new THREE.Vector3(x, y + 3.6, z), new THREE.Color(1.2, 2.6, 4), 50, 5, 0.1, -1);
       damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.4, 0)), 'Blessed', 'heal');
+      if (progress.potions < progress.maxPotions) damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.9, 0)), 'Flask refilled', 'heal');
+      refillPotions();
       game.player.bless(30);
+      // resting here stirs the fallen: camps refill while you're away
+      resetCamps();
+      onShrine?.(it.pos);
     },
   };
   interactables.push(it);
@@ -224,6 +231,8 @@ export function signpost(x: number, z: number, rotY: number, text: string) {
   interactables.push({ pos: new THREE.Vector3(x, y, z), radius: 2, label: 'Read sign', enabled: true, use() { onRead?.(text); } });
 }
 let onRead: ((text: string) => void) | null = null;
+let onShrine: ((pos: THREE.Vector3) => void) | null = null;
+export function setShrineHandler(fn: (pos: THREE.Vector3) => void) { onShrine = fn; }
 export function setReadHandler(fn: (text: string) => void) { onRead = fn; }
 
 export function updateInteractables(dt: number) {
