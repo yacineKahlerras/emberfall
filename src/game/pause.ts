@@ -4,6 +4,8 @@ import { renderer, composer, sun, bloom, sunShafts } from '../core/engine';
 import { game } from './state';
 import { saveGame } from './save';
 import { menuOpen } from './menus';
+import { quest } from './story';
+import { progress } from './progress';
 
 /**
  * Pause menu with settings. Losing the mouse during play (Esc) opens it; the
@@ -42,11 +44,40 @@ function row(label: string, control: string) {
   return `<label class="prow"><span>${label}</span>${control}</label>`;
 }
 
+/** The journal: what the player has done and what is left, for completionists. */
+function journal() {
+  const tick = (done: boolean, name: string, note = '') => `<li class="${done ? 'done' : ''}"><i></i><span>${name}</span>${note ? `<em>${note}</em>` : ''}</li>`;
+  const shards = [...Array(12).keys()].filter((i) => quest.shards & (1 << i)).length;
+  const tale = Math.min(15, quest.stage);
+  return `
+      <h3>The tale</h3>
+      <div class="jbar"><div style="width:${(tale / 15) * 100}%"></div></div>
+      <p class="jnote">${tale >= 15 ? 'The valley is at peace.' : `Chapter ${tale + 1} of 15`} · Level ${progress.level}</p>
+      <h3>Great foes</h3>
+      <ul class="jlist">
+        ${tick(quest.warden, 'The Stone Warden', 'Ravenhold Keep')}
+        ${tick(quest.mossroot, 'Old Mossroot', 'Whispering Woods')}
+        ${tick(quest.brood, 'The Broodmother', 'Thornwood')}
+        ${tick(quest.chief, 'Varg Redcap', 'Redcap Hollow')}
+        ${tick(quest.lich, 'The Hollow King', 'Gloamfen')}
+        ${tick(quest.barrow, 'Sir Aldric', 'Barrow of Hollow Rest')}
+      </ul>
+      <h3>Deeds</h3>
+      <ul class="jlist">
+        ${tick(shards >= 12, 'Ember Shards', `${shards} / 12`)}
+        ${tick(quest.hunt >= 6, 'Hunt board bounties', `${Math.min(quest.hunt, 6)} / 6`)}
+        ${tick(quest.trials > 0, 'Trial of the Stones', quest.trials ? `cleared ${quest.trials}×` : 'Ninefold Stones')}
+        ${tick(quest.elsie >= 3, 'Lost in Bramblewood', 'Wilma, Millbrook')}
+        ${tick(quest.cobbFree, 'Free Cobb the Carter', 'Redcap Hollow')}
+      </ul>`;
+}
+
 function render() {
   el.innerHTML = `
-    <div class="pause-card">
+    <div class="pause-card wide">
       <h2>Paused</h2>
       <button class="pbtn primary" data-act="resume">Resume</button>
+      <div class="pause-cols"><div>
       <h3>Controls</h3>
       ${row('Mouse sensitivity', `<input type="range" min="0.3" max="2.5" step="0.05" value="${settings.sens}" data-set="sens"><em>${settings.sens.toFixed(2)}×</em>`)}
       ${row('Invert vertical look', `<input type="checkbox" ${settings.invertY ? 'checked' : ''} data-set="invertY">`)}
@@ -58,6 +89,7 @@ function render() {
       ${row('Bloom', `<input type="checkbox" ${settings.bloom ? 'checked' : ''} data-set="bloom">`)}
       ${row('Shadow detail', `<select data-set="shadows"><option value="high" ${settings.shadows === 'high' ? 'selected' : ''}>High</option><option value="medium" ${settings.shadows === 'medium' ? 'selected' : ''}>Medium</option></select>`)}
       ${row('Render scale', `<select data-set="scale">${[1, 0.85, 0.7].map((s) => `<option value="${s}" ${settings.scale === s ? 'selected' : ''}>${Math.round(s * 100)}%</option>`).join('')}</select>`)}
+      </div><div>${journal()}</div></div>
       <div class="pause-foot">
         <button class="pbtn" data-act="save">Save &amp; return to title</button>
       </div>

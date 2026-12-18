@@ -105,6 +105,18 @@ canvas { display: block; }
 /* ---------- Shop ---------- */
 #pause { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(rgba(8, 4, 0, 0.45), rgba(8, 4, 0, 0.8)); backdrop-filter: blur(3px); z-index: 25; }
 #pause.hidden { display: none; }
+.pause-card.wide { width: min(780px, 94vw); }
+.pause-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; }
+.jbar { height: 6px; border-radius: 3px; background: rgba(255, 220, 160, 0.12); overflow: hidden; margin-top: 4px; }
+.jbar div { height: 100%; background: linear-gradient(90deg, #c88a2a, #ffcf7a); }
+.jnote { margin: 6px 0 0; font-size: 13px; opacity: 0.75; }
+.jlist { list-style: none; margin: 0; padding: 0; }
+.jlist li { display: flex; align-items: baseline; gap: 9px; padding: 3px 0; font-size: 14px; opacity: 0.6; }
+.jlist li i { flex: none; width: 9px; height: 9px; transform: rotate(45deg) translateY(-1px); border: 1px solid rgba(255, 207, 122, 0.6); }
+.jlist li em { margin-left: auto; font-size: 12px; font-style: italic; opacity: 0.75; white-space: nowrap; }
+.jlist li.done { opacity: 1; }
+.jlist li.done i { background: #ffcf7a; box-shadow: 0 0 6px #ffb040; }
+.jlist li.done span { color: #ffe0a0; }
 .pause-card { width: min(440px, 92vw); padding: 24px 28px 20px; background: linear-gradient(rgba(36,24,12,0.97), rgba(20,13,6,0.98)); border: 1px solid #b8873a; border-radius: 10px; box-shadow: 0 16px 60px rgba(0,0,0,0.7); color: #f6ecd8; }
 .pause-card h2 { margin: 0 0 16px; text-align: center; font-size: 26px; letter-spacing: 0.24em; text-transform: uppercase; color: #ffcf7a; font-weight: normal; }
 .pause-card h3 { margin: 18px 0 8px; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(255, 207, 122, 0.75); font-weight: normal; border-bottom: 1px solid rgba(255, 207, 122, 0.2); padding-bottom: 5px; }

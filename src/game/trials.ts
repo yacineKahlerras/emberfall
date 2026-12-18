@@ -5,6 +5,7 @@ import { interactables, type Interactable } from './interact';
 import { fx, shockwave, FROST } from './fx';
 import { addGold, gainXp, refillPotions, progress } from './progress';
 import { game } from './state';
+import { quest } from './story';
 import { ui } from './ui';
 import { sfx } from '../core/audio';
 import { range } from '../core/math';
@@ -23,7 +24,7 @@ const WAVES: Kind[][] = [
 const RING = 11, LEAVE = 26, COOLDOWN = 300;
 
 let center = new THREE.Vector3();
-let active = false, wave = -1, live: Enemy[] = [], gap = 0, cooldown = 0, wins = 0;
+let active = false, wave = -1, live: Enemy[] = [], gap = 0, cooldown = 0;
 let altar: Interactable;
 
 function spawnWave(i: number) {
@@ -52,9 +53,11 @@ function end(won: boolean) {
   cooldown = COOLDOWN;
   if (won) {
     const lv = 1 + (progress.level - 1) * 0.12;
-    const gold = Math.round((wins === 0 ? 300 : 120) * lv);
-    const xp = Math.round((wins === 0 ? 400 : 150) * lv);
-    wins++;
+    // the clear count lives in the save, so reloading can't re-earn the first purse
+    const first = !quest.trials;
+    const gold = Math.round((first ? 300 : 120) * lv);
+    const xp = Math.round((first ? 400 : 150) * lv);
+    quest.trials = (quest.trials ?? 0) + 1;
     addGold(gold);
     gainXp(xp);
     refillPotions();

@@ -23,7 +23,7 @@ import { isMounted } from '../actors/horse';
 // ---------- Quest line ----------
 // 0 talk to elder → 1 slimes → 2 return elder → 3 visit smith → 4 find Brann
 // → 5 skeletons → 6 return Brann → 7 defeat the Warden → 8 return elder → 9 done
-export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false, cobbFree: false, hunt: 0, huntActive: false, elsie: 0, shards: 0, barrow: false };
+export const quest = { stage: 0, slimes: 0, skeletons: 0, warden: false, wolves: -1, mossroot: false, brood: false, chief: false, lich: false, cobbFree: false, hunt: 0, huntActive: false, elsie: 0, shards: 0, barrow: false, trials: 0 };
 // 9 go south to Millbrook → 10 defeat Varg Redcap → 11 return to the reeve → 12 find Brother Osric
 // → 13 destroy the Hollow King → 14 return to Osric → 15 free roam
 const WOLVES_NEEDED = 5;
