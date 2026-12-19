@@ -8,8 +8,21 @@ import { shard, rustle, updateBreakables } from '../game/breakables';
 import { horse, isMounted } from '../actors/horse';
 import { cutGrass, grassCutAt, grassDensity } from './terrain';
 import {
-  heightAt, inCrypt, roadDistance, distLake, distCity, distCastle,
-  LAKE, MARSH, MARSH_WATER, HAMLET, BANDITS, CITY, CASTLE, GRAVEYARD, WORLD_SIZE,
+  heightAt,
+  inCrypt,
+  roadDistance,
+  distLake,
+  distCity,
+  distCastle,
+  LAKE,
+  MARSH,
+  MARSH_WATER,
+  HAMLET,
+  BANDITS,
+  CITY,
+  CASTLE,
+  GRAVEYARD,
+  WORLD_SIZE,
 } from './layout';
 
 /**
@@ -31,8 +44,14 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // ---------------------------------------------------------------------------------------------
 // Cut grass
 // ---------------------------------------------------------------------------------------------
-const GREEN = [new THREE.Color(0x5f8a2c), new THREE.Color(0x86a83c), new THREE.Color(0x3f6a22), new THREE.Color(0xa6a848)];
-const _c = new THREE.Color(), _v = new THREE.Vector3();
+const GREEN = [
+  new THREE.Color(0x5f8a2c),
+  new THREE.Color(0x86a83c),
+  new THREE.Color(0x3f6a22),
+  new THREE.Color(0xa6a848),
+];
+const _c = new THREE.Color(),
+  _v = new THREE.Vector3();
 
 /**
  * A blow sweeps through the grass. Arcs of PI or more (spins, novas) mow a circle around the striker,
@@ -42,16 +61,20 @@ export function strikeGrass(origin: THREE.Vector3, facing: number, reach: number
   if (inCrypt(origin.x, origin.z)) return;
   const gy = heightAt(origin.x, origin.z);
   if (origin.y - gy > 1.3) return; // on a roof, a ledge or a bridge
-  const fx_ = Math.sin(facing), fz = Math.cos(facing);
+  const fx_ = Math.sin(facing),
+    fz = Math.cos(facing);
   const wide = arc >= 2.5;
   const r = wide ? Math.min(reach * 0.95, 7) : reach * 0.62;
-  const cx = origin.x + (wide ? 0 : fx_ * reach * 0.5), cz = origin.z + (wide ? 0 : fz * reach * 0.5);
+  const cx = origin.x + (wide ? 0 : fx_ * reach * 0.5),
+    cz = origin.z + (wide ? 0 : fz * reach * 0.5);
   // how much standing grass is in the swath?
   let live = 0;
   const N = 10;
   for (let i = 0; i < N; i++) {
-    const a = (i / N) * 6.283, d = i === 0 ? 0 : r * (i % 2 ? 0.45 : 0.85);
-    const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    const a = (i / N) * 6.283,
+      d = i === 0 ? 0 : r * (i % 2 ? 0.45 : 0.85);
+    const x = cx + Math.cos(a) * d,
+      z = cz + Math.sin(a) * d;
     if (grassDensity(x, z) > 0.3 && !grassCutAt(x, z)) live++;
   }
   if (!live) return;
@@ -60,13 +83,22 @@ export function strikeGrass(origin: THREE.Vector3, facing: number, reach: number
   const n = Math.min(40, live * (wide ? 5 : 4));
   const side = R() < 0.5 ? 1 : -1;
   for (let i = 0; i < n; i++) {
-    const a = R() * 6.283, d = Math.sqrt(R()) * r;
-    const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    const a = R() * 6.283,
+      d = Math.sqrt(R()) * r;
+    const x = cx + Math.cos(a) * d,
+      z = cz + Math.sin(a) * d;
     if (grassDensity(x, z) < 0.3) continue;
     const y = heightAt(x, z) + rr(0.15, 0.45);
     let vx: number, vz: number;
-    if (wide) { vx = Math.cos(a) * rr(1.5, 3.5); vz = Math.sin(a) * rr(1.5, 3.5); } // flung outwards
-    else { const s = side * rr(1.5, 3.5); vx = fz * s + fx_ * rr(0.5, 2); vz = -fx_ * s + fz * rr(0.5, 2); } // across the cut
+    if (wide) {
+      vx = Math.cos(a) * rr(1.5, 3.5);
+      vz = Math.sin(a) * rr(1.5, 3.5);
+    } // flung outwards
+    else {
+      const s = side * rr(1.5, 3.5);
+      vx = fz * s + fx_ * rr(0.5, 2);
+      vz = -fx_ * s + fz * rr(0.5, 2);
+    } // across the cut
     _c.copy(GREEN[i % GREEN.length]).multiplyScalar(rr(0.85, 1.15));
     shard(x, y, z, vx, rr(2, 4.5), vz, rr(0.03, 0.045), rr(0.16, 0.3), 0.008, _c, rr(2, 3.2), 4.5, 2.2, rr(0.8, 1.6));
   }
@@ -83,14 +115,22 @@ export function strikeGrass(origin: THREE.Vector3, facing: number, reach: number
 // Ground height of the actual terrain triangles (the render mesh is a 2 m grid: heightAt between
 // vertices is the noise, not the flat triangle you see). Used to lay prints flush on the ground.
 // ---------------------------------------------------------------------------------------------
-const SEG = 360, CELL = WORLD_SIZE / SEG, HALF = WORLD_SIZE / 2;
+const SEG = 360,
+  CELL = WORLD_SIZE / SEG,
+  HALF = WORLD_SIZE / 2;
 const _n = new THREE.Vector3();
 function meshGround(x: number, z: number, normal: THREE.Vector3) {
-  const gx = (x + HALF) / CELL, gz = (z + HALF) / CELL;
-  const ix = Math.floor(gx), iz = Math.floor(gz);
-  const u = gx - ix, v = gz - iz;
-  const x0 = ix * CELL - HALF, z0 = iz * CELL - HALF;
-  const ha = heightAt(x0, z0), hb = heightAt(x0, z0 + CELL), hd = heightAt(x0 + CELL, z0);
+  const gx = (x + HALF) / CELL,
+    gz = (z + HALF) / CELL;
+  const ix = Math.floor(gx),
+    iz = Math.floor(gz);
+  const u = gx - ix,
+    v = gz - iz;
+  const x0 = ix * CELL - HALF,
+    z0 = iz * CELL - HALF;
+  const ha = heightAt(x0, z0),
+    hb = heightAt(x0, z0 + CELL),
+    hd = heightAt(x0 + CELL, z0);
   // the plane's diagonal runs from (x0, z0+CELL) to (x0+CELL, z0)
   if (u + v <= 1) {
     normal.set(-(hd - ha) / CELL, 1, -(hb - ha) / CELL).normalize();
@@ -138,7 +178,9 @@ function decalPool(max: number, vert: string, frag: string, order: number) {
   mesh.frustumCulled = false;
   mesh.renderOrder = order;
   scene.add(mesh);
-  let next = 0, lo = max, hi = -1;
+  let next = 0,
+    lo = max,
+    hi = -1;
   return {
     mesh,
     /** Claim the next slot: write its matrix and data. Uploads only the touched range. */
@@ -146,8 +188,12 @@ function decalPool(max: number, vert: string, frag: string, order: number) {
       const i = next;
       next = (next + 1) % max;
       mesh.setMatrixAt(i, m);
-      data[i * 4] = a; data[i * 4 + 1] = b; data[i * 4 + 2] = c; data[i * 4 + 3] = d;
-      lo = Math.min(lo, i); hi = Math.max(hi, i);
+      data[i * 4] = a;
+      data[i * 4 + 1] = b;
+      data[i * 4 + 2] = c;
+      data[i * 4 + 3] = d;
+      lo = Math.min(lo, i);
+      hi = Math.max(hi, i);
     },
     flush() {
       if (hi < 0) return;
@@ -157,7 +203,8 @@ function decalPool(max: number, vert: string, frag: string, order: number) {
       attr.clearUpdateRanges();
       attr.addUpdateRange(lo * 4, (hi - lo + 1) * 4);
       attr.needsUpdate = true;
-      lo = max; hi = -1;
+      lo = max;
+      hi = -1;
     },
   };
 }
@@ -172,7 +219,9 @@ let prints: ReturnType<typeof decalPool> | null = null;
 
 function ensurePools() {
   if (rings) return;
-  rings = decalPool(RINGS, /* glsl */ `
+  rings = decalPool(
+    RINGS,
+    /* glsl */ `
     void main() {
       vD = aD;
       vAge = clamp((uTime - aD.x) / aD.y, 0.0, 1.0);
@@ -182,7 +231,8 @@ function ensurePools() {
       vec3 p = position * vec3(r, 1.0, r);
       if (uTime - aD.x > aD.y || uTime < aD.x) p = vec3(0.0);
       gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
-    }`, /* glsl */ `
+    }`,
+    /* glsl */ `
     void main() {
       float d = length(vUv - 0.5) * 2.0;
       if (d > 1.0) discard;
@@ -193,8 +243,12 @@ function ensurePools() {
       float a = (crest + inner) * fade * 0.55;
       if (a < 0.004) discard;
       gl_FragColor = vec4(vec3(0.86, 0.94, 0.98), a);
-    }`, 3);
-  prints = decalPool(PRINTS, /* glsl */ `
+    }`,
+    3,
+  );
+  prints = decalPool(
+    PRINTS,
+    /* glsl */ `
     void main() {
       vD = aD;
       vAge = uTime - aD.x;
@@ -202,7 +256,8 @@ function ensurePools() {
       vec3 p = position;
       if (vAge > ${PRINT_LIFE}.0 || vAge < 0.0) p = vec3(0.0);
       gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
-    }`, /* glsl */ `
+    }`,
+    /* glsl */ `
     float ell(vec2 p, vec2 c, vec2 r) { return length((p - c) / r); }
     void main() {
       vec2 p = vUv;
@@ -224,10 +279,16 @@ function ensurePools() {
       float body = 0.55 + 0.45 * smoothstep(0.55, 0.95, d);
       float a = body * (1.0 - smoothstep(0.82, 1.0, d)) * fade * vD.w;
       gl_FragColor = vec4(vec3(0.1, 0.07, 0.045), a * 0.78);
-    }`, 1);
+    }`,
+    1,
+  );
 }
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
+const _m = new THREE.Matrix4(),
+  _q = new THREE.Quaternion(),
+  _q2 = new THREE.Quaternion(),
+  _s = new THREE.Vector3(),
+  _p = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** A ring spreading on the water at (x, z). stretch < 1 flattens it along `yaw` (a bow wave). */
@@ -243,8 +304,15 @@ function footprint(x: number, z: number, yaw: number, hoof: boolean, mirror: num
   _q.setFromAxisAngle(UP, yaw);
   _q2.setFromUnitVectors(UP, _n);
   _q.premultiply(_q2);
-  const w = hoof ? 0.22 : 0.17, l = hoof ? 0.24 : 0.33;
-  prints!.add(_m.compose(_p.set(x, y + 0.012, z), _q, _s.set(w, 1, l)), timeUniform.value, hoof ? 1 : 0, mirror, strength);
+  const w = hoof ? 0.22 : 0.17,
+    l = hoof ? 0.24 : 0.33;
+  prints!.add(
+    _m.compose(_p.set(x, y + 0.012, z), _q, _s.set(w, 1, l)),
+    timeUniform.value,
+    hoof ? 1 : 0,
+    mirror,
+    strength,
+  );
 }
 
 /** How well the ground at (x, z) takes a print: 0 (grass, stone, water) .. 1 (fen mud). */
@@ -264,10 +332,26 @@ function softness(x: number, z: number, h: number) {
 // ---------------------------------------------------------------------------------------------
 // Movers: who leaves prints and wakes
 // ---------------------------------------------------------------------------------------------
-interface Track { x: number; z: number; acc: number; foot: number; idle: number; bow: number; seen: number; sound: number }
+interface Track {
+  x: number;
+  z: number;
+  acc: number;
+  foot: number;
+  idle: number;
+  bow: number;
+  seen: number;
+  sound: number;
+}
 const tracks = new Map<object, Track>();
 let frameNo = 0;
-const HOOVES_A = [[0.22, 0.7], [-0.22, -0.75]], HOOVES_B = [[-0.22, 0.7], [0.22, -0.75]];
+const HOOVES_A = [
+    [0.22, 0.7],
+    [-0.22, -0.75],
+  ],
+  HOOVES_B = [
+    [-0.22, 0.7],
+    [0.22, -0.75],
+  ];
 
 function inWater(x: number, z: number) {
   if (inCrypt(x, z)) return false;
@@ -284,29 +368,44 @@ const swimLast = { x: 0, z: 0 };
  */
 function track(key: object, pos: THREE.Vector3, kind: 0 | 1 | 2, dt: number, yawHint?: number, steps = false) {
   let t = tracks.get(key);
-  if (!t) { t = { x: pos.x, z: pos.z, acc: 0, foot: 0, idle: R() * 2, bow: 0, seen: 0, sound: 0 }; tracks.set(key, t); }
+  if (!t) {
+    t = { x: pos.x, z: pos.z, acc: 0, foot: 0, idle: R() * 2, bow: 0, seen: 0, sound: 0 };
+    tracks.set(key, t);
+  }
   t.seen = frameNo;
-  const dx = pos.x - t.x, dz = pos.z - t.z;
+  const dx = pos.x - t.x,
+    dz = pos.z - t.z;
   const step = Math.hypot(dx, dz);
-  t.x = pos.x; t.z = pos.z;
-  if (step > 3) { t.acc = 0; return; } // teleported
+  t.x = pos.x;
+  t.z = pos.z;
+  if (step > 3) {
+    t.acc = 0;
+    return;
+  } // teleported
   t.sound -= dt;
   const h = heightAt(pos.x, pos.z);
-  if (pos.y - h > 0.3) { t.acc = 0; return; } // airborne, on a deck or a bridge, or riding
+  if (pos.y - h > 0.3) {
+    t.acc = 0;
+    return;
+  } // airborne, on a deck or a bridge, or riding
   t.acc += step;
   const speed = dt > 0 ? step / dt : 0;
-  const yaw = step > 1e-4 ? Math.atan2(dx, dz) : yawHint ?? 0;
+  const yaw = step > 1e-4 ? Math.atan2(dx, dz) : (yawHint ?? 0);
   const stride = kind === 1 ? (speed > 9 ? 1.1 : 0.8) : 0.72;
   const depth = WATER_Y - h;
   if (depth > 0.02 && inWater(pos.x, pos.z)) {
-    if (depth > (kind === 1 ? 1.9 : 1.4)) { t.acc = 0; return; } // in over the head: nothing breaks the surface
+    if (depth > (kind === 1 ? 1.9 : 1.4)) {
+      t.acc = 0;
+      return;
+    } // in over the head: nothing breaks the surface
     // ---- wading ----
     const deep = Math.min(1, depth / 0.8);
     if (t.acc >= stride) {
       t.acc = 0;
       t.foot ^= 1;
       const side = (t.foot ? 1 : -1) * (kind === 1 ? 0.3 : 0.14);
-      const fxp = pos.x + Math.cos(yaw) * side, fzp = pos.z - Math.sin(yaw) * side;
+      const fxp = pos.x + Math.cos(yaw) * side,
+        fzp = pos.z - Math.sin(yaw) * side;
       _v.set(fxp, WATER_Y + 0.02, fzp);
       const n = 3 + Math.round(deep * 3 + Math.min(4, speed * 0.5)) + (kind === 1 ? 3 : 0);
       for (let i = 0; i < n; i++) fx.splash(_v);
@@ -320,11 +419,13 @@ function track(key: object, pos: THREE.Vector3, kind: 0 | 1 | 2, dt: number, yaw
     // a bow wave pushing ahead when wading deep and fast
     t.bow -= dt;
     // ...and its sound, for you (on foot or riding)
-    if (kind !== 2 && (kind === 0) !== isMounted()) bowK = Math.max(bowK, clamp01((depth - 0.22) / 0.4) * clamp01((speed - 1.6) / (kind === 1 ? 6 : 3.5)));
+    if (kind !== 2 && (kind === 0) !== isMounted())
+      bowK = Math.max(bowK, clamp01((depth - 0.22) / 0.4) * clamp01((speed - 1.6) / (kind === 1 ? 6 : 3.5)));
     if (depth > 0.28 && speed > 2.2 && t.bow <= 0) {
       t.bow = 0.1;
       const ahead = kind === 1 ? 1.1 : 0.42;
-      const bx = pos.x + Math.sin(yaw) * ahead, bz = pos.z + Math.cos(yaw) * ahead;
+      const bx = pos.x + Math.sin(yaw) * ahead,
+        bz = pos.z + Math.cos(yaw) * ahead;
       waterRing(bx, bz, 0.25, (kind === 1 ? 1.4 : 0.9) + speed * 0.05, 0.7, yaw, 0.45);
       _v.set(bx, WATER_Y + 0.04, bz);
       for (let i = 0; i < 2; i++) fx.splash(_v);
@@ -332,7 +433,10 @@ function track(key: object, pos: THREE.Vector3, kind: 0 | 1 | 2, dt: number, yaw
     // standing still: the water lapping round the legs now and then
     if (speed < 0.3) {
       t.idle -= dt;
-      if (t.idle <= 0) { t.idle = rr(1.2, 2.2); waterRing(pos.x, pos.z, kind === 1 ? 0.5 : 0.3, kind === 1 ? 1.8 : 1.2, 2.2); }
+      if (t.idle <= 0) {
+        t.idle = rr(1.2, 2.2);
+        waterRing(pos.x, pos.z, kind === 1 ? 0.5 : 0.3, kind === 1 ? 1.8 : 1.2, 2.2);
+      }
     }
     return;
   }
@@ -344,11 +448,19 @@ function track(key: object, pos: THREE.Vector3, kind: 0 | 1 | 2, dt: number, yaw
   t.foot = (t.foot + 1) % 4;
   if (kind === 0) {
     const side = (t.foot & 1 ? 1 : -1) * 0.12;
-    footprint(pos.x + Math.cos(yaw) * side, pos.z - Math.sin(yaw) * side, yaw + (t.foot & 1 ? 0.08 : -0.08), false, t.foot & 1 ? 1 : -1, soft);
+    footprint(
+      pos.x + Math.cos(yaw) * side,
+      pos.z - Math.sin(yaw) * side,
+      yaw + (t.foot & 1 ? 0.08 : -0.08),
+      false,
+      t.foot & 1 ? 1 : -1,
+      soft,
+    );
   } else {
     // a front hoof and the diagonal hind hoof land close together
     for (const [lat, along] of t.foot & 1 ? HOOVES_A : HOOVES_B) {
-      const x = pos.x + Math.cos(yaw) * lat + Math.sin(yaw) * along, z = pos.z - Math.sin(yaw) * lat + Math.cos(yaw) * along;
+      const x = pos.x + Math.cos(yaw) * lat + Math.sin(yaw) * along,
+        z = pos.z - Math.sin(yaw) * lat + Math.cos(yaw) * along;
       footprint(x, z, yaw, true, 1, soft);
     }
   }
@@ -366,19 +478,25 @@ export function updateReactive(dt: number) {
   const p = game.player;
   const pp = p.position;
   if (!isMounted()) track(p, pp, 0, dt, p.yaw);
-  if (horse && (horse.pos.x - pp.x) ** 2 + (horse.pos.z - pp.z) ** 2 < 60 * 60) track(horse, horse.pos, 1, dt, horse.yaw);
+  if (horse && (horse.pos.x - pp.x) ** 2 + (horse.pos.z - pp.z) ** 2 < 60 * 60)
+    track(horse, horse.pos, 1, dt, horse.yaw);
   // everyone else only splashes, and only near you
-  const nearWet = inWater(pp.x, pp.z) || distLake(pp.x, pp.z) < LAKE.r + 40 || (pp.x - MARSH.x) ** 2 + (pp.z - MARSH.z) ** 2 < (MARSH.r + 40) ** 2;
+  const nearWet =
+    inWater(pp.x, pp.z) ||
+    distLake(pp.x, pp.z) < LAKE.r + 40 ||
+    (pp.x - MARSH.x) ** 2 + (pp.z - MARSH.z) ** 2 < (MARSH.r + 40) ** 2;
   if (nearWet) {
     for (const n of game.npcs) if (n.position.distanceToSquared(pp) < 900) track(n, n.position, 2, dt);
-    for (const e of game.enemies) if (e.alive && e.position.distanceToSquared(pp) < 900) track(e, e.position, 2, dt, undefined, true);
+    for (const e of game.enemies)
+      if (e.alive && e.position.distanceToSquared(pp) < 900) track(e, e.position, 2, dt, undefined, true);
   }
   // a swimmer pushes a bow wave too (the wading track bows out once the water is over the head)
   if (p.swimming) {
     const sp = dt > 0 ? Math.hypot(pp.x - swimLast.x, pp.z - swimLast.z) / dt : 0;
     bowK = Math.max(bowK, clamp01((sp - 0.6) / 3.4) * 0.6);
   }
-  swimLast.x = pp.x; swimLast.z = pp.z;
+  swimLast.x = pp.x;
+  swimLast.z = pp.z;
   bowWave(bowK);
   rings?.flush();
   prints?.flush();
@@ -393,6 +511,8 @@ export function updateReactive(dt: number) {
 export const reactiveDebug = {
   ring: (x: number, z: number) => waterRing(x, z, 0.2, 1.5, 1.5),
   print: (x: number, z: number, yaw = 0, hoof = false) => footprint(x, z, yaw, hoof, 1, 1),
-  get tracks() { return tracks.size; },
+  get tracks() {
+    return tracks.size;
+  },
   grass: (x: number, z: number) => [grassDensity(x, z), grassCutAt(x, z)],
 };

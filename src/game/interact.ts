@@ -30,12 +30,14 @@ const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, r
 const animated: ((t: number, dt: number) => void)[] = [];
 
 // a soft column of light that rises out of an opened chest: shared geometry, gradient fading upward
-let beamGeo: THREE.CylinderGeometry | null = null, beamTex: THREE.CanvasTexture | null = null;
+let beamGeo: THREE.CylinderGeometry | null = null,
+  beamTex: THREE.CanvasTexture | null = null;
 function chestBeam() {
   if (!beamGeo) {
     beamGeo = new THREE.CylinderGeometry(0.42, 0.3, 3.2, 18, 1, true).translate(0, 1.6, 0);
     const c = document.createElement('canvas');
-    c.width = 4; c.height = 64;
+    c.width = 4;
+    c.height = 64;
     const x = c.getContext('2d')!;
     const gr = x.createLinearGradient(0, 0, 0, 64);
     gr.addColorStop(0, 'rgba(255,255,255,0)');
@@ -45,9 +47,24 @@ function chestBeam() {
     x.fillRect(0, 0, 4, 64);
     beamTex = new THREE.CanvasTexture(c);
   }
-  return new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.75, 0.32), alphaMap: beamTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  return new THREE.Mesh(
+    beamGeo,
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.1, 0.75, 0.32),
+      alphaMap: beamTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }),
+  );
 }
-const easeOutBack = (k: number) => { const c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const easeOutBack = (k: number) => {
+  const c = 2.2;
+  return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2);
+};
 
 /** Treasure chest: the lid swings open, coins and light spill out, a reward drops. */
 export function chest(x: number, z: number, rotY: number, reward: () => void, label = 'Open chest') {
@@ -65,12 +82,20 @@ export function chest(x: number, z: number, rotY: number, reward: () => void, la
   }
   const lid = new THREE.Group();
   lid.position.set(0, 0.57, -0.32);
-  const lidMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 1.0, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), woodDark);
+  const lidMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.33, 0.33, 1.0, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2),
+    woodDark,
+  );
   lidMesh.position.set(0, 0, 0.32);
   lidMesh.scale.set(1, 1, 0.55);
   lid.add(lidMesh);
   for (const sx of [-0.36, 0.36]) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.345, 0.08, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), iron);
+    const b = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.345, 0.345, 0.08, 12, 1, false, 0, Math.PI)
+        .rotateZ(Math.PI / 2)
+        .rotateX(Math.PI / 2),
+      iron,
+    );
     b.position.set(sx, 0, 0.32);
     b.scale.set(1, 1, 0.55);
     lid.add(b);
@@ -83,16 +108,24 @@ export function chest(x: number, z: number, rotY: number, reward: () => void, la
   glow.position.y = 0.6;
   glow.visible = false;
   g.add(glow);
-  g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+  g.traverse((o) => {
+    o.castShadow = o.receiveShadow = true;
+  });
   skinMerge(g); // box and swinging lid in one draw call (the lid group is its bone)
   scene.add(g);
   cullable(g);
   staticBox(x, y + 0.3, z, 0.5, 0.3, 0.33, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY));
-  let open = 0, opening = false, age = 0, popped = false;
+  let open = 0,
+    opening = false,
+    age = 0,
+    popped = false;
   let beam: THREE.Mesh | null = null;
   const WOBBLE = 0.28; // a beat of anticipation: the chest rattles before the lid flies up
   const it: Interactable = {
-    pos: new THREE.Vector3(x, y, z), radius: 2.2, label, enabled: true,
+    pos: new THREE.Vector3(x, y, z),
+    radius: 2.2,
+    label,
+    enabled: true,
     use() {
       it.enabled = false;
       opening = true;
@@ -105,7 +138,10 @@ export function chest(x: number, z: number, rotY: number, reward: () => void, la
   };
   interactables.push(it);
   animated.push((t, dt) => {
-    if (!opening) { glow.visible = false; return; }
+    if (!opening) {
+      glow.visible = false;
+      return;
+    }
     age += dt;
     if (age < WOBBLE) {
       const k = age / WOBBLE;
@@ -136,7 +172,11 @@ export function chest(x: number, z: number, rotY: number, reward: () => void, la
       m.opacity = Math.min(1, b * 4) * Math.max(0, 1 - b / 2.2) * 0.5;
       beam.scale.set(1 + b * 0.25, Math.min(1, b * 3), 1 + b * 0.25);
       beam.rotation.y += dt;
-      if (b > 2.2) { g.remove(beam); m.dispose(); beam = null; }
+      if (b > 2.2) {
+        g.remove(beam);
+        m.dispose();
+        beam = null;
+      }
     }
   });
   return it;
@@ -149,13 +189,19 @@ export function herb(x: number, z: number, kind: 'herb' | 'berries' | 'mushroom'
   g.position.set(x, y, z);
   const colors = { herb: [0x5aa83a, 0xb8f0ff], berries: [0x3f7a2a, 0xd0304a], mushroom: [0xe8dcc0, 0x7ad0ff] }[kind];
   const leafMat = new THREE.MeshStandardMaterial({ color: colors[0], roughness: 0.8 });
-  const fruitMat = new THREE.MeshStandardMaterial({ color: colors[1], roughness: 0.4, emissive: colors[1], emissiveIntensity: kind === 'berries' ? 0.25 : 0.9 });
+  const fruitMat = new THREE.MeshStandardMaterial({
+    color: colors[1],
+    roughness: 0.4,
+    emissive: colors[1],
+    emissiveIntensity: kind === 'berries' ? 0.25 : 0.9,
+  });
   if (kind === 'mushroom') {
     for (let i = 0; i < 4; i++) {
       const s = range(0.6, 1.2);
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * s, 0.045 * s, 0.22 * s, 6), leafMat);
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11 * s, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), fruitMat);
-      const ox = range(-0.25, 0.25), oz = range(-0.25, 0.25);
+      const ox = range(-0.25, 0.25),
+        oz = range(-0.25, 0.25);
       stem.position.set(ox, 0.11 * s, oz);
       cap.position.set(ox, 0.2 * s, oz);
       g.add(stem, cap);
@@ -180,7 +226,10 @@ export function herb(x: number, z: number, kind: 'herb' | 'berries' | 'mushroom'
   cullable(g);
   let regrow = 0;
   const it: Interactable = {
-    pos: new THREE.Vector3(x, y, z), radius: 1.6, label: kind === 'herb' ? 'Pick moonleaf' : kind === 'berries' ? 'Pick berries' : 'Gather glowcaps', enabled: true,
+    pos: new THREE.Vector3(x, y, z),
+    radius: 1.6,
+    label: kind === 'herb' ? 'Pick moonleaf' : kind === 'berries' ? 'Pick berries' : 'Gather glowcaps',
+    enabled: true,
     use() {
       it.enabled = false;
       g.visible = false;
@@ -192,7 +241,10 @@ export function herb(x: number, z: number, kind: 'herb' | 'berries' | 'mushroom'
   };
   interactables.push(it);
   animated.push((t, dt) => {
-    if (regrow > 0 && (regrow -= dt) <= 0) { it.enabled = true; g.visible = true; }
+    if (regrow > 0 && (regrow -= dt) <= 0) {
+      it.enabled = true;
+      g.visible = true;
+    }
     glow.material.opacity = 0.5 + Math.sin(t * 2 + x) * 0.3;
   });
 }
@@ -235,14 +287,19 @@ export function shrine(x: number, z: number, name = 'Wayshrine') {
   const halo = glowSprite(new THREE.Color(0.4, 0.9, 1.6), 3);
   halo.position.y = 3.6;
   g.add(orb, halo);
-  g.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === stone) o.castShadow = o.receiveShadow = true; });
+  g.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === stone) o.castShadow = o.receiveShadow = true;
+  });
   staticMerge(g, { keep: (m) => m === orb }); // stones in one mesh, runes in another
   scene.add(g);
   cullable(g);
   staticBox(x, y + 1.5, z, 0.3, 1.5, 0.3);
   let cd = 0;
   const it: Interactable = {
-    pos: new THREE.Vector3(x, y, z), radius: 2.6, label: 'Pray at the shrine', enabled: true,
+    pos: new THREE.Vector3(x, y, z),
+    radius: 2.6,
+    label: 'Pray at the shrine',
+    enabled: true,
     use() {
       it.enabled = false;
       cd = 45;
@@ -252,7 +309,8 @@ export function shrine(x: number, z: number, name = 'Wayshrine') {
       flashLight(new THREE.Vector3(x, y + 3, z), new THREE.Color(0.5, 0.9, 1.6), 20, 1);
       fx.burst(new THREE.Vector3(x, y + 3.6, z), new THREE.Color(1.2, 2.6, 4), 50, 5, 0.1, -1);
       damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.4, 0)), 'Blessed', 'heal');
-      if (progress.potions < progress.maxPotions) damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.9, 0)), 'Flask refilled', 'heal');
+      if (progress.potions < progress.maxPotions)
+        damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.9, 0)), 'Flask refilled', 'heal');
       refillPotions();
       game.player.bless(30);
       // resting here stirs the fallen: camps refill while you're away
@@ -283,20 +341,36 @@ export function signpost(x: number, z: number, rotY: number, text: string) {
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.25, 3).rotateZ(-Math.PI / 2).scale(1, 1, 0.3), wood);
   tip.position.set(0.97, 1.7, 0);
   g.add(post, board, tip);
-  g.traverse((o) => { o.castShadow = true; });
+  g.traverse((o) => {
+    o.castShadow = true;
+  });
   staticMerge(g);
   scene.add(g);
   cullable(g);
-  interactables.push({ pos: new THREE.Vector3(x, y, z), radius: 2, label: 'Read sign', enabled: true, use() { onRead?.(text); } });
+  interactables.push({
+    pos: new THREE.Vector3(x, y, z),
+    radius: 2,
+    label: 'Read sign',
+    enabled: true,
+    use() {
+      onRead?.(text);
+    },
+  });
 }
 let onRead: ((text: string, title?: string) => void) | null = null;
 let onShrine: ((pos: THREE.Vector3) => void) | null = null;
-export function setShrineHandler(fn: (pos: THREE.Vector3) => void) { onShrine = fn; }
-export function setReadHandler(fn: (text: string, title?: string) => void) { onRead = fn; }
+export function setShrineHandler(fn: (pos: THREE.Vector3) => void) {
+  onShrine = fn;
+}
+export function setReadHandler(fn: (text: string, title?: string) => void) {
+  onRead = fn;
+}
 export const readText = (text: string, title?: string) => onRead?.(text, title);
 
 /** Run something every gameplay frame alongside the interactables (rest.ts uses it for the campfire ritual). */
-export function everyFrame(fn: (t: number, dt: number) => void) { animated.push(fn); }
+export function everyFrame(fn: (t: number, dt: number) => void) {
+  animated.push(fn);
+}
 
 export function updateInteractables(dt: number) {
   const t = timeUniform.value;
@@ -305,13 +379,17 @@ export function updateInteractables(dt: number) {
 
 /** Rewards. */
 export const rewards = {
-  orbs: (pos: THREE.Vector3, n: number) => () => { for (let i = 0; i < n; i++) dropOrb(pos); },
-  /** A pile of coins and, optionally, a few flask charges. */
-  loot: (pos: THREE.Vector3, gold: number, potions = 0) => () => {
-    const at = pos.clone().setY(heightAt(pos.x, pos.z));
-    dropGold(at, gold);
-    for (let i = 0; i < potions; i++) dropOrb(at, 'potion');
+  orbs: (pos: THREE.Vector3, n: number) => () => {
+    for (let i = 0; i < n; i++) dropOrb(pos);
   },
+  /** A pile of coins and, optionally, a few flask charges. */
+  loot:
+    (pos: THREE.Vector3, gold: number, potions = 0) =>
+    () => {
+      const at = pos.clone().setY(heightAt(pos.x, pos.z));
+      dropGold(at, gold);
+      for (let i = 0; i < potions; i++) dropOrb(at, 'potion');
+    },
   vitality: (amount: number) => () => {
     game.player.maxHp += amount;
     game.player.heal(999);
@@ -319,6 +397,10 @@ export const rewards = {
   },
   might: (k: number) => () => {
     game.player.damageMult *= k;
-    damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.4, 0)), `+${Math.round((k - 1) * 100)}% damage`, 'crit');
+    damageNumber(
+      game.player.position.clone().add(new THREE.Vector3(0, 2.4, 0)),
+      `+${Math.round((k - 1) * 100)}% damage`,
+      'crit',
+    );
   },
 };

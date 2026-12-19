@@ -35,19 +35,109 @@ interface Move extends StrikeDef {
 }
 
 const M = (m: Partial<Move> & Pick<Move, 'swing' | 'dur' | 'hits' | 'damage'>): Move => ({
-  reach: 2.6, arc: 1.25, knock: 5, heavy: false, lunge: 4, chain: 0.68, trail: [0.18, 0.62], ...m,
+  reach: 2.6,
+  arc: 1.25,
+  knock: 5,
+  heavy: false,
+  lunge: 4,
+  chain: 0.68,
+  trail: [0.18, 0.62],
+  ...m,
 });
 
 const MOVES = {
   slashR: M({ swing: 'slashR', dur: 0.46, hits: [0.42], damage: 12 }),
   slashL: M({ swing: 'slashL', dur: 0.46, hits: [0.42], damage: 13 }),
-  thrust: M({ swing: 'thrust', dur: 0.5, hits: [0.43], damage: 17, reach: 3.4, arc: 0.55, knock: 8, lunge: 8, lungeAt: [0.3, 0.5], trail: [0.32, 0.55] }),
-  spin: M({ swing: 'spin', dur: 0.64, hits: [0.5, 0.68], damage: 11, reach: 2.9, arc: Math.PI, knock: 7, lunge: 3, spin: Math.PI * 2, spinAt: [0.32, 0.8], trail: [0.3, 0.85], chain: 0.78 }),
-  rising: M({ swing: 'rising', dur: 0.56, hits: [0.38], damage: 16, arc: 1.1, knock: 3, lunge: 5, lungeAt: [0.22, 0.42], trail: [0.27, 0.55] }),
-  overhead: M({ swing: 'overhead', dur: 0.72, hits: [0.52], damage: 28, reach: 3.1, arc: 0.9, knock: 11, heavy: true, lunge: 6, chain: 0.85, trail: [0.42, 0.62] }),
-  dash: M({ swing: 'thrust', dur: 0.55, hits: [0.4, 0.46], damage: 14, reach: 3.2, arc: 0.8, knock: 10, lunge: 15, lungeAt: [0.15, 0.5], trail: [0.3, 0.6] }),
-  heavy: M({ swing: 'overhead', dur: 0.72, hits: [0.52], damage: 42, reach: 3.4, arc: 1.0, knock: 14, heavy: true, lunge: 7, trail: [0.38, 0.62], fire: true }),
-  whirl: M({ swing: 'whirl', dur: 1.45, hits: [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82], damage: 10, reach: 3.4, arc: Math.PI, knock: 5, lunge: 2.2, lungeAt: [0, 0.85], spin: Math.PI * 6, spinAt: [0.02, 0.86], trail: [0.02, 0.86], fire: true }),
+  thrust: M({
+    swing: 'thrust',
+    dur: 0.5,
+    hits: [0.43],
+    damage: 17,
+    reach: 3.4,
+    arc: 0.55,
+    knock: 8,
+    lunge: 8,
+    lungeAt: [0.3, 0.5],
+    trail: [0.32, 0.55],
+  }),
+  spin: M({
+    swing: 'spin',
+    dur: 0.64,
+    hits: [0.5, 0.68],
+    damage: 11,
+    reach: 2.9,
+    arc: Math.PI,
+    knock: 7,
+    lunge: 3,
+    spin: Math.PI * 2,
+    spinAt: [0.32, 0.8],
+    trail: [0.3, 0.85],
+    chain: 0.78,
+  }),
+  rising: M({
+    swing: 'rising',
+    dur: 0.56,
+    hits: [0.38],
+    damage: 16,
+    arc: 1.1,
+    knock: 3,
+    lunge: 5,
+    lungeAt: [0.22, 0.42],
+    trail: [0.27, 0.55],
+  }),
+  overhead: M({
+    swing: 'overhead',
+    dur: 0.72,
+    hits: [0.52],
+    damage: 28,
+    reach: 3.1,
+    arc: 0.9,
+    knock: 11,
+    heavy: true,
+    lunge: 6,
+    chain: 0.85,
+    trail: [0.42, 0.62],
+  }),
+  dash: M({
+    swing: 'thrust',
+    dur: 0.55,
+    hits: [0.4, 0.46],
+    damage: 14,
+    reach: 3.2,
+    arc: 0.8,
+    knock: 10,
+    lunge: 15,
+    lungeAt: [0.15, 0.5],
+    trail: [0.3, 0.6],
+  }),
+  heavy: M({
+    swing: 'overhead',
+    dur: 0.72,
+    hits: [0.52],
+    damage: 42,
+    reach: 3.4,
+    arc: 1.0,
+    knock: 14,
+    heavy: true,
+    lunge: 7,
+    trail: [0.38, 0.62],
+    fire: true,
+  }),
+  whirl: M({
+    swing: 'whirl',
+    dur: 1.45,
+    hits: [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82],
+    damage: 10,
+    reach: 3.4,
+    arc: Math.PI,
+    knock: 5,
+    lunge: 2.2,
+    lungeAt: [0, 0.85],
+    spin: Math.PI * 6,
+    spinAt: [0.02, 0.86],
+    trail: [0.02, 0.86],
+    fire: true,
+  }),
   cast: M({ swing: 'cast', dur: 0.62, hits: [], damage: 0, lunge: 0, chain: 0.6 }),
   nova: M({ swing: 'nova', dur: 0.85, hits: [], damage: 0, lunge: 0, chain: 0.8 }),
 } satisfies Record<string, Move>;
@@ -60,20 +150,43 @@ export const ABILITIES = [
   { key: 'Digit3', name: 'Flame Nova', cd: 11 },
 ];
 
-const HALF_H = 0.5, RADIUS = 0.35;
-const WALK = 5.2, RUN = 9, GRAVITY = 28, JUMP = 9.5;
-const CHARGE_START = 0.22, CHARGE_FULL = 1.1;
+const HALF_H = 0.5,
+  RADIUS = 0.35;
+const WALK = 5.2,
+  RUN = 9,
+  GRAVITY = 28,
+  JUMP = 9.5;
+const CHARGE_START = 0.22,
+  CHARGE_FULL = 1.1;
 /** Swimming: start past this depth, stand again below SWIM_OUT; feet float FLOAT below the surface. */
-const SWIM_IN = 1.3, SWIM_OUT = 1.1, FLOAT = 1.1, SWIM = 2.4, SWIM_FAST = 4.1;
+const SWIM_IN = 1.3,
+  SWIM_OUT = 1.1,
+  FLOAT = 1.1,
+  SWIM = 2.4,
+  SWIM_FAST = 4.1;
 const _step = new THREE.Vector3();
 
-export interface DamageOpts { ranged?: boolean; unblockable?: boolean; attacker?: { stagger(t: number, riposte?: boolean): void }; projectile?: string }
+export interface DamageOpts {
+  ranged?: boolean;
+  unblockable?: boolean;
+  attacker?: { stagger(t: number, riposte?: boolean): void };
+  projectile?: string;
+}
 export type DamageResult = 'hit' | 'blocked' | 'parried' | null;
 
 export class Player {
   model = new Humanoid({
-    skin: 0xe0ac8a, shirt: 0x2c4a8a, pants: 0x3b3027, boots: 0x2a1f18, armor: 0xa7b0bb,
-    helmet: 0xb3bcc6, plume: 0xc0392b, cape: 0x2c4a8a, sword: 'iron', shield: 0x2c4a8a, shieldRim: 0xb3bcc6,
+    skin: 0xe0ac8a,
+    shirt: 0x2c4a8a,
+    pants: 0x3b3027,
+    boots: 0x2a1f18,
+    armor: 0xa7b0bb,
+    helmet: 0xb3bcc6,
+    plume: 0xc0392b,
+    cape: 0x2c4a8a,
+    sword: 'iron',
+    shield: 0x2c4a8a,
+    shieldRim: 0xb3bcc6,
   });
   position = new THREE.Vector3(SPAWN.x, heightAt(SPAWN.x, SPAWN.z), SPAWN.z);
   vel = new THREE.Vector3();
@@ -89,7 +202,8 @@ export class Player {
   private comboT = 0;
   private body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
-  private attack: { move: MoveName; t: number; hit: number; queued: boolean; whoosh: boolean; spin0: number } | null = null;
+  private attack: { move: MoveName; t: number; hit: number; queued: boolean; whoosh: boolean; spin0: number } | null =
+    null;
   private comboIdx = 0;
   private comboReset = 0;
   private roll: { t: number; dir: THREE.Vector3 } | null = null;
@@ -139,13 +253,21 @@ export class Player {
   /** Hauling up onto a ledge. */
   private mantle: (MantlePlan & { t: number; from: THREE.Vector3; planted: boolean }) | null = null;
   private pushT = 0; // seconds spent pushing into a ledge on foot
-  get mantling() { return this.mantle !== null; }
+  get mantling() {
+    return this.mantle !== null;
+  }
 
   constructor() {
     scene.add(this.model.root);
     this.gear = new KnightGear(this.model); // before the x-ray twins, so gear gets silhouettes too
     this.model.enableXray();
-    this.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.position.x, this.position.y + HALF_H + RADIUS, this.position.z));
+    this.body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
+        this.position.x,
+        this.position.y + HALF_H + RADIUS,
+        this.position.z,
+      ),
+    );
     this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF_H, RADIUS), this.body);
     this.bladeMat = (this.model.blade?.material as THREE.MeshStandardMaterial) ?? null;
     this.flask = flaskMesh(1);
@@ -164,24 +286,41 @@ export class Player {
     this.syncModel();
   }
 
-  get alive() { return this.deadT === null; }
-  get attacking() { return this.attack !== null || this.leap !== null; }
-  get blocking() { return this.blockK > 0.5; }
+  get alive() {
+    return this.deadT === null;
+  }
+  get attacking() {
+    return this.attack !== null || this.leap !== null;
+  }
+  get blocking() {
+    return this.blockK > 0.5;
+  }
   /** Damage multiplier including a shrine blessing. */
-  get mult() { return this.damageMult * levelDamage() * (this.blessT > 0 ? 1.35 : 1); }
+  get mult() {
+    return this.damageMult * levelDamage() * (this.blessT > 0 ? 1.35 : 1);
+  }
   /** Drinking from the flask: a committed second, healing flows in near the end. */
   private drink: { t: number; healed: number } | null = null;
   private flask: THREE.Group | null = null;
-  get drinking() { return this.drink !== null; }
+  get drinking() {
+    return this.drink !== null;
+  }
   blessT = 0;
   cdMult = 1;
-  bless(sec: number) { this.blessT = sec; }
+  bless(sec: number) {
+    this.blessT = sec;
+  }
 
   /** Armor finish by tier: plain steel, blued, dark blued, gilded. */
   armorTier(n: number) {
     const metal = this.model.materials.find((m) => m.metalness > 0.5);
     if (!metal) return;
-    const tints: [number, number, number, number][] = [[1, 1, 1, 0.3], [0.82, 0.92, 1.08, 0.26], [0.58, 0.7, 1.0, 0.22], [1.5, 1.12, 0.56, 0.24]];
+    const tints: [number, number, number, number][] = [
+      [1, 1, 1, 0.3],
+      [0.82, 0.92, 1.08, 0.26],
+      [0.58, 0.7, 1.0, 0.22],
+      [1.5, 1.12, 0.56, 0.24],
+    ];
     const [r, g, b, rough] = tints[Math.min(n, 3)];
     metal.color.setRGB(r, g, b);
     metal.roughness = rough;
@@ -190,12 +329,21 @@ export class Player {
   /** Everything the knight's look depends on. */
   gearState(): GearState {
     return {
-      hone: bought.edge, ember: this.swordName === 'Emberblade', armor: bought.armor, pauldrons: bought.pauldrons, cloak: bought.cloak,
-      charm: bought.charm, level: progress.level, shards: gearHooks.shards(), emberlings: gearHooks.emberlings(),
+      hone: bought.edge,
+      ember: this.swordName === 'Emberblade',
+      armor: bought.armor,
+      pauldrons: bought.pauldrons,
+      cloak: bought.cloak,
+      charm: bought.charm,
+      level: progress.level,
+      shards: gearHooks.shards(),
+      emberlings: gearHooks.emberlings(),
     };
   }
   /** Put on everything in the current state without a "new gear" moment (after loading a save). */
-  syncGear() { this.gear.update(0, this.gearState(), true); }
+  syncGear() {
+    this.gear.update(0, this.gearState(), true);
+  }
 
   upgradeSword() {
     this.damageMult = 1.6;
@@ -212,7 +360,8 @@ export class Player {
     if (!this.alive) return;
     const before = this.hp;
     this.hp = Math.min(this.maxHp, this.hp + amount);
-    if (this.hp > before) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.1, 0)), `+${Math.round(this.hp - before)}`, 'heal');
+    if (this.hp > before)
+      damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.1, 0)), `+${Math.round(this.hp - before)}`, 'heal');
   }
 
   slow(t: number) {
@@ -226,7 +375,10 @@ export class Player {
     const to = from.clone().sub(this.position).setY(0).normalize();
     const facing = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const inFront = facing.dot(to) > 0.25;
-    const chest = this.position.clone().add(new THREE.Vector3(0, 1.2, 0)).addScaledVector(to, 0.5);
+    const chest = this.position
+      .clone()
+      .add(new THREE.Vector3(0, 1.2, 0))
+      .addScaledVector(to, 0.5);
     if (this.blockK > 0.5 && inFront && !opts.unblockable) {
       if (this.blockAge < 0.25) {
         // perfect parry: no damage, attacker reels, time stutters
@@ -260,7 +412,10 @@ export class Player {
     this.vel.addScaledVector(to, -7);
     // getting hit interrupts light attacks, not heavy ones
     if (this.attack && !MOVES[this.attack.move].heavy && this.attack.move !== 'whirl') this.attack = null;
-    if (this.drink) { this.drink = null; damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.5, 0)), 'Spilled!', 'info'); }
+    if (this.drink) {
+      this.drink = null;
+      damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.5, 0)), 'Spilled!', 'info');
+    }
     this.charge = 0;
     this.press = -1;
     damageNumber(this.position.clone().add(new THREE.Vector3(0, 2, 0)), `-${amount}`, 'hurt');
@@ -268,10 +423,14 @@ export class Player {
     feel.addShake(0.4);
     feel.freeze(0.05);
     sfx.hurt();
-    if (amount >= 20) rumble(0.9, 0.6, 280); else rumble(0.45, 0.35, 140);
+    if (amount >= 20) rumble(0.9, 0.6, 280);
+    else rumble(0.45, 0.35, 140);
     grade.uniforms.uHurt.value = 1;
     // a heavy blow throws a rider from the saddle
-    if (ride.on && amount >= 20 && this.hp > 0) { knockOff(to.clone().negate()); this.roll = { t: 0.2, dir: to.clone().negate() }; }
+    if (ride.on && amount >= 20 && this.hp > 0) {
+      knockOff(to.clone().negate());
+      this.roll = { t: 0.2, dir: to.clone().negate() };
+    }
     if (this.hp <= 0) this.die();
     return 'hit';
   }
@@ -281,7 +440,12 @@ export class Player {
     this.deadT = 0;
     this.attack = this.roll = this.leap = this.drink = this.mantle = null;
     game.mode = 'dead'; // first: a failing sound must never leave the knight dead without a respawn
-    try { sfx.death(); music.stinger('death'); } catch (err) { console.error(err); }
+    try {
+      sfx.death();
+      music.stinger('death');
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   respawn() {
@@ -306,7 +470,8 @@ export class Player {
   private softTarget(dir: THREE.Vector3, range = 6, cone = 1.4): Hittable | null {
     const lt = lock.target;
     if (lt && lt.canBeHit() && lt.position.distanceTo(this.position) < Math.max(range, 8) + lt.radius) return lt;
-    let best: Hittable | null = null, bestScore = Infinity;
+    let best: Hittable | null = null,
+      bestScore = Infinity;
     for (const e of game.enemies) {
       if (!e.canBeHit()) continue;
       const to = e.position.clone().sub(this.position).setY(0);
@@ -315,7 +480,10 @@ export class Player {
       const ang = Math.acos(clamp(to.normalize().dot(dir), -1, 1));
       if (ang > cone) continue;
       const score = d + ang * 3;
-      if (score < bestScore) { bestScore = score; best = e; }
+      if (score < bestScore) {
+        bestScore = score;
+        best = e;
+      }
     }
     return best;
   }
@@ -371,14 +539,19 @@ export class Player {
     this.comboT -= dt;
     if (this.comboT <= 0) this.comboHits = 0;
     for (let i = 0; i < 3; i++) this.cooldowns[i] = Math.max(0, this.cooldowns[i] - dt);
-    if (!this.attack && !this.leap) { this.comboReset -= dt; if (this.comboReset <= 0) this.comboIdx = 0; }
+    if (!this.attack && !this.leap) {
+      this.comboReset -= dt;
+      if (this.comboReset <= 0) this.comboIdx = 0;
+    }
 
     const busy = !!(this.attack || this.roll || this.leap || this.drink || this.mantle);
 
     // --- Healing flask ---
     if (fight && (input.pressed('Digit4') || input.pressed('KeyH')) && !busy && this.grounded) {
-      if (this.hp >= this.maxHp) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'Already healthy', 'info');
-      else if (!usePotion()) damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'No potions left', 'info');
+      if (this.hp >= this.maxHp)
+        damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'Already healthy', 'info');
+      else if (!usePotion())
+        damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'No potions left', 'info');
       else {
         this.drink = { t: 0, healed: 0 };
         this.charge = 0;
@@ -396,15 +569,32 @@ export class Player {
         const before = this.hp;
         this.hp = Math.min(this.maxHp, this.hp + (want - d.healed));
         d.healed = want;
-        if (this.hp > before && rng() < 0.5) fx.burst(this.position.clone().add(new THREE.Vector3(range(-0.4, 0.4), range(0.3, 1.8), range(-0.4, 0.4))), new THREE.Color(1, 4, 1.6), 2, 1.5, 0.06, -3);
+        if (this.hp > before && rng() < 0.5)
+          fx.burst(
+            this.position.clone().add(new THREE.Vector3(range(-0.4, 0.4), range(0.3, 1.8), range(-0.4, 0.4))),
+            new THREE.Color(1, 4, 1.6),
+            2,
+            1.5,
+            0.06,
+            -3,
+          );
       }
-      if (d.t >= 0.5 && d.t - dt < 0.5) { fx.heal(this.position); damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.2, 0)), `+${Math.round(total)}`, 'heal'); }
+      if (d.t >= 0.5 && d.t - dt < 0.5) {
+        fx.heal(this.position);
+        damageNumber(this.position.clone().add(new THREE.Vector3(0, 2.2, 0)), `+${Math.round(total)}`, 'heal');
+      }
       if (d.t >= 1.05) this.drink = null;
     }
     if (this.flask) this.flask.visible = !!this.drink;
 
     // --- Shield (hold right mouse) ---
-    const wantBlock = input.blockHeld() && fight && !this.roll && !this.leap && !this.drink && (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
+    const wantBlock =
+      input.blockHeld() &&
+      fight &&
+      !this.roll &&
+      !this.leap &&
+      !this.drink &&
+      (!this.attack || this.attack.t / MOVES[this.attack.move].dur > 0.55);
     if (wantBlock && this.attack) this.attack = null;
     if (wantBlock && this.blockK < 0.5) this.blockAge = 0;
     this.blockAge += dt;
@@ -412,7 +602,13 @@ export class Player {
 
     // --- Dodge roll ---
     const wantRoll = fight && (input.pressed('KeyQ') || input.pressed('ControlLeft') || input.pressed('KeyC'));
-    if (wantRoll && !this.roll && !this.leap && this.grounded && (!this.attack || this.attack.t > MOVES[this.attack.move].dur * 0.35)) {
+    if (
+      wantRoll &&
+      !this.roll &&
+      !this.leap &&
+      this.grounded &&
+      (!this.attack || this.attack.t > MOVES[this.attack.move].dur * 0.35)
+    ) {
       const dir = wish.lengthSq() ? wish.clone() : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       this.roll = { t: 0, dir };
       this.attack = null;
@@ -450,7 +646,10 @@ export class Player {
         if (this.charge >= 1) this.startMove('whirl', aimDir);
         else if (this.charge > 0.3) this.startMove('heavy', aimDir);
         else if (!this.attack) this.nextCombo(aimDir);
-        if (this.charge > 0.3) { this.comboIdx = 0; this.trail.color.setRGB(5, 2, 0.5); }
+        if (this.charge > 0.3) {
+          this.comboIdx = 0;
+          this.trail.color.setRGB(5, 2, 0.5);
+        }
         this.press = -1;
         this.charge = 0;
         this.chargeFull = false;
@@ -493,7 +692,18 @@ export class Player {
 
     // --- Horizontal movement ---
     const runKey = input.sprintHeld(); // hold or toggle (pause menu)
-    this.sprinting = !riding && !this.swimming && !this.mantle && runKey && wish.lengthSq() > 0 && !this.attack && !this.roll && !this.leap && this.grounded && this.blockK === 0 && this.press < 0;
+    this.sprinting =
+      !riding &&
+      !this.swimming &&
+      !this.mantle &&
+      runKey &&
+      wish.lengthSq() > 0 &&
+      !this.attack &&
+      !this.roll &&
+      !this.leap &&
+      this.grounded &&
+      this.blockK === 0 &&
+      this.press < 0;
     const slowK = this.slowT > 0 ? 0.45 : 1;
     let speed = (this.sprinting ? RUN : WALK) * slowK;
     if (this.blockK > 0) speed = WALK * 0.45;
@@ -507,8 +717,16 @@ export class Player {
     let accel = this.grounded ? (speed > curSpeed + 0.5 ? (this.sprinting ? 6.5 : 9) : 11) : 3;
     // quick turn-around: reversing at speed plants a foot and pivots instead of drawing a wide arc
     this.pivotT = Math.max(0, this.pivotT - dt);
-    if (fight && this.grounded && !busy && this.blockK === 0 && curSpeed > 4.5 && wish.lengthSq() > 0 && this.pivotT <= 0
-      && (wish.x * this.vel.x + wish.z * this.vel.z) / curSpeed < -0.55) {
+    if (
+      fight &&
+      this.grounded &&
+      !busy &&
+      this.blockK === 0 &&
+      curSpeed > 4.5 &&
+      wish.lengthSq() > 0 &&
+      this.pivotT <= 0 &&
+      (wish.x * this.vel.x + wish.z * this.vel.z) / curSpeed < -0.55
+    ) {
       this.pivotT = 0.26;
       this.vel.multiplyScalar(0.25);
       this.yaw = Math.atan2(wish.x, wish.z);
@@ -519,18 +737,24 @@ export class Player {
 
     this.spinOff = 0;
     if (this.attack) {
-      const a = this.attack, mv = MOVES[a.move];
+      const a = this.attack,
+        mv = MOVES[a.move];
       a.t += dt;
       const u = a.t / mv.dur;
       const facing = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       const [l0, l1] = mv.lungeAt ?? [0.2, 0.5];
-      targetVel = facing.multiplyScalar(u > l0 && u < l1 ? mv.lunge : 0).add(wish.clone().multiplyScalar(a.move === 'whirl' ? 3 : 0.6));
+      targetVel = facing
+        .multiplyScalar(u > l0 && u < l1 ? mv.lunge : 0)
+        .add(wish.clone().multiplyScalar(a.move === 'whirl' ? 3 : 0.6));
       accel = 18;
       if (mv.spin && mv.spinAt) {
         const k = clamp((u - mv.spinAt[0]) / (mv.spinAt[1] - mv.spinAt[0]), 0, 1);
         this.spinOff = mv.spin * (a.move === 'whirl' ? k : k * k * (3 - 2 * k));
       }
-      if (!a.whoosh && u > (mv.hits[0] ?? 0.4) - 0.15) { a.whoosh = true; sfx.swoosh(mv.heavy ? 0.7 : 1 + (this.comboIdx % 3) * 0.1); }
+      if (!a.whoosh && u > (mv.hits[0] ?? 0.4) - 0.15) {
+        a.whoosh = true;
+        sfx.swoosh(mv.heavy ? 0.7 : 1 + (this.comboIdx % 3) * 0.1);
+      }
       if (a.move === 'whirl' && Math.floor(a.t * 7) !== Math.floor((a.t - dt) * 7)) sfx.swoosh(0.8 + rng() * 0.3);
       // blade connects
       while (a.hit < mv.hits.length && u >= mv.hits[a.hit]) {
@@ -542,10 +766,21 @@ export class Player {
           this.comboT = 2.2;
         }
         if (mv.heavy) {
-          const at = this.position.clone().add(new THREE.Vector3(Math.sin(this.yaw) * 2.2, 0, Math.cos(this.yaw) * 2.2));
+          const at = this.position
+            .clone()
+            .add(new THREE.Vector3(Math.sin(this.yaw) * 2.2, 0, Math.cos(this.yaw) * 2.2));
           fx.dust(at, 12);
           shockwave(at, a.move === 'heavy' ? 6 : 4, a.move === 'heavy' ? FIRE[1].clone() : undefined);
-          if (a.move === 'heavy') { fx.explosion(at, 2.2); sfx.boom(); playerStrike(this.position, this.yaw, { damage: 18, reach: 4.6, arc: Math.PI, knock: 12, heavy: true }, this.mult); }
+          if (a.move === 'heavy') {
+            fx.explosion(at, 2.2);
+            sfx.boom();
+            playerStrike(
+              this.position,
+              this.yaw,
+              { damage: 18, reach: 4.6, arc: Math.PI, knock: 12, heavy: true },
+              this.mult,
+            );
+          }
         }
       }
       // spells
@@ -555,27 +790,80 @@ export class Player {
         this.model.rig.handL.getWorldPosition(hand);
         const dir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
         const target = this.softTarget(dir, 28, 0.6);
-        const aim = target ? target.position.clone().add(new THREE.Vector3(0, target.height * 0.5, 0)).sub(hand).normalize() : dir.clone().setY(0.02).normalize();
-        spawnProjectile({ kind: 'bolt', owner: 'player', from: hand, vel: aim.clone().multiplyScalar(26), damage: Math.round(26 * this.mult), splash: 2.4, size: 0.32, homing: target, life: 2.5 });
+        const aim = target
+          ? target.position
+              .clone()
+              .add(new THREE.Vector3(0, target.height * 0.5, 0))
+              .sub(hand)
+              .normalize()
+          : dir.clone().setY(0.02).normalize();
+        spawnProjectile({
+          kind: 'bolt',
+          owner: 'player',
+          from: hand,
+          vel: aim.clone().multiplyScalar(26),
+          damage: Math.round(26 * this.mult),
+          splash: 2.4,
+          size: 0.32,
+          homing: target,
+          life: 2.5,
+        });
         // level 4: twin side bolts that curve in on nearby foes
-        if (progress.level >= 4) for (const a of [-0.28, 0.28]) {
-          const side = this.softTarget(aim.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a * 2).setY(0).normalize(), 22, 0.7);
-          spawnProjectile({ kind: 'bolt', owner: 'player', from: hand, vel: aim.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(24), damage: Math.round(16 * this.mult), splash: 1.8, size: 0.24, homing: side ?? target, life: 2.2 });
-        }
+        if (progress.level >= 4)
+          for (const a of [-0.28, 0.28]) {
+            const side = this.softTarget(
+              aim
+                .clone()
+                .applyAxisAngle(new THREE.Vector3(0, 1, 0), a * 2)
+                .setY(0)
+                .normalize(),
+              22,
+              0.7,
+            );
+            spawnProjectile({
+              kind: 'bolt',
+              owner: 'player',
+              from: hand,
+              vel: aim
+                .clone()
+                .applyAxisAngle(new THREE.Vector3(0, 1, 0), a)
+                .multiplyScalar(24),
+              damage: Math.round(16 * this.mult),
+              splash: 1.8,
+              size: 0.24,
+              homing: side ?? target,
+              life: 2.2,
+            });
+          }
         flashLight(hand, FIRE[1], 8, 0.2);
       }
-      if (a.move === 'cast' && u < 0.46 && rng() < 0.4) fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 1, 0.05, 0.1);
+      if (a.move === 'cast' && u < 0.46 && rng() < 0.4)
+        fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 1, 0.05, 0.1);
       if (a.move === 'nova' && a.hit === 0 && u >= 0.5) {
         a.hit = 1;
         this.flameNova();
       }
-      if (a.move === 'nova' && u < 0.5) { const h = this.model.rig.handR.getWorldPosition(new THREE.Vector3()); fx.fire(h, 2, 0.1, 0.14); fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 2, 0.1, 0.14); }
+      if (a.move === 'nova' && u < 0.5) {
+        const h = this.model.rig.handR.getWorldPosition(new THREE.Vector3());
+        fx.fire(h, 2, 0.1, 0.14);
+        fx.fire(this.model.rig.handL.getWorldPosition(new THREE.Vector3()), 2, 0.1, 0.14);
+      }
       // chain into the next combo move as soon as the swing allows it
-      if (a.queued && u >= mv.chain && COMBO.includes(a.move as MoveName) || a.queued && a.move === 'dash' && u >= mv.chain) {
+      if (
+        (a.queued && u >= mv.chain && COMBO.includes(a.move as MoveName)) ||
+        (a.queued && a.move === 'dash' && u >= mv.chain)
+      ) {
         this.nextCombo(wish.lengthSq() ? wish : new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)));
       } else if (a.t >= mv.dur) {
-        if (this.plunge) { /* wait for landing */ a.t = mv.dur * 0.5; }
-        else { this.attack = null; this.comboReset = 0.7; this.trail.color.copy(this.swordName === 'Emberblade' ? new THREE.Color(4, 1.7, 0.5) : new THREE.Color(0.7, 1.1, 2.0)); }
+        if (this.plunge) {
+          /* wait for landing */ a.t = mv.dur * 0.5;
+        } else {
+          this.attack = null;
+          this.comboReset = 0.7;
+          this.trail.color.copy(
+            this.swordName === 'Emberblade' ? new THREE.Color(4, 1.7, 0.5) : new THREE.Color(0.7, 1.1, 2.0),
+          );
+        }
       }
     } else if (this.roll) {
       this.roll.t += dt / 0.55;
@@ -595,7 +883,8 @@ export class Player {
       this.strokeMove = lerp(this.strokeMove, moving ? 1 : 0, damp(moving ? 4 : 2.5, dt));
       const before = this.stroke;
       this.stroke = (this.stroke + dt * (moving ? (fast ? 1 / 0.85 : 1 / 1.3) : 0.5)) % 1;
-      const crossed = (at: number) => (before < at && this.stroke >= at) || (this.stroke < before && (before < at || this.stroke >= at));
+      const crossed = (at: number) =>
+        (before < at && this.stroke >= at) || (this.stroke < before && (before < at || this.stroke >= at));
       const surge = swimSurge(this.stroke);
       targetVel = wish.clone().multiplyScalar((fast ? SWIM_FAST : SWIM) * moveMag * lerp(1, surge, this.strokeMove));
       accel = moving ? 3.2 : 1.4; // water drag: no sudden starts or stops
@@ -606,7 +895,15 @@ export class Player {
       if ((this.wakeT -= dt) <= 0 && sp > 0.8) {
         this.wakeT = 0.16;
         const yawV = Math.atan2(this.vel.x, this.vel.z);
-        waterRing(this.position.x + Math.sin(yawV) * 0.55, this.position.z + Math.cos(yawV) * 0.55, 0.3, 0.9 + sp * 0.12, 0.8, yawV, 0.5);
+        waterRing(
+          this.position.x + Math.sin(yawV) * 0.55,
+          this.position.z + Math.cos(yawV) * 0.55,
+          0.3,
+          0.9 + sp * 0.12,
+          0.8,
+          yawV,
+          0.5,
+        );
       }
     }
 
@@ -631,65 +928,93 @@ export class Player {
     }
 
     // --- Mantle: run, jump or swim into a waist-to-head-high ledge and haul yourself up onto it ---
-    if (!this.mantle && canAct && !riding && !this.attack && !this.roll && !this.leap && !this.drink && this.press < 0 && this.blockK === 0 && this.hurtT < 0.5 && wish.lengthSq() > 0) {
+    if (
+      !this.mantle &&
+      canAct &&
+      !riding &&
+      !this.attack &&
+      !this.roll &&
+      !this.leap &&
+      !this.drink &&
+      this.press < 0 &&
+      this.blockK === 0 &&
+      this.hurtT < 0.5 &&
+      wish.lengthSq() > 0
+    ) {
       const facingOk = Math.cos(angleDelta(this.yaw, Math.atan2(wish.x, wish.z))) > 0.5;
       const mode = this.swimming ? 'swim' : this.grounded ? 'ground' : 'air';
       // on foot, lean on it for a moment first, so brushing past a crate doesn't vault you onto it
-      const plan = facingOk && (mode !== 'air' || this.vy < 7) ? findMantle(this.position, wish, mode, this.collider) : null;
+      const plan =
+        facingOk && (mode !== 'air' || this.vy < 7) ? findMantle(this.position, wish, mode, this.collider) : null;
       this.pushT = plan && mode === 'ground' ? this.pushT + dt : 0;
-      if (plan && (mode !== 'ground' || this.pushT > 0.12 || Math.hypot(this.vel.x, this.vel.z) > 6.5)) this.startMantle(plan);
+      if (plan && (mode !== 'ground' || this.pushT > 0.12 || Math.hypot(this.vel.x, this.vel.z) > 6.5))
+        this.startMantle(plan);
     } else this.pushT = 0;
 
     if (this.mantle) {
       this.updateMantle(dt);
     } else {
-    // --- Jump & gravity ---
-    if (act && !this.swimming && input.pressed('Space') && this.grounded && !this.attack && !this.roll && !this.leap) {
-      this.vy = JUMP;
-      this.grounded = false;
-      sfx.jump();
-      fx.dust(this.position, 6);
-    }
-    if (this.swimming) {
-      // float: a damped spring to the surface (a dive in plunges deep, then bobs back up), a gentle swell
-      const bob = Math.sin(performance.now() * 0.0021) * 0.035;
-      this.vy += ((MARSH_WATER - FLOAT + bob - this.position.y) * 26 - this.vy * 9) * dt;
-    } else this.vy -= GRAVITY * dt;
-
-    // --- Collide & move ---
-    const desired = { x: this.vel.x * dt, y: this.vy * dt, z: this.vel.z * dt };
-    // mounted: a gentler slope limit, and the horse shoulders through people rather than snagging on them
-    const ctl = riding ? rideController : charController;
-    if (this.swimming) ctl.disableSnapToGround(); // the controller is shared: restored right after
-    ctl.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, riding ? isScenery : undefined);
-    if (this.swimming) ctl.enableSnapToGround(0.5);
-    const mv = ctl.computedMovement();
-    const wasGrounded = this.grounded;
-    this.grounded = ctl.computedGrounded() && !this.swimming;
-    if (this.swimming) this.airTop = this.position.y; // no landing thump when you wade out
-    if (!this.grounded) this.airTop = wasGrounded ? this.position.y : Math.max(this.airTop, this.position.y);
-    if (this.grounded && this.vy < 0) {
-      if (!wasGrounded && !riding) {
-        // landing squash and dust, scaled by the height of the fall
-        const fall = this.airTop - this.position.y;
-        if (fall > 0.35 && !this.plunge) {
-          const k = clamp(fall / 3.5, 0.2, 1);
-          this.landT = Math.max(this.landT, k);
-          if (k > 0.5) rumble(0.5 * k, 0.1, 120);
-          _step.set(this.position.x, this.position.y + 0.03, this.position.z);
-          fx.dust(_step, Math.round(2 + k * 9));
-          emitStep(_step, 0.5 + k * 0.6, 'player');
-          if (k > 0.6) feel.addShake(0.1 * k);
-        }
+      // --- Jump & gravity ---
+      if (
+        act &&
+        !this.swimming &&
+        input.pressed('Space') &&
+        this.grounded &&
+        !this.attack &&
+        !this.roll &&
+        !this.leap
+      ) {
+        this.vy = JUMP;
+        this.grounded = false;
+        sfx.jump();
+        fx.dust(this.position, 6);
       }
-      this.vy = -1;
-    }
-    this.landT = Math.max(0, this.landT - dt * 1.9);
-    const t = this.body.translation();
-    const next = { x: t.x + mv.x, y: t.y + mv.y, z: t.z + mv.z };
-    if (next.y < heightAt(next.x, next.z) - 2) next.y = heightAt(next.x, next.z) + HALF_H + RADIUS; // safety net
-    this.body.setNextKinematicTranslation(next);
-    this.position.set(next.x, next.y - HALF_H - RADIUS, next.z);
+      if (this.swimming) {
+        // float: a damped spring to the surface (a dive in plunges deep, then bobs back up), a gentle swell
+        const bob = Math.sin(performance.now() * 0.0021) * 0.035;
+        this.vy += ((MARSH_WATER - FLOAT + bob - this.position.y) * 26 - this.vy * 9) * dt;
+      } else this.vy -= GRAVITY * dt;
+
+      // --- Collide & move ---
+      const desired = { x: this.vel.x * dt, y: this.vy * dt, z: this.vel.z * dt };
+      // mounted: a gentler slope limit, and the horse shoulders through people rather than snagging on them
+      const ctl = riding ? rideController : charController;
+      if (this.swimming) ctl.disableSnapToGround(); // the controller is shared: restored right after
+      ctl.computeColliderMovement(
+        this.collider,
+        desired,
+        RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        riding ? isScenery : undefined,
+      );
+      if (this.swimming) ctl.enableSnapToGround(0.5);
+      const mv = ctl.computedMovement();
+      const wasGrounded = this.grounded;
+      this.grounded = ctl.computedGrounded() && !this.swimming;
+      if (this.swimming) this.airTop = this.position.y; // no landing thump when you wade out
+      if (!this.grounded) this.airTop = wasGrounded ? this.position.y : Math.max(this.airTop, this.position.y);
+      if (this.grounded && this.vy < 0) {
+        if (!wasGrounded && !riding) {
+          // landing squash and dust, scaled by the height of the fall
+          const fall = this.airTop - this.position.y;
+          if (fall > 0.35 && !this.plunge) {
+            const k = clamp(fall / 3.5, 0.2, 1);
+            this.landT = Math.max(this.landT, k);
+            if (k > 0.5) rumble(0.5 * k, 0.1, 120);
+            _step.set(this.position.x, this.position.y + 0.03, this.position.z);
+            fx.dust(_step, Math.round(2 + k * 9));
+            emitStep(_step, 0.5 + k * 0.6, 'player');
+            if (k > 0.6) feel.addShake(0.1 * k);
+          }
+        }
+        this.vy = -1;
+      }
+      this.landT = Math.max(0, this.landT - dt * 1.9);
+      const t = this.body.translation();
+      const next = { x: t.x + mv.x, y: t.y + mv.y, z: t.z + mv.z };
+      if (next.y < heightAt(next.x, next.z) - 2) next.y = heightAt(next.x, next.z) + HALF_H + RADIUS; // safety net
+      this.body.setNextKinematicTranslation(next);
+      this.position.set(next.x, next.y - HALF_H - RADIUS, next.z);
     }
 
     // plunge attack lands
@@ -714,11 +1039,13 @@ export class Player {
 
     // --- Regen ---
     // slow out-of-combat recovery up to 60%: the flask does the rest
-    if (this.alive && this.sinceDamage > 8 && this.hp < this.maxHp * 0.6) this.hp = Math.min(this.maxHp * 0.6, this.hp + 1.2 * mending() * dt);
+    if (this.alive && this.sinceDamage > 8 && this.hp < this.maxHp * 0.6)
+      this.hp = Math.min(this.maxHp * 0.6, this.hp + 1.2 * mending() * dt);
     if (this.deadT !== null) this.deadT += dt;
 
     // --- Animate ---
-    let action = null, weight = 0;
+    let action = null,
+      weight = 0;
     if (this.attack) {
       const mv = MOVES[this.attack.move];
       const u = this.plunge ? 0.36 : this.attack.t / mv.dur;
@@ -727,7 +1054,7 @@ export class Player {
       if (this.attack.move === 'whirl') weight = u > 0.9 ? (1 - u) / 0.1 : 1;
     } else if (this.leap) {
       const L = this.leap;
-      const u = L.landed < 0 ? Math.min(0.7, L.t / 0.86 * 0.7) : 0.8 + Math.min(1, (L.t - L.landed) / 0.42) * 0.2;
+      const u = L.landed < 0 ? Math.min(0.7, (L.t / 0.86) * 0.7) : 0.8 + Math.min(1, (L.t - L.landed) / 0.42) * 0.2;
       action = samplePose(SWINGS.leap, u, IDLE_POSE);
       weight = u > 0.92 ? (1 - u) / 0.08 : 1;
     } else if (this.charge > 0) {
@@ -741,12 +1068,16 @@ export class Player {
     if (this.mantle) {
       const u = Math.min(1, this.mantle.t / this.mantle.dur);
       action = samplePose(SWINGS.mantle, u, IDLE_POSE);
-      weight = u > 0.85 ? 0.4 + 0.6 * (1 - u) / 0.15 : 1;
+      weight = u > 0.85 ? 0.4 + (0.6 * (1 - u)) / 0.15 : 1;
     }
-    if (ride.k > 0 && !this.roll && this.alive) { action = riderAction(); weight = ride.k; }
+    if (ride.k > 0 && !this.roll && this.alive) {
+      action = riderAction();
+      weight = ride.k;
+    }
     // guard up while there's a fight about (and a few seconds after); at ease in town
-    const fighting = !!(this.attack || this.leap || this.charge > 0 || this.blockK > 0 || lock.target)
-      || game.enemies.some((e) => e.engaged && e.position.distanceToSquared(this.position) < 22 * 22);
+    const fighting =
+      !!(this.attack || this.leap || this.charge > 0 || this.blockK > 0 || lock.target) ||
+      game.enemies.some((e) => e.engaged && e.position.distanceToSquared(this.position) < 22 * 22);
     this.combatT = fighting && !this.swimming ? 0 : this.swimming ? Math.max(this.combatT, 4) + dt : this.combatT + dt;
     const idle = this.alive && !busy && !this.held && this.grounded && hspeed < 0.3 && !riding && game.mode === 'play';
     this.updateLook(dt, riding);
@@ -761,7 +1092,8 @@ export class Player {
     this.model.update(dt, {
       speed: this.roll || this.swimK > 0.3 || this.mantle ? 0 : hspeed,
       grounded: (this.grounded || !!this.attack) && this.swimK < 0.3 && (mantleU < 0 || mantleU > 0.8),
-      action, actionWeight: weight,
+      action,
+      actionWeight: weight,
       roll: this.roll ? this.roll.t : undefined,
       hurt: this.hurtT,
       hurtDir: this.hurtDir,
@@ -778,7 +1110,8 @@ export class Player {
       swim: this.swimK,
       stroke: this.stroke,
       swimMove: this.strokeMove,
-      sit: this.restSit, sitY: 0.12, // ---- rest: sitting by the fire
+      sit: this.restSit,
+      sitY: 0.12, // ---- rest: sitting by the fire
     });
     this.syncModel();
 
@@ -812,7 +1145,10 @@ export class Player {
   /** Into deep water and out again. Entering drops whatever the hands were doing; a fall in throws up a splash. */
   private updateSwimState(riding: boolean) {
     const p = this.position;
-    if (riding || !this.alive || this.mantle) { if (this.swimming && (riding || this.mantle)) this.swimming = false; return; }
+    if (riding || !this.alive || this.mantle) {
+      if (this.swimming && (riding || this.mantle)) this.swimming = false;
+      return;
+    }
     const depth = waterDepthAt(p.x, p.z);
     if (!this.swimming && depth > SWIM_IN && p.y < MARSH_WATER - FLOAT + 0.25) {
       this.swimming = true;
@@ -831,7 +1167,8 @@ export class Player {
       for (let i = 0; i < 2 + hit * 12; i++) fx.water(_step);
       waterRing(p.x, p.z, 0.3, 1.6 + hit * 1.4, 1.6);
       if (hit > 0.3) waterRing(p.x, p.z, 0.2, 2.6 + hit, 2.2);
-      if (hit > 0.15) sfx.plunge(hit); else sfx.wade(1.2, 0.6);
+      if (hit > 0.15) sfx.plunge(hit);
+      else sfx.wade(1.2, 0.6);
       if (hit > 0.5) rumble(0.3 * hit, 0.15, 120);
     } else if (this.swimming && (depth < SWIM_OUT || p.y > MARSH_WATER - 0.4)) {
       this.swimming = false;
@@ -841,7 +1178,9 @@ export class Player {
 
   /** One stroke's splash: rings and droplets at the hands (pull) or a ring and churn off the kick. */
   private strokeFx(k: number, kick: boolean) {
-    const p = this.position, s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    const p = this.position,
+      s = Math.sin(this.yaw),
+      c = Math.cos(this.yaw);
     if (kick) {
       waterRing(p.x - s * 0.5, p.z - c * 0.5, 0.2, 0.9 + k * 0.7, 1.4);
       _step.set(p.x - s * 0.7, MARSH_WATER + 0.03, p.z - c * 0.7);
@@ -849,7 +1188,8 @@ export class Player {
       sfx.swimStroke(true, k);
     } else {
       for (const side of [-0.35, 0.35]) {
-        const x = p.x + s * 0.75 + c * side, z = p.z + c * 0.75 - s * side;
+        const x = p.x + s * 0.75 + c * side,
+          z = p.z + c * 0.75 - s * side;
         waterRing(x, z, 0.08, 0.55 + k * 0.3, 1.1);
         _step.set(x, MARSH_WATER + 0.03, z);
         for (let i = 0; i < 1 + k * 3; i++) fx.splash(_step);
@@ -892,7 +1232,11 @@ export class Player {
     this.grounded = false;
     this.vy = 0;
     this.airTop = this.position.y;
-    this.body.setNextKinematicTranslation({ x: this.position.x, y: this.position.y + HALF_H + RADIUS, z: this.position.z });
+    this.body.setNextKinematicTranslation({
+      x: this.position.x,
+      y: this.position.y + HALF_H + RADIUS,
+      z: this.position.z,
+    });
     if (u >= 1) {
       // feet on top: a step to finish, and a little carry forward into whatever comes next
       this.mantle = null;
@@ -915,13 +1259,26 @@ export class Player {
       fx.explosion(at, radius * 0.6);
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
-        fx.fire(at.clone().add(new THREE.Vector3(Math.cos(a) * radius * 0.7, 0.2, Math.sin(a) * radius * 0.7)), 4, 0.3, 0.3);
+        fx.fire(
+          at.clone().add(new THREE.Vector3(Math.cos(a) * radius * 0.7, 0.2, Math.sin(a) * radius * 0.7)),
+          4,
+          0.3,
+          0.3,
+        );
       }
     }
     feel.addShake(fire ? 0.8 : 0.5);
     sfx.slam();
-    const hits = playerStrike(this.position, this.yaw, { damage, reach: radius, arc: Math.PI, knock: 13, heavy: true }, this.mult);
-    if (hits) { this.comboHits += hits; this.comboT = 2.2; }
+    const hits = playerStrike(
+      this.position,
+      this.yaw,
+      { damage, reach: radius, arc: Math.PI, knock: 13, heavy: true },
+      this.mult,
+    );
+    if (hits) {
+      this.comboHits += hits;
+      this.comboT = 2.2;
+    }
   }
 
   /** Flame nova: a ring of fire bursts outward. */
@@ -941,9 +1298,20 @@ export class Player {
     fx.explosion(c, 3.2);
     // level 7: a wider, hotter nova
     const big = progress.level >= 7;
-    if (big) { shockwave(this.position, 12, FIRE[0].clone()); fx.explosion(c, 4.2); }
-    const hits = playerStrike(this.position, this.yaw, { damage: big ? 40 : 30, reach: big ? 8.5 : 6.5, arc: Math.PI, knock: 16, heavy: true }, this.mult);
-    if (hits) { this.comboHits += hits; this.comboT = 2.2; }
+    if (big) {
+      shockwave(this.position, 12, FIRE[0].clone());
+      fx.explosion(c, 4.2);
+    }
+    const hits = playerStrike(
+      this.position,
+      this.yaw,
+      { damage: big ? 40 : 30, reach: big ? 8.5 : 6.5, arc: Math.PI, knock: 16, heavy: true },
+      this.mult,
+    );
+    if (hits) {
+      this.comboHits += hits;
+      this.comboT = 2.2;
+    }
   }
 
   /**
@@ -958,19 +1326,31 @@ export class Player {
       this.lookAt = null;
       let best = Infinity;
       const consider = (q: THREE.Vector3, maxD: number, bias: number, h: number) => {
-        const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz;
+        const dx = q.x - p.x,
+          dz = q.z - p.z,
+          d2 = dx * dx + dz * dz;
         if (d2 > maxD * maxD || d2 < 0.04) return;
         const rel = Math.abs(angleDelta(this.yaw, Math.atan2(dx, dz)));
         if (rel > 2.0) return; // behind: don't crane round
         const score = Math.sqrt(d2) * (1 + rel * 0.5) + bias;
-        if (score < best) { best = score; this.lookAt = q; this.lookH = h; }
+        if (score < best) {
+          best = score;
+          this.lookAt = q;
+          this.lookH = h;
+        }
       };
       const talking = game.npcs.find((n) => n.talking);
-      if (talking) { this.lookAt = talking.position; this.lookH = 1.55 * talking.model.scale; best = -Infinity; }
-      else {
+      if (talking) {
+        this.lookAt = talking.position;
+        this.lookH = 1.55 * talking.model.scale;
+        best = -Infinity;
+      } else {
         const lt = lock.target;
-        if (lt) { this.lookAt = lt.position; this.lookH = lt.height * 0.75; best = -Infinity; }
-        else {
+        if (lt) {
+          this.lookAt = lt.position;
+          this.lookH = lt.height * 0.75;
+          best = -Infinity;
+        } else {
           for (const e of game.enemies) if (e.engaged) consider(e.position, 14, -4, e.height * 0.75);
           if (!riding) {
             for (const n of game.npcs) consider(n.position, 5.5, 1, 1.55 * n.model.scale);
@@ -979,10 +1359,13 @@ export class Player {
         }
       }
     }
-    let yawT = 0, pitchT = 0;
+    let yawT = 0,
+      pitchT = 0;
     if (this.lookAt && this.alive) {
       const q = this.lookAt;
-      const dx = q.x - p.x, dz = q.z - p.z, flat = Math.hypot(dx, dz);
+      const dx = q.x - p.x,
+        dz = q.z - p.z,
+        flat = Math.hypot(dx, dz);
       yawT = angleDelta(this.yaw, Math.atan2(dx, dz));
       pitchT = -Math.atan2(q.y + this.lookH - (p.y + 1.62), Math.max(flat, 0.5));
       if (Math.abs(yawT) > 2.1) yawT = pitchT = 0;

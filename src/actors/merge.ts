@@ -40,16 +40,27 @@ export function paletteMaterial(side: THREE.Side = THREE.FrontSide, shared = tru
   }
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = 'attribute vec4 aMat;\nattribute vec3 aEmis;\nattribute vec3 aRim;\nvarying vec4 vMat;\nvarying vec3 vEmis;\nvarying vec3 vRim;\n'
-      + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vMat = aMat; vEmis = aEmis; vRim = aRim;');
-    sh.fragmentShader = 'varying vec4 vMat;\nvarying vec3 vEmis;\nvarying vec3 vRim;\n' + sh.fragmentShader
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vMat.x;')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vMat.y;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance = totalEmissiveRadiance * vMat.z + vEmis;')
-      .replace('#include <opaque_fragment>',
-        `{ float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+    sh.vertexShader =
+      'attribute vec4 aMat;\nattribute vec3 aEmis;\nattribute vec3 aRim;\nvarying vec4 vMat;\nvarying vec3 vEmis;\nvarying vec3 vRim;\n' +
+      sh.vertexShader.replace(
+        '#include <color_vertex>',
+        '#include <color_vertex>\n vMat = aMat; vEmis = aEmis; vRim = aRim;',
+      );
+    sh.fragmentShader =
+      'varying vec4 vMat;\nvarying vec3 vEmis;\nvarying vec3 vRim;\n' +
+      sh.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vMat.x;')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vMat.y;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n totalEmissiveRadiance = totalEmissiveRadiance * vMat.z + vEmis;',
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `{ float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
            outgoingLight += vRim * rimK * diffuseColor.rgb; }
-         #include <opaque_fragment>`);
+         #include <opaque_fragment>`,
+        );
   };
   m.customProgramCacheKey = () => 'palette';
   m.userData.palette = true;
@@ -61,7 +72,19 @@ export function paletteMaterial(side: THREE.Side = THREE.FrontSide, shared = tru
 function paletteable(m: THREE.Material) {
   const s = m as THREE.MeshStandardMaterial;
   if (!s.isMeshStandardMaterial || (s as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) return false;
-  if (s.transparent || s.opacity < 1 || s.alphaTest > 0 || s.map || s.emissiveMap || s.normalMap || s.roughnessMap || s.metalnessMap || s.alphaMap || s.aoMap) return false;
+  if (
+    s.transparent ||
+    s.opacity < 1 ||
+    s.alphaTest > 0 ||
+    s.map ||
+    s.emissiveMap ||
+    s.normalMap ||
+    s.roughnessMap ||
+    s.metalnessMap ||
+    s.alphaMap ||
+    s.aoMap
+  )
+    return false;
   if (s.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile && !rimOf(s)) return false; // custom shader we can't reproduce
   if (s.wireframe || !s.colorWrite || !s.depthWrite) return false;
   return true;
@@ -71,24 +94,45 @@ function paletteable(m: THREE.Material) {
  * A copy of `geo` transformed by `matrix`, non-indexed, with position + normal and the palette attributes
  * for material `mat` (flat-shaded materials get face normals baked in).
  */
-function bakePalette(geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial, matrix: THREE.Matrix4, flash: boolean) {
+function bakePalette(
+  geo: THREE.BufferGeometry,
+  mat: THREE.MeshStandardMaterial,
+  matrix: THREE.Matrix4,
+  flash: boolean,
+) {
   return paletteAttrs(strip(geo, matrix, mat.flatShading, mat.vertexColors), mat, flash);
 }
 
 /** Write the palette attributes for material `mat` into `g` (in place; its vertex colours are multiplied in). */
 export function paletteAttrs(g: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial, flash: boolean) {
   const n = g.attributes.position.count;
-  const col = new Float32Array(n * 3), am = new Float32Array(n * 4), em = new Float32Array(n * 3), rim = new Float32Array(n * 3);
+  const col = new Float32Array(n * 3),
+    am = new Float32Array(n * 4),
+    em = new Float32Array(n * 3),
+    rim = new Float32Array(n * 3);
   _c.copy(mat.color);
   _e.copy(mat.emissive).multiplyScalar(mat.emissiveIntensity);
   const r = rimOf(mat);
   const vc = mat.vertexColors ? g.attributes.color : null;
   for (let i = 0; i < n; i++) {
-    const vr = vc ? vc.getX(i) : 1, vg = vc ? vc.getY(i) : 1, vb = vc ? vc.getZ(i) : 1;
-    col[i * 3] = _c.r * vr; col[i * 3 + 1] = _c.g * vg; col[i * 3 + 2] = _c.b * vb;
-    am[i * 4] = mat.roughness; am[i * 4 + 1] = mat.metalness; am[i * 4 + 2] = flash ? 1 : 0; am[i * 4 + 3] = 0;
-    em[i * 3] = _e.r; em[i * 3 + 1] = _e.g; em[i * 3 + 2] = _e.b;
-    if (r) { rim[i * 3] = r.r; rim[i * 3 + 1] = r.g; rim[i * 3 + 2] = r.b; }
+    const vr = vc ? vc.getX(i) : 1,
+      vg = vc ? vc.getY(i) : 1,
+      vb = vc ? vc.getZ(i) : 1;
+    col[i * 3] = _c.r * vr;
+    col[i * 3 + 1] = _c.g * vg;
+    col[i * 3 + 2] = _c.b * vb;
+    am[i * 4] = mat.roughness;
+    am[i * 4 + 1] = mat.metalness;
+    am[i * 4 + 2] = flash ? 1 : 0;
+    am[i * 4 + 3] = 0;
+    em[i * 3] = _e.r;
+    em[i * 3 + 1] = _e.g;
+    em[i * 3 + 2] = _e.b;
+    if (r) {
+      rim[i * 3] = r.r;
+      rim[i * 3 + 1] = r.g;
+      rim[i * 3 + 2] = r.b;
+    }
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aMat', new THREE.BufferAttribute(am, 4));
@@ -100,8 +144,10 @@ export function paletteAttrs(g: THREE.BufferGeometry, mat: THREE.MeshStandardMat
 /** Non-indexed copy with only position, normal (and colour if asked), transformed. */
 function strip(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, flat: boolean, keepColor = false) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
-  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(keepColor && k === 'color')) g.deleteAttribute(k);
-  if (keepColor && !g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
+  for (const k of Object.keys(g.attributes))
+    if (k !== 'position' && k !== 'normal' && !(keepColor && k === 'color')) g.deleteAttribute(k);
+  if (keepColor && !g.attributes.color)
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
   g.morphAttributes = {};
   g.clearGroups();
   g.applyMatrix4(matrix);
@@ -114,8 +160,12 @@ function strip(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, flat: boolean, 
 
 function skinAttrs(g: THREE.BufferGeometry, bone: number) {
   const n = g.attributes.position.count;
-  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { si[i * 4] = bone; sw[i * 4] = 1; }
+  const si = new Uint16Array(n * 4),
+    sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    si[i * 4] = bone;
+    sw[i * 4] = 1;
+  }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
 }
@@ -152,7 +202,12 @@ function collect(root: THREE.Object3D, keep?: (m: THREE.Mesh) => boolean) {
     if (m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
     const mat = m.material as THREE.Material;
     if (paletteable(mat)) list.push(m);
-    else if ((mat as THREE.MeshBasicMaterial).isMeshBasicMaterial && !(mat as THREE.MeshBasicMaterial).map && !(mat as THREE.MeshBasicMaterial).alphaMap) list.push(m);
+    else if (
+      (mat as THREE.MeshBasicMaterial).isMeshBasicMaterial &&
+      !(mat as THREE.MeshBasicMaterial).map &&
+      !(mat as THREE.MeshBasicMaterial).alphaMap
+    )
+      list.push(m);
   });
   return list;
 }
@@ -172,7 +227,11 @@ export function skinMerge(root: THREE.Object3D, opts: MergeOpts = {}): Merged {
   const index = new Map<THREE.Object3D, number>();
   const boneOf = (o: THREE.Object3D) => {
     let i = index.get(o);
-    if (i === undefined) { i = bones.length; bones.push(o); index.set(o, i); }
+    if (i === undefined) {
+      i = bones.length;
+      bones.push(o);
+      index.set(o, i);
+    }
     return i;
   };
   type Bucket = { geos: THREE.BufferGeometry[]; shadow: boolean; receive: boolean };
@@ -209,7 +268,10 @@ export function skinMerge(root: THREE.Object3D, opts: MergeOpts = {}): Merged {
     update();
     for (let i = 0; i < bones.length; i++) {
       let o: THREE.Object3D | null = bones[i];
-      while (o && o !== root) { if (!o.visible) break; o = o.parent; }
+      while (o && o !== root) {
+        if (!o.visible) break;
+        o = o.parent;
+      }
       if (o && o !== root) sk.boneMatrices?.fill(0, i * 16, i * 16 + 16);
     }
   };
@@ -288,7 +350,9 @@ export function staticMerge(group: THREE.Object3D, opts: Pick<MergeOpts, 'keep' 
  */
 export function mergeByMaterial(root: THREE.Object3D, keep?: (m: THREE.Mesh) => boolean) {
   const groups: THREE.Object3D[] = [];
-  root.traverse((o) => { if (!(o as THREE.Mesh).isMesh) groups.push(o); });
+  root.traverse((o) => {
+    if (!(o as THREE.Mesh).isMesh) groups.push(o);
+  });
   for (const g of groups) {
     const byMat = new Map<THREE.Material, THREE.Mesh[]>();
     for (const c of g.children) {
@@ -303,7 +367,10 @@ export function mergeByMaterial(root: THREE.Object3D, keep?: (m: THREE.Mesh) => 
     }
     for (const [mat, list] of byMat) {
       if (list.length < 2) continue;
-      const geos = list.map((m) => { m.updateMatrix(); return strip(m.geometry, m.matrix, false, mat.vertexColors); });
+      const geos = list.map((m) => {
+        m.updateMatrix();
+        return strip(m.geometry, m.matrix, false, mat.vertexColors);
+      });
       const merged = new THREE.Mesh(mergeGeometries(geos)!, mat);
       merged.castShadow = list.some((m) => m.castShadow);
       merged.receiveShadow = list.some((m) => m.receiveShadow);

@@ -26,11 +26,15 @@ farGroup.name = 'fen-far';
 
 export const UP = new THREE.Vector3(0, 1, 0);
 export const quatY = (a: number) => new THREE.Quaternion().setFromAxisAngle(UP, a);
-export const ignoreCam = (c: { handle: number }) => { camIgnore.add(c.handle); return c; };
+export const ignoreCam = (c: { handle: number }) => {
+  camIgnore.add(c.handle);
+  return c;
+};
 
 /** Local (lx, lz) in a frame at (cx, cz) turned by rotY, the same way Batcher turns boxes. */
 export function toWorld(cx: number, cz: number, rotY: number, lx: number, lz: number): [number, number] {
-  const c = Math.cos(rotY), s = Math.sin(rotY);
+  const c = Math.cos(rotY),
+    s = Math.sin(rotY);
   return [cx + lx * c + lz * s, cz - lx * s + lz * c];
 }
 
@@ -45,7 +49,11 @@ export function alongX(a: THREE.Vector3, b: THREE.Vector3, roll = 0): [number, n
 
 /** A box stretched between two points (beams, rafters, planks). */
 export function beamGeo(a: THREE.Vector3, b: THREE.Vector3, w: number, h: number) {
-  return { geo: new THREE.BoxGeometry(a.distanceTo(b), h, w), pos: a.clone().add(b).multiplyScalar(0.5), rot: alongX(a, b) };
+  return {
+    geo: new THREE.BoxGeometry(a.distanceTo(b), h, w),
+    pos: a.clone().add(b).multiplyScalar(0.5),
+    rot: alongX(a, b),
+  };
 }
 
 /** Areas that plants and props keep out of (the boardwalks, the chapel plinth, the graveyard). */

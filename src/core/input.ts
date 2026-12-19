@@ -6,11 +6,31 @@
 // so gameplay code can keep asking `input.pressed('KeyE')`.
 
 import { translateKey, feedCapture, capturing, keyLabel, boundKey } from './bindings';
-import { readPad, menuNav, resetNav, openPanel, setDevice, lastDevice, padSettings, BTN, BTN_GLYPH, type PadState } from './gamepad';
+import {
+  readPad,
+  menuNav,
+  resetNav,
+  openPanel,
+  setDevice,
+  lastDevice,
+  padSettings,
+  BTN,
+  BTN_GLYPH,
+  type PadState,
+} from './gamepad';
 import { game } from '../game/state';
 
 export { rumble, lastDevice, onDeviceChange, padSettings, padFocused } from './gamepad';
-export { bindings, rebind, resetBindings, captureKey, cancelCapture, onBindingsChange, keyLabel, ACTIONS } from './bindings';
+export {
+  bindings,
+  rebind,
+  resetBindings,
+  captureKey,
+  cancelCapture,
+  onBindingsChange,
+  keyLabel,
+  ACTIONS,
+} from './bindings';
 
 /** virtual code -> how many keyboard keys / mouse buttons hold it */
 const kbDown = new Map<string, number>();
@@ -20,8 +40,13 @@ const physHeld = new Map<string, string>();
 const padDown = new Set<string>();
 const pressedThisFrame = new Set<string>();
 const releasedThisFrame = new Set<string>();
-let mouseDX = 0, mouseDY = 0, wheel = 0;
-let padDX = 0, padDY = 0, flick = 0, recentre = false;
+let mouseDX = 0,
+  mouseDY = 0,
+  wheel = 0;
+let padDX = 0,
+  padDY = 0,
+  flick = 0,
+  recentre = false;
 let dragging = false;
 
 const isDown = (code: string) => (kbDown.get(code) ?? 0) > 0 || padDown.has(code);
@@ -31,7 +56,10 @@ function kbPress(v: string) {
 }
 function kbRelease(v: string) {
   const n = (kbDown.get(v) ?? 0) - 1;
-  if (n > 0) { kbDown.set(v, n); return; }
+  if (n > 0) {
+    kbDown.set(v, n);
+    return;
+  }
   kbDown.delete(v);
   if (!padDown.has(v)) releasedThisFrame.add(v);
 }
@@ -58,7 +86,10 @@ export const PLAY_MAP: [number, string][] = [
  * the map and shop close on Tab (Escape there would close them and, in the same frame,
  * open the pause menu, since updatePause runs after updateMenus).
  */
-function uiBack() { const id = openPanel()?.id; return id === 'pause' ? 'Escape' : id === 'worldmap' || id === 'shop' ? 'Tab' : ''; }
+function uiBack() {
+  const id = openPanel()?.id;
+  return id === 'pause' ? 'Escape' : id === 'worldmap' || id === 'shop' ? 'Tab' : '';
+}
 
 // ---------------------------------------------------------------- gamepad poll
 const moveStick = { x: 0, y: 0 };
@@ -88,18 +119,34 @@ function poll() {
   moveStick.x = moveStick.y = 0;
   if (pad.connected) {
     const c = uiContext() ? 'ui' : 'play';
-    if (c !== ctx) { ctx = c; if (c === 'play') resetNav(); for (let i = 0; i < pad.buttons.length; i++) if (pad.buttons[i]) held.add(i); sprintLatch = false; }
+    if (c !== ctx) {
+      ctx = c;
+      if (c === 'play') resetNav();
+      for (let i = 0; i < pad.buttons.length; i++) if (pad.buttons[i]) held.add(i);
+      sprintLatch = false;
+    }
     for (const i of [...held]) if (!pad.buttons[i]) held.delete(i);
     const ok = (i: number) => !held.has(i);
     if (ctx === 'play') playPad(pad, dt, ok, want);
     else {
-      if ((ok(BTN.B) && pad.buttons[BTN.B]) || (ok(BTN.START) && pad.buttons[BTN.START])) { const c = uiBack(); if (c) want.add(c); }
+      if ((ok(BTN.B) && pad.buttons[BTN.B]) || (ok(BTN.START) && pad.buttons[BTN.START])) {
+        const c = uiBack();
+        if (c) want.add(c);
+      }
       if (ok(BTN.BACK) && pad.buttons[BTN.BACK]) want.add('KeyM');
       menuNav(pad, dt, ok);
     }
   }
-  for (const code of want) if (!padDown.has(code)) { if (!isDown(code)) pressedThisFrame.add(code); padDown.add(code); }
-  for (const code of [...padDown]) if (!want.has(code)) { padDown.delete(code); if (!isDown(code)) releasedThisFrame.add(code); }
+  for (const code of want)
+    if (!padDown.has(code)) {
+      if (!isDown(code)) pressedThisFrame.add(code);
+      padDown.add(code);
+    }
+  for (const code of [...padDown])
+    if (!want.has(code)) {
+      padDown.delete(code);
+      if (!isDown(code)) releasedThisFrame.add(code);
+    }
 }
 
 function playPad(pad: PadState, dt: number, ok: (i: number) => boolean, want: Set<string>) {
@@ -124,14 +171,19 @@ function playPad(pad: PadState, dt: number, ok: (i: number) => boolean, want: Se
   padDX += (pad.rs.x * padSettings.yawRate * boost * dt) / SENS;
   padDY += (pad.rs.y * padSettings.pitchRate * dt) / SENS;
   // a flick of the right stick (for switching lock-on targets)
-  if (flickArmed && Math.abs(pad.rsRaw.x) > 0.75) { flick = Math.sign(pad.rsRaw.x); flickArmed = false; }
-  else if (Math.abs(pad.rsRaw.x) < 0.35) flickArmed = true;
+  if (flickArmed && Math.abs(pad.rsRaw.x) > 0.75) {
+    flick = Math.sign(pad.rsRaw.x);
+    flickArmed = false;
+  } else if (Math.abs(pad.rsRaw.x) < 0.35) flickArmed = true;
   if (ok(BTN.R3) && pad.pressed[BTN.R3]) recentre = true;
 }
 
 // Poll before the game's frame: this rAF is registered while modules load, before main.ts
 // registers its loop, so it runs first each tick. input.poll() at the top of the frame also works.
-const loop = () => { poll(); requestAnimationFrame(loop); };
+const loop = () => {
+  poll();
+  requestAnimationFrame(loop);
+};
 requestAnimationFrame(loop);
 
 // ---------------------------------------------------------------- accessibility: hold or toggle
@@ -167,7 +219,9 @@ export const input = {
     const m = Math.hypot(x, y) || 1;
     return { x: x / m, y: y / m };
   },
-  get lastDevice() { return lastDevice(); },
+  get lastDevice() {
+    return lastDevice();
+  },
   /**
    * Look input since last call. dx/dy include the right stick; `padDx` is the stick's share
    * (subtract it for lock-on flick detection), `flick` is ±1 on a right-stick flick,
@@ -194,10 +248,14 @@ export const input = {
    */
   sprintHeld(): boolean {
     const held = isDown('ShiftLeft') || isDown('ShiftRight');
-    if (!access.sprintToggle || lastDevice() === 'pad') { sprintL.on = false; return held; }
+    if (!access.sprintToggle || lastDevice() === 'pad') {
+      sprintL.on = false;
+      return held;
+    }
     if (sprintL.f !== frameNo) {
       sprintL.f = frameNo;
-      const a = input.moveAxis, moving = Math.hypot(a.x, a.y) > 0.1;
+      const a = input.moveAxis,
+        moving = Math.hypot(a.x, a.y) > 0.1;
       if (anyPressed(['ShiftLeft', 'ShiftRight'])) sprintL.on = !sprintL.on;
       else if (sprintL.moving && !moving) sprintL.on = false;
       sprintL.moving = moving;
@@ -206,7 +264,10 @@ export const input = {
   },
   /** Shield wanted this frame: right mouse / B / LB held, or (toggle mode) tapped on and tapped off. */
   blockHeld(): boolean {
-    if (!access.blockToggle) { blockL.on = false; return isDown('Mouse2') || isDown('KeyB'); }
+    if (!access.blockToggle) {
+      blockL.on = false;
+      return isDown('Mouse2') || isDown('KeyB');
+    }
     if (blockL.f !== frameNo) {
       blockL.f = frameNo;
       if (game.mode === 'dead' || game.mode === 'dialog') blockL.on = false;
@@ -215,10 +276,17 @@ export const input = {
     return blockL.on;
   },
   /** Drop a toggled sprint / shield (death, cutscenes). */
-  clearToggles() { sprintL.on = blockL.on = false; },
+  clearToggles() {
+    sprintL.on = blockL.on = false;
+  },
   /** Poll the gamepad now (idempotent per frame; normally automatic). */
   poll,
-  endFrame() { pressedThisFrame.clear(); releasedThisFrame.clear(); polled = false; frameNo++; },
+  endFrame() {
+    pressedThisFrame.clear();
+    releasedThisFrame.clear();
+    polled = false;
+    frameNo++;
+  },
   requestLock() {
     const el = document.querySelector('canvas');
     if (el && !input.locked) el.requestPointerLock?.()?.catch?.(() => {});
@@ -241,21 +309,35 @@ export function keyGlyph(code: string): string {
 }
 
 // ---------------------------------------------------------------- keyboard / mouse events
-addEventListener('keydown', (e) => {
-  setDevice('kbm');
-  if (capturing()) { e.preventDefault(); e.stopImmediatePropagation(); feedCapture(e.code); return; }
-  if (physHeld.has(e.code)) return; // auto-repeat
-  const v = translateKey(e.code);
-  physHeld.set(e.code, v);
-  if (v) kbPress(v);
-  if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) || ['Space', 'Tab'].includes(v)) e.preventDefault();
-}, true);
-addEventListener('keyup', (e) => {
-  const v = physHeld.get(e.code);
-  if (v === undefined) return;
-  physHeld.delete(e.code);
-  if (v) kbRelease(v);
-}, true);
+addEventListener(
+  'keydown',
+  (e) => {
+    setDevice('kbm');
+    if (capturing()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      feedCapture(e.code);
+      return;
+    }
+    if (physHeld.has(e.code)) return; // auto-repeat
+    const v = translateKey(e.code);
+    physHeld.set(e.code, v);
+    if (v) kbPress(v);
+    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) || ['Space', 'Tab'].includes(v))
+      e.preventDefault();
+  },
+  true,
+);
+addEventListener(
+  'keyup',
+  (e) => {
+    const v = physHeld.get(e.code);
+    if (v === undefined) return;
+    physHeld.delete(e.code);
+    if (v) kbRelease(v);
+  },
+  true,
+);
 addEventListener('blur', () => {
   for (const v of physHeld.values()) if (v) releasedThisFrame.add(v);
   physHeld.clear();
@@ -290,7 +372,13 @@ addEventListener('mousemove', (e) => {
     mouseDY += e.movementY;
   }
 });
-addEventListener('wheel', (e) => { wheel += Math.sign(e.deltaY); }, { passive: true });
+addEventListener(
+  'wheel',
+  (e) => {
+    wheel += Math.sign(e.deltaY);
+  },
+  { passive: true },
+);
 document.addEventListener('pointerlockchange', () => {
   input.locked = document.pointerLockElement != null;
 });

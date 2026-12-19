@@ -29,7 +29,8 @@ export function buildWindblown() {
   geo.index = base.index;
   geo.setAttribute('position', base.attributes.position);
   geo.setAttribute('uv', base.attributes.uv);
-  const seed = new Float32Array(COUNT * 4), col = new Float32Array(COUNT * 4);
+  const seed = new Float32Array(COUNT * 4),
+    col = new Float32Array(COUNT * 4);
   // autumn leaves, green leaves, and petals (white, blossom pink, buttercup yellow)
   const leaves = [0xd98a2a, 0xc0562a, 0xe8b840, 0x8aa83a, 0x6a9a34, 0xb07a30];
   const petals = [0xf4f0e6, 0xf2b8c8, 0xf6d860, 0xe8e0f4];
@@ -98,7 +99,10 @@ export function buildWindblown() {
         vec3 c = vCol * (uAmb + uLit * vShade);
         gl_FragColor = vec4(c, vA);
       }`,
-    transparent: true, side: THREE.DoubleSide, depthWrite: true, fog: false,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: true,
+    fog: false,
   });
   mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;

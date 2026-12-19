@@ -29,20 +29,25 @@ const groundGLSL = /* glsl */ `
 const centerU = { value: new THREE.Vector2() };
 
 // ---------- falling leaves ----------
-const LEAVES = 700, LEAF_BOX = 34;
+const LEAVES = 700,
+  LEAF_BOX = 34;
 let leafMesh: THREE.Mesh | null = null;
 
 function buildLeaves() {
   const base = new THREE.BufferGeometry();
   // a small diamond leaf with a raised midrib
-  base.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.08, 0.05, 0.012, 0, 0, 0, 0.08, -0.05, 0.012, 0], 3));
+  base.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute([0, 0, -0.08, 0.05, 0.012, 0, 0, 0, 0.08, -0.05, 0.012, 0], 3),
+  );
   base.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
   base.setIndex([0, 1, 2, 0, 2, 3]);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = base.index;
   geo.setAttribute('position', base.attributes.position);
   geo.setAttribute('normal', base.attributes.normal);
-  const seed = new Float32Array(LEAVES * 4), col = new Float32Array(LEAVES * 3);
+  const seed = new Float32Array(LEAVES * 4),
+    col = new Float32Array(LEAVES * 3);
   const palette = [0xd98a2a, 0xc0562a, 0xe8b840, 0x8aa83a, 0x6a9a34, 0xb8a03a];
   const c = new THREE.Color();
   for (let i = 0; i < LEAVES; i++) {
@@ -55,8 +60,16 @@ function buildLeaves() {
   geo.instanceCount = LEAVES;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: timeUniform, uGround: groundMap, uWorld: { value: WORLD_SIZE }, uCenter: centerU, uBox: { value: LEAF_BOX }, ...windU });
-    sh.vertexShader = /* glsl */ `
+    Object.assign(sh.uniforms, {
+      uTime: timeUniform,
+      uGround: groundMap,
+      uWorld: { value: WORLD_SIZE },
+      uCenter: centerU,
+      uBox: { value: LEAF_BOX },
+      ...windU,
+    });
+    sh.vertexShader =
+      /* glsl */ `
       uniform float uTime, uBox;
       uniform vec2 uCenter;
       uniform vec4 uWind;
@@ -69,9 +82,10 @@ function buildLeaves() {
         float ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b);
         return mat3(cb, 0.0, -sb, 0.0, 1.0, 0.0, sb, 0.0, cb) * mat3(1.0, 0.0, 0.0, 0.0, ca, sa, 0.0, -sa, ca);
       }
-      ` + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
-      .replace('#include <begin_vertex>', /* glsl */ `
+      ` +
+      sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);').replace(
+        '#include <begin_vertex>',
+        /* glsl */ `
         float h0 = 2.4 + aSeed.w * 2.6;                 // starts this high above the ground (under the crown)
         float vFall = 0.65 + aSeed.z * 0.35;
         float tFall = h0 / vFall;
@@ -98,8 +112,14 @@ function buildLeaves() {
                    * (1.0 - smoothstep(uBox * 0.38, uBox * 0.5, length(rel)));
         vec3 transformed = R * position * (1.05 + aSeed.w * 0.6) * fade + vec3(pxz.x, y, pxz.y);
         objectNormal = R * objectNormal;
-        vLeafCol = aCol;`);
-    sh.fragmentShader = 'varying vec3 vLeafCol;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = vLeafCol;');
+        vLeafCol = aCol;`,
+      );
+    sh.fragmentShader =
+      'varying vec3 vLeafCol;\n' +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb = vLeafCol;',
+      );
   };
   mat.customProgramCacheKey = () => 'lifeLeaves';
   leafMesh = new THREE.Mesh(geo, mat);
@@ -109,7 +129,8 @@ function buildLeaves() {
 }
 
 // ---------- pollen and dandelion seeds over the meadows ----------
-const MOTES = 700, MOTE_BOX = 40;
+const MOTES = 700,
+  MOTE_BOX = 40;
 const driftU = { value: new THREE.Vector2() };
 let motes: THREE.Points | null = null;
 
@@ -121,8 +142,15 @@ function buildMotes() {
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uTime: timeUniform, uGround: groundMap, uWorld: { value: WORLD_SIZE }, uCenter: centerU, uBox: { value: MOTE_BOX }, uDrift: driftU,
-      uSun: { value: SUN_DIR }, uScale: { value: window.innerHeight / 2 }, uRain: { value: 0 },
+      uTime: timeUniform,
+      uGround: groundMap,
+      uWorld: { value: WORLD_SIZE },
+      uCenter: centerU,
+      uBox: { value: MOTE_BOX },
+      uDrift: driftU,
+      uSun: { value: SUN_DIR },
+      uScale: { value: window.innerHeight / 2 },
+      uRain: { value: 0 },
     },
     vertexShader: /* glsl */ `
       uniform float uTime, uBox, uScale, uRain;
@@ -174,15 +202,31 @@ const DRAGONFLIES = 9;
 let dragonflies: THREE.Mesh | null = null;
 
 function buildDragonflies() {
-  const pos: number[] = [], wing: number[] = [], col: number[] = [];
+  const pos: number[] = [],
+    wing: number[] = [],
+    col: number[] = [];
   const quad = (x0: number, z0: number, x1: number, z1: number, w: number, y: number, c: number[], flag: number) => {
     // a thin quad from (x0,z0) to (x1,z1), w wide, at height y
-    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), nx = (-dz / l) * w * 0.5, nz = (dx / l) * w * 0.5;
-    const v = [[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]];
-    for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(v[k][0], y, v[k][1]); wing.push(flag); col.push(...c); }
+    const dx = x1 - x0,
+      dz = z1 - z0,
+      l = Math.hypot(dx, dz),
+      nx = (-dz / l) * w * 0.5,
+      nz = (dx / l) * w * 0.5;
+    const v = [
+      [x0 + nx, z0 + nz],
+      [x1 + nx, z1 + nz],
+      [x1 - nx, z1 - nz],
+      [x0 - nx, z0 - nz],
+    ];
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      pos.push(v[k][0], y, v[k][1]);
+      wing.push(flag);
+      col.push(...c);
+    }
   };
-  const body = [0.1, 0.35, 0.45], wingC = [0.75, 0.85, 0.9];
-  quad(0, -0.13, 0, 0.06, 0.018, 0, body, 0);      // abdomen
+  const body = [0.1, 0.35, 0.45],
+    wingC = [0.75, 0.85, 0.9];
+  quad(0, -0.13, 0, 0.06, 0.018, 0, body, 0); // abdomen
   quad(0, 0.04, 0, 0.1, 0.035, 0.004, [0.15, 0.45, 0.35], 0); // thorax and head
   for (const s of [-1, 1]) {
     quad(0, 0.045, s * 0.11, 0.06, 0.03, 0.006, wingC, s);
@@ -243,12 +287,36 @@ function buildDragonflies() {
 // ---------- songbirds: on the ground and on roofs, bursting up when you come near ----------
 const BIRDS_PER = 7;
 interface Bird {
-  x: number; y: number; z: number; yaw: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
   fly: number; // 0 perched, 1 flying
-  t: number; dur: number; delay: number; peck: number; hop: number;
-  ax: number; ay: number; az: number; mx: number; my: number; mz: number; bx: number; by: number; bz: number;
+  t: number;
+  dur: number;
+  delay: number;
+  peck: number;
+  hop: number;
+  ax: number;
+  ay: number;
+  az: number;
+  mx: number;
+  my: number;
+  mz: number;
+  bx: number;
+  by: number;
+  bz: number;
 }
-interface Group { cx: number; cz: number; r: number; perches: THREE.Vector3[]; birds: Bird[]; calm: number; base: number; active: boolean }
+interface Group {
+  cx: number;
+  cz: number;
+  r: number;
+  perches: THREE.Vector3[];
+  birds: Bird[];
+  calm: number;
+  base: number;
+  active: boolean;
+}
 const groups: Group[] = [];
 let birdMesh: THREE.InstancedMesh | null = null;
 let flapAttr: THREE.InstancedBufferAttribute | null = null;
@@ -256,14 +324,35 @@ let perchesReady = false;
 
 function buildBirds() {
   // body, head, tail and two wings in one little mesh; wing vertices are flagged so they flap on the GPU
-  const pos: number[] = [], flag: number[] = [], col: number[] = [];
-  const brown = [0.42, 0.3, 0.2], belly = [0.72, 0.62, 0.48], dark = [0.25, 0.19, 0.14];
-  const tri = (a: number[], b: number[], c: number[], cc: number[], f: number) => { pos.push(...a, ...b, ...c); flag.push(f, f, f); col.push(...cc, ...cc, ...cc); };
+  const pos: number[] = [],
+    flag: number[] = [],
+    col: number[] = [];
+  const brown = [0.42, 0.3, 0.2],
+    belly = [0.72, 0.62, 0.48],
+    dark = [0.25, 0.19, 0.14];
+  const tri = (a: number[], b: number[], c: number[], cc: number[], f: number) => {
+    pos.push(...a, ...b, ...c);
+    flag.push(f, f, f);
+    col.push(...cc, ...cc, ...cc);
+  };
   const S = 1.0; // scale: a sparrow
   const P = (x: number, y: number, z: number) => [x * S, y * S, z * S];
   // body: a little diamond
-  const nose = P(0, 0.12, 0.13), tailB = P(0, 0.1, -0.12), top = P(0, 0.17, 0), bot = P(0, 0.06, 0), l = P(-0.06, 0.11, 0), r = P(0.06, 0.11, 0);
-  for (const [a, b] of [[nose, l], [l, tailB], [tailB, r], [r, nose]]) { tri(a, b, top, brown, 0); tri(b, a, bot, belly, 0); }
+  const nose = P(0, 0.12, 0.13),
+    tailB = P(0, 0.1, -0.12),
+    top = P(0, 0.17, 0),
+    bot = P(0, 0.06, 0),
+    l = P(-0.06, 0.11, 0),
+    r = P(0.06, 0.11, 0);
+  for (const [a, b] of [
+    [nose, l],
+    [l, tailB],
+    [tailB, r],
+    [r, nose],
+  ]) {
+    tri(a, b, top, brown, 0);
+    tri(b, a, bot, belly, 0);
+  }
   // head
   const hc = P(0, 0.19, 0.1);
   tri(P(-0.035, 0.16, 0.08), P(0.035, 0.16, 0.08), hc, brown, 0);
@@ -279,16 +368,31 @@ function buildBirds() {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const spots: [number, number, number][] = [
-    [CITY.x, CITY.z, 30], [CITY.x + 18, CITY.z + 26, 16], [-45, 85, 14], [40, 95, 16], [-60, 32, 14], [HAMLET.x, HAMLET.z, 22], [28, 128, 14],
+    [CITY.x, CITY.z, 30],
+    [CITY.x + 18, CITY.z + 26, 16],
+    [-45, 85, 14],
+    [40, 95, 16],
+    [-60, 32, 14],
+    [HAMLET.x, HAMLET.z, 22],
+    [28, 128, 14],
   ];
   const n = spots.length * BIRDS_PER;
   flapAttr = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); // x = flap amount, y = phase
   flapAttr.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aFlap', flapAttr);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.9,
+    side: THREE.DoubleSide,
+    flatShading: true,
+  });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = timeUniform;
-    sh.vertexShader = 'uniform float uTime;\nattribute float aWing;\nattribute vec2 aFlap;\n' + sh.vertexShader.replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+    sh.vertexShader =
+      'uniform float uTime;\nattribute float aWing;\nattribute vec2 aFlap;\n' +
+      sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        /* glsl */ `#include <begin_vertex>
       if (abs(aWing) > 0.5) {
         // folded along the back when perched, beating fast in flight (with short glides)
         float beat = sin(uTime * 34.0 + aFlap.y) * (0.75 + 0.25 * sin(uTime * 3.0 + aFlap.y));
@@ -297,7 +401,8 @@ function buildBirds() {
         float wx = (transformed.x) * fold;
         transformed.x = wx * cos(ang);
         transformed.y += abs(wx) * sin(ang);
-      }`);
+      }`,
+      );
   };
   mat.customProgramCacheKey = () => 'lifeBirds';
   birdMesh = new THREE.InstancedMesh(geo, mat, n);
@@ -309,7 +414,27 @@ function buildBirds() {
   for (const [cx, cz, r] of spots) {
     const g: Group = { cx, cz, r, perches: [], birds: [], calm: 0, base: i, active: false };
     for (let k = 0; k < BIRDS_PER; k++, i++) {
-      g.birds.push({ x: cx, y: 0, z: cz, yaw: Math.random() * 6.28, fly: 0, t: 0, dur: 1, delay: 0, peck: Math.random() * 5, hop: 0, ax: 0, ay: 0, az: 0, mx: 0, my: 0, mz: 0, bx: 0, by: 0, bz: 0 });
+      g.birds.push({
+        x: cx,
+        y: 0,
+        z: cz,
+        yaw: Math.random() * 6.28,
+        fly: 0,
+        t: 0,
+        dur: 1,
+        delay: 0,
+        peck: Math.random() * 5,
+        hop: 0,
+        ax: 0,
+        ay: 0,
+        az: 0,
+        mx: 0,
+        my: 0,
+        mz: 0,
+        bx: 0,
+        by: 0,
+        bz: 0,
+      });
       flapAttr.setXY(i, 0, Math.random() * 6.28);
     }
     groups.push(g);
@@ -323,8 +448,10 @@ const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 function grassAt(x: number, z: number) {
   const t = groundMap.value;
   if (!t) return 1;
-  const S = t.image.width, d = t.image.data as Float32Array;
-  const i = Math.round((x / WORLD_SIZE + 0.5) * (S - 1)), j = Math.round((z / WORLD_SIZE + 0.5) * (S - 1));
+  const S = t.image.width,
+    d = t.image.data as Float32Array;
+  const i = Math.round((x / WORLD_SIZE + 0.5) * (S - 1)),
+    j = Math.round((z / WORLD_SIZE + 0.5) * (S - 1));
   return i < 0 || j < 0 || i >= S || j >= S ? 1 : d[(j * S + i) * 4 + 1];
 }
 
@@ -332,17 +459,21 @@ function grassAt(x: number, z: number) {
 function findPerches() {
   const ray = new RAPIER.Ray({ x: 0, y: 80, z: 0 }, { x: 0, y: -1, z: 0 });
   for (const g of groups) {
-    const roofs: THREE.Vector3[] = [], ground: THREE.Vector3[] = [];
+    const roofs: THREE.Vector3[] = [],
+      ground: THREE.Vector3[] = [];
     for (let k = 0; k < 400 && (roofs.length < 8 || ground.length < 6); k++) {
-      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * g.r;
-      const x = g.cx + Math.cos(a) * d, z = g.cz + Math.sin(a) * d;
+      const a = Math.random() * Math.PI * 2,
+        d = Math.sqrt(Math.random()) * g.r;
+      const x = g.cx + Math.cos(a) * d,
+        z = g.cz + Math.sin(a) * d;
       const gy = heightAt(x, z);
       ray.origin = { x, y: gy + 40, z };
       const hit = world.castRay(ray, 60, true);
       const y = hit ? gy + 40 - hit.timeOfImpact : gy;
       if (y - gy > 2.6 && roofs.length < 8) roofs.push(new THREE.Vector3(x, y, z));
       // ground perches only where the grass is short (paths, yards, the square): in a meadow they'd vanish
-      else if (Math.abs(y - gy) < 0.15 && ground.length < 6 && grassAt(x, z) < 0.25) ground.push(new THREE.Vector3(x, gy, z));
+      else if (Math.abs(y - gy) < 0.15 && ground.length < 6 && grassAt(x, z) < 0.25)
+        ground.push(new THREE.Vector3(x, gy, z));
     }
     g.perches = [...roofs, ...ground];
     if (!g.perches.length) g.perches.push(new THREE.Vector3(g.cx, heightAt(g.cx, g.cz), g.cz));
@@ -352,8 +483,10 @@ function findPerches() {
   }
 }
 function land(b: Bird, p: THREE.Vector3) {
-  const a = Math.random() * 6.28, r = Math.random() * 0.9;
-  b.x = p.x + Math.cos(a) * r; b.z = p.z + Math.sin(a) * r;
+  const a = Math.random() * 6.28,
+    r = Math.random() * 0.9;
+  b.x = p.x + Math.cos(a) * r;
+  b.z = p.z + Math.sin(a) * r;
   // roofs slope: sit where the ray hit (close to the ridge); ground: on the terrain
   b.y = p.y > heightAt(p.x, p.z) + 1 ? p.y : heightAt(b.x, b.z);
   b.fly = 0;
@@ -362,10 +495,16 @@ function takeOff(g: Group, from: THREE.Vector3) {
   const p = g.perches[Math.floor(Math.random() * g.perches.length)];
   for (const b of g.birds) {
     // a curved escape: up and away from the threat, swinging round to the new perch
-    const ax = b.x - from.x, az = b.z - from.z, al = Math.hypot(ax, az) || 1;
-    b.ax = b.x; b.ay = b.y; b.az = b.z;
-    const a = Math.random() * 6.28, r = Math.random() * 1.2;
-    b.bx = p.x + Math.cos(a) * r; b.bz = p.z + Math.sin(a) * r;
+    const ax = b.x - from.x,
+      az = b.z - from.z,
+      al = Math.hypot(ax, az) || 1;
+    b.ax = b.x;
+    b.ay = b.y;
+    b.az = b.z;
+    const a = Math.random() * 6.28,
+      r = Math.random() * 1.2;
+    b.bx = p.x + Math.cos(a) * r;
+    b.bz = p.z + Math.sin(a) * r;
     b.by = p.y > heightAt(p.x, p.z) + 1 ? p.y : heightAt(b.bx, b.bz);
     const midOut = 9 + Math.random() * 6;
     b.mx = (b.ax + b.bx) / 2 + (ax / al) * midOut + (Math.random() - 0.5) * 8;
@@ -380,12 +519,19 @@ function takeOff(g: Group, from: THREE.Vector3) {
   g.calm = 4;
 }
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
+const _m = new THREE.Matrix4(),
+  _q = new THREE.Quaternion(),
+  _p = new THREE.Vector3(),
+  _s = new THREE.Vector3(1, 1, 1),
+  _e = new THREE.Euler();
 const threat = new THREE.Vector3();
 
 function updateBirds(dt: number, player: THREE.Vector3) {
   if (!birdMesh || !flapAttr) return;
-  if (!perchesReady) { perchesReady = true; findPerches(); }
+  if (!perchesReady) {
+    perchesReady = true;
+    findPerches();
+  }
   const pv = game.player?.vel;
   const speed = pv ? Math.hypot(pv.x, pv.z) : 0;
   const hp = horse?.pos;
@@ -393,7 +539,11 @@ function updateBirds(dt: number, player: THREE.Vector3) {
   for (const g of groups) {
     const near = Math.abs(g.cx - player.x) < g.r + 70 && Math.abs(g.cz - player.z) < g.r + 70;
     if (!near) {
-      if (g.active) { for (let k = 0; k < BIRDS_PER; k++) birdMesh.setMatrixAt(g.base + k, hidden); dirty = true; g.active = false; }
+      if (g.active) {
+        for (let k = 0; k < BIRDS_PER; k++) birdMesh.setMatrixAt(g.base + k, hidden);
+        dirty = true;
+        g.active = false;
+      }
       continue;
     }
     g.active = true;
@@ -405,15 +555,31 @@ function updateBirds(dt: number, player: THREE.Vector3) {
       const scare = speed > 4.5 ? 11 : 6;
       let hit = false;
       for (const b of g.birds) {
-        if (Math.hypot(b.x - player.x, b.z - player.z) < scare && Math.abs(b.y - player.y) < 6) { hit = true; threat.copy(player); break; }
-        if (hp && Math.hypot(b.x - hp.x, b.z - hp.z) < 7 && Math.abs(b.y - hp.y) < 6) { hit = true; threat.copy(hp); break; }
+        if (Math.hypot(b.x - player.x, b.z - player.z) < scare && Math.abs(b.y - player.y) < 6) {
+          hit = true;
+          threat.copy(player);
+          break;
+        }
+        if (hp && Math.hypot(b.x - hp.x, b.z - hp.z) < 7 && Math.abs(b.y - hp.y) < 6) {
+          hit = true;
+          threat.copy(hp);
+          break;
+        }
       }
-      if (!hit && Math.random() < dt / 40) { hit = true; threat.set(g.birds[0].x + 3, 0, g.birds[0].z); } // and sometimes just because
+      if (!hit && Math.random() < dt / 40) {
+        hit = true;
+        threat.set(g.birds[0].x + 3, 0, g.birds[0].z);
+      } // and sometimes just because
       if (hit) takeOff(g, threat);
     }
     for (let k = 0; k < BIRDS_PER; k++) {
       const b = g.birds[k];
-      let x = b.x, y = b.y, z = b.z, yaw = b.yaw, pitch = 0, flap = 0;
+      let x = b.x,
+        y = b.y,
+        z = b.z,
+        yaw = b.yaw,
+        pitch = 0,
+        flap = 0;
       if (b.fly > 0) {
         b.t += dt;
         const u = Math.min(1, Math.max(0, (b.t - b.delay) / b.dur));
@@ -423,16 +589,36 @@ function updateBirds(dt: number, player: THREE.Vector3) {
         x = i1 * i1 * b.ax + 2 * i1 * e * b.mx + e * e * b.bx;
         y = i1 * i1 * b.ay + 2 * i1 * e * b.my + e * e * b.by;
         z = i1 * i1 * b.az + 2 * i1 * e * b.mz + e * e * b.bz;
-        const tx = 2 * i1 * (b.mx - b.ax) + 2 * e * (b.bx - b.mx), tz = 2 * i1 * (b.mz - b.az) + 2 * e * (b.bz - b.mz), ty = 2 * i1 * (b.my - b.ay) + 2 * e * (b.by - b.my);
-        if (u > 0) { yaw = Math.atan2(tx, tz); pitch = -Math.atan2(ty, Math.hypot(tx, tz)) * 0.6; }
+        const tx = 2 * i1 * (b.mx - b.ax) + 2 * e * (b.bx - b.mx),
+          tz = 2 * i1 * (b.mz - b.az) + 2 * e * (b.bz - b.mz),
+          ty = 2 * i1 * (b.my - b.ay) + 2 * e * (b.by - b.my);
+        if (u > 0) {
+          yaw = Math.atan2(tx, tz);
+          pitch = -Math.atan2(ty, Math.hypot(tx, tz)) * 0.6;
+        }
         flap = u > 0 && u < 1 ? 1 : 0;
-        if (u >= 1) { b.x = b.bx; b.y = b.by; b.z = b.bz; b.fly = 0; b.yaw = yaw; }
+        if (u >= 1) {
+          b.x = b.bx;
+          b.y = b.by;
+          b.z = b.bz;
+          b.fly = 0;
+          b.yaw = yaw;
+        }
       } else {
         // pecking and the odd hop
         b.peck -= dt;
         if (b.peck < 0) {
           b.peck = 0.6 + Math.random() * 2.5;
-          if (Math.random() < 0.4) { const a = b.yaw + (Math.random() - 0.5) * 2; b.yaw = a; if (b.y - heightAt(b.x, b.z) < 0.5) { b.x += Math.sin(a) * 0.25; b.z += Math.cos(a) * 0.25; b.y = heightAt(b.x, b.z); } b.hop = 0.18; }
+          if (Math.random() < 0.4) {
+            const a = b.yaw + (Math.random() - 0.5) * 2;
+            b.yaw = a;
+            if (b.y - heightAt(b.x, b.z) < 0.5) {
+              b.x += Math.sin(a) * 0.25;
+              b.z += Math.cos(a) * 0.25;
+              b.y = heightAt(b.x, b.z);
+            }
+            b.hop = 0.18;
+          }
         }
         b.hop = Math.max(0, b.hop - dt);
         y += Math.sin((b.hop / 0.18) * Math.PI) * 0.07;
@@ -445,7 +631,10 @@ function updateBirds(dt: number, player: THREE.Vector3) {
       birdMesh.setMatrixAt(g.base + k, _m);
     }
   }
-  if (dirty) { birdMesh.instanceMatrix.needsUpdate = true; flapAttr.needsUpdate = true; }
+  if (dirty) {
+    birdMesh.instanceMatrix.needsUpdate = true;
+    flapAttr.needsUpdate = true;
+  }
 }
 
 // ---------- the actors that part the grass ----------
@@ -454,19 +643,26 @@ const nearP: (THREE.Vector3 | null)[] = [null, null, null, null];
 function updateBenders(player: THREE.Vector3) {
   if (horse) setBender(1, horse.pos.x, horse.pos.y, horse.pos.z, 2.3);
   else clearBender(1);
-  nearD.fill(900); nearP.fill(null);
+  nearD.fill(900);
+  nearP.fill(null);
   const consider = (p: THREE.Vector3) => {
     const d = (p.x - player.x) ** 2 + (p.z - player.z) ** 2;
     if (d >= nearD[3]) return;
     let i = 3;
-    while (i > 0 && nearD[i - 1] > d) { nearD[i] = nearD[i - 1]; nearP[i] = nearP[i - 1]; i--; }
-    nearD[i] = d; nearP[i] = p;
+    while (i > 0 && nearD[i - 1] > d) {
+      nearD[i] = nearD[i - 1];
+      nearP[i] = nearP[i - 1];
+      i--;
+    }
+    nearD[i] = d;
+    nearP[i] = p;
   };
   for (const e of game.enemies) if (e.alive) consider(e.position);
   for (const n of game.npcs) consider(n.position);
   for (let i = 0; i < 4; i++) {
     const p = nearP[i];
-    if (p) setBender(2 + i, p.x, p.y, p.z, 1.3); else clearBender(2 + i);
+    if (p) setBender(2 + i, p.x, p.y, p.z, 1.3);
+    else clearBender(2 + i);
   }
 }
 
@@ -493,7 +689,9 @@ export function updateLife(dt: number, cam: THREE.Vector3, player: THREE.Vector3
     (motes.material as THREE.ShaderMaterial).uniforms.uRain.value = weather.rain;
   }
   if (leafMesh) leafMesh.visible = toggles.leaves && !indoors;
-  if (dragonflies) dragonflies.visible = toggles.dragonflies && weather.rain < 0.3 && Math.hypot(cam.x - LAKE.x, cam.z - LAKE.z) < LAKE.r + 55;
+  if (dragonflies)
+    dragonflies.visible =
+      toggles.dragonflies && weather.rain < 0.3 && Math.hypot(cam.x - LAKE.x, cam.z - LAKE.z) < LAKE.r + 55;
   if (birdMesh) birdMesh.visible = toggles.birds && !indoors;
   if (game.player) updateBenders(player);
   updateLake(dt, player, indoors ? 0 : weather.rain);
@@ -506,7 +704,14 @@ export function updateLife(dt: number, cam: THREE.Vector3, player: THREE.Vector3
   wind,
   groundMap,
   jump: lakeJumpSoon,
-  birds: () => groups.map((g) => [g.perches.length, g.birds[0].fly, +g.birds[0].x.toFixed(1), +g.birds[0].y.toFixed(1), +g.birds[0].z.toFixed(1)]),
+  birds: () =>
+    groups.map((g) => [
+      g.perches.length,
+      g.birds[0].fly,
+      +g.birds[0].x.toFixed(1),
+      +g.birds[0].y.toFixed(1),
+      +g.birds[0].z.toFixed(1),
+    ]),
   set(name: keyof typeof toggles, on: boolean) {
     toggles[name] = on;
     if (name === 'clouds') setCloudShadows(on);

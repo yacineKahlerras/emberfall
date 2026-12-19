@@ -1,10 +1,37 @@
 // What is underfoot at a point of the world, for footstep sounds.
 import type { Surface } from './audioDsp';
-import { CASTLE, CITY, HAMLET, LAKE, MARSH, MARSH_WATER, RUINS, STONES, BANDITS, GRAVEYARD, heightAt, inCrypt, roadDistance, distCastle, distLake } from '../world/layout';
+import {
+  CASTLE,
+  CITY,
+  HAMLET,
+  LAKE,
+  MARSH,
+  MARSH_WATER,
+  RUINS,
+  STONES,
+  BANDITS,
+  GRAVEYARD,
+  heightAt,
+  inCrypt,
+  roadDistance,
+  distCastle,
+  distLake,
+} from '../world/layout';
 
 export type { Surface };
 
-interface Region { surface: Surface; x?: number; z?: number; r?: number; x0?: number; x1?: number; z0?: number; z1?: number; y0?: number; y1?: number }
+interface Region {
+  surface: Surface;
+  x?: number;
+  z?: number;
+  r?: number;
+  x0?: number;
+  x1?: number;
+  z0?: number;
+  z1?: number;
+  y0?: number;
+  y1?: number;
+}
 const regions: Region[] = [];
 
 /**
@@ -14,7 +41,10 @@ const regions: Region[] = [];
  */
 export function addSurface(region: Region) {
   regions.push(region);
-  return () => { const i = regions.indexOf(region); if (i >= 0) regions.splice(i, 1); };
+  return () => {
+    const i = regions.indexOf(region);
+    if (i >= 0) regions.splice(i, 1);
+  };
 }
 
 /**
@@ -25,7 +55,8 @@ export function surfaceAt(x: number, z: number, y?: number): Surface {
   for (let i = regions.length - 1; i >= 0; i--) {
     const g = regions[i];
     if (y !== undefined && ((g.y0 !== undefined && y < g.y0) || (g.y1 !== undefined && y > g.y1))) continue;
-    if (g.r !== undefined ? Math.hypot(x - g.x!, z - g.z!) < g.r : x > g.x0! && x < g.x1! && z > g.z0! && z < g.z1!) return g.surface;
+    if (g.r !== undefined ? Math.hypot(x - g.x!, z - g.z!) < g.r : x > g.x0! && x < g.x1! && z > g.z0! && z < g.z1!)
+      return g.surface;
   }
   if (inCrypt(x, z)) return 'crypt';
   const h = heightAt(x, z);

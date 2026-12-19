@@ -42,10 +42,15 @@ type PoseName = (typeof POSES)[number];
 const ps = {
   active: false,
   pivot: new THREE.Vector3(),
-  yaw: 0, pitch: 0.2, dist: 4, roll: 0, fov: 62,
+  yaw: 0,
+  pitch: 0.2,
+  dist: 4,
+  roll: 0,
+  fov: 62,
   filter: 'none' as Filter,
   vignette: 0.12,
-  dof: false, focus: 5,
+  dof: false,
+  focus: 5,
   hidePlayer: false,
   pose: 'as is' as PoseName,
   panel: true,
@@ -56,9 +61,16 @@ const ps = {
 // ---------------------------------------------------------------- what we restore on the way out
 const saved = {
   mode: 'play' as Mode,
-  camPos: new THREE.Vector3(), camQuat: new THREE.Quaternion(), fov: 62,
-  vignette: 0.12, sat: 1.12, tint: new THREE.Color(), exposure: 1,
-  time: 0, daySpeed: 1, playerVisible: true,
+  camPos: new THREE.Vector3(),
+  camQuat: new THREE.Quaternion(),
+  fov: 62,
+  vignette: 0.12,
+  sat: 1.12,
+  tint: new THREE.Color(),
+  exposure: 1,
+  time: 0,
+  daySpeed: 1,
+  playerVisible: true,
   bones: [] as { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; v: boolean }[],
   modelState: null as Record<string, unknown> | null,
   posed: false,
@@ -69,7 +81,9 @@ let onExit: (() => void) | null = null;
 function snapshotModel() {
   const m = game.player.model;
   saved.bones = [];
-  m.root.traverse((o) => saved.bones.push({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible }));
+  m.root.traverse((o) =>
+    saved.bones.push({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible }),
+  );
   const st: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(m)) {
     if (typeof v === 'number') st[k] = v;
@@ -79,12 +93,18 @@ function snapshotModel() {
   saved.posed = false;
 }
 function restoreModel() {
-  for (const b of saved.bones) { b.o.position.copy(b.p); b.o.quaternion.copy(b.q); b.o.scale.copy(b.s); b.o.visible = b.v; }
-  const m = game.player.model as unknown as Record<string, unknown>;
-  if (saved.modelState) for (const [k, v] of Object.entries(saved.modelState)) {
-    if (k === 'pose') Object.assign(m[k] as object, v as object);
-    else m[k] = v;
+  for (const b of saved.bones) {
+    b.o.position.copy(b.p);
+    b.o.quaternion.copy(b.q);
+    b.o.scale.copy(b.s);
+    b.o.visible = b.v;
   }
+  const m = game.player.model as unknown as Record<string, unknown>;
+  if (saved.modelState)
+    for (const [k, v] of Object.entries(saved.modelState)) {
+      if (k === 'pose') Object.assign(m[k] as object, v as object);
+      else m[k] = v;
+    }
   saved.posed = false;
 }
 
@@ -96,7 +116,13 @@ class PhotoBokeh extends BokehPass {
     this.hidden.length = 0;
     scene.traverseVisible((o) => {
       const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if ((o as THREE.Sprite).isSprite || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (mat && !Array.isArray(mat) && mat.transparent && !mat.depthWrite)) this.hidden.push(o);
+      if (
+        (o as THREE.Sprite).isSprite ||
+        (o as THREE.Points).isPoints ||
+        (o as THREE.Line).isLine ||
+        (mat && !Array.isArray(mat) && mat.transparent && !mat.depthWrite)
+      )
+        this.hidden.push(o);
     });
     for (const o of this.hidden) o.visible = false;
     super.render(r, w, rb, dt, mask);
@@ -116,35 +142,77 @@ function useDof(on: boolean) {
 const keys = new Set<string>();
 const hit = new Set<string>();
 let drag: { x: number; y: number } | null = null;
-let dragDX = 0, dragDY = 0, wheel = 0;
-const FLY_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyC', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyH', 'KeyR', 'Escape'];
-addEventListener('keydown', (e) => {
-  if (!ps.active) return;
-  const t = e.target as HTMLElement;
-  if (t && (t.tagName === 'SELECT')) return;
-  if (!e.repeat) hit.add(e.code);
-  keys.add(e.code);
-  if (FLY_KEYS.includes(e.code)) e.preventDefault();
-}, true);
-addEventListener('keyup', (e) => { keys.delete(e.code); }, true);
-addEventListener('blur', () => { keys.clear(); drag = null; });
+let dragDX = 0,
+  dragDY = 0,
+  wheel = 0;
+const FLY_KEYS = [
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'KeyQ',
+  'KeyE',
+  'KeyZ',
+  'KeyC',
+  'ShiftLeft',
+  'ShiftRight',
+  'Space',
+  'KeyH',
+  'KeyR',
+  'Escape',
+];
+addEventListener(
+  'keydown',
+  (e) => {
+    if (!ps.active) return;
+    const t = e.target as HTMLElement;
+    if (t && t.tagName === 'SELECT') return;
+    if (!e.repeat) hit.add(e.code);
+    keys.add(e.code);
+    if (FLY_KEYS.includes(e.code)) e.preventDefault();
+  },
+  true,
+);
+addEventListener(
+  'keyup',
+  (e) => {
+    keys.delete(e.code);
+  },
+  true,
+);
+addEventListener('blur', () => {
+  keys.clear();
+  drag = null;
+});
 // the canvas: drag to orbit. Captured before input.ts so a click never grabs the pointer here.
-addEventListener('mousedown', (e) => {
-  if (!ps.active || (e.target as HTMLElement).tagName !== 'CANVAS') return;
-  e.stopPropagation();
-  drag = { x: e.clientX, y: e.clientY };
-  (document.activeElement as HTMLElement | null)?.blur?.();
-}, true);
+addEventListener(
+  'mousedown',
+  (e) => {
+    if (!ps.active || (e.target as HTMLElement).tagName !== 'CANVAS') return;
+    e.stopPropagation();
+    drag = { x: e.clientX, y: e.clientY };
+    (document.activeElement as HTMLElement | null)?.blur?.();
+  },
+  true,
+);
 addEventListener('mousemove', (e) => {
   if (!ps.active || !drag) return;
-  dragDX += e.clientX - drag.x; dragDY += e.clientY - drag.y;
-  drag.x = e.clientX; drag.y = e.clientY;
+  dragDX += e.clientX - drag.x;
+  dragDY += e.clientY - drag.y;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
 });
-addEventListener('mouseup', () => { drag = null; });
-addEventListener('wheel', (e) => {
-  if (!ps.active || (e.target as HTMLElement).tagName !== 'CANVAS') return;
-  wheel += Math.sign(e.deltaY);
-}, { passive: true });
+addEventListener('mouseup', () => {
+  drag = null;
+});
+addEventListener(
+  'wheel',
+  (e) => {
+    if (!ps.active || (e.target as HTMLElement).tagName !== 'CANVAS') return;
+    wheel += Math.sign(e.deltaY);
+  },
+  { passive: true },
+);
 
 // ---------------------------------------------------------------- the panel
 const ui = document.createElement('div');
@@ -186,24 +254,53 @@ function syncRow(key: string) {
   const inp = ui.querySelector<HTMLInputElement>(`[data-ph="${key}"]`);
   if (!inp) return;
   const em = inp.parentElement?.querySelector('em');
-  if (key === 'fov') { inp.value = String(Math.round(ps.fov)); if (em) em.textContent = `${Math.round(ps.fov)}°`; }
-  if (key === 'roll') { const d = Math.round((ps.roll * 180) / Math.PI); inp.value = String(d); if (em) em.textContent = `${d}°`; }
+  if (key === 'fov') {
+    inp.value = String(Math.round(ps.fov));
+    if (em) em.textContent = `${Math.round(ps.fov)}°`;
+  }
+  if (key === 'roll') {
+    const d = Math.round((ps.roll * 180) / Math.PI);
+    inp.value = String(d);
+    if (em) em.textContent = `${d}°`;
+  }
 }
 
 ui.addEventListener('input', (e) => {
   const t = e.target as HTMLInputElement;
   const k = t.dataset.ph;
   const em = t.parentElement?.querySelector('em');
-  if (k === 'fov') { ps.fov = +t.value; if (em) em.textContent = `${ps.fov}°`; }
-  if (k === 'focus') { ps.focus = +t.value; if (em) em.textContent = `${ps.focus.toFixed(1)} m`; }
-  if (k === 'roll') { ps.roll = (+t.value * Math.PI) / 180; if (em) em.textContent = `${t.value}°`; }
-  if (k === 'vignette') { ps.vignette = +t.value; if (em) em.textContent = `${Math.round((ps.vignette / 1.2) * 100)}%`; }
-  if (k === 'time') { setTimeOfDay(+t.value); if (em) em.textContent = clock(+t.value); }
-  if (k === 'dof') { ps.dof = t.checked; useDof(ps.dof); renderPanel(); }
+  if (k === 'fov') {
+    ps.fov = +t.value;
+    if (em) em.textContent = `${ps.fov}°`;
+  }
+  if (k === 'focus') {
+    ps.focus = +t.value;
+    if (em) em.textContent = `${ps.focus.toFixed(1)} m`;
+  }
+  if (k === 'roll') {
+    ps.roll = (+t.value * Math.PI) / 180;
+    if (em) em.textContent = `${t.value}°`;
+  }
+  if (k === 'vignette') {
+    ps.vignette = +t.value;
+    if (em) em.textContent = `${Math.round((ps.vignette / 1.2) * 100)}%`;
+  }
+  if (k === 'time') {
+    setTimeOfDay(+t.value);
+    if (em) em.textContent = clock(+t.value);
+  }
+  if (k === 'dof') {
+    ps.dof = t.checked;
+    useDof(ps.dof);
+    renderPanel();
+  }
   if (k === 'hide') ps.hidePlayer = t.checked;
   if (k === 'pose') setPose(t.value as PoseName);
 });
-ui.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.tagName !== 'SELECT') t.blur(); });
+ui.addEventListener('change', (e) => {
+  const t = e.target as HTMLElement;
+  if (t.tagName !== 'SELECT') t.blur();
+});
 ui.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ph]');
   const k = b?.dataset.ph;
@@ -215,7 +312,10 @@ ui.addEventListener('click', (e) => {
   b.blur();
 });
 
-function togglePanel() { ps.panel = !ps.panel; renderPanel(); }
+function togglePanel() {
+  ps.panel = !ps.panel;
+  renderPanel();
+}
 function setFilter(f: Filter) {
   ps.filter = f;
   for (const c of ui.querySelectorAll<HTMLElement>('.ph-chip')) c.classList.toggle('on', c.dataset.v === f);
@@ -228,7 +328,18 @@ function setPose(p: PoseName) {
 }
 
 // ---------------------------------------------------------------- poses
-const VICTORY = { ...samplePose(SWINGS.rising, 0.62, IDLE_POSE), crouch: 0, stance: 0.35, tp: -0.12, ty: 0.1, hy: 0.1, lx: 0.15, ly: 0, lz: 0.55, lel: -1.7 };
+const VICTORY = {
+  ...samplePose(SWINGS.rising, 0.62, IDLE_POSE),
+  crouch: 0,
+  stance: 0.35,
+  tp: -0.12,
+  ty: 0.1,
+  hy: 0.1,
+  lx: 0.15,
+  ly: 0,
+  lz: 0.55,
+  lel: -1.7,
+};
 function poseState(p: PoseName): AnimState {
   const base: AnimState = { speed: 0, grounded: true, combat: false, look: 0, lookPitch: 0 };
   if (p === 'ready') return { ...base, combat: true };
@@ -278,7 +389,9 @@ export function enterPhoto(exit: () => void) {
   ps.pose = 'as is';
   ps.frames = 0;
   ps.shoot = false;
-  keys.clear(); hit.clear(); dragDX = dragDY = wheel = 0;
+  keys.clear();
+  hit.clear();
+  dragDX = dragDY = wheel = 0;
   input.consumeMouse();
 
   camTakeover.fn = driveCamera;
@@ -317,7 +430,10 @@ export function exitPhoto() {
 }
 
 // ---------------------------------------------------------------- per frame
-const _v = new THREE.Vector3(), _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _dir = new THREE.Vector3();
+const _v = new THREE.Vector3(),
+  _fwd = new THREE.Vector3(),
+  _right = new THREE.Vector3(),
+  _dir = new THREE.Vector3();
 
 /** Replaces the follow camera while photo mode is open (camera.ts calls it). */
 function driveCamera(dt: number) {
@@ -336,11 +452,24 @@ function driveCamera(dt: number) {
     ps.pitch = clamp(ps.pitch + pad.rs.y * 1.6 * dt, -1.2, 1.45);
   }
   // FOV: wheel or D-pad up/down
-  if (wheel) { ps.fov = clamp(ps.fov + wheel * 2.5, 30, 90); wheel = 0; syncRow('fov'); }
-  if (pad.connected && (pad.buttons[BTN.UP] || pad.buttons[BTN.DOWN])) { ps.fov = clamp(ps.fov + (pad.buttons[BTN.DOWN] ? 30 : -30) * dt, 30, 90); syncRow('fov'); }
+  if (wheel) {
+    ps.fov = clamp(ps.fov + wheel * 2.5, 30, 90);
+    wheel = 0;
+    syncRow('fov');
+  }
+  if (pad.connected && (pad.buttons[BTN.UP] || pad.buttons[BTN.DOWN])) {
+    ps.fov = clamp(ps.fov + (pad.buttons[BTN.DOWN] ? 30 : -30) * dt, 30, 90);
+    syncRow('fov');
+  }
   // roll: Z/C or the bumpers
-  const rollIn = (keys.has('KeyC') ? 1 : 0) - (keys.has('KeyZ') ? 1 : 0) + (pad.connected ? (pad.buttons[BTN.RB] ? 1 : 0) - (pad.buttons[BTN.LB] ? 1 : 0) : 0);
-  if (rollIn) { ps.roll = clamp(ps.roll + rollIn * 0.9 * dt, -0.61, 0.61); syncRow('roll'); }
+  const rollIn =
+    (keys.has('KeyC') ? 1 : 0) -
+    (keys.has('KeyZ') ? 1 : 0) +
+    (pad.connected ? (pad.buttons[BTN.RB] ? 1 : 0) - (pad.buttons[BTN.LB] ? 1 : 0) : 0);
+  if (rollIn) {
+    ps.roll = clamp(ps.roll + rollIn * 0.9 * dt, -0.61, 0.61);
+    syncRow('roll');
+  }
 
   // fly the pivot: WASD / left stick along the view, Q/E or the triggers down/up
   const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.6 : 1;
@@ -348,7 +477,8 @@ function driveCamera(dt: number) {
   let mz = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
   let my = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0);
   if (pad.connected) {
-    mx += pad.ls.x; mz -= pad.ls.y;
+    mx += pad.ls.x;
+    mz -= pad.ls.y;
     my += (pad.buttons[BTN.RT] ? 1 : 0) - (pad.buttons[BTN.LT] ? 1 : 0);
   }
   _fwd.set(-Math.sin(ps.yaw), 0, -Math.cos(ps.yaw));
@@ -380,13 +510,20 @@ function driveCamera(dt: number) {
     const i = FILTERS.indexOf(ps.filter) + (btn(BTN.RIGHT) ? 1 : -1);
     setFilter(FILTERS[(i + FILTERS.length) % FILTERS.length]);
   }
-  if (btn(BTN.X)) { ps.hidePlayer = !ps.hidePlayer; const c = ui.querySelector<HTMLInputElement>('[data-ph="hide"]'); if (c) c.checked = ps.hidePlayer; }
+  if (btn(BTN.X)) {
+    ps.hidePlayer = !ps.hidePlayer;
+    const c = ui.querySelector<HTMLInputElement>('[data-ph="hide"]');
+    if (c) c.checked = ps.hidePlayer;
+  }
   if (btn(BTN.Y) || hit.has('KeyH')) togglePanel();
   if (btn(BTN.A) || hit.has('Space')) ps.shoot = true;
   if (hit.has('KeyR') || (live && pad.connected && pad.pressed[BTN.R3])) {
     ps.pivot.set(pp.x, pp.y + 1.3, pp.z);
-    ps.roll = 0; ps.fov = saved.fov; ps.dist = 4;
-    syncRow('roll'); syncRow('fov');
+    ps.roll = 0;
+    ps.fov = saved.fov;
+    ps.dist = 4;
+    syncRow('roll');
+    syncRow('fov');
   }
 
   // the knight: pose and visibility
@@ -402,18 +539,29 @@ export function updatePhoto() {
   if (!ps.active) return;
   const pad = padState();
   const live = ps.frames > 2;
-  if (hit.has('Escape') || (live && pad.connected && (pad.pressed[BTN.B] || pad.pressed[BTN.START]))) { hit.clear(); exitPhoto(); return; }
+  if (hit.has('Escape') || (live && pad.connected && (pad.pressed[BTN.B] || pad.pressed[BTN.START]))) {
+    hit.clear();
+    exitPhoto();
+    return;
+  }
 
-  const u = grade.uniforms, L = LOOK[ps.filter];
+  const u = grade.uniforms,
+    L = LOOK[ps.filter];
   u.uSaturation.value = L.abs ? L.sat : u.uSaturation.value * L.sat;
   const tint = u.uTint.value as THREE.Color;
-  if (L.abs) { const l = tint.r * 0.3 + tint.g * 0.55 + tint.b * 0.15; tint.setScalar(l); }
+  if (L.abs) {
+    const l = tint.r * 0.3 + tint.g * 0.55 + tint.b * 0.15;
+    tint.setScalar(l);
+  }
   tint.multiply(_tint.setRGB(...L.tint));
   renderer.toneMappingExposure *= L.exp;
   u.uVignette.value = ps.vignette;
   if (bokeh && ps.dof) (bokeh.uniforms as Record<string, THREE.IUniform>).focus.value = ps.focus;
 
-  if (ps.shoot) { ps.shoot = false; takePhoto(); }
+  if (ps.shoot) {
+    ps.shoot = false;
+    takePhoto();
+  }
   hit.clear();
 }
 const _tint = new THREE.Color();
@@ -421,7 +569,8 @@ const _tint = new THREE.Color();
 function takePhoto() {
   composer.render(); // a fresh frame: the panel is HTML, so the canvas is already clean
   const url = renderer.domElement.toDataURL('image/png');
-  const d = new Date(), z = (n: number) => String(n).padStart(2, '0');
+  const d = new Date(),
+    z = (n: number) => String(n).padStart(2, '0');
   const a = document.createElement('a');
   a.href = url;
   a.download = `emberfall-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;

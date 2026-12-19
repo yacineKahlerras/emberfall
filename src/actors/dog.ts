@@ -31,7 +31,20 @@ const M = {
 };
 const sph = (r: number, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h);
 const cap = (r: number, l: number) => new THREE.CapsuleGeometry(r, l, 3, 8);
-function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+function part(
+  parent: THREE.Object3D,
+  geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  x: number,
+  y: number,
+  z: number,
+  sx = 1,
+  sy = 1,
+  sz = 1,
+  rx = 0,
+  ry = 0,
+  rz = 0,
+) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.scale.set(sx, sy, sz);
@@ -41,10 +54,17 @@ function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Mate
   return m;
 }
 
-interface Leg { upper: THREE.Group; lower: THREE.Group; paw: THREE.Group; front: boolean; side: number }
+interface Leg {
+  upper: THREE.Group;
+  lower: THREE.Group;
+  paw: THREE.Group;
+  front: boolean;
+  side: number;
+}
 
 const HIP_Y = 0.5;
-const LEG_U = 0.2, LEG_L = 0.2;
+const LEG_U = 0.2,
+  LEG_L = 0.2;
 
 type State = 'follow' | 'idle' | 'explore' | 'zoom' | 'bow' | 'fight';
 
@@ -67,8 +87,8 @@ export class Dog {
   private phase = 0;
   private t = 0;
   private state: State = 'idle';
-  private st = 0;              // time in state
-  private stillT = 0;          // time spent resting
+  private st = 0; // time in state
+  private stillT = 0; // time spent resting
   private goal = new THREE.Vector3();
   private target: Enemy | null = null;
   private biteCd = 0;
@@ -99,7 +119,9 @@ export class Dog {
     this.ctrl.enableSnapToGround(0.4);
     this.ctrl.setMaxSlopeClimbAngle((55 * Math.PI) / 180);
     this.ctrl.setSlideEnabled(true);
-    this.body0 = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, this.pos.y + 0.36, z));
+    this.body0 = world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, this.pos.y + 0.36, z),
+    );
     // a sensor: walls stop the dog, but the player (and the camera) pass through it
     this.col = world.createCollider(RAPIER.ColliderDesc.capsule(0.14, 0.2).setSensor(true), this.body0);
   }
@@ -115,7 +137,8 @@ export class Dog {
     part(b, sph(0.15, 10, 8), M.light, 0, -0.07, 0.27, 0.85, 1.05, 0.7);
     part(b, sph(0.13, 10, 6), M.light, 0, -0.09, 0.0, 0.85, 0.5, 1.6);
     // a ruff of longer fur on the chest and back
-    for (let i = 0; i < 5; i++) part(b, sph(0.06, 6, 5), M.light, (i - 2) * 0.05, -0.16 - Math.abs(i - 2) * 0.01, 0.3, 1, 1.4, 0.8);
+    for (let i = 0; i < 5; i++)
+      part(b, sph(0.06, 6, 5), M.light, (i - 2) * 0.05, -0.16 - Math.abs(i - 2) * 0.01, 0.3, 1, 1.4, 0.8);
     part(b, sph(0.1, 8, 6), M.dark, 0, 0.17, -0.05, 1.2, 0.35, 2.4);
 
     // neck, collar and tag
@@ -125,7 +148,18 @@ export class Dog {
     part(this.neck, cap(0.11, 0.14), M.coat, 0, 0.1, 0);
     part(this.neck, sph(0.1, 8, 6), M.light, 0, 0.06, 0.06, 1, 1.2, 0.8);
     part(this.neck, new THREE.TorusGeometry(0.115, 0.022, 6, 16), M.collar, 0, 0.04, 0, 1, 1, 1.05, Math.PI / 2 + 0.25);
-    part(this.neck, new THREE.CylinderGeometry(0.03, 0.03, 0.008, 10), M.gold, 0, -0.04, 0.13, 1, 1, 1, Math.PI / 2 - 0.4);
+    part(
+      this.neck,
+      new THREE.CylinderGeometry(0.03, 0.03, 0.008, 10),
+      M.gold,
+      0,
+      -0.04,
+      0.13,
+      1,
+      1,
+      1,
+      Math.PI / 2 - 0.4,
+    );
 
     // head: skull, stop, muzzle, nose, eyes with highlights, brows, floppy ears, opening jaw with tongue
     const h = this.head;
@@ -154,11 +188,26 @@ export class Dog {
     this.tongue = part(this.jaw, cap(0.028, 0.08), M.tongue, 0, 0.0, 0.13, 1, 0.35, 1, Math.PI / 2 + 0.25);
 
     // legs: shoulder/hip -> upper -> lower -> paw
-    for (const [front, side] of [[true, -1], [true, 1], [false, -1], [false, 1]] as const) {
+    for (const [front, side] of [
+      [true, -1],
+      [true, 1],
+      [false, -1],
+      [false, 1],
+    ] as const) {
       const upper = new THREE.Group();
       upper.position.set(side * 0.1, front ? -0.04 : 0.0, front ? 0.25 : -0.27);
       b.add(upper);
-      part(upper, cap(front ? 0.06 : 0.075, LEG_U - 0.04), M.coat, 0, -LEG_U / 2, front ? 0 : -0.01, 1, 1, front ? 1 : 1.3);
+      part(
+        upper,
+        cap(front ? 0.06 : 0.075, LEG_U - 0.04),
+        M.coat,
+        0,
+        -LEG_U / 2,
+        front ? 0 : -0.01,
+        1,
+        1,
+        front ? 1 : 1.3,
+      );
       if (!front) part(upper, sph(0.09, 8, 6), M.coat, 0, -0.03, -0.02, 0.8, 1.1, 1.2);
       const lower = new THREE.Group();
       lower.position.set(0, -LEG_U, 0);
@@ -185,10 +234,15 @@ export class Dog {
       this.tail.push(seg);
       parent = seg;
     }
-    this.root.traverse((o) => { o.castShadow = true; });
+    this.root.traverse((o) => {
+      o.castShadow = true;
+    });
     // the whole dog is one skinned mesh driven by its joints (plus the eye glints and the tongue, which pants on its own)
     skinMerge(this.root, { keep: (m) => m === this.tongue });
-    this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = (o as THREE.Mesh).material !== M.shine && (o as THREE.Mesh).material !== M.eye; });
+    this.root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh)
+        o.castShadow = (o as THREE.Mesh).material !== M.shine && (o as THREE.Mesh).material !== M.eye;
+    });
   }
 
   private bark(loud = false) {
@@ -207,11 +261,15 @@ export class Dog {
 
   private nearestThreat(): Enemy | null {
     const p = game.player.position;
-    let best: Enemy | null = null, bd = 15;
+    let best: Enemy | null = null,
+      bd = 15;
     for (const e of game.enemies) {
       if (!e.alive || !e.engaged || e.state === 'intro') continue;
       const d = e.position.distanceTo(p);
-      if (d < bd) { bd = d; best = e; }
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
     }
     return best;
   }
@@ -242,16 +300,24 @@ export class Dog {
       return;
     }
     // --- brain ---
-    let want = 0;                 // desired speed
+    let want = 0; // desired speed
     let goal: THREE.Vector3 | null = null;
     let look: THREE.Vector3 | null = p;
     const threat = pl.alive ? this.nearestThreat() : null;
-    if (threat && this.state !== 'fight') { this.target = threat; this.setState('fight'); this.bark(true); }
+    if (threat && this.state !== 'fight') {
+      this.target = threat;
+      this.setState('fight');
+      this.bark(true);
+    }
 
     switch (this.state) {
       case 'fight': {
         const e = this.target;
-        if (!e || !e.alive || !e.engaged || e.position.distanceTo(p) > 22) { this.target = null; this.setState('follow'); break; }
+        if (!e || !e.alive || !e.engaged || e.position.distanceTo(p) > 22) {
+          this.target = null;
+          this.setState('follow');
+          break;
+        }
         look = e.position;
         const toE = e.position.clone().sub(this.pos).setY(0);
         const d = toE.length();
@@ -272,8 +338,20 @@ export class Dog {
           this.jawKick = 1;
           const dir = toE.clone().normalize();
           if (e.canBeHit()) {
-            e.onHit({ damage: Math.round(range(5, 8) * (e.isBoss ? 0.6 : 1)), dir, knock: e.isBoss ? 0.5 : 2.5, crit: false, heavy: false });
-            fx.burst(e.position.clone().setY(e.position.y + Math.min(1, e.height * 0.4)), new THREE.Color(1.6, 1.4, 1.1), 6, 3, 0.06);
+            e.onHit({
+              damage: Math.round(range(5, 8) * (e.isBoss ? 0.6 : 1)),
+              dir,
+              knock: e.isBoss ? 0.5 : 2.5,
+              crit: false,
+              heavy: false,
+            });
+            fx.burst(
+              e.position.clone().setY(e.position.y + Math.min(1, e.height * 0.4)),
+              new THREE.Color(1.6, 1.4, 1.1),
+              6,
+              3,
+              0.06,
+            );
           }
           sfx.bark();
         }
@@ -285,18 +363,31 @@ export class Dog {
         const side = Math.sin(this.t * 0.07) > 0 ? 1 : -1;
         const fwd = new THREE.Vector3(Math.sin(pl.yaw), 0, Math.cos(pl.yaw));
         const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-        this.goal.copy(p).addScaledVector(right, side * 1.3).addScaledVector(fwd, -0.8);
+        this.goal
+          .copy(p)
+          .addScaledVector(right, side * 1.3)
+          .addScaledVector(fwd, -0.8);
         // run ahead a little when the player sprints
         if (pl.vel.length() > 7) this.goal.addScaledVector(fwd, 2.2);
         goal = this.goal;
         const dg = this.goal.distanceTo(this.pos.clone().setY(this.goal.y));
-        want = dg > 9 ? 10.5 : dg > 3.5 ? Math.max(5.5, pl.vel.length() * 1.05) : dg > 0.7 ? Math.max(1.8, pl.vel.length()) : 0;
+        want =
+          dg > 9
+            ? 10.5
+            : dg > 3.5
+              ? Math.max(5.5, pl.vel.length() * 1.05)
+              : dg > 0.7
+                ? Math.max(1.8, pl.vel.length())
+                : 0;
         if (want === 0 && pl.vel.length() < 0.5) this.setState('idle');
         this.happy = lerp(this.happy, 0.8, dt);
         break;
       }
       case 'idle': {
-        if (dist > 3.6) { this.setState('follow'); break; }
+        if (dist > 3.6) {
+          this.setState('follow');
+          break;
+        }
         this.stillT += dt;
         this.happy = lerp(this.happy, 0.55, dt * 0.3);
         // little things a dog does while you stand around
@@ -306,8 +397,10 @@ export class Dog {
             const a = rng() * Math.PI * 2;
             this.goal.set(this.pos.x + Math.cos(a) * range(2, 5), 0, this.pos.z + Math.sin(a) * range(2, 5));
             this.setState('explore');
-          } else if (r < 0.62) { this.setState('bow'); this.bark(); }
-          else if (r < 0.75) this.bark();
+          } else if (r < 0.62) {
+            this.setState('bow');
+            this.bark();
+          } else if (r < 0.75) this.bark();
           else this.stillT = 0;
         }
         break;
@@ -317,14 +410,26 @@ export class Dog {
         look = null;
         const d = this.goal.distanceTo(this.pos.clone().setY(this.goal.y));
         if (d > 0.5 && this.st < 5) want = 1.9;
-        else { this.sniff = Math.min(1, this.sniff + dt * 3); if (this.st > 7) { this.sniff = 0; this.setState('follow'); } }
-        if (dist > 9) { this.sniff = 0; this.setState('follow'); }
+        else {
+          this.sniff = Math.min(1, this.sniff + dt * 3);
+          if (this.st > 7) {
+            this.sniff = 0;
+            this.setState('follow');
+          }
+        }
+        if (dist > 9) {
+          this.sniff = 0;
+          this.setState('follow');
+        }
         break;
       }
       case 'bow': {
         // play bow, then zoomies
         this.happy = 1;
-        if (this.st > 1.1) { this.zoomDir = rng() < 0.5 ? 1 : -1; this.setState('zoom'); }
+        if (this.st > 1.1) {
+          this.zoomDir = rng() < 0.5 ? 1 : -1;
+          this.setState('zoom');
+        }
         break;
       }
       case 'zoom': {
@@ -377,7 +482,8 @@ export class Dog {
     this.body0.setNextKinematicTranslation(next);
     // stuck against something while following: hop around it
     const moved = Math.hypot(mv.x, mv.z) / Math.max(dt, 1e-4);
-    if (want > 3 && moved < want * 0.2 && this.st > 0.5 && this.grounded && this.state !== 'fight') this.yaw += dt * 3 * (Math.sin(this.t) > 0 ? 1 : -1);
+    if (want > 3 && moved < want * 0.2 && this.st > 0.5 && this.grounded && this.state !== 'fight')
+      this.yaw += dt * 3 * (Math.sin(this.t) > 0 ? 1 : -1);
     this.pos.set(next.x, next.y - 0.36, next.z);
 
     this.animate(dt, look, dist);
@@ -406,9 +512,13 @@ export class Dog {
     this.scratchT = Math.max(0, this.scratchT - dt);
     if (resting && (P.sit > 0.8 || P.lie > 0.8) && this.yawnT <= 0 && this.scratchT <= 0 && (this.idleT -= dt) <= 0) {
       this.idleT = 5 + Math.random() * 8;
-      if (P.sit > 0.8 && Math.random() < 0.55) this.scratchT = 1.6; else this.yawnT = 1.5;
+      if (P.sit > 0.8 && Math.random() < 0.55) this.scratchT = 1.6;
+      else this.yawnT = 1.5;
     }
-    if (!resting) { this.yawnT = 0; this.scratchT = 0; }
+    if (!resting) {
+      this.yawnT = 0;
+      this.scratchT = 0;
+    }
     const yawn = this.yawnT > 0 ? Math.sin(Math.PI * (1 - this.yawnT / 1.5)) : 0;
     const scratch = this.scratchT > 0 ? Math.min(1, this.scratchT * 4, (1.6 - this.scratchT) * 4) * P.sit : 0;
 
@@ -432,27 +542,36 @@ export class Dog {
       const ph = (this.phase + off(i)) * Math.PI * 2;
       const swing = -Math.sin(ph) * amp;
       const lift = Math.max(0, Math.cos(ph)) * (0.5 + v * 0.07) * (moving ? 1 : 0);
-      let ux = swing, lx = L.front ? lift * 1.4 : lift * 0.9;
-      if (!L.front) { ux += 0.1; lx += -0.15; }
+      let ux = swing,
+        lx = L.front ? lift * 1.4 : lift * 0.9;
+      if (!L.front) {
+        ux += 0.1;
+        lx += -0.15;
+      }
       // poses
       if (L.front) {
         ux = lerp(ux, 0.45, P.sit);
         ux = lerp(ux, -1.45, P.lie);
-        ux = lerp(ux, -1.15, P.bow); lx = lerp(lx, 0.2, P.bow);
+        ux = lerp(ux, -1.15, P.bow);
+        lx = lerp(lx, 0.2, P.bow);
       } else {
-        ux = lerp(ux, -1.25, P.sit); lx = lerp(lx, 2.1, P.sit);
-        ux = lerp(ux, -1.3, P.lie); lx = lerp(lx, 2.3, P.lie);
+        ux = lerp(ux, -1.25, P.sit);
+        lx = lerp(lx, 2.1, P.sit);
+        ux = lerp(ux, -1.3, P.lie);
+        lx = lerp(lx, 2.3, P.lie);
         ux = lerp(ux, 0.35, P.bow);
       }
       // the right hind leg comes up to scratch behind the ear
       if (scratch > 0 && !L.front && L.side > 0) {
         const kick = Math.sin(this.t * 22) * 0.25;
-        ux = lerp(ux, -0.6 + kick, scratch); lx = lerp(lx, 1.2 - kick, scratch);
+        ux = lerp(ux, -0.6 + kick, scratch);
+        lx = lerp(lx, 1.2 - kick, scratch);
       }
       L.upper.rotation.x = ux;
       L.lower.rotation.x = lx;
       L.paw.rotation.x = -lx * 0.5 - ux * 0.3;
-      L.upper.rotation.z = P.lie * (L.front ? 0 : L.side * 0.35) + (scratch > 0 && !L.front && L.side > 0 ? scratch * 0.5 : 0);
+      L.upper.rotation.z =
+        P.lie * (L.front ? 0 : L.side * 0.35) + (scratch > 0 && !L.front && L.side > 0 ? scratch * 0.5 : 0);
       // pawfalls (only near the player)
       const down = !moving || Math.cos(ph) <= 0;
       if (down && !this.pawDown[i] && this.grounded && this.distP < 20) {
@@ -469,10 +588,16 @@ export class Dog {
     let pitch = moving ? Math.sin(this.phase * Math.PI * 2) * 0.13 * gallop + step * 0.02 * trot : 0;
     if (!this.grounded) pitch = clamp(-this.vy * 0.05, -0.35, 0.35);
     by += gallop * Math.max(0, Math.sin(this.phase * Math.PI * 2 + 0.6)) * 0.08;
-    by = lerp(by, HIP_Y - 0.1, P.sit); pitch = lerp(pitch, -0.5, P.sit);
-    by = lerp(by, 0.2, P.lie); pitch = lerp(pitch, 0, P.lie);
-    by = lerp(by, HIP_Y - 0.08, P.bow); pitch = lerp(pitch, 0.32, P.bow);
-    if (this.state === 'fight' && this.backT <= 0 && !moving) { by -= 0.05; pitch += 0.12; } // crouched, ready to spring
+    by = lerp(by, HIP_Y - 0.1, P.sit);
+    pitch = lerp(pitch, -0.5, P.sit);
+    by = lerp(by, 0.2, P.lie);
+    pitch = lerp(pitch, 0, P.lie);
+    by = lerp(by, HIP_Y - 0.08, P.bow);
+    pitch = lerp(pitch, 0.32, P.bow);
+    if (this.state === 'fight' && this.backT <= 0 && !moving) {
+      by -= 0.05;
+      pitch += 0.12;
+    } // crouched, ready to spring
     this.body.position.y = by;
     this.body.rotation.x = pitch;
     this.body.rotation.z = moving ? Math.sin(this.phase * Math.PI * 2) * 0.04 * (1 - gallop) : 0;
@@ -480,7 +605,8 @@ export class Dog {
     this.body.rotation.z += clamp(this.turnRate * v * -0.012, -0.2, 0.2);
 
     // head: look at what matters, sniff the ground, stretch out at a gallop
-    let hy = 0, hp = 0;
+    let hy = 0,
+      hp = 0;
     if (look) {
       const to = look.clone().sub(this.pos);
       hy = clamp(angleDelta(this.yaw, Math.atan2(to.x, to.z)), -0.9, 0.9);
@@ -499,10 +625,18 @@ export class Dog {
     this.head.rotation.x = lerp(this.head.rotation.x, 0.75 + hp * 0.4, damp(6, dt));
     this.head.rotation.y = lerp(this.head.rotation.y, hy * 0.4, damp(5, dt));
     // curious head tilt when looking at the player up close
-    this.head.rotation.z = lerp(this.head.rotation.z, scratch > 0 ? 0.45 : resting && distToPlayer < 3 ? Math.sin(this.t * 0.6) * 0.25 : 0, damp(scratch > 0 ? 8 : 3, dt));
+    this.head.rotation.z = lerp(
+      this.head.rotation.z,
+      scratch > 0 ? 0.45 : resting && distToPlayer < 3 ? Math.sin(this.t * 0.6) * 0.25 : 0,
+      damp(scratch > 0 ? 8 : 3, dt),
+    );
 
     // panting when warmed up; bark snaps the jaw
-    this.pant = lerp(this.pant, v > 3 || this.state === 'zoom' || this.state === 'fight' ? 1 : resting ? 0.55 : 0.2, dt * 0.5);
+    this.pant = lerp(
+      this.pant,
+      v > 3 || this.state === 'zoom' || this.state === 'fight' ? 1 : resting ? 0.55 : 0.2,
+      dt * 0.5,
+    );
     this.jawKick = Math.max(0, this.jawKick - dt * 5);
     const jaw = this.pant * (0.2 + Math.sin(this.t * 13) * 0.08) * (1 - yawn) + this.jawKick * 0.5 + yawn * 0.85;
     this.jaw.rotation.x = jaw;
@@ -517,7 +651,11 @@ export class Dog {
     const alert = this.state === 'fight' ? 0.35 : 0;
     for (const [i, e] of this.ears.entries()) {
       const s = i ? 1 : -1;
-      e.rotation.z = s * (0.1 + clamp(this.earSpring, -0.5, 0.6) + gallop * 0.35) - s * alert + (i === 1 ? Math.sin(this.t * 22) * 0.3 * scratch : 0) - s * yawn * 0.2;
+      e.rotation.z =
+        s * (0.1 + clamp(this.earSpring, -0.5, 0.6) + gallop * 0.35) -
+        s * alert +
+        (i === 1 ? Math.sin(this.t * 22) * 0.3 * scratch : 0) -
+        s * yawn * 0.2;
       e.rotation.x = -gallop * 0.6 - alert * 0.5;
     }
 
@@ -525,7 +663,8 @@ export class Dog {
     // the player close by makes for a happier tail; sitting it sweeps the ground, lying it thumps slowly
     const near = resting && distToPlayer < 2.5 ? 0.3 : 0;
     const mood = clamp(this.happy + near, 0, 1);
-    const wagF = (4 + mood * 12) * (P.lie > 0.5 ? 0.6 : 1), wagA = (0.15 + mood * 0.55) * (P.lie > 0.5 ? 0.4 : 1) * (1 - scratch * 0.7);
+    const wagF = (4 + mood * 12) * (P.lie > 0.5 ? 0.6 : 1),
+      wagA = (0.15 + mood * 0.55) * (P.lie > 0.5 ? 0.4 : 1) * (1 - scratch * 0.7);
     const tailUp = this.state === 'fight' ? -1.4 : lerp(-0.6, -1.6, this.happy) + gallop * 0.9;
     this.tail.forEach((s, i) => {
       s.rotation.x = i === 0 ? lerp(tailUp, 0.3, P.sit * 0.8 + P.lie * 0.6) : 0.25 + gallop * 0.1;

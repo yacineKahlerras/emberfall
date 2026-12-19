@@ -51,7 +51,11 @@ export function buildRainbow() {
         float h = smoothstep(-0.01, 0.06, d.y) * (1.0 - 0.35 * smoothstep(0.2, 0.7, d.y));
         gl_FragColor = vec4(c * uAmt * h * 0.32, 1.0);
       }`,
-    side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
   });
   dome = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
   dome.frustumCulled = false;

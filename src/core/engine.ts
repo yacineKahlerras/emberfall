@@ -22,7 +22,6 @@ document.body.appendChild(renderer.domElement);
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2500);
 
-
 /**
  * The physical sky can output brightness in the hundreds near the sun, which
  * blows out bloom and makes metal look white. Scale it and cap it.
@@ -34,18 +33,26 @@ export const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window
 function tameSky(s: Sky, gain: number, max: number, stars: boolean) {
   const m = s.material;
   Object.assign(m.uniforms, {
-    uSkyGain: { value: gain }, uSkyMax: { value: max },
-    uNight: { value: 0 }, uNightZen: { value: new THREE.Color(0.006, 0.012, 0.034) }, uNightHor: { value: new THREE.Color(0.03, 0.045, 0.09) },
-    uGlow: { value: new THREE.Color(0, 0, 0) }, uStars: { value: 0 },
-    uOvercast: { value: 0 }, uOverCol: { value: new THREE.Color(0.5, 0.53, 0.58) },
+    uSkyGain: { value: gain },
+    uSkyMax: { value: max },
+    uNight: { value: 0 },
+    uNightZen: { value: new THREE.Color(0.006, 0.012, 0.034) },
+    uNightHor: { value: new THREE.Color(0.03, 0.045, 0.09) },
+    uGlow: { value: new THREE.Color(0, 0, 0) },
+    uStars: { value: 0 },
+    uOvercast: { value: 0 },
+    uOverCol: { value: new THREE.Color(0.5, 0.53, 0.58) },
   });
-  m.fragmentShader = /* glsl */ `uniform float uSkyGain, uSkyMax, uNight, uStars, uOvercast;
+  m.fragmentShader =
+    /* glsl */ `uniform float uSkyGain, uSkyMax, uNight, uStars, uOvercast;
 uniform vec3 uNightZen, uNightHor, uGlow, uOverCol;
 float starHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-` + m.fragmentShader.replace(
-    '// Clouds',
-    // twilight and night are painted under the clouds, so the clouds still cut dark shapes into the stars
-    `{
+` +
+    m.fragmentShader
+      .replace(
+        '// Clouds',
+        // twilight and night are painted under the clouds, so the clouds still cut dark shapes into the stars
+        `{
        float up = max(direction.y, 0.0);
        vec3 night = mix(uNightHor, uNightZen, pow(up, 0.55));
        // afterglow: a warm band on the horizon toward the set sun
@@ -53,7 +60,9 @@ float starHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); retu
        float toward = max(dot(sd, dd), 0.0);
        night += uGlow * (0.35 + 0.65 * toward * toward) * exp(-up * 7.0);
        texColor += night * uNight;
-       ${stars ? `if (uStars > 0.001 && direction.y > 0.0) {
+       ${
+         stars
+           ? `if (uStars > 0.001 && direction.y > 0.0) {
          vec3 sp = direction * 210.0;
          vec3 cell = floor(sp);
          float h = starHash(cell);
@@ -64,12 +73,15 @@ float starHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); retu
            float b = smoothstep(0.3, 0.0, d) * (h - 0.972) * 36.0 * tw;
            texColor += vec3(0.75, 0.82, 1.0) * b * uStars * smoothstep(0.0, 0.25, direction.y) * 0.5;
          }
-       }` : ''}
+       }`
+           : ''
+       }
      }
      // Clouds`,
-  ).replace(
-    'gl_FragColor = vec4( texColor, 1.0 );',
-    `vec3 skyC = texColor * uSkyGain;
+      )
+      .replace(
+        'gl_FragColor = vec4( texColor, 1.0 );',
+        `vec3 skyC = texColor * uSkyGain;
      float skyL = dot(skyC, vec3(0.2126, 0.7152, 0.0722));
      // soft roll-off that keeps the hue: bright sky near the sun stays golden instead of clipping to white
      skyC *= uSkyMax / (uSkyMax + max(skyL - uSkyMax * 0.5, 0.0));
@@ -77,7 +89,7 @@ float starHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); retu
      float skyO = dot(skyC, vec3(0.2126, 0.7152, 0.0722));
      skyC = mix(skyC, uOverCol * (0.75 + 0.6 * skyO), uOvercast * 0.88);
      gl_FragColor = vec4( skyC, 1.0 );`,
-  );
+      );
   m.needsUpdate = true;
 }
 
@@ -156,7 +168,9 @@ export const SUN_DIR = sunDir.clone();
 export const hemi = new THREE.HemisphereLight(0xa8c8ff, 0x6a5238, 0.8);
 scene.add(hemi);
 
-const _lx = new THREE.Vector3(), _ly = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const _lx = new THREE.Vector3(),
+  _ly = new THREE.Vector3(),
+  _up = new THREE.Vector3(0, 1, 0);
 /**
  * Keeps the shadow map centered on the player so shadows stay sharp. The center is snapped to the
  * shadow map's texel grid in light space (not world XZ), so edges don't shimmer while walking, and
@@ -182,7 +196,10 @@ const sceneRT = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeigh
   samples: 4,
   stencilBuffer: true,
 });
-const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, depthBuffer: false });
+const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+  type: THREE.HalfFloatType,
+  depthBuffer: false,
+});
 export const composer = new EffectComposer(renderer, rt);
 
 /**
@@ -191,10 +208,12 @@ export const composer = new EffectComposer(renderer, rt);
  * by the bloom blur into big black blocks. Bad pixels are replaced and extreme HDR values capped.
  */
 class ScenePass extends Pass {
-  private quad = new FullScreenQuad(new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
+  private quad = new FullScreenQuad(
+    new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader:
+        'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
       uniform sampler2D tDiffuse; varying vec2 vUv;
       void main() {
         vec4 c = texture2D(tDiffuse, vUv);
@@ -203,9 +222,10 @@ class ScenePass extends Pass {
         bool bad = any(equal(e, uvec3(0x7f800000u)));
         gl_FragColor = bad ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(min(c.rgb, vec3(64.0)), c.a);
       }`,
-    depthTest: false,
-    depthWrite: false,
-  }));
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
   render(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget) {
     r.setRenderTarget(sceneRT);
     r.clear();
@@ -214,7 +234,9 @@ class ScenePass extends Pass {
     r.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(r);
   }
-  setSize(w: number, h: number) { sceneRT.setSize(w, h); }
+  setSize(w: number, h: number) {
+    sceneRT.setSize(w, h);
+  }
 }
 composer.addPass(new ScenePass());
 
@@ -224,11 +246,15 @@ composer.addPass(new ScenePass());
  * through the glow. Fades out when the sun is off screen or behind the camera.
  */
 class SunShaftPass extends Pass {
-  private half = new THREE.WebGLRenderTarget(Math.ceil(window.innerWidth / 2), Math.ceil(window.innerHeight / 2), { type: THREE.HalfFloatType, depthBuffer: false });
-  private blur = new FullScreenQuad(new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: /* glsl */ `
+  private half = new THREE.WebGLRenderTarget(Math.ceil(window.innerWidth / 2), Math.ceil(window.innerHeight / 2), {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+  });
+  private blur = new FullScreenQuad(
+    new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: /* glsl */ `
       uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uAspect; varying vec2 vUv;
       void main() {
         const int N = 40;
@@ -248,33 +274,48 @@ class SunShaftPass extends Pass {
         }
         gl_FragColor = vec4(acc / float(N), 1.0);
       }`,
-    depthTest: false, depthWrite: false,
-  }));
-  private comp = new FullScreenQuad(new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, tShafts: { value: null }, uStrength: { value: 0 }, uColor: { value: new THREE.Color(1.0, 0.86, 0.62) } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: /* glsl */ `
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  private comp = new FullScreenQuad(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        tShafts: { value: null },
+        uStrength: { value: 0 },
+        uColor: { value: new THREE.Color(1.0, 0.86, 0.62) },
+      },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: /* glsl */ `
       uniform sampler2D tDiffuse, tShafts; uniform float uStrength; uniform vec3 uColor; varying vec2 vUv;
       void main() {
         vec3 c = texture2D(tDiffuse, vUv).rgb;
         vec3 s = texture2D(tShafts, vUv).rgb;
         gl_FragColor = vec4(c + s * uColor * uStrength, 1.0);
       }`,
-    depthTest: false, depthWrite: false,
-  }));
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
   strength = 0.75;
   /** Tint of the rays: warm sun, cool moon, grey mist (atmosphere.ts). */
-  get color(): THREE.Color { return (this.comp.material as THREE.ShaderMaterial).uniforms.uColor.value; }
+  get color(): THREE.Color {
+    return (this.comp.material as THREE.ShaderMaterial).uniforms.uColor.value;
+  }
   private v = new THREE.Vector3();
   private fwd = new THREE.Vector3();
   render(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     // where is the sun on screen, and how much is it in view?
     this.v.copy(camera.position).addScaledVector(SUN_DIR, 1000).project(camera);
     const facing = this.fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).dot(SUN_DIR);
-    const sx = this.v.x * 0.5 + 0.5, sy = this.v.y * 0.5 + 0.5;
+    const sx = this.v.x * 0.5 + 0.5,
+      sy = this.v.y * 0.5 + 0.5;
     const off = Math.max(0, Math.abs(this.v.x) - 1, Math.abs(this.v.y) - 1);
-    const k = this.strength * THREE.MathUtils.smoothstep(facing, 0.05, 0.45) * (1 - THREE.MathUtils.smoothstep(off, 0, 0.8));
-    const bm = this.blur.material as THREE.ShaderMaterial, cm = this.comp.material as THREE.ShaderMaterial;
+    const k =
+      this.strength * THREE.MathUtils.smoothstep(facing, 0.05, 0.45) * (1 - THREE.MathUtils.smoothstep(off, 0, 0.8));
+    const bm = this.blur.material as THREE.ShaderMaterial,
+      cm = this.comp.material as THREE.ShaderMaterial;
     if (k > 0.002) {
       bm.uniforms.tDiffuse.value = readBuffer.texture;
       bm.uniforms.uSun.value.set(sx, sy);
@@ -288,7 +329,9 @@ class SunShaftPass extends Pass {
     r.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.comp.render(r);
   }
-  setSize(w: number, h: number) { this.half.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); }
+  setSize(w: number, h: number) {
+    this.half.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
+  }
 }
 export const sunShafts = new SunShaftPass();
 composer.addPass(sunShafts);
@@ -377,14 +420,27 @@ function sunTexture(core: number, soft: number) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const sunDisc = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: sunTexture(0.55, 0.12), color: new THREE.Color(2.6, 2.1, 1.5), depthWrite: false, fog: false, toneMapped: false,
-}));
+const sunDisc = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: sunTexture(0.55, 0.12),
+    color: new THREE.Color(2.6, 2.1, 1.5),
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  }),
+);
 sunDisc.scale.setScalar(22);
-const sunCorona = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: glowTexture, color: new THREE.Color(0.55, 0.36, 0.2), depthWrite: false, fog: false, toneMapped: false,
-  blending: THREE.AdditiveBlending, transparent: true,
-}));
+const sunCorona = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: new THREE.Color(0.55, 0.36, 0.2),
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+  }),
+);
 sunCorona.scale.setScalar(130);
 sunDisc.renderOrder = sunCorona.renderOrder = -1;
 scene.add(sunCorona, sunDisc);
@@ -404,9 +460,11 @@ function moonTexture() {
   g.clip();
   // maria: soft grey patches
   let seed = 7;
-  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 14; i++) {
-    const x = 30 + r() * 68, y = 30 + r() * 68, rad = 6 + r() * 16;
+    const x = 30 + r() * 68,
+      y = 30 + r() * 68,
+      rad = 6 + r() * 16;
     const grd = g.createRadialGradient(x, y, 0, x, y, rad);
     grd.addColorStop(0, 'rgba(150,158,175,0.55)');
     grd.addColorStop(1, 'rgba(150,158,175,0)');
@@ -424,14 +482,28 @@ function moonTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const moonDisc = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: moonTexture(), color: new THREE.Color(0, 0, 0), depthWrite: false, fog: false, toneMapped: false, transparent: true,
-}));
+const moonDisc = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: moonTexture(),
+    color: new THREE.Color(0, 0, 0),
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    transparent: true,
+  }),
+);
 moonDisc.scale.setScalar(30);
-const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: glowTexture, color: new THREE.Color(0, 0, 0), depthWrite: false, fog: false, toneMapped: false,
-  blending: THREE.AdditiveBlending, transparent: true,
-}));
+const moonHalo = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: new THREE.Color(0, 0, 0),
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+  }),
+);
 moonHalo.scale.setScalar(170);
 moonDisc.renderOrder = moonHalo.renderOrder = -2;
 moonDisc.visible = moonHalo.visible = false;
@@ -456,7 +528,13 @@ export const timeUniform = { value: 0 };
  */
 export function glowPointsMaterial(color: THREE.Color, size: number, maxPx = 18) {
   return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: color }, uSize: { value: size }, uMax: { value: maxPx }, uMap: { value: glowTexture }, uScale: { value: window.innerHeight / 2 } },
+    uniforms: {
+      uColor: { value: color },
+      uSize: { value: size },
+      uMax: { value: maxPx },
+      uMap: { value: glowTexture },
+      uScale: { value: window.innerHeight / 2 },
+    },
     vertexShader: /* glsl */ `
       uniform float uSize, uMax, uScale;
       varying float vFade;

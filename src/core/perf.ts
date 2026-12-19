@@ -13,7 +13,13 @@ import { camera, renderer, scene, sun } from './engine';
 // ---------------------------------------------------------------------------------------------
 // Distance culling
 // ---------------------------------------------------------------------------------------------
-interface Far { obj: THREE.Object3D; c: THREE.Vector3; r: number; min: number; max: number }
+interface Far {
+  obj: THREE.Object3D;
+  c: THREE.Vector3;
+  r: number;
+  min: number;
+  max: number;
+}
 const far: Far[] = [];
 /**
  * Show `obj` only while the camera is between `min` and `max` metres from its bounds (nearest point).
@@ -59,7 +65,10 @@ function sweepShadows() {
     if (!g.boundingSphere || !(g.boundingSphere.radius > 0)) return;
     m.getWorldScale(_s);
     // never shrink by scale: something that pops in from scale 0 must not lose its shadow for good
-    if (g.boundingSphere.radius * Math.max(1, Math.abs(_s.x), Math.abs(_s.y), Math.abs(_s.z)) < TINY_CASTER) { m.castShadow = false; tinyOff++; }
+    if (g.boundingSphere.radius * Math.max(1, Math.abs(_s.x), Math.abs(_s.y), Math.abs(_s.z)) < TINY_CASTER) {
+      m.castShadow = false;
+      tinyOff++;
+    }
   });
 }
 
@@ -72,10 +81,14 @@ function sweepShadows() {
  * (the shadow camera uses its own layers: 0 plus an unused marker bit, see below). Nothing else in the
  * game uses layers, and `visible` / `castShadow` stay with whoever owns the object.
  */
-const HIDDEN_LAYER = 31, NO_SHADOW_LAYER = 4, SHADOW_MARK_LAYER = 3;
+const HIDDEN_LAYER = 31,
+  NO_SHADOW_LAYER = 4,
+  SHADOW_MARK_LAYER = 3;
 camera.layers.enable(NO_SHADOW_LAYER);
 sun.shadow.camera.layers.enable(SHADOW_MARK_LAYER); // a bit beyond 0 makes the shadow pass use these layers
-const CRYPT_BIT = 1, FAR_BIT = 2, NO_SHADOW_BIT = 4;
+const CRYPT_BIT = 1,
+  FAR_BIT = 2,
+  NO_SHADOW_BIT = 4;
 const HIDE_BITS = CRYPT_BIT | FAR_BIT;
 const hidden = new Map<THREE.Object3D, number>(); // top-level object -> reasons
 const savedMasks = new Map<THREE.Object3D, number>(); // every changed node -> its own layer mask
@@ -83,14 +96,18 @@ const keep = new Set<THREE.Object3D>();
 /** Top-level objects hidden with the overworld although they are not frustum-culled or have moving bounds. */
 const OVERWORLD_NAMES = new Set(['terrain', 'horizon-ranges', 'fen-near', 'fen-far', 'grass']);
 /** Small things (actors, props: bounding radius below SMALL_R) are not drawn past FAR_SMALL metres. */
-const SMALL_R = 3, FAR_SMALL = 200;
+const SMALL_R = 3,
+  FAR_SMALL = 200;
 
 function applyMasks(o: THREE.Object3D, bits: number) {
   o.traverse((c) => {
     if ((c as THREE.Light).isLight) return;
     let m = savedMasks.get(c);
     if (!bits) {
-      if (m !== undefined) { c.layers.mask = m; savedMasks.delete(c); }
+      if (m !== undefined) {
+        c.layers.mask = m;
+        savedMasks.delete(c);
+      }
       return;
     }
     if (m === undefined) savedMasks.set(c, (m = c.layers.mask));
@@ -98,9 +115,11 @@ function applyMasks(o: THREE.Object3D, bits: number) {
   });
 }
 function setHidden(o: THREE.Object3D, bit: number, on: boolean) {
-  const cur = hidden.get(o) ?? 0, next = on ? cur | bit : cur & ~bit;
+  const cur = hidden.get(o) ?? 0,
+    next = on ? cur | bit : cur & ~bit;
   if (next === cur) return;
-  if (next) hidden.set(o, next); else hidden.delete(o);
+  if (next) hidden.set(o, next);
+  else hidden.delete(o);
   applyMasks(o, next);
 }
 
@@ -108,9 +127,16 @@ function setHidden(o: THREE.Object3D, bit: number, on: boolean) {
  * Bounds of a top-level object, measured once: radius, and the sphere centre relative to one of its
  * drawn parts (`rep`), so it follows the object even when only an inner group moves.
  */
-interface Info { rep: THREE.Object3D; off: THREE.Vector3; r: number; unbounded: boolean }
+interface Info {
+  rep: THREE.Object3D;
+  off: THREE.Vector3;
+  r: number;
+  unbounded: boolean;
+}
 const infos = new WeakMap<THREE.Object3D, Info>();
-const _box = new THREE.Box3(), _sph = new THREE.Sphere(), _c = new THREE.Vector3();
+const _box = new THREE.Box3(),
+  _sph = new THREE.Sphere(),
+  _c = new THREE.Vector3();
 function info(o: THREE.Object3D): Info | null {
   let i = infos.get(o);
   if (i) {
@@ -119,10 +145,17 @@ function info(o: THREE.Object3D): Info | null {
     if (a) return i;
     infos.delete(o); // its part was taken off (gear swap): measure again
   }
-  let unb = false, rep: THREE.Object3D | null = null;
+  let unb = false,
+    rep: THREE.Object3D | null = null;
   o.traverse((c) => {
     const r = c as THREE.Mesh;
-    if (!(r.isMesh || (r as unknown as THREE.Points).isPoints || (r as unknown as THREE.Sprite).isSprite || (r as unknown as THREE.Line).isLine)) return;
+    if (!(
+      r.isMesh ||
+      (r as unknown as THREE.Points).isPoints ||
+      (r as unknown as THREE.Sprite).isSprite ||
+      (r as unknown as THREE.Line).isLine
+    ))
+      return;
     rep ??= c;
     if (!r.frustumCulled) unb = true;
   });
@@ -131,7 +164,12 @@ function info(o: THREE.Object3D): Info | null {
   _box.setFromObject(o);
   if (_box.isEmpty()) return null;
   _box.getBoundingSphere(_sph);
-  i = { rep, off: _sph.center.clone().sub(_c.setFromMatrixPosition((rep as THREE.Object3D).matrixWorld)), r: _sph.radius, unbounded: unb };
+  i = {
+    rep,
+    off: _sph.center.clone().sub(_c.setFromMatrixPosition((rep as THREE.Object3D).matrixWorld)),
+    r: _sph.radius,
+    unbounded: unb,
+  };
   infos.set(o, i);
   return i;
 }
@@ -149,7 +187,8 @@ function updateHidden(cam: THREE.Vector3) {
     setHidden(o, CRYPT_BIT, !!zone && (named || !zone.intersectsSphere(_sph.set(_c, i!.r))));
     // small and far: a few pixels deep in the haze (with a little hysteresis)
     if (i && i.r < SMALL_R) {
-      const d = _c.distanceTo(cam) - i.r, was = ((hidden.get(o) ?? 0) & FAR_BIT) !== 0;
+      const d = _c.distanceTo(cam) - i.r,
+        was = ((hidden.get(o) ?? 0) & FAR_BIT) !== 0;
       setHidden(o, FAR_BIT, d > FAR_SMALL + (was ? -8 : 8));
     }
   }
@@ -181,7 +220,9 @@ export const overworldHidden = () => zone !== null;
  * swept away from the sun down to the ground. If that volume is outside the camera frustum, the object
  * skips the shadow pass this frame. Runs right before the scene renders, with this frame's camera.
  */
-const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _cast = new THREE.Sphere();
+const _frustum = new THREE.Frustum(),
+  _pv = new THREE.Matrix4(),
+  _cast = new THREE.Sphere();
 let shadowSkipped = 0;
 export const perfFlags = { shadowCull: true };
 function cullShadowCasters() {
@@ -213,7 +254,14 @@ function cullShadowCasters() {
   }
 }
 const prevBefore = scene.onBeforeRender.bind(scene);
-scene.onBeforeRender = (...args) => { prevBefore(...args); try { cullShadowCasters(); } catch { /* never break a frame */ } };
+scene.onBeforeRender = (...args) => {
+  prevBefore(...args);
+  try {
+    cullShadowCasters();
+  } catch {
+    /* never break a frame */
+  }
+};
 
 // ---------------------------------------------------------------------------------------------
 // Shader prewarm
@@ -224,11 +272,17 @@ export function prewarm() {
   if (warmed) return;
   warmed = true;
   const t0 = performance.now();
-  const done = () => { stats.prewarmMs = Math.round(performance.now() - t0); };
+  const done = () => {
+    stats.prewarmMs = Math.round(performance.now() - t0);
+  };
   try {
     const p = renderer.compileAsync(scene, camera);
-    p.then(done, () => { /* a failed prewarm only costs the old hitch */ });
-  } catch { /* ignore */ }
+    p.then(done, () => {
+      /* a failed prewarm only costs the old hitch */
+    });
+  } catch {
+    /* ignore */
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -236,14 +290,20 @@ export function prewarm() {
 // ---------------------------------------------------------------------------------------------
 let probe: { dts: number[]; cb: (ms: number) => void; skip: number } | null = null;
 /** Median frame time over ~90 frames of focused play, then `cb(ms)`. Not run in throttled/unfocused windows. */
-export function probeFrameTime(cb: (ms: number) => void) { probe = { dts: [], cb, skip: 120 }; }
+export function probeFrameTime(cb: (ms: number) => void) {
+  probe = { dts: [], cb, skip: 120 };
+}
 function runProbe(raw: number) {
   if (!probe) return;
-  if (document.visibilityState !== 'visible' || !document.hasFocus()) { probe.dts.length = 0; return; }
+  if (document.visibilityState !== 'visible' || !document.hasFocus()) {
+    probe.dts.length = 0;
+    return;
+  }
   if (probe.skip-- > 0) return;
   probe.dts.push(raw * 1000);
   if (probe.dts.length < 90) return;
-  const s = probe.dts.sort((a, b) => a - b), cb = probe.cb;
+  const s = probe.dts.sort((a, b) => a - b),
+    cb = probe.cb;
   probe = null;
   cb(s[s.length >> 1]);
 }
@@ -251,16 +311,25 @@ function runProbe(raw: number) {
 // ---------------------------------------------------------------------------------------------
 // Grass density hook (terrain.ts registers it; pause.ts presets call it)
 // ---------------------------------------------------------------------------------------------
-export const perfHooks = { grassDensity: (_k: number) => { /* set by terrain.ts */ } };
+export const perfHooks = {
+  grassDensity: (_k: number) => {
+    /* set by terrain.ts */
+  },
+};
 let grassK = 1;
-export function setGrassDensity(k: number) { grassK = k; perfHooks.grassDensity(k); }
+export function setGrassDensity(k: number) {
+  grassK = k;
+  perfHooks.grassDensity(k);
+}
 export const grassDensitySetting = () => grassK;
 
 // ---------------------------------------------------------------------------------------------
 // Per frame
 // ---------------------------------------------------------------------------------------------
 export const stats = { prewarmMs: -1, tinyShadowsOff: 0, farObjects: 0, hiddenObjects: 0, sweeps: 0, shadowSkipped: 0 };
-let lastFrame = -1, sweepT = 1, lastNow = 0;
+let lastFrame = -1,
+  sweepT = 1,
+  lastNow = 0;
 /** Call once per frame (cheap; safe to call twice: the second call in a frame is ignored). */
 export function updatePerf(p: THREE.Vector3 = camera.position) {
   // once per rendered frame, however many callers
@@ -271,13 +340,30 @@ export function updatePerf(p: THREE.Vector3 = camera.position) {
   lastNow = now;
   if (!warmed) prewarm();
   runProbe(raw);
-  if ((farT -= raw) <= 0) { farT = 0.15; updateFar(p); }
-  if ((sweepT -= raw) <= 0) { sweepT = 2; sweepShadows(); stats.sweeps++; }
-  if ((hideT -= raw) <= 0) { hideT = 0.25; updateHidden(camera.position); }
+  if ((farT -= raw) <= 0) {
+    farT = 0.15;
+    updateFar(p);
+  }
+  if ((sweepT -= raw) <= 0) {
+    sweepT = 2;
+    sweepShadows();
+    stats.sweeps++;
+  }
+  if ((hideT -= raw) <= 0) {
+    hideT = 0.25;
+    updateHidden(camera.position);
+  }
   stats.tinyShadowsOff = tinyOff;
   stats.farObjects = far.length;
   stats.hiddenObjects = hidden.size;
   stats.shadowSkipped = shadowSkipped;
 }
 
-(window as unknown as Record<string, unknown>).perf = { stats, far, hideOutside, setGrassDensity, sweepShadows, flags: perfFlags };
+(window as unknown as Record<string, unknown>).perf = {
+  stats,
+  far,
+  hideOutside,
+  setGrassDensity,
+  sweepShadows,
+  flags: perfFlags,
+};

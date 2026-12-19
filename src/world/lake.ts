@@ -27,17 +27,31 @@ const lakeU = {
   uJumps: { value: Array.from({ length: JUMPS }, () => new THREE.Vector4(0, 0, -100, 1)) },
 };
 
-export function lakeGround(tex: THREE.Texture) { lakeU.uLakeGround.value = tex; }
+export function lakeGround(tex: THREE.Texture) {
+  lakeU.uLakeGround.value = tex;
+}
 
 let fish: THREE.Mesh | null = null;
 
 export function buildLake() {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: 0.07, metalness: 0.3, transparent: true, opacity: 0.85 });
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x3f8fb0,
+    roughness: 0.07,
+    metalness: 0.3,
+    transparent: true,
+    opacity: 0.85,
+  });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, lakeU, { uTime: timeUniform, uWind: windU.uWind, uWindT: windU.uWindT });
-    sh.vertexShader = 'varying vec3 vLakeW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
-      vLakeW = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
-    sh.fragmentShader = /* glsl */ `
+    sh.vertexShader =
+      'varying vec3 vLakeW;\n' +
+      sh.vertexShader.replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+      vLakeW = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+      );
+    sh.fragmentShader =
+      /* glsl */ `
       varying vec3 vLakeW;
       uniform sampler2D uLakeGround;
       uniform float uLakeSize, uLakeY, uLakeRain, uTime;
@@ -89,8 +103,11 @@ export function buildLake() {
         }
         return h;
       }
-      ` + sh.fragmentShader
-      .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+      ` +
+      sh.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          /* glsl */ `#include <color_fragment>
         vec2 lp = vLakeW.xz;
         float ground = texture2D(uLakeGround, lp / uLakeSize + 0.5).r;
         float depth = max(0.0, uLakeY - ground);
@@ -108,19 +125,28 @@ export function buildLake() {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.97, 0.95), foam * 0.9);
         diffuseColor.a = mix(diffuseColor.a, 0.95, foam);
         // fade the very edge into the beach
-        diffuseColor.a *= smoothstep(0.0, 0.03, depth + 0.012);`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        diffuseColor.a *= smoothstep(0.0, 0.03, depth + 0.012);`,
+        )
+        .replace(
+          '#include <metalnessmap_fragment>',
+          `#include <metalnessmap_fragment>
         // foam is matte, not mirror
         roughnessFactor = mix(roughnessFactor, 0.85, foam);
-        metalnessFactor *= 1.0 - foam;`)
-      .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
+        metalnessFactor *= 1.0 - foam;`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          /* glsl */ `#include <normal_fragment_maps>
         {
           float e = 0.05;
           float h0 = surf(lp);
           vec3 nW = normalize(vec3(-(surf(lp + vec2(e, 0.0)) - h0) / e, 1.0, -(surf(lp + vec2(0.0, e)) - h0) / e));
           normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
-        }`)
-      .replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
+        }`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          /* glsl */ `#include <emissivemap_fragment>
         {
           // sun glitter: tiny facets that catch the low sun and wink in and out
           vec3 nW2 = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
@@ -131,7 +157,8 @@ export function buildLake() {
           float tw = lh(cell + floor(uTime * 6.0 + lh(cell) * 6.0));
           float glit = smoothstep(0.95, 1.0, tw) * facing;
           totalEmissiveRadiance += vec3(1.0, 0.82, 0.55) * glit * 3.0 * (1.0 - foam) * (1.0 - min(1.0, uLakeRain * 1.6)) * cloudShade(-vViewPosition);
-        }`);
+        }`,
+        );
   };
   mat.customProgramCacheKey = () => 'mirrormere';
   const water = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r + 3, 64), mat);
@@ -142,12 +169,18 @@ export function buildLake() {
 
   // one fish, reused for every leap
   const body = new THREE.SphereGeometry(0.12, 8, 6).scale(0.6, 0.7, 1.8);
-  const tail = new THREE.ConeGeometry(0.1, 0.16, 4).rotateX(-Math.PI / 2).scale(0.25, 1, 1).translate(0, 0, -0.27);
+  const tail = new THREE.ConeGeometry(0.1, 0.16, 4)
+    .rotateX(-Math.PI / 2)
+    .scale(0.25, 1, 1)
+    .translate(0, 0, -0.27);
   const g = new THREE.BufferGeometry();
   const merged = [body, tail].map((x) => x.toNonIndexed());
   const pos = new Float32Array(merged.reduce((n, x) => n + x.attributes.position.array.length, 0));
   let o = 0;
-  for (const x of merged) { pos.set(x.attributes.position.array as Float32Array, o); o += x.attributes.position.array.length; }
+  for (const x of merged) {
+    pos.set(x.attributes.position.array as Float32Array, o);
+    o += x.attributes.position.array.length;
+  }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.computeVertexNormals();
   fish = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8a9aa0, roughness: 0.3, metalness: 0.6 }));
@@ -156,12 +189,15 @@ export function buildLake() {
 }
 
 // ---------- leaping fish ----------
-let nextJump = 6, jumpIdx = 0;
+let nextJump = 6,
+  jumpIdx = 0;
 const leap = { on: false, t: 0, x: 0, z: 0, dx: 0, dz: 0, size: 1 };
 const tmp = new THREE.Vector3();
 
 /** Testing: the next fish leaps right away. */
-export function lakeJumpSoon() { nextJump = 0; }
+export function lakeJumpSoon() {
+  nextJump = 0;
+}
 
 export function updateLake(dt: number, player: THREE.Vector3, rain: number) {
   lakeU.uLakeRain.value = rain;
@@ -171,9 +207,18 @@ export function updateLake(dt: number, player: THREE.Vector3, rain: number) {
   nextJump -= dt;
   if (near && nextJump <= 0 && !leap.on) {
     nextJump = 5 + Math.random() * 9;
-    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * LAKE.r * 0.6;
+    const a = Math.random() * Math.PI * 2,
+      d = Math.sqrt(Math.random()) * LAKE.r * 0.6;
     const h = Math.random() * Math.PI * 2;
-    Object.assign(leap, { on: true, t: 0, x: LAKE.x + Math.cos(a) * d, z: LAKE.z + Math.sin(a) * d, dx: Math.cos(h), dz: Math.sin(h), size: 0.8 + Math.random() * 0.5 });
+    Object.assign(leap, {
+      on: true,
+      t: 0,
+      x: LAKE.x + Math.cos(a) * d,
+      z: LAKE.z + Math.sin(a) * d,
+      dx: Math.cos(h),
+      dz: Math.sin(h),
+      size: 0.8 + Math.random() * 0.5,
+    });
     ring(leap.x, leap.z, t, leap.size * 0.7);
     splash(leap.x, leap.z, 5);
   }
@@ -184,16 +229,22 @@ export function updateLake(dt: number, player: THREE.Vector3, rain: number) {
   if (u >= 1) {
     leap.on = false;
     fish.visible = false;
-    const lx = leap.x + leap.dx * 1.3 * leap.size, lz = leap.z + leap.dz * 1.3 * leap.size;
+    const lx = leap.x + leap.dx * 1.3 * leap.size,
+      lz = leap.z + leap.dz * 1.3 * leap.size;
     ring(lx, lz, t, leap.size);
     splash(lx, lz, 9);
-    if (Math.hypot(player.x - lx, player.z - lz) < 30) (sfx as unknown as Record<string, (() => void) | undefined>).plop?.();
+    if (Math.hypot(player.x - lx, player.z - lz) < 30)
+      (sfx as unknown as Record<string, (() => void) | undefined>).plop?.();
     return;
   }
   fish.visible = true;
   const s = leap.size;
   fish.scale.setScalar(s);
-  fish.position.set(leap.x + leap.dx * 1.3 * s * u, WATER_Y - 0.15 + Math.sin(u * Math.PI) * 0.85 * s, leap.z + leap.dz * 1.3 * s * u);
+  fish.position.set(
+    leap.x + leap.dx * 1.3 * s * u,
+    WATER_Y - 0.15 + Math.sin(u * Math.PI) * 0.85 * s,
+    leap.z + leap.dz * 1.3 * s * u,
+  );
   // nose up on the way out, nose down on the way back in, tail flicking
   fish.rotation.set(0, Math.atan2(leap.dx, leap.dz), 0);
   fish.rotateX(-(Math.cos(u * Math.PI) * 1.1));
@@ -206,7 +257,8 @@ function ring(x: number, z: number, t: number, size: number) {
 }
 function splash(x: number, z: number, n: number) {
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, r = Math.random() * 0.3;
+    const a = Math.random() * Math.PI * 2,
+      r = Math.random() * 0.3;
     fx.splash(tmp.set(x + Math.cos(a) * r, WATER_Y + 0.05, z + Math.sin(a) * r));
   }
 }

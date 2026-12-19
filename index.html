@@ -1,80 +1,351 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Emberfall</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 5 L58 70 L50 95 L42 70 Z' fill='%23ffb347'/></svg>" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 5 L58 70 L50 95 L42 70 Z' fill='%23ffb347'/></svg>"
+    />
     <!-- Loading screen styles live inline so they paint before anything else arrives.
          Every looping animation is transform/opacity only: the compositor keeps it moving
          even while the main thread is busy building the world. -->
     <style>
-      html, body { margin: 0; height: 100%; background: #120b08; }
-      body:not(.booted) #start { display: none !important; }
-      #boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; color: #f6ecd8; font-family: Georgia, 'Palatino Linotype', serif;
-        background: radial-gradient(ellipse 90% 55% at 50% 108%, rgba(255, 118, 34, 0.34), transparent 70%), linear-gradient(#1b1430, #2a1a26 46%, #3a1f16 78%, #1a0e08);
-        transition: opacity 0.85s ease, visibility 0s linear 0.85s; }
-      #boot.out { opacity: 0; visibility: hidden; pointer-events: none; }
-      #boot .b-hills { position: absolute; left: -5%; bottom: 0; width: 110%; height: 34%; opacity: 0.9; }
-      #boot .b-embers { position: absolute; inset: 0; pointer-events: none; }
-      #boot .b-embers i { position: absolute; bottom: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
-        background: radial-gradient(#fff6c8, #ffa632 45%, rgba(255, 90, 20, 0) 72%); box-shadow: 0 0 6px 1px rgba(255, 130, 40, 0.55);
-        animation: b-rise var(--t) linear var(--d) infinite; will-change: transform, opacity; }
-      @keyframes b-rise { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 12% { opacity: 0.9; } 70% { opacity: 0.55; } 100% { transform: translate3d(var(--dx), -92vh, 0); opacity: 0; } }
-      #boot .b-center { position: relative; width: min(440px, 84vw); text-align: center; }
-      #boot .b-mark { position: relative; width: 116px; height: 116px; margin: 0 auto 10px; }
-      #boot .b-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-      #boot .b-ring { animation: b-spin 9s linear infinite; will-change: transform; }
-      #boot .b-ring.rev { animation-duration: 14s; animation-direction: reverse; }
-      @keyframes b-spin { to { transform: rotate(360deg); } }
-      #boot .b-blade { animation: b-breathe 2.6s ease-in-out infinite; transform-origin: 50% 60%; will-change: transform, opacity; }
-      @keyframes b-breathe { 0%, 100% { transform: scale(1); opacity: 0.92; } 50% { transform: scale(1.045); opacity: 1; } }
-      #boot .b-halo { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(rgba(255, 160, 60, 0.5), rgba(255, 120, 30, 0) 68%); animation: b-pulse 2.6s ease-in-out infinite; will-change: transform, opacity; }
-      @keyframes b-pulse { 0%, 100% { transform: scale(0.9); opacity: 0.55; } 50% { transform: scale(1.12); opacity: 1; } }
-      #boot h1 { margin: 0 0 26px; font-weight: normal; font-size: clamp(34px, 6vw, 52px); letter-spacing: 0.1em; color: #ffe2b0;
-        text-shadow: 0 0 24px rgba(255, 150, 50, 0.45), 0 2px 0 rgba(0, 0, 0, 0.4); }
-      #boot .b-bar { position: relative; height: 4px; border-radius: 4px; background: rgba(255, 220, 170, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 210, 150, 0.08); overflow: hidden; }
-      #boot .b-fill { position: absolute; inset: 0; border-radius: 4px; transform: scaleX(0); transform-origin: 0 50%; will-change: transform;
-        background: linear-gradient(90deg, #b8441a, #ff8a2a 60%, #ffd27a); box-shadow: 0 0 12px rgba(255, 140, 40, 0.8); }
-      #boot .b-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 90px; background: linear-gradient(90deg, transparent, rgba(255, 250, 225, 0.55), transparent);
-        animation: b-sheen 1.6s ease-in-out infinite; will-change: transform; }
-      @keyframes b-sheen { from { transform: translateX(-100px); } to { transform: translateX(460px); } }
-      #boot .b-row { display: flex; justify-content: space-between; gap: 16px; margin-top: 11px; font: 13px system-ui, sans-serif; letter-spacing: 0.04em; }
-      #boot .b-stage { color: #f3dcb6; opacity: 0.85; }
-      #boot .b-num { color: #ffcf7a; font-variant-numeric: tabular-nums; opacity: 0.9; }
-      #boot .b-tip { min-height: 3em; margin: 34px auto 0; max-width: 380px; font-size: 15px; line-height: 1.5; font-style: italic; color: #e8d4b0; opacity: 0; transition: opacity 0.6s ease; }
-      #boot .b-tip.on { opacity: 0.72; }
-      #boot .b-tip b { display: block; margin-bottom: 4px; font: normal 10.5px system-ui, sans-serif; letter-spacing: 0.26em; text-transform: uppercase; color: #ffb45a; opacity: 0.8; }
-      #boot .b-err { margin-top: 26px; font: 14px system-ui, sans-serif; color: #ffcfb0; }
-      #boot .b-err button { margin-left: 10px; padding: 6px 14px; border: 1px solid rgba(255, 200, 140, 0.5); border-radius: 4px; background: rgba(255, 140, 60, 0.18); color: #ffe2b0; font: inherit; cursor: pointer; }
-      @media (prefers-reduced-motion: reduce) { #boot .b-embers { display: none; } #boot .b-ring, #boot .b-blade, #boot .b-halo { animation: none; } }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #120b08;
+      }
+      body:not(.booted) #start {
+        display: none !important;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        color: #f6ecd8;
+        font-family: Georgia, 'Palatino Linotype', serif;
+        background:
+          radial-gradient(ellipse 90% 55% at 50% 108%, rgba(255, 118, 34, 0.34), transparent 70%),
+          linear-gradient(#1b1430, #2a1a26 46%, #3a1f16 78%, #1a0e08);
+        transition:
+          opacity 0.85s ease,
+          visibility 0s linear 0.85s;
+      }
+      #boot.out {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #boot .b-hills {
+        position: absolute;
+        left: -5%;
+        bottom: 0;
+        width: 110%;
+        height: 34%;
+        opacity: 0.9;
+      }
+      #boot .b-embers {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #boot .b-embers i {
+        position: absolute;
+        bottom: -10px;
+        left: var(--x);
+        width: var(--s);
+        height: var(--s);
+        border-radius: 50%;
+        opacity: 0;
+        background: radial-gradient(#fff6c8, #ffa632 45%, rgba(255, 90, 20, 0) 72%);
+        box-shadow: 0 0 6px 1px rgba(255, 130, 40, 0.55);
+        animation: b-rise var(--t) linear var(--d) infinite;
+        will-change: transform, opacity;
+      }
+      @keyframes b-rise {
+        0% {
+          transform: translate3d(0, 0, 0);
+          opacity: 0;
+        }
+        12% {
+          opacity: 0.9;
+        }
+        70% {
+          opacity: 0.55;
+        }
+        100% {
+          transform: translate3d(var(--dx), -92vh, 0);
+          opacity: 0;
+        }
+      }
+      #boot .b-center {
+        position: relative;
+        width: min(440px, 84vw);
+        text-align: center;
+      }
+      #boot .b-mark {
+        position: relative;
+        width: 116px;
+        height: 116px;
+        margin: 0 auto 10px;
+      }
+      #boot .b-mark svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      #boot .b-ring {
+        animation: b-spin 9s linear infinite;
+        will-change: transform;
+      }
+      #boot .b-ring.rev {
+        animation-duration: 14s;
+        animation-direction: reverse;
+      }
+      @keyframes b-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      #boot .b-blade {
+        animation: b-breathe 2.6s ease-in-out infinite;
+        transform-origin: 50% 60%;
+        will-change: transform, opacity;
+      }
+      @keyframes b-breathe {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 0.92;
+        }
+        50% {
+          transform: scale(1.045);
+          opacity: 1;
+        }
+      }
+      #boot .b-halo {
+        position: absolute;
+        inset: 14%;
+        border-radius: 50%;
+        background: radial-gradient(rgba(255, 160, 60, 0.5), rgba(255, 120, 30, 0) 68%);
+        animation: b-pulse 2.6s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+      @keyframes b-pulse {
+        0%,
+        100% {
+          transform: scale(0.9);
+          opacity: 0.55;
+        }
+        50% {
+          transform: scale(1.12);
+          opacity: 1;
+        }
+      }
+      #boot h1 {
+        margin: 0 0 26px;
+        font-weight: normal;
+        font-size: clamp(34px, 6vw, 52px);
+        letter-spacing: 0.1em;
+        color: #ffe2b0;
+        text-shadow:
+          0 0 24px rgba(255, 150, 50, 0.45),
+          0 2px 0 rgba(0, 0, 0, 0.4);
+      }
+      #boot .b-bar {
+        position: relative;
+        height: 4px;
+        border-radius: 4px;
+        background: rgba(255, 220, 170, 0.12);
+        box-shadow: inset 0 0 0 1px rgba(255, 210, 150, 0.08);
+        overflow: hidden;
+      }
+      #boot .b-fill {
+        position: absolute;
+        inset: 0;
+        border-radius: 4px;
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        will-change: transform;
+        background: linear-gradient(90deg, #b8441a, #ff8a2a 60%, #ffd27a);
+        box-shadow: 0 0 12px rgba(255, 140, 40, 0.8);
+      }
+      #boot .b-bar::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 90px;
+        background: linear-gradient(90deg, transparent, rgba(255, 250, 225, 0.55), transparent);
+        animation: b-sheen 1.6s ease-in-out infinite;
+        will-change: transform;
+      }
+      @keyframes b-sheen {
+        from {
+          transform: translateX(-100px);
+        }
+        to {
+          transform: translateX(460px);
+        }
+      }
+      #boot .b-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 11px;
+        font:
+          13px system-ui,
+          sans-serif;
+        letter-spacing: 0.04em;
+      }
+      #boot .b-stage {
+        color: #f3dcb6;
+        opacity: 0.85;
+      }
+      #boot .b-num {
+        color: #ffcf7a;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.9;
+      }
+      #boot .b-tip {
+        min-height: 3em;
+        margin: 34px auto 0;
+        max-width: 380px;
+        font-size: 15px;
+        line-height: 1.5;
+        font-style: italic;
+        color: #e8d4b0;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+      }
+      #boot .b-tip.on {
+        opacity: 0.72;
+      }
+      #boot .b-tip b {
+        display: block;
+        margin-bottom: 4px;
+        font:
+          normal 10.5px system-ui,
+          sans-serif;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #ffb45a;
+        opacity: 0.8;
+      }
+      #boot .b-err {
+        margin-top: 26px;
+        font:
+          14px system-ui,
+          sans-serif;
+        color: #ffcfb0;
+      }
+      #boot .b-err button {
+        margin-left: 10px;
+        padding: 6px 14px;
+        border: 1px solid rgba(255, 200, 140, 0.5);
+        border-radius: 4px;
+        background: rgba(255, 140, 60, 0.18);
+        color: #ffe2b0;
+        font: inherit;
+        cursor: pointer;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .b-embers {
+          display: none;
+        }
+        #boot .b-ring,
+        #boot .b-blade,
+        #boot .b-halo {
+          animation: none;
+        }
+      }
     </style>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="boot" role="progressbar" aria-label="Loading Emberfall" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div
+      id="boot"
+      role="progressbar"
+      aria-label="Loading Emberfall"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+    >
       <svg class="b-hills" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 170 L90 120 L170 150 L260 80 L330 130 L420 60 L500 118 L590 70 L680 132 L760 96 L850 140 L930 104 L1000 130 V300 H0 Z" fill="#2a1726" opacity="0.75" />
-        <path d="M0 220 L120 180 L230 206 L340 168 L460 210 L560 176 L690 214 L800 184 L910 208 L1000 190 V300 H0 Z" fill="#1d0f12" />
+        <path
+          d="M0 170 L90 120 L170 150 L260 80 L330 130 L420 60 L500 118 L590 70 L680 132 L760 96 L850 140 L930 104 L1000 130 V300 H0 Z"
+          fill="#2a1726"
+          opacity="0.75"
+        />
+        <path
+          d="M0 220 L120 180 L230 206 L340 168 L460 210 L560 176 L690 214 L800 184 L910 208 L1000 190 V300 H0 Z"
+          fill="#1d0f12"
+        />
         <path d="M0 262 L160 240 L320 256 L500 236 L660 258 L820 242 L1000 256 V300 H0 Z" fill="#120907" />
       </svg>
       <div class="b-embers" aria-hidden="true">
-        <i style="--x:6%;--s:5px;--t:7.5s;--d:-1.2s;--dx:30px"></i><i style="--x:13%;--s:3px;--t:9s;--d:-4.4s;--dx:-24px"></i>
-        <i style="--x:21%;--s:4px;--t:6.8s;--d:-2.9s;--dx:44px"></i><i style="--x:28%;--s:6px;--t:10s;--d:-7.1s;--dx:-36px"></i>
-        <i style="--x:35%;--s:3px;--t:8.2s;--d:-0.6s;--dx:22px"></i><i style="--x:42%;--s:4px;--t:7.1s;--d:-5.3s;--dx:-18px"></i>
-        <i style="--x:49%;--s:5px;--t:9.6s;--d:-3.4s;--dx:36px"></i><i style="--x:56%;--s:3px;--t:6.4s;--d:-1.9s;--dx:-40px"></i>
-        <i style="--x:63%;--s:4px;--t:8.8s;--d:-6.2s;--dx:26px"></i><i style="--x:70%;--s:6px;--t:7.7s;--d:-2.4s;--dx:-30px"></i>
-        <i style="--x:77%;--s:3px;--t:9.3s;--d:-8.1s;--dx:40px"></i><i style="--x:84%;--s:5px;--t:6.9s;--d:-0.2s;--dx:-22px"></i>
-        <i style="--x:91%;--s:4px;--t:8.4s;--d:-4.9s;--dx:18px"></i><i style="--x:96%;--s:3px;--t:10.4s;--d:-3.1s;--dx:-34px"></i>
-        <i style="--x:17%;--s:2px;--t:11s;--d:-9.2s;--dx:16px"></i><i style="--x:59%;--s:2px;--t:11.6s;--d:-6.6s;--dx:-14px"></i>
+        <i style="--x: 6%; --s: 5px; --t: 7.5s; --d: -1.2s; --dx: 30px"></i
+        ><i style="--x: 13%; --s: 3px; --t: 9s; --d: -4.4s; --dx: -24px"></i>
+        <i style="--x: 21%; --s: 4px; --t: 6.8s; --d: -2.9s; --dx: 44px"></i
+        ><i style="--x: 28%; --s: 6px; --t: 10s; --d: -7.1s; --dx: -36px"></i>
+        <i style="--x: 35%; --s: 3px; --t: 8.2s; --d: -0.6s; --dx: 22px"></i
+        ><i style="--x: 42%; --s: 4px; --t: 7.1s; --d: -5.3s; --dx: -18px"></i>
+        <i style="--x: 49%; --s: 5px; --t: 9.6s; --d: -3.4s; --dx: 36px"></i
+        ><i style="--x: 56%; --s: 3px; --t: 6.4s; --d: -1.9s; --dx: -40px"></i>
+        <i style="--x: 63%; --s: 4px; --t: 8.8s; --d: -6.2s; --dx: 26px"></i
+        ><i style="--x: 70%; --s: 6px; --t: 7.7s; --d: -2.4s; --dx: -30px"></i>
+        <i style="--x: 77%; --s: 3px; --t: 9.3s; --d: -8.1s; --dx: 40px"></i
+        ><i style="--x: 84%; --s: 5px; --t: 6.9s; --d: -0.2s; --dx: -22px"></i>
+        <i style="--x: 91%; --s: 4px; --t: 8.4s; --d: -4.9s; --dx: 18px"></i
+        ><i style="--x: 96%; --s: 3px; --t: 10.4s; --d: -3.1s; --dx: -34px"></i>
+        <i style="--x: 17%; --s: 2px; --t: 11s; --d: -9.2s; --dx: 16px"></i
+        ><i style="--x: 59%; --s: 2px; --t: 11.6s; --d: -6.6s; --dx: -14px"></i>
       </div>
       <div class="b-center">
         <div class="b-mark" aria-hidden="true">
           <div class="b-halo"></div>
-          <svg class="b-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffb35a" stroke-width="1.2" stroke-dasharray="44 18 6 18" stroke-linecap="round" opacity="0.7" /></svg>
-          <svg class="b-ring rev" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#ffd9a0" stroke-width="0.7" stroke-dasharray="2 7" opacity="0.5" /></svg>
+          <svg class="b-ring" viewBox="0 0 100 100">
+            <circle
+              cx="50"
+              cy="50"
+              r="46"
+              fill="none"
+              stroke="#ffb35a"
+              stroke-width="1.2"
+              stroke-dasharray="44 18 6 18"
+              stroke-linecap="round"
+              opacity="0.7"
+            />
+          </svg>
+          <svg class="b-ring rev" viewBox="0 0 100 100">
+            <circle
+              cx="50"
+              cy="50"
+              r="40"
+              fill="none"
+              stroke="#ffd9a0"
+              stroke-width="0.7"
+              stroke-dasharray="2 7"
+              opacity="0.5"
+            />
+          </svg>
           <svg class="b-blade" viewBox="0 0 100 100">
-            <defs><linearGradient id="b-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" /><stop offset="0.45" stop-color="#ffb347" /><stop offset="1" stop-color="#c2421a" /></linearGradient></defs>
+            <defs>
+              <linearGradient id="b-g" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fff3c4" />
+                <stop offset="0.45" stop-color="#ffb347" />
+                <stop offset="1" stop-color="#c2421a" />
+              </linearGradient>
+            </defs>
             <path d="M50 14 L56 64 L50 86 L44 64 Z" fill="url(#b-g)" />
             <path d="M37 63 H63" stroke="#ffcf7a" stroke-width="3" stroke-linecap="round" />
           </svg>
@@ -89,18 +360,30 @@
     <script>
       (function () {
         var root = document.getElementById('boot');
-        var q = function (s) { return root.querySelector(s); };
-        var fill = q('.b-fill'), stageEl = q('.b-stage'), numEl = q('.b-num'), tipEl = q('.b-tip'), errEl = q('.b-err');
+        var q = function (s) {
+          return root.querySelector(s);
+        };
+        var fill = q('.b-fill'),
+          stageEl = q('.b-stage'),
+          numEl = q('.b-num'),
+          tipEl = q('.b-tip'),
+          errEl = q('.b-err');
         var M = window.__EMB; // build-time manifest: the game's files and their real sizes (see vite.config.ts)
         var DL = M ? 0.45 : 0; // share of the bar that belongs to the download
         var PRE = 0.08; // module start-up (physics WebAssembly) before the first build stage
-        var shown = 0, finished = false, anim = null;
+        var shown = 0,
+          finished = false,
+          anim = null;
         // Where the bar is on screen. Tracked from wall-clock time, because while the world build blocks
         // the main thread the page's view of the animation goes stale even though the compositor keeps drawing it.
-        var A = { t: 0, from: 0, p: 0, to: 0, ms: 0 }, LEAD = 320;
+        var A = { t: 0, from: 0, p: 0, to: 0, ms: 0 },
+          LEAD = 320;
         function barAt(now) {
           var e = now - A.t;
-          if (e < LEAD) { var k = e / LEAD; return A.from + (A.p - A.from) * (1 - (1 - k) * (1 - k)); }
+          if (e < LEAD) {
+            var k = e / LEAD;
+            return A.from + (A.p - A.from) * (1 - (1 - k) * (1 - k));
+          }
           if (!A.ms) return A.p;
           var j = Math.min(1, (e - LEAD) / A.ms);
           return A.p + (A.to - A.p) * (1 - (1 - j) * (1 - j));
@@ -108,20 +391,28 @@
         // Move the bar to p, then keep creeping toward `to` over `ms`. Transform animations run on the
         // compositor, so the bar keeps moving even while the world build blocks the main thread.
         function set(p, to, ms) {
-          p = Math.max(shown, Math.min(1, p)); shown = p;
+          p = Math.max(shown, Math.min(1, p));
+          shown = p;
           to = Math.max(p, Math.min(1, to || p));
-          var now = performance.now(), cur = Math.min(p, barAt(now));
+          var now = performance.now(),
+            cur = Math.min(p, barAt(now));
           var creep = ms > 0 && to > p ? p + (to - p) * 0.94 : p;
           A = { t: now, from: cur, p: p, to: creep, ms: creep > p ? ms : 0 };
           var frames = [{ transform: 'scaleX(' + cur + ')', easing: 'ease-out' }, { transform: 'scaleX(' + p + ')' }];
-          if (A.ms) { frames[1].offset = LEAD / (LEAD + ms); frames[1].easing = 'ease-out'; frames.push({ transform: 'scaleX(' + creep + ')' }); }
+          if (A.ms) {
+            frames[1].offset = LEAD / (LEAD + ms);
+            frames[1].easing = 'ease-out';
+            frames.push({ transform: 'scaleX(' + creep + ')' });
+          }
           if (anim) anim.cancel();
           anim = fill.animate ? fill.animate(frames, { duration: LEAD + A.ms, fill: 'forwards' }) : null;
           if (!anim) fill.style.transform = 'scaleX(' + p + ')';
           numEl.textContent = Math.floor(p * 100) + '%';
           root.setAttribute('aria-valuenow', String(Math.floor(p * 100)));
         }
-        var init = function (f) { return DL + (1 - DL) * f; };
+        var init = function (f) {
+          return DL + (1 - DL) * f;
+        };
         var TIPS = [
           ['Combat', 'Tap the shield just as a blow lands to parry and stagger your foe.'],
           ['Combat', 'Hold the attack button to charge a whirlwind.'],
@@ -132,7 +423,7 @@
           ['Survival', 'Sit by a campfire to rest until the night passes.'],
           ['Lore', 'The dead hold Ravenhold Keep. The Stone Warden waits within.'],
           ['Lore', 'Old Mossroot sleeps at the heart of the Whispering Woods.'],
-          ['Lore', 'Folk in Emberfall say the Ninefold Stones still hum at night.']
+          ['Lore', 'Folk in Emberfall say the Ninefold Stones still hum at night.'],
         ];
         var tipI = Math.floor(Math.random() * TIPS.length);
         function nextTip() {
@@ -151,19 +442,28 @@
           errEl.textContent = msg + ' ';
           var b = document.createElement('button');
           b.textContent = 'Reload';
-          b.onclick = function () { location.reload(); };
+          b.onclick = function () {
+            location.reload();
+          };
           errEl.appendChild(b);
         }
         window.__boot = {
-          stage: function (label, from, to, ms) { stageEl.textContent = label + '…'; set(init(from), init(to), ms); },
+          stage: function (label, from, to, ms) {
+            stageEl.textContent = label + '…';
+            set(init(from), init(to), ms);
+          },
           done: function () {
-            finished = true; set(1); stageEl.textContent = 'Ready';
+            finished = true;
+            set(1);
+            stageEl.textContent = 'Ready';
             clearInterval(tipTimer);
             document.body.classList.add('booted');
             root.classList.add('out');
-            setTimeout(function () { root.remove(); }, 1000);
+            setTimeout(function () {
+              root.remove();
+            }, 1000);
           },
-          fail: fail
+          fail: fail,
         };
         window.addEventListener('error', function (e) {
           if (e && e.filename && e.filename.indexOf(location.origin) === 0) fail('Something went wrong while loading.');
@@ -173,9 +473,14 @@
         // Production: stream the game's files ourselves so the bar shows real bytes, then start the
         // game from the browser cache. Sizes come from the build because GitHub Pages gzips responses,
         // which makes Content-Length useless for progress.
-        var total = 0, got = 0;
-        M.files.forEach(function (f) { total += f[1]; });
-        var mb = function (n) { return (n / 1048576).toFixed(1); };
+        var total = 0,
+          got = 0;
+        M.files.forEach(function (f) {
+          total += f[1];
+        });
+        var mb = function (n) {
+          return (n / 1048576).toFixed(1);
+        };
         var lastTick = 0;
         function tick() {
           var now = performance.now();
@@ -186,13 +491,24 @@
         }
         function pull(f) {
           return fetch(f[0], { credentials: 'same-origin' }).then(function (r) {
-            if (!r.ok || !r.body || !r.body.getReader) { got += f[1]; tick(); return; }
-            var reader = r.body.getReader(), mine = 0;
+            if (!r.ok || !r.body || !r.body.getReader) {
+              got += f[1];
+              tick();
+              return;
+            }
+            var reader = r.body.getReader(),
+              mine = 0;
             function pump() {
               return reader.read().then(function (x) {
-                if (x.done) { got += Math.max(0, f[1] - mine); tick(); return; }
+                if (x.done) {
+                  got += Math.max(0, f[1] - mine);
+                  tick();
+                  return;
+                }
                 var add = Math.min(x.value.length, Math.max(0, f[1] - mine));
-                mine += x.value.length; got += add; tick();
+                mine += x.value.length;
+                got += add;
+                tick();
                 return pump();
               });
             }
@@ -203,8 +519,12 @@
           stageEl.textContent = 'Waking the physics…';
           set(DL, init(PRE), 700);
           var s = document.createElement('script');
-          s.type = 'module'; s.crossOrigin = 'anonymous'; s.src = M.entry;
-          s.onerror = function () { fail('The game files could not be loaded. Check your connection.'); };
+          s.type = 'module';
+          s.crossOrigin = 'anonymous';
+          s.src = M.entry;
+          s.onerror = function () {
+            fail('The game files could not be loaded. Check your connection.');
+          };
           document.body.appendChild(s);
         }
         Promise.all(M.files.map(pull)).then(launch, launch);
@@ -214,9 +534,19 @@
 
     <div id="hud" class="hidden">
       <div id="vitals">
-        <div class="bar hp"><div id="hp-ghost" class="ghost"></div><div id="hp-fill" class="fill"></div><span id="hp-text"></span></div>
-        <div class="xp-row"><div id="lvl">1</div><div class="bar xp"><div id="xp-fill" class="fill"></div></div></div>
-        <div class="meta-row"><div id="sword-name">Iron Sword</div><div id="gold"><i></i><span id="gold-n">0</span></div></div>
+        <div class="bar hp">
+          <div id="hp-ghost" class="ghost"></div>
+          <div id="hp-fill" class="fill"></div>
+          <span id="hp-text"></span>
+        </div>
+        <div class="xp-row">
+          <div id="lvl">1</div>
+          <div class="bar xp"><div id="xp-fill" class="fill"></div></div>
+        </div>
+        <div class="meta-row">
+          <div id="sword-name">Iron Sword</div>
+          <div id="gold"><i></i><span id="gold-n">0</span></div>
+        </div>
       </div>
 
       <div id="quest">
@@ -227,10 +557,16 @@
         <div id="quest-side" class="hidden"></div>
       </div>
 
-      <div id="compass" class="hidden"><div id="compass-strip"></div><div class="compass-needle"></div></div>
+      <div id="compass" class="hidden">
+        <div id="compass-strip"></div>
+        <div class="compass-needle"></div>
+      </div>
       <div id="boss" class="hidden">
         <div id="boss-name"></div>
-        <div class="bar boss"><div id="boss-ghost" class="ghost"></div><div id="boss-fill" class="fill"></div></div>
+        <div class="bar boss">
+          <div id="boss-ghost" class="ghost"></div>
+          <div id="boss-fill" class="fill"></div>
+        </div>
       </div>
 
       <div id="prompt" class="hidden"></div>
@@ -241,18 +577,66 @@
       </div>
 
       <div id="abilities">
-        <div class="slot charge-slot"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20 L15 9 M13 7 l4 -4 l4 4 l-4 4 Z M6 14 l4 4 M3 21 l2 -2"/></svg></div><kbd>Hold LMB</kbd><span>Whirlwind</span></div>
-        <div class="slot" style="--c:#ff8a2a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 C14 7 19 8 17 14 C16 18 13 20 12 22 C11 20 7 18 7 14 C7 10 11 9 12 2 Z"/></svg></div><div class="cd"></div><kbd>1</kbd><span>Ember Bolt</span></div>
-        <div class="slot" style="--c:#ffc04a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 L12 15 M8 11 L12 15 L16 11 M4 21 L20 21 M6 18 L9 20 M18 18 L15 20"/></svg></div><div class="cd"></div><kbd>2</kbd><span>Leap Slam</span></div>
-        <div class="slot" style="--c:#ff5a2a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 12 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M12 2 v4 M12 18 v4 M2 12 h4 M18 12 h4 M5 5 l3 3 M16 16 l3 3 M5 19 l3 -3 M16 8 l3 -3"/></svg></div><div class="cd"></div><kbd>3</kbd><span>Flame Nova</span></div>
-        <div class="slot potion-slot" style="--c:#ff5a4a"><div class="ico"><svg viewBox="0 0 24 24"><path d="M10 2 h4 M10.5 2 v5 C6 8.5 5 12 5 14.5 C5 18.5 8 21.5 12 21.5 C16 21.5 19 18.5 19 14.5 C19 12 18 8.5 13.5 7 V2 M6 13.5 C9 12 15 15 18 13"/></svg></div><div class="cd"></div><kbd>4</kbd><span>Potion</span><b id="potion-n">3</b></div>
-        <div class="slot shield-slot"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 16 16 20 12 22 C8 20 4 16 4 11 V5 Z"/></svg></div><kbd>RMB</kbd><span>Block</span></div>
+        <div class="slot charge-slot">
+          <div class="ico">
+            <svg viewBox="0 0 24 24"><path d="M4 20 L15 9 M13 7 l4 -4 l4 4 l-4 4 Z M6 14 l4 4 M3 21 l2 -2" /></svg>
+          </div>
+          <kbd>Hold LMB</kbd><span>Whirlwind</span>
+        </div>
+        <div class="slot" style="--c: #ff8a2a">
+          <div class="ico">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2 C14 7 19 8 17 14 C16 18 13 20 12 22 C11 20 7 18 7 14 C7 10 11 9 12 2 Z" />
+            </svg>
+          </div>
+          <div class="cd"></div>
+          <kbd>1</kbd><span>Ember Bolt</span>
+        </div>
+        <div class="slot" style="--c: #ffc04a">
+          <div class="ico">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3 L12 15 M8 11 L12 15 L16 11 M4 21 L20 21 M6 18 L9 20 M18 18 L15 20" />
+            </svg>
+          </div>
+          <div class="cd"></div>
+          <kbd>2</kbd><span>Leap Slam</span>
+        </div>
+        <div class="slot" style="--c: #ff5a2a">
+          <div class="ico">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 12 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M12 2 v4 M12 18 v4 M2 12 h4 M18 12 h4 M5 5 l3 3 M16 16 l3 3 M5 19 l3 -3 M16 8 l3 -3"
+              />
+            </svg>
+          </div>
+          <div class="cd"></div>
+          <kbd>3</kbd><span>Flame Nova</span>
+        </div>
+        <div class="slot potion-slot" style="--c: #ff5a4a">
+          <div class="ico">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M10 2 h4 M10.5 2 v5 C6 8.5 5 12 5 14.5 C5 18.5 8 21.5 12 21.5 C16 21.5 19 18.5 19 14.5 C19 12 18 8.5 13.5 7 V2 M6 13.5 C9 12 15 15 18 13"
+              />
+            </svg>
+          </div>
+          <div class="cd"></div>
+          <kbd>4</kbd><span>Potion</span><b id="potion-n">3</b>
+        </div>
+        <div class="slot shield-slot">
+          <div class="ico">
+            <svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 16 16 20 12 22 C8 20 4 16 4 11 V5 Z" /></svg>
+          </div>
+          <kbd>RMB</kbd><span>Block</span>
+        </div>
       </div>
       <div id="charge" class="hidden"><div id="charge-fill"></div></div>
       <div id="combo"><span id="combo-n">0</span><small>hits</small></div>
 
       <div id="controls">
-        <b>WASD</b> move · <b>Click</b> combo · <b>Hold click</b> charge · <b>Right-click</b> shield (tap to parry) · <b>Q</b> dodge · <b>Middle-click / T</b> lock on · <b>1 2 3</b> abilities · <b>4</b> potion · <b>M</b> map · <b>N</b> music · <b>Shift</b> sprint · <b>E</b> interact · <b>?</b> hide
+        <b>WASD</b> move · <b>Click</b> combo · <b>Hold click</b> charge · <b>Right-click</b> shield (tap to parry) ·
+        <b>Q</b> dodge · <b>Middle-click / T</b> lock on · <b>1 2 3</b> abilities · <b>4</b> potion · <b>M</b> map ·
+        <b>N</b> music · <b>Shift</b> sprint · <b>E</b> interact · <b>?</b> hide
         <span class="controls-mini"><b>?</b> controls</span>
       </div>
     </div>
@@ -261,15 +645,37 @@
       <div class="map-frame">
         <div class="map-title"><span>The Emberfall Valley</span></div>
         <div class="map-wrap">
-          <div class="map-inner"><canvas id="map-canvas"></canvas><canvas id="map-fog"></canvas><div id="map-pins"></div></div>
+          <div class="map-inner">
+            <canvas id="map-canvas"></canvas><canvas id="map-fog"></canvas>
+            <div id="map-pins"></div>
+          </div>
           <svg class="map-rose" viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="30" fill="none" stroke="#5a3a14" stroke-width="1" opacity="0.6"/>
-            <circle cx="50" cy="50" r="26" fill="none" stroke="#5a3a14" stroke-width="0.6" stroke-dasharray="1.5 2.5" opacity="0.6"/>
-            <path d="M50 8 L56 50 L50 92 L44 50 Z" fill="#6a4418" opacity="0.85"/>
-            <path d="M8 50 L50 45 L92 50 L50 55 Z" fill="#6a4418" opacity="0.55"/>
-            <path d="M50 8 L56 50 L50 50 Z" fill="#a8321e"/>
-            <circle cx="50" cy="50" r="3.2" fill="#e8d4a4" stroke="#5a3a14"/>
-            <text x="50" y="6" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="bold" fill="#5a3a14">N</text>
+            <circle cx="50" cy="50" r="30" fill="none" stroke="#5a3a14" stroke-width="1" opacity="0.6" />
+            <circle
+              cx="50"
+              cy="50"
+              r="26"
+              fill="none"
+              stroke="#5a3a14"
+              stroke-width="0.6"
+              stroke-dasharray="1.5 2.5"
+              opacity="0.6"
+            />
+            <path d="M50 8 L56 50 L50 92 L44 50 Z" fill="#6a4418" opacity="0.85" />
+            <path d="M8 50 L50 45 L92 50 L50 55 Z" fill="#6a4418" opacity="0.55" />
+            <path d="M50 8 L56 50 L50 50 Z" fill="#a8321e" />
+            <circle cx="50" cy="50" r="3.2" fill="#e8d4a4" stroke="#5a3a14" />
+            <text
+              x="50"
+              y="6"
+              text-anchor="middle"
+              font-family="Georgia, serif"
+              font-size="11"
+              font-weight="bold"
+              fill="#5a3a14"
+            >
+              N
+            </text>
           </svg>
         </div>
         <div id="map-hint"></div>
@@ -279,23 +685,34 @@
     <div id="pause" class="hidden"></div>
     <div id="shop" class="hidden">
       <div class="shop-card">
-        <div class="shop-head"><span id="shop-name">Merchant</span><span class="shop-purse"><i></i><b id="shop-gold">0</b></span></div>
+        <div class="shop-head">
+          <span id="shop-name">Merchant</span><span class="shop-purse"><i></i><b id="shop-gold">0</b></span>
+        </div>
         <div id="shop-list"></div>
         <div class="shop-hint">Click or press <span id="shop-keys">1–8</span> to buy · E / Esc to leave</div>
         <button id="shop-close">✕</button>
       </div>
     </div>
     <div id="lock-reticle" class="hidden"><i></i><i></i><i></i><i></i></div>
-    <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
+    <div id="banner">
+      <div id="banner-title"></div>
+      <div id="banner-sub"></div>
+    </div>
     <div id="callout"></div>
     <div id="toasts"></div>
     <div id="tip"></div>
-    <div id="death"><div>You have fallen</div><small>Returning to Emberfall…</small></div>
+    <div id="death">
+      <div>You have fallen</div>
+      <small>Returning to Emberfall…</small>
+    </div>
     <div id="fade"></div>
     <div id="victory" class="hidden">
       <div class="card">
         <h1>Emberfall is saved</h1>
-        <p>The Stone Warden has fallen and the keep is quiet again.<br />But word has come from Millbrook, far to the south. Open the map (M) and follow the road.</p>
+        <p>
+          The Stone Warden has fallen and the keep is quiet again.<br />But word has come from Millbrook, far to the
+          south. Open the map (M) and follow the road.
+        </p>
         <button id="victory-close">Continue</button>
       </div>
     </div>
@@ -306,9 +723,9 @@
         <h1>Emberfall</h1>
         <p class="tag">A small sword-and-sunset adventure</p>
         <div class="keys">
-          <span><b>WASD</b> Move</span><span><b>Mouse</b> Look</span>
-          <span><b>Left click</b> 6-hit combo</span><span><b>Hold click</b> Charge a whirlwind</span>
-          <span><b>Right click</b> Shield · parry</span><span><b>Q / Ctrl</b> Dodge roll</span><span><b>Middle / T</b> Lock on</span>
+          <span><b>WASD</b> Move</span><span><b>Mouse</b> Look</span> <span><b>Left click</b> 6-hit combo</span
+          ><span><b>Hold click</b> Charge a whirlwind</span> <span><b>Right click</b> Shield · parry</span
+          ><span><b>Q / Ctrl</b> Dodge roll</span><span><b>Middle / T</b> Lock on</span>
           <span><b>1 · 2 · 3</b> Bolt · Leap · Nova</span><span><b>Sprint + click</b> Dash strike</span>
           <span><b>Space</b> Jump · click to plunge</span><span><b>Shift</b> Sprint</span>
           <span><b>E</b> Talk / interact / ride</span><span><b>4 / H</b> Drink a potion</span>

@@ -3,7 +3,13 @@ import type { Player } from '../actors/player';
 import type { Enemy } from '../actors/enemies';
 import type { Npc } from '../actors/npcs';
 
-export interface HitInfo { damage: number; dir: THREE.Vector3; knock: number; crit: boolean; heavy: boolean }
+export interface HitInfo {
+  damage: number;
+  dir: THREE.Vector3;
+  knock: number;
+  crit: boolean;
+  heavy: boolean;
+}
 
 /** Anything the sword can hit. */
 export interface Hittable {

@@ -9,7 +9,14 @@ export const LAKE = { x: 92, z: 45, r: 26 };
 export const FOREST_S = { x: -92, z: 122, r: 34 }; // Bramblewood, between town and the bandits
 export const PINES_W = { x: -212, z: 46, r: 40 }; // the dark pines of the western moor
 /** Places where buildings and set pieces stand: trees and rocks keep out. */
-export const KEEP_CLEAR = (): { x: number; z: number; r: number }[] => [HAMLET, BANDITS, GRAVEYARD, CHAPEL, RUINS, STONES];
+export const KEEP_CLEAR = (): { x: number; z: number; r: number }[] => [
+  HAMLET,
+  BANDITS,
+  GRAVEYARD,
+  CHAPEL,
+  RUINS,
+  STONES,
+];
 /** Small spots where props lie flat on the ground (a picnic blanket, a bedroll): the grass is baked out there. Filled before buildGrass(). */
 export const GRASS_CLEAR: { x: number; z: number; r: number }[] = [];
 export const CAMP = { x: 9, z: 6 }; // Captain Brann's camp on the north road
@@ -93,10 +100,16 @@ export function heightAt(x: number, z: number) {
   );
   h *= flat;
   // rolling heath to the east, raised moor around the old watch
-  h += smoothstep(150, 230, x) * fbm(x * 0.02 - 4, z * 0.02 + 2) * 6 * smoothstep(STONES.r, STONES.r + 30, Math.hypot(x - STONES.x, z - STONES.z));
+  h +=
+    smoothstep(150, 230, x) *
+    fbm(x * 0.02 - 4, z * 0.02 + 2) *
+    6 *
+    smoothstep(STONES.r, STONES.r + 30, Math.hypot(x - STONES.x, z - STONES.z));
   // Gloamfen: low, waterlogged ground broken into shallow black pools (the graveyard stays dry)
   const dm = Math.hypot(x - MARSH.x, z - MARSH.z);
-  const fen = (1 - smoothstep(MARSH.r * 0.55, MARSH.r * 1.15, dm)) * smoothstep(GRAVEYARD.r, GRAVEYARD.r + 8, Math.hypot(x - GRAVEYARD.x, z - GRAVEYARD.z));
+  const fen =
+    (1 - smoothstep(MARSH.r * 0.55, MARSH.r * 1.15, dm)) *
+    smoothstep(GRAVEYARD.r, GRAVEYARD.r + 8, Math.hypot(x - GRAVEYARD.x, z - GRAVEYARD.z));
   if (fen > 0) {
     const pools = fbm(x * 0.045 + 21, z * 0.045 - 8, 3);
     const chapel = smoothstep(CHAPEL.r, CHAPEL.r + 8, Math.hypot(x - CHAPEL.x, z - CHAPEL.z));
@@ -105,7 +118,10 @@ export function heightAt(x: number, z: number) {
   const r = Math.hypot(x, z);
   const R = edgeRadius(x, z);
   // mountains ring the map, but open into a valley around the castle
-  h += smoothstep(R - 62, R, r) * (30 + fbm(x * 0.03, z * 0.03) * 22) * smoothstep(CASTLE.half + 6, CASTLE.half + 34, distCastle(x, z));
+  h +=
+    smoothstep(R - 62, R, r) *
+    (30 + fbm(x * 0.03, z * 0.03) * 22) *
+    smoothstep(CASTLE.half + 6, CASTLE.half + 34, distCastle(x, z));
   // behind the keep the cliffs rise straight up, so its back wall stands against rock, not in it
   h += smoothstep(CASTLE.z - CASTLE.half - 8, CASTLE.z - CASTLE.half - 40, z) * smoothstep(60, 20, Math.abs(x)) * 20;
   return lakeShore(x, z, h);
@@ -135,7 +151,19 @@ function lakeShore(x: number, z: number, h0: number) {
   return W + bed + (land - (W + bed)) * smoothstep(-1, 2.5, s);
 }
 
-export type Zone = 'city' | 'castle' | 'forestW' | 'forestE' | 'lake' | 'fields' | 'hamlet' | 'bandits' | 'marsh' | 'graveyard' | 'ruins' | 'stones';
+export type Zone =
+  | 'city'
+  | 'castle'
+  | 'forestW'
+  | 'forestE'
+  | 'lake'
+  | 'fields'
+  | 'hamlet'
+  | 'bandits'
+  | 'marsh'
+  | 'graveyard'
+  | 'ruins'
+  | 'stones';
 export const ZONE_NAMES: Record<Zone, [string, string]> = {
   city: ['Emberfall', 'A town at the edge of the wilds'],
   castle: ['Ravenhold Keep', 'Its stones remember the war'],

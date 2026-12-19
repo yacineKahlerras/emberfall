@@ -16,12 +16,19 @@ let purse: { pos: THREE.Vector3; gold: number } | null = null;
 let wasAlive = true;
 
 const g = new THREE.Group();
-const bag = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10).scale(1, 0.85, 1), new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.8 }));
-const coins = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.2, 0.6), toneMapped: false }));
+const bag = new THREE.Mesh(
+  new THREE.SphereGeometry(0.28, 12, 10).scale(1, 0.85, 1),
+  new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.8 }),
+);
+const coins = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12),
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.2, 0.6), toneMapped: false }),
+);
 // beam fades out towards the sky
 const fadeTex = (() => {
   const c = document.createElement('canvas');
-  c.width = 4; c.height = 128;
+  c.width = 4;
+  c.height = 128;
   const x = c.getContext('2d')!;
   const grd = x.createLinearGradient(0, 0, 0, 128);
   grd.addColorStop(0, '#000');
@@ -34,7 +41,16 @@ const fadeTex = (() => {
 })();
 const beam = new THREE.Mesh(
   new THREE.CylinderGeometry(0.35, 0.6, 22, 16, 1, true).translate(0, 11, 0),
-  new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 0.35), alphaMap: fadeTex, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }),
+  new THREE.MeshBasicMaterial({
+    color: new THREE.Color(1.6, 1.1, 0.35),
+    alphaMap: fadeTex,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  }),
 );
 bag.position.y = 0.25;
 coins.position.set(0.32, 0.03, 0.12);
@@ -75,9 +91,13 @@ export function updatePurse(dt: number) {
 export const pursePos = () => purse?.pos ?? null;
 
 /** For the save: a purse still lying where you fell survives a reload. */
-export const purseSave = () => (purse ? { x: purse.pos.x, y: purse.pos.y, z: purse.pos.z, gold: purse.gold } : undefined);
+export const purseSave = () =>
+  purse ? { x: purse.pos.x, y: purse.pos.y, z: purse.pos.z, gold: purse.gold } : undefined;
 export function purseLoad(d: { x: number; y: number; z: number; gold: number } | undefined) {
-  purse = d && d.gold > 0 && [d.x, d.y, d.z].every(Number.isFinite) ? { pos: new THREE.Vector3(d.x, d.y, d.z), gold: d.gold } : null;
+  purse =
+    d && d.gold > 0 && [d.x, d.y, d.z].every(Number.isFinite)
+      ? { pos: new THREE.Vector3(d.x, d.y, d.z), gold: d.gold }
+      : null;
   g.visible = !!purse;
   if (purse) g.position.copy(purse.pos);
   wasAlive = true;

@@ -21,7 +21,21 @@ const slots = [...$('abilities').children] as HTMLElement[];
 /** Seconds of calm before the HUD fades. Pause menu can set 0 to keep it always on. */
 export const hudFade = { after: 6, enabled: true };
 
-const WAKE_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyR', 'KeyX', 'KeyV', 'KeyH', 'KeyQ', 'Tab', 'KeyM', 'Escape', 'KeyT'];
+const WAKE_KEYS = [
+  'Digit1',
+  'Digit2',
+  'Digit3',
+  'Digit4',
+  'KeyR',
+  'KeyX',
+  'KeyV',
+  'KeyH',
+  'KeyQ',
+  'Tab',
+  'KeyM',
+  'Escape',
+  'KeyT',
+];
 let calmT = 0;
 let calm = false;
 let lastWake = 0;
@@ -34,12 +48,23 @@ function fighting() {
 
 function updateCalm(raw: number) {
   let wake = game.mode !== 'play' || !game.player.alive || game.player.charge > 0 || game.player.blocking;
-  if (!wake) for (const k of WAKE_KEYS) if (input.pressed(k)) { wake = true; break; }
-  if (hudWake.t !== lastWake) { lastWake = hudWake.t; wake = true; }
+  if (!wake)
+    for (const k of WAKE_KEYS)
+      if (input.pressed(k)) {
+        wake = true;
+        break;
+      }
+  if (hudWake.t !== lastWake) {
+    lastWake = hudWake.t;
+    wake = true;
+  }
   if (!wake && fighting()) wake = true;
   calmT = wake ? 0 : calmT + raw;
   const c = hudFade.enabled && hudFade.after > 0 && calmT > hudFade.after;
-  if (c !== calm) { calm = c; hud.classList.toggle('calm', c); }
+  if (c !== calm) {
+    calm = c;
+    hud.classList.toggle('calm', c);
+  }
 }
 
 // ---------- ability cooldowns: seconds left, a ring when ready ----------
@@ -56,15 +81,23 @@ let locked: boolean | null = null;
 function updateCooldowns() {
   const p = game.player;
   const lock = !p.alive || p.held || ride.on;
-  if (lock !== locked) { locked = lock; for (const s of slots) if (!s.classList.contains('potion-slot')) s.classList.toggle('locked', lock); }
+  if (lock !== locked) {
+    locked = lock;
+    for (const s of slots) if (!s.classList.contains('potion-slot')) s.classList.toggle('locked', lock);
+  }
   for (let i = 0; i < 3; i++) {
     const c = p.cooldowns[i];
     const t = c <= 0 ? '' : c < 1 ? c.toFixed(1) : String(Math.ceil(c));
-    if (t !== numTxt[i]) { numTxt[i] = t; nums[i].textContent = t; }
+    if (t !== numTxt[i]) {
+      numTxt[i] = t;
+      nums[i].textContent = t;
+    }
     // only a cooldown that ran out on its own rings (not a respawn reset)
     if (prevCd[i] > 0 && prevCd[i] < 0.3 && c <= 0 && game.mode === 'play') {
       const s = slots[i + 1];
-      s.classList.remove('ding'); void s.offsetWidth; s.classList.add('ding');
+      s.classList.remove('ding');
+      void s.offsetWidth;
+      s.classList.add('ding');
       sfx.ready(i);
     }
     prevCd[i] = c;
@@ -73,7 +106,9 @@ function updateCooldowns() {
 
 // ---------- the interact prompt, floating over its target ----------
 const _v = new THREE.Vector3();
-let px = -1, py = -1, anchored = false;
+let px = -1,
+  py = -1,
+  anchored = false;
 const LIFT: Record<string, number> = { talk: 2.35, horse: 2.4, pray: 1.6, read: 1.5, stairs: 1.6 };
 
 function updatePrompt(raw: number) {
@@ -83,7 +118,8 @@ function updatePrompt(raw: number) {
     _v.set(pos.x, pos.y + (LIFT[promptState.kind] ?? 1.1), pos.z).project(camera);
     if (_v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1) {
       on = true;
-      const W = innerWidth, H = innerHeight;
+      const W = innerWidth,
+        H = innerHeight;
       const tx = Math.min(W - 140, Math.max(140, (_v.x * 0.5 + 0.5) * W));
       // stay out of the banner's lane: the prompt (anchored by its bottom edge) sits below it
       const lanes = ui.lanes();
@@ -101,7 +137,10 @@ function updatePrompt(raw: number) {
   if (on !== anchored) {
     anchored = on;
     promptEl.classList.toggle('world', on);
-    if (!on) { promptEl.style.transform = ''; px = py = -1; }
+    if (!on) {
+      promptEl.style.transform = '';
+      px = py = -1;
+    }
   }
 }
 

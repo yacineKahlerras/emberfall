@@ -17,8 +17,26 @@ import { progress, spendGold, addPotion, upgradeFlask } from './progress';
 import { MAP_SPAN, FOG_N, revealed, paintMask, fogVersion, updateFog } from './fog';
 import { updateHud } from './hud';
 import {
-  heightAt, roadDistance, edgeRadius, ZONE_NAMES, type Zone, CITY, CASTLE, LAKE, FOREST_W, FOREST_E, FOREST_S, PINES_W,
-  MARSH, MARSH_WATER, HAMLET, BANDITS, GRAVEYARD, RUINS, STONES, distCastle,
+  heightAt,
+  roadDistance,
+  edgeRadius,
+  ZONE_NAMES,
+  type Zone,
+  CITY,
+  CASTLE,
+  LAKE,
+  FOREST_W,
+  FOREST_E,
+  FOREST_S,
+  PINES_W,
+  MARSH,
+  MARSH_WATER,
+  HAMLET,
+  BANDITS,
+  GRAVEYARD,
+  RUINS,
+  STONES,
+  distCastle,
 } from '../world/layout';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -26,7 +44,13 @@ const $ = (id: string) => document.getElementById(id)!;
 // ======================================================================
 // Places: what the compass and the map know about
 // ======================================================================
-export interface Place { name: string; zone?: Zone; x: number; z: number; kind: 'town' | 'danger' | 'boss' | 'shop' | 'quest' | 'poi' }
+export interface Place {
+  name: string;
+  zone?: Zone;
+  x: number;
+  z: number;
+  kind: 'town' | 'danger' | 'boss' | 'shop' | 'quest' | 'poi';
+}
 export const places: Place[] = [
   { name: 'Emberfall', zone: 'city', x: CITY.x, z: CITY.z, kind: 'town' },
   { name: 'Millbrook', zone: 'hamlet', x: HAMLET.x, z: HAMLET.z, kind: 'town' },
@@ -68,7 +92,16 @@ const HALF_FOV = Math.PI * 0.55;
 const W = 520;
 // bearings are atan2(dx, dz), the camera's convention: S = +z = 0, E = +x = pi/2, N = -z = pi
 const ticks: { el: HTMLElement; a: number }[] = [];
-for (const [label, a] of [['N', Math.PI], ['NE', Math.PI * 0.75], ['E', Math.PI / 2], ['SE', Math.PI / 4], ['S', 0], ['SW', -Math.PI / 4], ['W', -Math.PI / 2], ['NW', -Math.PI * 0.75]] as const) {
+for (const [label, a] of [
+  ['N', Math.PI],
+  ['NE', Math.PI * 0.75],
+  ['E', Math.PI / 2],
+  ['SE', Math.PI / 4],
+  ['S', 0],
+  ['SW', -Math.PI / 4],
+  ['W', -Math.PI / 2],
+  ['NW', -Math.PI * 0.75],
+] as const) {
   const el = document.createElement('div');
   el.className = `ctick${label.length === 1 ? ' major' : ''}`;
   el.textContent = label;
@@ -131,7 +164,13 @@ function updateCompass() {
     const bearing = Math.atan2(x - p.x, z - p.z);
     const sx = stripX(bearing, yaw);
     placeOnStrip(pn.el, bearing, yaw);
-    if (sx != null) caps.push({ i: n - 1, x: sx, text: text ? `${text} · ${Math.round(d)}m` : `${Math.round(d)}m`, prio: prio || -Math.abs(sx - W / 2) });
+    if (sx != null)
+      caps.push({
+        i: n - 1,
+        x: sx,
+        text: text ? `${text} · ${Math.round(d)}m` : `${Math.round(d)}m`,
+        prio: prio || -Math.abs(sx - W / 2),
+      });
   };
   if (questTarget.pos) show(questTarget.pos.x, questTarget.pos.z, 'quest', '', 2000);
   for (const l of lairs) {
@@ -142,7 +181,8 @@ function updateCompass() {
   }
   for (const s of shrines) {
     const d = Math.hypot(s.pos.x - p.x, s.pos.z - p.z);
-    if (s.found ? d < 160 && d > 6 : d < 70) show(s.pos.x, s.pos.z, s.found ? 'shrine' : 'shrine unknown', s.found ? s.name : '');
+    if (s.found ? d < 160 && d > 6 : d < 70)
+      show(s.pos.x, s.pos.z, s.found ? 'shrine' : 'shrine unknown', s.found ? s.name : '');
   }
   for (const pl of places) {
     const d = Math.hypot(pl.x - p.x, pl.z - p.z);
@@ -161,10 +201,11 @@ function updateCompass() {
   const placed: { x: number; w: number }[] = [];
   let extra = 0;
   for (const c of caps) {
-    if (c.prio < 500 && (extra >= 1 || -c.prio > 0.22 * (W / 2) / HALF_FOV)) continue;
+    if (c.prio < 500 && (extra >= 1 || -c.prio > (0.22 * (W / 2)) / HALF_FOV)) continue;
     const w = capWidth(c.text);
     // slide the caption in from the strip's ends, which fade out under the mask
-    const lo = W * 0.12 + w / 2, hi = W * 0.88 - w / 2;
+    const lo = W * 0.12 + w / 2,
+      hi = W * 0.88 - w / 2;
     const x = lo > hi ? W / 2 : Math.min(hi, Math.max(lo, c.x));
     if (placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 6)) continue;
     placed.push({ x, w });
@@ -193,30 +234,38 @@ function bakeMap() {
   mapCanvas.width = mapCanvas.height = N;
   const ctx = mapCanvas.getContext('2d')!;
   const img = ctx.createImageData(N, N);
-  const c = new THREE.Color(), tmp = new THREE.Color();
+  const c = new THREE.Color(),
+    tmp = new THREE.Color();
   const parchment = new THREE.Color(0xe8d6a8);
   const forests = [FOREST_W, FOREST_E, FOREST_S, PINES_W];
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
-      const x = (i / (N - 1) * 2 - 1) * SPAN, z = (j / (N - 1) * 2 - 1) * SPAN;
+      const x = ((i / (N - 1)) * 2 - 1) * SPAN,
+        z = ((j / (N - 1)) * 2 - 1) * SPAN;
       const h = heightAt(x, z);
       // hillshade from the slope toward the north-west light
-      const hx = (heightAt(x + 4, z) - heightAt(x - 4, z)) / 2, hz = (heightAt(x, z + 4) - heightAt(x, z - 4)) / 2;
+      const hx = (heightAt(x + 4, z) - heightAt(x - 4, z)) / 2,
+        hz = (heightAt(x, z + 4) - heightAt(x, z - 4)) / 2;
       const shade = 1 + (-hx - hz) * 0.06;
       c.setHex(0x9bbf6a);
-      const forest = Math.max(...forests.map((f) => 1 - smoothstep(f.r * 0.75, f.r * 1.05, Math.hypot(x - f.x, z - f.z))));
+      const forest = Math.max(
+        ...forests.map((f) => 1 - smoothstep(f.r * 0.75, f.r * 1.05, Math.hypot(x - f.x, z - f.z))),
+      );
       c.lerp(tmp.setHex(0x4c7a3a), forest * 0.85);
       const fen = 1 - smoothstep(MARSH.r * 0.6, MARSH.r * 1.15, Math.hypot(x - MARSH.x, z - MARSH.z));
       c.lerp(tmp.setHex(0x6f7a46), fen * 0.8);
       c.lerp(tmp.setHex(0xa89a88), smoothstep(8, 16, h));
       c.lerp(tmp.setHex(0xf4f1ea), smoothstep(26, 38, h));
-      if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r || (fen > 0.2 && h < MARSH_WATER + 0.05)) c.setHex(fen > 0.2 ? 0x4a6a62 : 0x5a9ab8);
+      if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r || (fen > 0.2 && h < MARSH_WATER + 0.05))
+        c.setHex(fen > 0.2 ? 0x4a6a62 : 0x5a9ab8);
       if (roadDistance(x, z) < 2.6) c.setHex(0xb08a5a);
-      if (Math.hypot(x - CITY.x, z - CITY.z) < CITY.r * 0.6 || distCastle(x, z) < CASTLE.half) c.lerp(tmp.setHex(0x8a7e72), 0.7);
+      if (Math.hypot(x - CITY.x, z - CITY.z) < CITY.r * 0.6 || distCastle(x, z) < CASTLE.half)
+        c.lerp(tmp.setHex(0x8a7e72), 0.7);
       c.multiplyScalar(shade);
       // age it like an old parchment map, darker past the edge of the world
       c.lerp(parchment, 0.28);
-      const r = Math.hypot(x, z), edge = edgeRadius(x, z);
+      const r = Math.hypot(x, z),
+        edge = edgeRadius(x, z);
       c.multiplyScalar(1 - smoothstep(edge - 30, edge + 10, r) * 0.25);
       const k = (j * N + i) * 4;
       img.data[k] = Math.min(255, c.r * 255);
@@ -248,13 +297,15 @@ function paperTexture() {
   g.fillRect(0, 0, FOG_PX, FOG_PX);
   // fibres and blotches, seeded so it looks the same every time
   let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 2600; i++) {
     g.fillStyle = rnd() < 0.5 ? 'rgba(120, 84, 40, 0.07)' : 'rgba(255, 246, 220, 0.08)';
     g.fillRect(rnd() * FOG_PX, rnd() * FOG_PX, 1 + rnd() * 3, 1 + rnd() * 1.5);
   }
   for (let i = 0; i < 26; i++) {
-    const x = rnd() * FOG_PX, y = rnd() * FOG_PX, r = 10 + rnd() * 40;
+    const x = rnd() * FOG_PX,
+      y = rnd() * FOG_PX,
+      r = 10 + rnd() * 40;
     const b = g.createRadialGradient(x, y, 0, x, y, r);
     b.addColorStop(0, 'rgba(140, 100, 50, 0.08)');
     b.addColorStop(1, 'rgba(140, 100, 50, 0)');
@@ -264,7 +315,12 @@ function paperTexture() {
   // faint hatching, as if a cartographer had only sketched the unknown
   g.strokeStyle = 'rgba(110, 76, 36, 0.06)';
   g.lineWidth = 1;
-  for (let i = -FOG_PX; i < FOG_PX * 2; i += 7) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + FOG_PX * 0.5, FOG_PX); g.stroke(); }
+  for (let i = -FOG_PX; i < FOG_PX * 2; i += 7) {
+    g.beginPath();
+    g.moveTo(i, 0);
+    g.lineTo(i + FOG_PX * 0.5, FOG_PX);
+    g.stroke();
+  }
   return c;
 }
 function drawFog() {
@@ -276,7 +332,7 @@ function drawFog() {
   g.drawImage(fogPaper, 0, 0);
   paintMask(fogMask.getContext('2d')!);
   g.globalCompositeOperation = 'destination-out';
-  g.filter = `blur(${FOG_PX / FOG_N * 1.4}px)`;
+  g.filter = `blur(${(FOG_PX / FOG_N) * 1.4}px)`;
   g.imageSmoothingEnabled = true;
   g.drawImage(fogMask, 0, 0, FOG_PX, FOG_PX);
   g.filter = 'none';
@@ -302,11 +358,15 @@ function zoomAt(mx: number, my: number, z: number) {
   view.z = z;
   applyView();
 }
-mapWrap.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  const r = mapWrap.getBoundingClientRect();
-  zoomAt(e.clientX - r.left, e.clientY - r.top, view.z * Math.pow(1.0018, -e.deltaY));
-}, { passive: false });
+mapWrap.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    const r = mapWrap.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, view.z * Math.pow(1.0018, -e.deltaY));
+  },
+  { passive: false },
+);
 let drag: { x: number; y: number; vx: number; vy: number; moved: number } | null = null;
 mapWrap.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
@@ -314,7 +374,8 @@ mapWrap.addEventListener('pointerdown', (e) => {
 });
 addEventListener('pointermove', (e) => {
   if (!drag) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y;
   drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
   if (drag.moved > 4 && view.z > 1.01) {
     mapWrap.classList.add('dragging');
@@ -325,7 +386,10 @@ addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerup', () => {
   // let the click that ends a drag know it was a drag
-  if (drag && drag.moved > 4) { dragged = true; setTimeout(() => (dragged = false), 0); }
+  if (drag && drag.moved > 4) {
+    dragged = true;
+    setTimeout(() => (dragged = false), 0);
+  }
   drag = null;
   mapWrap.classList.remove('dragging');
 });
@@ -346,10 +410,13 @@ function openMap() {
   mapOpen = true;
   game.mode = 'menu';
   mapEl.classList.remove('hidden');
-  mapEl.classList.remove('opening'); void mapEl.offsetWidth; mapEl.classList.add('opening');
+  mapEl.classList.remove('opening');
+  void mapEl.offsetWidth;
+  mapEl.classList.add('opening');
   document.exitPointerLock?.();
   drawFog();
-  view.z = 1; view.x = view.y = 0;
+  view.z = 1;
+  view.x = view.y = 0;
   applyView();
   drawMapPins();
   sfx.open();
@@ -383,21 +450,36 @@ function drawMapPins() {
     const crowded = lairs.some((l) => l.alive() && Math.hypot(l.pos.x - pl.x, l.pos.z - pl.z) < 26);
     add(pl.x, pl.z, `label ${pl.kind}${crowded ? ' above' : ''}`, `<i></i><span>${pl.name}</span>`);
   }
-  const region = (x: number, z: number, cls: string, name: string) => { if (known(x, z, 4)) add(x, z, `label region${cls}`, `<span>${name}</span>`); };
-  for (const [zone, at] of [['forestW', FOREST_W], ['forestE', FOREST_E]] as const) region(at.x, at.z, '', ZONE_NAMES[zone][0]);
+  const region = (x: number, z: number, cls: string, name: string) => {
+    if (known(x, z, 4)) add(x, z, `label region${cls}`, `<span>${name}</span>`);
+  };
+  for (const [zone, at] of [
+    ['forestW', FOREST_W],
+    ['forestE', FOREST_E],
+  ] as const)
+    region(at.x, at.z, '', ZONE_NAMES[zone][0]);
   region(MARSH.x + 18, MARSH.z - 22, '', ZONE_NAMES.marsh[0]);
   region(FOREST_S.x + 6, FOREST_S.z + 16, ' small', 'Bramblewood');
   region(PINES_W.x, PINES_W.z, ' small', 'The Dark Pines');
   for (const l of lairs) if (l.alive() && known(l.pos.x, l.pos.z)) add(l.pos.x, l.pos.z, 'boss', '<i></i>', l.name);
   const danger = nearEnemies();
   const found = [...Array(12).keys()].filter((i) => quest.shards & (1 << i)).length;
-  mapHint.innerHTML = (danger ? '<b class="warn">Enemies are near: you cannot travel now</b>' : 'Click a discovered shrine to travel') + ` · Scroll to zoom, drag to pan · <b>M</b> / <b>Esc</b> close · Ember Shards <b>${found}/12</b>`;
+  mapHint.innerHTML =
+    (danger ? '<b class="warn">Enemies are near: you cannot travel now</b>' : 'Click a discovered shrine to travel') +
+    ` · Scroll to zoom, drag to pan · <b>M</b> / <b>Esc</b> close · Ember Shards <b>${found}/12</b>`;
   for (const s of shrines) {
     if (!s.found && !known(s.pos.x, s.pos.z)) continue;
-    const el = add(s.pos.x, s.pos.z, `shrine${s.found ? '' : ' unknown'}${s.found && danger ? ' blocked' : ''}`, `<i></i><span>${s.found ? s.name : '?'}</span>`);
+    const el = add(
+      s.pos.x,
+      s.pos.z,
+      `shrine${s.found ? '' : ' unknown'}${s.found && danger ? ' blocked' : ''}`,
+      `<i></i><span>${s.found ? s.name : '?'}</span>`,
+    );
     if (s.found && !danger) {
       el.setAttribute('role', 'button');
-      el.addEventListener('click', () => { if (!dragged) travel(s); });
+      el.addEventListener('click', () => {
+        if (!dragged) travel(s);
+      });
     }
   }
   if (questTarget.pos) add(questTarget.pos.x, questTarget.pos.z, 'quest', '<i></i>');
@@ -405,8 +487,12 @@ function drawMapPins() {
   const p = game.player;
   // underground in the barrow: show the player at its door
   const under = inCrypt(p.position.x, p.position.z);
-  const me = add(under ? mausoleumDoor.pos.x : p.position.x, under ? mausoleumDoor.pos.z : p.position.z, 'me',
-    '<b class="cone"></b><em class="ring"></em><i><svg viewBox="0 0 24 24"><path d="M12 2 L20 21 L12 16.5 L4 21 Z"/></svg></i>');
+  const me = add(
+    under ? mausoleumDoor.pos.x : p.position.x,
+    under ? mausoleumDoor.pos.z : p.position.z,
+    'me',
+    '<b class="cone"></b><em class="ring"></em><i><svg viewBox="0 0 24 24"><path d="M12 2 L20 21 L12 16.5 L4 21 Z"/></svg></i>',
+  );
   (me.querySelector('i') as HTMLElement).style.transform = `rotate(${Math.PI - p.yaw}rad)`;
   (me.querySelector('.cone') as HTMLElement).style.transform = `rotate(${Math.PI - game.camYaw}rad)`;
   declutterMap();
@@ -420,7 +506,10 @@ function drawMapPins() {
 function declutterMap() {
   const scale = mapInner.getBoundingClientRect().width / (mapInner.offsetWidth || 1) || 1;
   type Box = { l: number; t: number; r: number; b: number };
-  const box = (e: Element, pad = 0): Box => { const r = e.getBoundingClientRect(); return { l: r.left - pad, t: r.top - pad, r: r.right + pad, b: r.bottom + pad }; };
+  const box = (e: Element, pad = 0): Box => {
+    const r = e.getBoundingClientRect();
+    return { l: r.left - pad, t: r.top - pad, r: r.right + pad, b: r.bottom + pad };
+  };
   const hit = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   const pins = [...mapPins.children] as HTMLElement[];
   // the markers themselves are fixed: the player, lairs, shrines, the quest, the horse, place icons
@@ -430,24 +519,55 @@ function declutterMap() {
     const icon = el.querySelector('i');
     if (icon) taken.push({ b: box(icon, (el.classList.contains('me') ? 4 : 2) * scale), owner: el });
   }
-  const rank = (el: HTMLElement) => el.classList.contains('unknown') ? 4 : el.classList.contains('shrine') ? 0 : el.classList.contains('town') ? 1 : el.classList.contains('region') ? 3 : 2;
+  const rank = (el: HTMLElement) =>
+    el.classList.contains('unknown')
+      ? 4
+      : el.classList.contains('shrine')
+        ? 0
+        : el.classList.contains('town')
+          ? 1
+          : el.classList.contains('region')
+            ? 3
+            : 2;
   const labels = pins.filter((el) => el.querySelector('span')).sort((a, b) => rank(a) - rank(b));
   for (const el of labels) {
     const span = el.querySelector('span') as HTMLElement;
     span.classList.remove('crowded');
     const ownIcon = el.querySelector('i');
     const sr = span.getBoundingClientRect();
-    const h = sr.height / scale, w = sr.width / scale;
+    const h = sr.height / scale,
+      w = sr.width / scale;
     const up = h + (ownIcon ? 22 : 8);
     // beside the marker (level with its icon) when above and below are both taken
-    const side = w / 2 + 16, level = ownIcon ? -h - 2 : 0;
+    const side = w / 2 + 16,
+      level = ownIcon ? -h - 2 : 0;
     let ok = false;
-    for (const [dx, dy] of [[0, 0], [0, 7], [0, h * 0.6], [side, level], [-side, level], [0, h * 1.2], [0, -up], [side + 12, level], [-side - 12, level], [0, h * 1.9], [0, -up - h * 0.7], [0, h * 2.6]]) {
+    for (const [dx, dy] of [
+      [0, 0],
+      [0, 7],
+      [0, h * 0.6],
+      [side, level],
+      [-side, level],
+      [0, h * 1.2],
+      [0, -up],
+      [side + 12, level],
+      [-side - 12, level],
+      [0, h * 1.9],
+      [0, -up - h * 0.7],
+      [0, h * 2.6],
+    ]) {
       span.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
       const b = box(span);
-      if (!taken.some((t) => t.owner !== el && hit(t.b, b))) { taken.push({ b, owner: el }); ok = true; break; }
+      if (!taken.some((t) => t.owner !== el && hit(t.b, b))) {
+        taken.push({ b, owner: el });
+        ok = true;
+        break;
+      }
     }
-    if (!ok) { span.style.transform = ''; span.classList.add('crowded'); }
+    if (!ok) {
+      span.style.transform = '';
+      span.classList.add('crowded');
+    }
   }
 }
 
@@ -472,60 +592,104 @@ const shopGold = $('shop-gold');
 let shopOpen = false;
 // what has been bought lives in gearState (the knight's model reads it to show the gear)
 export { bought };
-const popcount = (n: number) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+const popcount = (n: number) => {
+  let c = 0;
+  for (; n; n &= n - 1) c++;
+  return c;
+};
 gearHooks.shards = () => popcount(quest.shards);
 gearHooks.emberlings = () => popcount(quest.secrets);
-interface Ware { name: string; desc: string; price: () => number; can: () => string | null; buy: () => void; earn?: () => number }
+interface Ware {
+  name: string;
+  desc: string;
+  price: () => number;
+  can: () => string | null;
+  buy: () => void;
+  earn?: () => number;
+}
 const WARES: Ware[] = [
   {
-    name: 'Healing Potion', desc: 'Refills one charge of your flask.',
+    name: 'Healing Potion',
+    desc: 'Refills one charge of your flask.',
     price: () => 25,
-    can: () => progress.potions >= progress.maxPotions ? 'Flask is full' : null,
-    buy: () => { addPotion(1); },
+    can: () => (progress.potions >= progress.maxPotions ? 'Flask is full' : null),
+    buy: () => {
+      addPotion(1);
+    },
   },
   {
-    name: 'Larger Flask', desc: 'One more potion charge, filled to the brim.',
+    name: 'Larger Flask',
+    desc: 'One more potion charge, filled to the brim.',
     price: () => 120 + (progress.maxPotions - 3) * 80,
-    can: () => progress.maxPotions >= 7 ? 'Sold out' : null,
+    can: () => (progress.maxPotions >= 7 ? 'Sold out' : null),
     buy: () => upgradeFlask(),
   },
   {
-    name: 'Whetstone', desc: 'Hone your blade: +12% damage.',
+    name: 'Whetstone',
+    desc: 'Hone your blade: +12% damage.',
     price: () => [90, 200, 380, 600][bought.edge] ?? 0,
-    can: () => bought.edge >= 4 ? 'Sold out' : null,
-    buy: () => { bought.edge++; game.player.damageMult *= 1.12; ui.honed(bought.edge); },
+    can: () => (bought.edge >= 4 ? 'Sold out' : null),
+    buy: () => {
+      bought.edge++;
+      game.player.damageMult *= 1.12;
+      ui.honed(bought.edge);
+    },
   },
   {
-    get name() { return ['Padded Gambeson', 'Blued Steel Plate', 'Gilded Plate'][Math.min(bought.armor, 2)]; }, desc: 'Better armor: +20 max health, and it shows.',
+    get name() {
+      return ['Padded Gambeson', 'Blued Steel Plate', 'Gilded Plate'][Math.min(bought.armor, 2)];
+    },
+    desc: 'Better armor: +20 max health, and it shows.',
     price: () => [110, 240, 420][bought.armor] ?? 0,
-    can: () => bought.armor >= 3 ? 'Sold out' : null,
-    buy: () => { bought.armor++; game.player.maxHp += 20; game.player.heal(20); game.player.armorTier(bought.armor); },
+    can: () => (bought.armor >= 3 ? 'Sold out' : null),
+    buy: () => {
+      bought.armor++;
+      game.player.maxHp += 20;
+      game.player.heal(20);
+      game.player.armorTier(bought.armor);
+    },
   },
   {
-    name: 'Ember-forged Pauldrons', desc: 'Blackened plate quenched in ember-coal: take 10% less damage.',
+    name: 'Ember-forged Pauldrons',
+    desc: 'Blackened plate quenched in ember-coal: take 10% less damage.',
     price: () => 340,
-    can: () => bought.pauldrons >= 1 ? 'Sold out' : null,
-    buy: () => { bought.pauldrons = 1; },
+    can: () => (bought.pauldrons >= 1 ? 'Sold out' : null),
+    buy: () => {
+      bought.pauldrons = 1;
+    },
   },
   {
-    name: "Warden's Cloak", desc: 'Crimson, gold-hemmed: out of a fight, wounds knit twice as fast.',
+    name: "Warden's Cloak",
+    desc: 'Crimson, gold-hemmed: out of a fight, wounds knit twice as fast.',
     price: () => 220,
-    can: () => bought.cloak >= 1 ? 'Sold out' : null,
-    buy: () => { bought.cloak = 1; },
+    can: () => (bought.cloak >= 1 ? 'Sold out' : null),
+    buy: () => {
+      bought.cloak = 1;
+    },
   },
   {
-    name: 'Ember Charm', desc: 'Spells recharge 20% faster.',
+    name: 'Ember Charm',
+    desc: 'Spells recharge 20% faster.',
     price: () => 260,
-    can: () => bought.charm >= 1 ? 'Sold out' : null,
-    buy: () => { bought.charm++; game.player.cdMult *= 0.8; },
+    can: () => (bought.charm >= 1 ? 'Sold out' : null),
+    buy: () => {
+      bought.charm++;
+      game.player.cdMult *= 0.8;
+    },
   },
   {
     name: 'Sell your catch',
-    get desc() { return fishing.catch.count ? `${fishing.catch.count} fish in the creel` : 'Bring fish from Mirrormere or Gloamfen.'; },
+    get desc() {
+      return fishing.catch.count
+        ? `${fishing.catch.count} fish in the creel`
+        : 'Bring fish from Mirrormere or Gloamfen.';
+    },
     price: () => 0,
     earn: () => fishing.catch.value,
-    can: () => fishing.catch.count ? null : 'No fish',
-    buy: () => { sellCatch(); },
+    can: () => (fishing.catch.count ? null : 'No fish'),
+    buy: () => {
+      sellCatch();
+    },
   },
 ];
 
@@ -537,7 +701,9 @@ export function openShop(name: string) {
   justOpened = true;
   game.mode = 'menu';
   shopEl.classList.remove('hidden');
-  shopEl.classList.remove('opening'); void shopEl.offsetWidth; shopEl.classList.add('opening');
+  shopEl.classList.remove('opening');
+  void shopEl.offsetWidth;
+  shopEl.classList.add('opening');
   document.exitPointerLock?.();
   drawShop();
   sfx.open();
@@ -566,8 +732,17 @@ function drawShop() {
 }
 function buy(i: number) {
   const w = WARES[i];
-  if (!w || w.can()) { if (w) sfx.error(); return; }
-  if (!spendGold(w.price())) { sfx.error(); shopEl.classList.remove('shake'); void shopEl.offsetWidth; shopEl.classList.add('shake'); return; }
+  if (!w || w.can()) {
+    if (w) sfx.error();
+    return;
+  }
+  if (!spendGold(w.price())) {
+    sfx.error();
+    shopEl.classList.remove('shake');
+    void shopEl.offsetWidth;
+    shopEl.classList.add('shake');
+    return;
+  }
   w.buy();
   sfx.shop();
   damageNumber(game.player.position.clone().add(new THREE.Vector3(0, 2.3, 0)), w.name, 'gold');
@@ -598,7 +773,12 @@ export function updateMenus(raw: number) {
       travelTo = null;
       onTravel?.();
     }
-    if (travelT > 1.2) { ui.fade(false); travelT = -1; game.mode = 'play'; fx.heal(p.position); }
+    if (travelT > 1.2) {
+      ui.fade(false);
+      travelT = -1;
+      game.mode = 'play';
+      fx.heal(p.position);
+    }
     return;
   }
   if (mapOpen) {
@@ -606,7 +786,10 @@ export function updateMenus(raw: number) {
     return;
   }
   if (shopOpen) {
-    if (justOpened) { justOpened = false; return; }
+    if (justOpened) {
+      justOpened = false;
+      return;
+    }
     for (let i = 0; i < WARES.length; i++) if (input.pressed(`Digit${i + 1}`)) buy(i);
     if (input.pressed('Escape') || input.pressed('KeyE') || input.pressed('Tab')) closeShop();
     return;
@@ -614,7 +797,9 @@ export function updateMenus(raw: number) {
   if (game.mode === 'play' && p.alive && (input.pressed('KeyM') || input.pressed('Tab'))) openMap();
 }
 let onTravel: (() => void) | null = null;
-export function setTravelHandler(fn: () => void) { onTravel = fn; }
+export function setTravelHandler(fn: () => void) {
+  onTravel = fn;
+}
 export const menuOpen = () => mapOpen || shopOpen;
 
 $('map-close').addEventListener('click', () => closeMap());

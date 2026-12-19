@@ -14,7 +14,9 @@ function bootManifest(): Plugin {
   return {
     name: 'emberfall-boot-manifest',
     apply: 'build',
-    configResolved(c) { base = c.base; },
+    configResolved(c) {
+      base = c.base;
+    },
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
@@ -26,11 +28,20 @@ function bootManifest(): Plugin {
         };
         let entry = '';
         const files: [string, number][] = [];
-        html = html.replace(/\s*<script type="module" crossorigin src="([^"]+)"><\/script>/, (_m, src: string) => { entry = src; return ''; });
-        html = html.replace(/\s*<link rel="modulepreload" crossorigin href="([^"]+)">/g, (_m, href: string) => { files.push([href, size(href)]); return ''; });
+        html = html.replace(/\s*<script type="module" crossorigin src="([^"]+)"><\/script>/, (_m, src: string) => {
+          entry = src;
+          return '';
+        });
+        html = html.replace(/\s*<link rel="modulepreload" crossorigin href="([^"]+)">/g, (_m, href: string) => {
+          files.push([href, size(href)]);
+          return '';
+        });
         if (!entry) return html;
         files.unshift([entry, size(entry)]);
-        return html.replace('</head>', `  <script>window.__EMB = ${JSON.stringify({ entry, files })};</script>\n  </head>`);
+        return html.replace(
+          '</head>',
+          `  <script>window.__EMB = ${JSON.stringify({ entry, files })};</script>\n  </head>`,
+        );
       },
     },
   };

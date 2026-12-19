@@ -47,7 +47,10 @@ let idleLookT = 0;
 
 export function updateCamera(dt: number, snap = false) {
   cam.t += dt;
-  if (camTakeover.fn) { camTakeover.fn(dt); return; }
+  if (camTakeover.fn) {
+    camTakeover.fn(dt);
+    return;
+  }
   const m = input.consumeMouse();
   updateLock(m.dx - m.padDx + (m.flick || (m.recentre && lock.target ? 1 : 0)) * 100);
   if (m.recentre && !lock.target) recentreT = 0.35;
@@ -62,15 +65,27 @@ export function updateCamera(dt: number, snap = false) {
     cam.pitch += (wantPitch - cam.pitch) * damp(3, dt);
     cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);
   } else if (game.mode === 'play' || game.mode === 'dead') {
-    if (recentreT > 0) { recentreT -= dt; cam.yaw += angleDelta(cam.yaw, game.player.yaw) * damp(14, dt); cam.pitch += (0.25 - cam.pitch) * damp(10, dt); }
+    if (recentreT > 0) {
+      recentreT -= dt;
+      cam.yaw += angleDelta(cam.yaw, game.player.yaw) * damp(14, dt);
+      cam.pitch += (0.25 - cam.pitch) * damp(10, dt);
+    }
     cam.yaw -= m.dx * SENS;
     cam.pitch = clamp(cam.pitch + m.dy * SENS, -0.35, 1.25);
     cam.zoom = clamp(cam.zoom + m.wheel * 0.8, 3, 12);
     // auto-centre: after a moment without looking around, ease in behind the way you walk
     // (not while walking back toward the camera, which would spin it around)
     idleLookT = Math.abs(m.dx) + Math.abs(m.dy) > 0.5 ? 0 : idleLookT + dt;
-    const mv = input.moveAxis, mvK = Math.min(1, Math.hypot(mv.x, mv.y));
-    if (cam.autoCentre && game.mode === 'play' && idleLookT > 0.8 && mvK > 0.1 && mv.y > -0.5 && !game.player.attacking) {
+    const mv = input.moveAxis,
+      mvK = Math.min(1, Math.hypot(mv.x, mv.y));
+    if (
+      cam.autoCentre &&
+      game.mode === 'play' &&
+      idleLookT > 0.8 &&
+      mvK > 0.1 &&
+      mv.y > -0.5 &&
+      !game.player.attacking
+    ) {
       const k = damp(1.1, dt) * mvK * Math.min(1, idleLookT - 0.8);
       cam.yaw += angleDelta(cam.yaw, game.player.yaw) * k;
       cam.pitch += (0.26 - cam.pitch) * k * 0.6;
@@ -121,7 +136,8 @@ export function updateCamera(dt: number, snap = false) {
   const pos = pivot.clone().addScaledVector(dir, cam.dist);
   let ground = heightAt(pos.x, pos.z) + 0.4;
   // never dip under the lake or the fen pools: the water has no underwater view
-  if (distLake(pos.x, pos.z) < LAKE.r + 4 || Math.hypot(pos.x - MARSH.x, pos.z - MARSH.z) < MARSH.r * 1.3) ground = Math.max(ground, MARSH_WATER + 0.35);
+  if (distLake(pos.x, pos.z) < LAKE.r + 4 || Math.hypot(pos.x - MARSH.x, pos.z - MARSH.z) < MARSH.r * 1.3)
+    ground = Math.max(ground, MARSH_WATER + 0.35);
   if (pos.y < ground) pos.y = ground;
 
   // Screen shake from smooth noise, decays quickly.
@@ -133,9 +149,15 @@ export function updateCamera(dt: number, snap = false) {
     pos.z += noise2(cam.t * 25, 9) * s * 0.5;
   }
   pos.add(feel.kickOffset);
-  const lookAt = pivot.clone().addScaledVector(look, 1.5).add(new THREE.Vector3(0, -0.15, 0));
+  const lookAt = pivot
+    .clone()
+    .addScaledVector(look, 1.5)
+    .add(new THREE.Vector3(0, -0.15, 0));
   // ---- rest hook: ease toward the scripted shot
-  if (camOverride.w > 0) { pos.lerp(camOverride.pos, camOverride.w); lookAt.lerp(camOverride.look, camOverride.w); }
+  if (camOverride.w > 0) {
+    pos.lerp(camOverride.pos, camOverride.w);
+    lookAt.lerp(camOverride.look, camOverride.w);
+  }
   camera.position.copy(pos);
   camera.lookAt(lookAt);
 

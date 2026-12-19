@@ -8,8 +8,28 @@ import { fbm, mulberry32, rng, smoothstep } from '../core/math';
 import { perfHooks, grassDensitySetting, updatePerf } from '../core/perf';
 
 import {
-  CASTLE, CITY, LAKE, WORLD_SIZE, distCastle, distCity, distLake, heightAt, roadDistance, edgeRadius,
-  FOREST_W, FOREST_E, FOREST_S, PINES_W, MARSH, MARSH_WATER, HAMLET, BANDITS, GRAVEYARD, RUINS, STONES, GRASS_CLEAR,
+  CASTLE,
+  CITY,
+  LAKE,
+  WORLD_SIZE,
+  distCastle,
+  distCity,
+  distLake,
+  heightAt,
+  roadDistance,
+  edgeRadius,
+  FOREST_W,
+  FOREST_E,
+  FOREST_S,
+  PINES_W,
+  MARSH,
+  MARSH_WATER,
+  HAMLET,
+  BANDITS,
+  GRAVEYARD,
+  RUINS,
+  STONES,
+  GRASS_CLEAR,
 } from './layout';
 
 const SEG = 360;
@@ -20,29 +40,45 @@ export function buildTerrain() {
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const grassA = new THREE.Color(0x6aa84f), grassB = new THREE.Color(0x9bbf4a), grassDry = new THREE.Color(0xc2b25a);
-  const dirt = new THREE.Color(0x9c7a52), stone = new THREE.Color(0x8d8578), rock = new THREE.Color(0x7c7a76);
-  const snow = new THREE.Color(0xf2f0ea), sand = new THREE.Color(0xd8c38a), forest = new THREE.Color(0x4f8a3c);
-  const fenGrass = new THREE.Color(0x6b7a3e), mud = new THREE.Color(0x3a3324);
+  const grassA = new THREE.Color(0x6aa84f),
+    grassB = new THREE.Color(0x9bbf4a),
+    grassDry = new THREE.Color(0xc2b25a);
+  const dirt = new THREE.Color(0x9c7a52),
+    stone = new THREE.Color(0x8d8578),
+    rock = new THREE.Color(0x7c7a76);
+  const snow = new THREE.Color(0xf2f0ea),
+    sand = new THREE.Color(0xd8c38a),
+    forest = new THREE.Color(0x4f8a3c);
+  const fenGrass = new THREE.Color(0x6b7a3e),
+    mud = new THREE.Color(0x3a3324);
 
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
+    const x = pos.getX(i),
+      z = pos.getZ(i);
     const h = heightAt(x, z);
     pos.setY(i, h);
 
     const n = fbm(x * 0.05, z * 0.05, 3);
     c.copy(grassA).lerp(grassB, smoothstep(-0.3, 0.4, n));
     c.lerp(grassDry, smoothstep(0.25, 0.55, fbm(x * 0.013 + 9, z * 0.013, 2)) * 0.6);
-    const forestMask = 1 - Math.min(
-      ...[FOREST_W, FOREST_E, FOREST_S, PINES_W].map((f) => smoothstep(f.r * 0.7, f.r * 1.07, Math.hypot(x - f.x, z - f.z))),
-    );
+    const forestMask =
+      1 -
+      Math.min(
+        ...[FOREST_W, FOREST_E, FOREST_S, PINES_W].map((f) =>
+          smoothstep(f.r * 0.7, f.r * 1.07, Math.hypot(x - f.x, z - f.z)),
+        ),
+      );
     c.lerp(forest, forestMask * 0.7);
     // the fen: sour olive grass, black mud at the waterline
     const fen = 1 - smoothstep(MARSH.r * 0.6, MARSH.r * 1.2, Math.hypot(x - MARSH.x, z - MARSH.z));
     c.lerp(fenGrass, fen * 0.75);
     c.lerp(mud, fen * smoothstep(MARSH_WATER + 0.9, MARSH_WATER + 0.1, h));
     // trodden earth in the hamlet yard, the stockade, the graveyard and the ruins
-    for (const p of [HAMLET, BANDITS, GRAVEYARD, RUINS, STONES]) c.lerp(p === RUINS || p === STONES ? stone : dirt, (1 - smoothstep(p.r * 0.5, p.r * 1.05, Math.hypot(x - p.x, z - p.z) + n * 3)) * (p === HAMLET ? 0.35 : 0.55));
+    for (const p of [HAMLET, BANDITS, GRAVEYARD, RUINS, STONES])
+      c.lerp(
+        p === RUINS || p === STONES ? stone : dirt,
+        (1 - smoothstep(p.r * 0.5, p.r * 1.05, Math.hypot(x - p.x, z - p.z) + n * 3)) * (p === HAMLET ? 0.35 : 0.55),
+      );
     if (distLake(x, z) < LAKE.r + 2.5) c.lerp(sand, smoothstep(LAKE.r + 2.5, LAKE.r - 1, distLake(x, z)));
     c.lerp(dirt, 1 - smoothstep(2.2, 4, roadDistance(x, z) + n * 0.8));
     if (distCity(x, z) < 17) c.lerp(stone, 0.85);
@@ -56,13 +92,16 @@ export function buildTerrain() {
 
   const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   groundMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = 'varying vec3 vWorldP;\nvarying vec3 vWorldN;\n' + sh.vertexShader.replace(
-      '#include <worldpos_vertex>',
-      `#include <worldpos_vertex>
+    sh.vertexShader =
+      'varying vec3 vWorldP;\nvarying vec3 vWorldN;\n' +
+      sh.vertexShader.replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
        vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;
        vWorldN = normalize(mat3(modelMatrix) * objectNormal);`,
-    );
-    sh.fragmentShader = `varying vec3 vWorldP;
+      );
+    sh.fragmentShader =
+      `varying vec3 vWorldP;
       varying vec3 vWorldN;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vnoise(vec2 p) {
@@ -70,9 +109,10 @@ export function buildTerrain() {
         vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(h2(i), h2(i + vec2(1, 0)), u.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), u.x), u.y);
       }
-      ` + sh.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
+      ` +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
        // painted detail: soft mottling at two scales and rocky cliffs on steep slopes
        float n1 = vnoise(vWorldP.xz * 0.35);
        float n2 = vnoise(vWorldP.xz * 2.1);
@@ -80,35 +120,47 @@ export function buildTerrain() {
        float steep = smoothstep(0.82, 0.62, vWorldN.y);
        vec3 cliff = vec3(0.42, 0.39, 0.36) * (0.8 + n2 * 0.35);
        diffuseColor.rgb = mix(diffuseColor.rgb, cliff, steep * 0.85);`,
-    );
+      );
   };
   // Drawn as 6x6 tiles that share the vertex buffers (one upload, seamless normals), each with its own
   // index range and bounds, so the camera skips the ground behind it instead of drawing all of it.
-  const TILE_SEGS = SEG / 6, row = SEG + 1, gi = geo.index!.array;
+  const TILE_SEGS = SEG / 6,
+    row = SEG + 1,
+    gi = geo.index!.array;
   const ground = new THREE.Group();
   ground.name = 'terrain';
-  for (let ty = 0; ty < SEG; ty += TILE_SEGS) for (let tx = 0; tx < SEG; tx += TILE_SEGS) {
-    const idx: number[] = [];
-    let lo = Infinity, hi = -Infinity;
-    for (let iy = ty; iy < ty + TILE_SEGS; iy++) for (let ix = tx; ix < tx + TILE_SEGS; ix++) {
-      const q = (iy * SEG + ix) * 6; // PlaneGeometry: two triangles per quad, row by row
-      for (let k = 0; k < 6; k++) idx.push(gi[q + k]);
+  for (let ty = 0; ty < SEG; ty += TILE_SEGS)
+    for (let tx = 0; tx < SEG; tx += TILE_SEGS) {
+      const idx: number[] = [];
+      let lo = Infinity,
+        hi = -Infinity;
+      for (let iy = ty; iy < ty + TILE_SEGS; iy++)
+        for (let ix = tx; ix < tx + TILE_SEGS; ix++) {
+          const q = (iy * SEG + ix) * 6; // PlaneGeometry: two triangles per quad, row by row
+          for (let k = 0; k < 6; k++) idx.push(gi[q + k]);
+        }
+      for (let iy = ty; iy <= ty + TILE_SEGS; iy++)
+        for (let ix = tx; ix <= tx + TILE_SEGS; ix++) {
+          const h = pos.getY(iy * row + ix);
+          lo = Math.min(lo, h);
+          hi = Math.max(hi, h);
+        }
+      const tg = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'color'] as const) tg.setAttribute(k, geo.attributes[k]);
+      tg.setIndex(idx);
+      const x0 = pos.getX(ty * row + tx),
+        z0 = pos.getZ(ty * row + tx);
+      const x1 = pos.getX((ty + TILE_SEGS) * row + tx + TILE_SEGS),
+        z1 = pos.getZ((ty + TILE_SEGS) * row + tx + TILE_SEGS);
+      tg.boundingBox = new THREE.Box3(
+        new THREE.Vector3(Math.min(x0, x1), lo, Math.min(z0, z1)),
+        new THREE.Vector3(Math.max(x0, x1), hi, Math.max(z0, z1)),
+      );
+      tg.boundingSphere = tg.boundingBox.getBoundingSphere(new THREE.Sphere());
+      const tile = new THREE.Mesh(tg, groundMat);
+      tile.receiveShadow = true;
+      ground.add(tile);
     }
-    for (let iy = ty; iy <= ty + TILE_SEGS; iy++) for (let ix = tx; ix <= tx + TILE_SEGS; ix++) {
-      const h = pos.getY(iy * row + ix);
-      lo = Math.min(lo, h); hi = Math.max(hi, h);
-    }
-    const tg = new THREE.BufferGeometry();
-    for (const k of ['position', 'normal', 'color'] as const) tg.setAttribute(k, geo.attributes[k]);
-    tg.setIndex(idx);
-    const x0 = pos.getX(ty * row + tx), z0 = pos.getZ(ty * row + tx);
-    const x1 = pos.getX((ty + TILE_SEGS) * row + tx + TILE_SEGS), z1 = pos.getZ((ty + TILE_SEGS) * row + tx + TILE_SEGS);
-    tg.boundingBox = new THREE.Box3(new THREE.Vector3(Math.min(x0, x1), lo, Math.min(z0, z1)), new THREE.Vector3(Math.max(x0, x1), hi, Math.max(z0, z1)));
-    tg.boundingSphere = tg.boundingBox.getBoundingSphere(new THREE.Sphere());
-    const tile = new THREE.Mesh(tg, groundMat);
-    tile.receiveShadow = true;
-    ground.add(tile);
-  }
   scene.add(ground);
 
   // The physics collider uses the exact same triangles as the visible ground.
@@ -120,10 +172,11 @@ export function buildTerrain() {
   // Invisible wall ring so nobody walks off the map.
   for (let i = 0; i < 120; i++) {
     const a = (i / 120) * Math.PI * 2;
-    const dx = Math.cos(a), dz = Math.sin(a);
+    const dx = Math.cos(a),
+      dz = Math.sin(a);
     const R = edgeRadius(dx * 100, dz * 100) - 24;
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
-    staticBox(dx * R, heightAt(dx * R, dz * R) + 10, dz * R, 1, 40, R * Math.PI / 120 + 2, q);
+    staticBox(dx * R, heightAt(dx * R, dz * R) + 10, dz * R, 1, 40, (R * Math.PI) / 120 + 2, q);
   }
 
   // Lake water: wind ripples, sun sparkle, shoreline foam, rain rings, jumping fish (lake.ts)
@@ -151,14 +204,19 @@ export const grassUniforms = {
  * to stubble at once and grow back after about a minute. 32 circles is plenty: a cut is a whole swing.
  */
 const CUTS = 32;
-const cutU = { uCuts: { value: Array.from({ length: CUTS }, () => new THREE.Vector4(0, 0, 0, -1e4)) }, uCutN: { value: 0 } };
+const cutU = {
+  uCuts: { value: Array.from({ length: CUTS }, () => new THREE.Vector4(0, 0, 0, -1e4)) },
+  uCutN: { value: 0 },
+};
 export const GRASS_REGROW = 60;
 const CUT_GONE = GRASS_REGROW + 20; // fully grown back
 /** Mow a circle of grass at (x, z). */
 export function cutGrass(x: number, z: number, r: number) {
-  const c = cutU.uCuts.value, t = timeUniform.value;
+  const c = cutU.uCuts.value,
+    t = timeUniform.value;
   let n = cutU.uCutN.value;
-  if (n >= CUTS) { // full: drop the oldest
+  if (n >= CUTS) {
+    // full: drop the oldest
     for (let i = 1; i < CUTS; i++) c[i - 1].copy(c[i]);
     n = CUTS - 1;
   }
@@ -167,7 +225,8 @@ export function cutGrass(x: number, z: number, r: number) {
 }
 /** Forget cuts that have grown back, so the shader only loops over live ones. */
 function tidyCuts() {
-  const c = cutU.uCuts.value, t = timeUniform.value;
+  const c = cutU.uCuts.value,
+    t = timeUniform.value;
   let n = 0;
   for (let i = 0; i < cutU.uCutN.value; i++) if (t - c[i].w < CUT_GONE) c[n++].copy(c[i]);
   cutU.uCutN.value = n;
@@ -175,15 +234,20 @@ function tidyCuts() {
 /** True when (x, z) was mown recently (still stubble). */
 export function grassCutAt(x: number, z: number) {
   const t = timeUniform.value;
-  for (let i = 0; i < cutU.uCutN.value; i++) { const c = cutU.uCuts.value[i]; if (t - c.w < GRASS_REGROW && (x - c.x) ** 2 + (z - c.y) ** 2 < c.z * c.z * 0.8) return true; }
+  for (let i = 0; i < cutU.uCutN.value; i++) {
+    const c = cutU.uCuts.value[i];
+    if (t - c.w < GRASS_REGROW && (x - c.x) ** 2 + (z - c.y) ** 2 < c.z * c.z * 0.8) return true;
+  }
   return false;
 }
 /** Grass density 0..1 at (x, z) from the baked ground map (0 before the grass is built). */
 export function grassDensity(x: number, z: number) {
   const tex = groundMap.value;
   if (!tex) return 0;
-  const size = tex.image.width, data = tex.image.data as unknown as Float32Array;
-  const i = Math.round((x / WORLD_SIZE + 0.5) * (size - 1)), j = Math.round((z / WORLD_SIZE + 0.5) * (size - 1));
+  const size = tex.image.width,
+    data = tex.image.data as unknown as Float32Array;
+  const i = Math.round((x / WORLD_SIZE + 0.5) * (size - 1)),
+    j = Math.round((z / WORLD_SIZE + 0.5) * (size - 1));
   if (i < 0 || j < 0 || i >= size || j >= size) return 0;
   return data[(j * size + i) * 4 + 1];
 }
@@ -193,20 +257,24 @@ function bakeGroundMap(size: number) {
   const canopy = new Float32Array(size * size);
   const cell = WORLD_SIZE / (size - 1);
   for (const t of canopySpots) {
-    const ci = Math.round((t.x / WORLD_SIZE + 0.5) * (size - 1)), cj = Math.round((t.z / WORLD_SIZE + 0.5) * (size - 1));
+    const ci = Math.round((t.x / WORLD_SIZE + 0.5) * (size - 1)),
+      cj = Math.round((t.z / WORLD_SIZE + 0.5) * (size - 1));
     const tr = t.r * 1.7; // leaves drift: the drop zone is wider than the crown
     const rc = Math.ceil(tr / cell);
-    for (let dj = -rc; dj <= rc; dj++) for (let di = -rc; di <= rc; di++) {
-      const i = ci + di, j = cj + dj;
-      if (i < 0 || j < 0 || i >= size || j >= size) continue;
-      const k = 1 - Math.hypot(di, dj) * cell / tr;
-      if (k > 0) canopy[j * size + i] = Math.max(canopy[j * size + i], Math.min(1, k * 1.6));
-    }
+    for (let dj = -rc; dj <= rc; dj++)
+      for (let di = -rc; di <= rc; di++) {
+        const i = ci + di,
+          j = cj + dj;
+        if (i < 0 || j < 0 || i >= size || j >= size) continue;
+        const k = 1 - (Math.hypot(di, dj) * cell) / tr;
+        if (k > 0) canopy[j * size + i] = Math.max(canopy[j * size + i], Math.min(1, k * 1.6));
+      }
   }
   const data = new Float32Array(size * size * 4);
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
-      const x = (i / (size - 1) - 0.5) * WORLD_SIZE, z = (j / (size - 1) - 0.5) * WORLD_SIZE;
+      const x = (i / (size - 1) - 0.5) * WORLD_SIZE,
+        z = (j / (size - 1) - 0.5) * WORLD_SIZE;
       const h = heightAt(x, z);
       let d = 1;
       d = Math.min(d, smoothstep(2.6, 4.6, roadDistance(x, z)));
@@ -214,8 +282,11 @@ function bakeGroundMap(size: number) {
       d = Math.min(d, smoothstep(CASTLE.half + 1, CASTLE.half + 5, distCastle(x, z)));
       d = Math.min(d, smoothstep(LAKE.r + 1, LAKE.r + 3.5, distLake(x, z)));
       d = Math.min(d, 1 - smoothstep(8, 13, h));
-      if (Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.3) d = Math.min(d, smoothstep(MARSH_WATER + 0.15, MARSH_WATER + 0.5, h));
-      for (const c of GRASS_CLEAR) if (Math.abs(x - c.x) < c.r && Math.abs(z - c.z) < c.r) d = Math.min(d, smoothstep(c.r * 0.45, c.r, Math.hypot(x - c.x, z - c.z)));
+      if (Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.3)
+        d = Math.min(d, smoothstep(MARSH_WATER + 0.15, MARSH_WATER + 0.5, h));
+      for (const c of GRASS_CLEAR)
+        if (Math.abs(x - c.x) < c.r && Math.abs(z - c.z) < c.r)
+          d = Math.min(d, smoothstep(c.r * 0.45, c.r, Math.hypot(x - c.x, z - c.z)));
       d *= 0.75 + 0.25 * smoothstep(-0.4, 0.3, fbm(x * 0.08, z * 0.08, 2)); // patchy meadows
       const k = (j * size + i) * 4;
       data[k] = h;
@@ -230,17 +301,28 @@ function bakeGroundMap(size: number) {
   return tex;
 }
 
-const TILES = 5, TILE = 17, RING = TILES * TILE; // ring covers GRASS_R + half a tile in every direction
+const TILES = 5,
+  TILE = 17,
+  RING = TILES * TILE; // ring covers GRASS_R + half a tile in every direction
 /** The original field: 80k blades over a (2 * GRASS_R)^2 square. Same density per square metre here. */
-const BLADES_PER_TILE = Math.round(80000 / (4 * GRASS_R * GRASS_R) * TILE * TILE);
-interface GrassTile { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; i: number; j: number; ox: number; oz: number }
+const BLADES_PER_TILE = Math.round((80000 / (4 * GRASS_R * GRASS_R)) * TILE * TILE);
+interface GrassTile {
+  mesh: THREE.Mesh;
+  geo: THREE.InstancedBufferGeometry;
+  i: number;
+  j: number;
+  ox: number;
+  oz: number;
+}
 const grassTiles: GrassTile[] = [];
 const grassRoot = new THREE.Group();
 
 export function buildGrass() {
   // A curved, tapered blade with 4 segments (local: x = width, y = height).
-  const SEGS = 4, H = 1;
-  const verts: number[] = [], idx: number[] = [];
+  const SEGS = 4,
+    H = 1;
+  const verts: number[] = [],
+    idx: number[] = [];
   for (let i = 0; i <= SEGS; i++) {
     const t = i / SEGS;
     const w = 0.045 * (1 - t * 0.92);
@@ -252,7 +334,13 @@ export function buildGrass() {
   }
   const base = new THREE.BufferGeometry();
   base.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  base.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(verts.length).fill(0).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+  base.setAttribute(
+    'normal',
+    new THREE.Float32BufferAttribute(
+      new Array(verts.length).fill(0).map((_, k) => (k % 3 === 1 ? 1 : 0)),
+      3,
+    ),
+  );
   base.setIndex(idx);
 
   // the old single field drew 80k x 4 numbers from the shared seeded rng: keep the sequence, so every
@@ -265,8 +353,17 @@ export function buildGrass() {
   lakeGround(ground);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, color: 0xffffff });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: timeUniform, uGround: { value: ground }, uSize: { value: WORLD_SIZE }, uR: { value: GRASS_R }, ...grassUniforms, ...windU, ...cutU });
-    sh.vertexShader = `
+    Object.assign(sh.uniforms, {
+      uTime: timeUniform,
+      uGround: { value: ground },
+      uSize: { value: WORLD_SIZE },
+      uR: { value: GRASS_R },
+      ...grassUniforms,
+      ...windU,
+      ...cutU,
+    });
+    sh.vertexShader =
+      `
       uniform float uTime, uSize, uR;
       uniform sampler2D uGround;
       uniform vec2 uCenter;
@@ -274,10 +371,18 @@ export function buildGrass() {
       uniform int uCutN;
       attribute vec4 aBlade;
       varying vec4 vGrass;
-      ` + WIND_GLSL + BEND_GLSL + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', `
-        vec3 objectNormal = vec3(0.0, 1.0, 0.0);`)
-      .replace('#include <begin_vertex>', `
+      ` +
+      WIND_GLSL +
+      BEND_GLSL +
+      sh.vertexShader
+        .replace(
+          '#include <beginnormal_vertex>',
+          `
+        vec3 objectNormal = vec3(0.0, 1.0, 0.0);`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `
         // the blade's tile is placed around the player on the CPU (mesh position)
         vec2 wp = (modelMatrix * vec4(aBlade.x, 0.0, aBlade.y, 1.0)).xz;
         vec2 rel = wp - uCenter;
@@ -315,42 +420,46 @@ export function buildGrass() {
         p.xz += bend * t * t * hgt;
         p.y -= length(bend) * t * t * hgt * 0.35;
         vec3 transformed = p + vec3(aBlade.x, g.r - 0.04, aBlade.y);
-        vGrass = vec4(t, g.b, rnd, windGust(wp) * min(1.0, uWind.z * 1.2));`);
-    sh.fragmentShader = 'varying vec4 vGrass;\n' + sh.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
+        vGrass = vec4(t, g.b, rnd, windGust(wp) * min(1.0, uWind.z * 1.2));`,
+        );
+    sh.fragmentShader =
+      'varying vec4 vGrass;\n' +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
        vec3 root = vec3(0.16, 0.3, 0.08);
        vec3 tip = mix(vec3(0.5, 0.72, 0.24), vec3(0.78, 0.74, 0.34), vGrass.y * 0.7);
        tip *= 0.85 + vGrass.z * 0.3;
        // a passing gust lays the blades over and they catch the light: a bright wave crossing the field
        tip *= 1.0 + vGrass.w * 0.22;
        diffuseColor.rgb = mix(root, tip, smoothstep(0.0, 1.0, vGrass.x));`,
-    );
+      );
   };
   mat.customProgramCacheKey = () => 'grassfield-tiled';
 
   grassRoot.name = 'grass';
-  for (let j = 0; j < TILES; j++) for (let i = 0; i < TILES; i++) {
-    const geo = new THREE.InstancedBufferGeometry();
-    geo.index = base.index;
-    geo.setAttribute('position', base.attributes.position);
-    geo.setAttribute('normal', base.attributes.normal);
-    const inst = new Float32Array(BLADES_PER_TILE * 4);
-    for (let k = 0; k < BLADES_PER_TILE; k++) {
-      inst[k * 4] = r() * TILE; // tile-local x
-      inst[k * 4 + 1] = r() * TILE; // tile-local z
-      inst[k * 4 + 2] = r() * Math.PI * 2; // facing
-      inst[k * 4 + 3] = r(); // random per blade (also its density threshold)
+  for (let j = 0; j < TILES; j++)
+    for (let i = 0; i < TILES; i++) {
+      const geo = new THREE.InstancedBufferGeometry();
+      geo.index = base.index;
+      geo.setAttribute('position', base.attributes.position);
+      geo.setAttribute('normal', base.attributes.normal);
+      const inst = new Float32Array(BLADES_PER_TILE * 4);
+      for (let k = 0; k < BLADES_PER_TILE; k++) {
+        inst[k * 4] = r() * TILE; // tile-local x
+        inst[k * 4 + 1] = r() * TILE; // tile-local z
+        inst[k * 4 + 2] = r() * Math.PI * 2; // facing
+        inst[k * 4 + 3] = r(); // random per blade (also its density threshold)
+      }
+      geo.setAttribute('aBlade', new THREE.InstancedBufferAttribute(inst, 4));
+      geo.instanceCount = BLADES_PER_TILE;
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(TILE / 2, 0, TILE / 2), TILE);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      grassRoot.add(mesh);
+      grassTiles.push({ mesh, geo, i, j, ox: NaN, oz: NaN });
     }
-    geo.setAttribute('aBlade', new THREE.InstancedBufferAttribute(inst, 4));
-    geo.instanceCount = BLADES_PER_TILE;
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(TILE / 2, 0, TILE / 2), TILE);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    grassRoot.add(mesh);
-    grassTiles.push({ mesh, geo, i, j, ox: NaN, oz: NaN });
-  }
   scene.add(grassRoot);
   perfHooks.grassDensity = setGrassCount;
   setGrassCount(grassDensitySetting());
@@ -366,26 +475,32 @@ function setGrassCount(k: number) {
 function placeGrass(cx: number, cz: number) {
   const reach = GRASS_R * 0.98;
   for (const t of grassTiles) {
-    const lx = t.i * TILE, lz = t.j * TILE;
+    const lx = t.i * TILE,
+      lz = t.j * TILE;
     const ox = lx + RING * Math.round((cx - lx - TILE / 2) / RING);
     const oz = lz + RING * Math.round((cz - lz - TILE / 2) / RING);
     if (ox !== t.ox || oz !== t.oz) {
-      t.ox = ox; t.oz = oz;
+      t.ox = ox;
+      t.oz = oz;
       t.mesh.position.set(ox, 0, oz);
       t.mesh.updateMatrix();
       t.mesh.matrixWorld.copy(t.mesh.matrix);
       // bounds: the tile's ground height range, plus the tallest, most bent blade
-      let lo = Infinity, hi = -Infinity;
-      for (let b = 0; b <= 4; b++) for (let a = 0; a <= 4; a++) {
-        const h = heightAt(ox + (a / 4) * TILE, oz + (b / 4) * TILE);
-        lo = Math.min(lo, h); hi = Math.max(hi, h);
-      }
+      let lo = Infinity,
+        hi = -Infinity;
+      for (let b = 0; b <= 4; b++)
+        for (let a = 0; a <= 4; a++) {
+          const h = heightAt(ox + (a / 4) * TILE, oz + (b / 4) * TILE);
+          lo = Math.min(lo, h);
+          hi = Math.max(hi, h);
+        }
       const bs = t.geo.boundingSphere!;
       bs.center.set(TILE / 2, (lo + hi) / 2 + 0.4, TILE / 2);
       bs.radius = Math.hypot(TILE * 0.5 + 1.2, TILE * 0.5 + 1.2, (hi - lo) / 2 + 1);
     }
     // tiles wholly outside the grass radius draw nothing: skip them
-    const nx = Math.max(ox, Math.min(cx, ox + TILE)), nz = Math.max(oz, Math.min(cz, oz + TILE));
+    const nx = Math.max(ox, Math.min(cx, ox + TILE)),
+      nz = Math.max(oz, Math.min(cz, oz + TILE));
     t.mesh.visible = Math.hypot(nx - cx, nz - cz) < reach;
   }
 }
@@ -400,5 +515,8 @@ export function updateGrass(center: THREE.Vector3, player: THREE.Vector3) {
   updatePerf(); // the per-frame budget work (src/core/perf.ts); a no-op if main.ts already called it this frame
   grassUniforms.uPlayer.value.copy(player);
   setBender(0, player.x, player.y, player.z, 1.5); // the player always parts the grass; life.ts fills the other slots
-  if (cutU.uCutN.value && (cutTidy += 1) > 60) { cutTidy = 0; tidyCuts(); } // drop grown-back cuts
+  if (cutU.uCutN.value && (cutTidy += 1) > 60) {
+    cutTidy = 0;
+    tidyCuts();
+  } // drop grown-back cuts
 }

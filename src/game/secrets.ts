@@ -3,7 +3,20 @@ import { scene } from '../core/engine';
 import { staticCylinder } from '../core/physics';
 import { sfx } from '../core/audio';
 import { cullable } from '../core/cull';
-import { CITY, CASTLE, LAKE, CAMP, KEEP_CLEAR, MARSH_WATER, heightAt, roadDistance, edgeRadius, distCity, distCastle, distLake } from '../world/layout';
+import {
+  CITY,
+  CASTLE,
+  LAKE,
+  CAMP,
+  KEEP_CLEAR,
+  MARSH_WATER,
+  heightAt,
+  roadDistance,
+  edgeRadius,
+  distCity,
+  distCastle,
+  distLake,
+} from '../world/layout';
 import { reserve, isFree } from '../world/nature';
 import { interactables, type Interactable } from './interact';
 import { fx, glowSprite, damageNumber } from './fx';
@@ -21,26 +34,51 @@ import { ui } from './ui';
  */
 export const SECRET_COUNT = 30;
 type Kind = 'stone' | 'cairn';
-interface Secret { kind: Kind; pos: THREE.Vector3; root: THREE.Group; part: THREE.Object3D; glint: THREE.Sprite | null; it: Interactable; found: boolean; t: number; phase: number }
+interface Secret {
+  kind: Kind;
+  pos: THREE.Vector3;
+  root: THREE.Group;
+  part: THREE.Object3D;
+  glint: THREE.Sprite | null;
+  it: Interactable;
+  found: boolean;
+  t: number;
+  phase: number;
+}
 export const secrets: Secret[] = [];
 
 // a fixed seed: the same spots in every playthrough, so saves stay valid
 function mulberry(a: number) {
-  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 function goodSpot(x: number, z: number) {
   const h = heightAt(x, z);
   if (h < MARSH_WATER + 0.45 || h > 16) return false;
   if (Math.hypot(x, z) > edgeRadius(x, z) - 42) return false;
-  if (roadDistance(x, z) < 5 || distCity(x, z) < CITY.r + 8 || distCastle(x, z) < CASTLE.half + 8 || distLake(x, z) < LAKE.r + 5) return false;
+  if (
+    roadDistance(x, z) < 5 ||
+    distCity(x, z) < CITY.r + 8 ||
+    distCastle(x, z) < CASTLE.half + 8 ||
+    distLake(x, z) < LAKE.r + 5
+  )
+    return false;
   if (Math.hypot(x - CAMP.x, z - CAMP.z) < 16) return false;
   if (!KEEP_CLEAR().every((p) => Math.hypot(x - p.x, z - p.z) > p.r + 8)) return false;
-  const slope = Math.abs(heightAt(x + 1.5, z) - heightAt(x - 1.5, z)) + Math.abs(heightAt(x, z + 1.5) - heightAt(x, z - 1.5));
+  const slope =
+    Math.abs(heightAt(x + 1.5, z) - heightAt(x - 1.5, z)) + Math.abs(heightAt(x, z + 1.5) - heightAt(x, z - 1.5));
   return slope < 1.1 && isFree(x, z, 3);
 }
 
-const STONE = new THREE.Color(0x8b877c), MOSS = new THREE.Color(0x5f7d38), LICHEN = new THREE.Color(0x9aa860);
+const STONE = new THREE.Color(0x8b877c),
+  MOSS = new THREE.Color(0x5f7d38),
+  LICHEN = new THREE.Color(0x9aa860);
 function mossyRockGeo(r: number, seed: number) {
   const g = new THREE.IcosahedronGeometry(r, 1);
   const rnd = mulberry(seed);
@@ -53,11 +91,14 @@ function mossyRockGeo(r: number, seed: number) {
   }
   const ng = g.toNonIndexed();
   ng.computeVertexNormals();
-  const n = ng.attributes.normal, col = new Float32Array(n.count * 3);
+  const n = ng.attributes.normal,
+    col = new Float32Array(n.count * 3);
   const c = new THREE.Color();
   for (let i = 0; i < n.count; i += 3) {
     const up = (n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) / 3;
-    c.copy(STONE).lerp(up > 0.55 ? MOSS : up > 0.25 ? LICHEN : STONE, up > 0.25 ? 0.85 : 0).offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
+    c.copy(STONE)
+      .lerp(up > 0.55 ? MOSS : up > 0.25 ? LICHEN : STONE, up > 0.25 ? 0.85 : 0)
+      .offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
     for (let j = 0; j < 3; j++) c.toArray(col, (i + j) * 3);
   }
   ng.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -72,7 +113,8 @@ function slab(r: number, h: number, seed: number) {
   const g = new THREE.CylinderGeometry(r * 0.92, r, h, 7);
   const rnd = mulberry(seed);
   const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.85 + rnd() * 0.3), p.getY(i), p.getZ(i) * (0.85 + rnd() * 0.3));
+  for (let i = 0; i < p.count; i++)
+    p.setXYZ(i, p.getX(i) * (0.85 + rnd() * 0.3), p.getY(i), p.getZ(i) * (0.85 + rnd() * 0.3));
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, slabMat);
   m.castShadow = m.receiveShadow = true;
@@ -100,7 +142,8 @@ function buildOne(i: number, kind: Kind, x: number, z: number, rnd: () => number
   } else {
     let h = 0;
     for (let k = 0; k < 4; k++) {
-      const r = 0.68 - k * 0.11, th = 0.34 - k * 0.04;
+      const r = 0.68 - k * 0.11,
+        th = 0.34 - k * 0.04;
       const s = slab(r, th, 311 + i * 7 + k);
       s.position.y = h + th / 2;
       s.rotation.y = rnd() * 3;
@@ -123,8 +166,24 @@ function buildOne(i: number, kind: Kind, x: number, z: number, rnd: () => number
   scene.add(root);
   cullable(root, 70);
   const pos = new THREE.Vector3(x, y, z);
-  const s: Secret = { kind, pos, root, part, glint, found: false, t: -1, phase: rnd() * 10, it: null as unknown as Interactable };
-  s.it = { pos, radius: 2.3, label: kind === 'stone' ? 'Lift the mossy stone' : 'Finish the cairn', enabled: true, use: () => reveal(s, i) };
+  const s: Secret = {
+    kind,
+    pos,
+    root,
+    part,
+    glint,
+    found: false,
+    t: -1,
+    phase: rnd() * 10,
+    it: null as unknown as Interactable,
+  };
+  s.it = {
+    pos,
+    radius: 2.3,
+    label: kind === 'stone' ? 'Lift the mossy stone' : 'Finish the cairn',
+    enabled: true,
+    use: () => reveal(s, i),
+  };
   interactables.push(s.it);
   secrets.push(s);
 }
@@ -135,7 +194,8 @@ export function buildSecrets() {
   const taken: { x: number; z: number }[] = [];
   const near = (x: number, z: number, d: number) => taken.some((p) => Math.hypot(p.x - x, p.z - z) < d);
   for (let tries = 0; tries < 6000 && taken.length < SECRET_COUNT; tries++) {
-    const x = (rnd() * 2 - 1) * 320, z = (rnd() * 2 - 1) * 320;
+    const x = (rnd() * 2 - 1) * 320,
+      z = (rnd() * 2 - 1) * 320;
     if (!goodSpot(x, z) || near(x, z, 38)) continue;
     if (shards.some((sh) => Math.hypot(sh.pos.x - x, sh.pos.z - z) < 20)) continue;
     taken.push({ x, z });
@@ -147,8 +207,13 @@ export function buildSecrets() {
 const foundCount = () => secrets.filter((s) => s.found).length;
 
 function settle(s: Secret) {
-  if (s.kind === 'stone') { s.part.rotation.z = -2.2; s.part.position.y = 0.05; }
-  else { s.part.position.set(0, s.part.userData.top + 0.11, 0); s.part.rotation.set(0, 0.6, 0); }
+  if (s.kind === 'stone') {
+    s.part.rotation.z = -2.2;
+    s.part.position.y = 0.05;
+  } else {
+    s.part.position.set(0, s.part.userData.top + 0.11, 0);
+    s.part.rotation.set(0, 0.6, 0);
+  }
   if (s.glint) s.glint.visible = false;
 }
 
@@ -163,14 +228,37 @@ function reveal(s: Secret, i: number) {
 
 /** Marks spirits already found in a loaded save (rewards were saved with the stats). */
 export function restoreSecrets() {
-  secrets.forEach((s, i) => { if (quest.secrets & (1 << i)) { s.found = true; s.it.enabled = false; settle(s); } });
+  secrets.forEach((s, i) => {
+    if (quest.secrets & (1 << i)) {
+      s.found = true;
+      s.it.enabled = false;
+      settle(s);
+    }
+  });
 }
 
 const spirits: { g: THREE.Group; t: number; from: THREE.Vector3 }[] = [];
 const MILESTONES: Record<number, [string, () => void]> = {
-  10: ['+12 max health', () => { game.player.maxHp += 12; game.player.heal(12); }],
-  20: ['+12 max health', () => { game.player.maxHp += 12; game.player.heal(12); }],
-  30: ['Friend of the Emberlings · +400 gold', () => { addGold(400); }],
+  10: [
+    '+12 max health',
+    () => {
+      game.player.maxHp += 12;
+      game.player.heal(12);
+    },
+  ],
+  20: [
+    '+12 max health',
+    () => {
+      game.player.maxHp += 12;
+      game.player.heal(12);
+    },
+  ],
+  30: [
+    'Friend of the Emberlings · +400 gold',
+    () => {
+      addGold(400);
+    },
+  ],
 };
 
 function release(s: Secret) {
@@ -189,8 +277,10 @@ function release(s: Secret) {
   addGold(15);
   gainXp(25);
   const m = MILESTONES[n];
-  if (m) { m[1](); ui.banner(`${n} Emberlings found`, m[0]); }
-  else ui.toast(`An Emberling! ${n} of ${SECRET_COUNT} found`);
+  if (m) {
+    m[1]();
+    ui.banner(`${n} Emberlings found`, m[0]);
+  } else ui.toast(`An Emberling! ${n} of ${SECRET_COUNT} found`);
 }
 
 let clock = 0;
@@ -222,7 +312,10 @@ export function updateSecrets(dt: number) {
       s.part.rotation.set(0, 0.6 * e, 0.5 * (1 - e));
     }
     if (s.glint) s.glint.visible = false;
-    if (k >= 1) { s.t = -1; release(s); }
+    if (k >= 1) {
+      s.t = -1;
+      release(s);
+    }
   }
   // freed spirits bob up, circle once, and wink out in a puff of embers
   for (let i = spirits.length - 1; i >= 0; i--) {
@@ -230,7 +323,11 @@ export function updateSecrets(dt: number) {
     sp.t += dt;
     const a = sp.t * 5;
     const rise = Math.min(1, sp.t / 1.6);
-    sp.g.position.set(sp.from.x + Math.cos(a) * 0.5 * rise, sp.from.y + rise * 2.2 + Math.sin(sp.t * 9) * 0.08, sp.from.z + Math.sin(a) * 0.5 * rise);
+    sp.g.position.set(
+      sp.from.x + Math.cos(a) * 0.5 * rise,
+      sp.from.y + rise * 2.2 + Math.sin(sp.t * 9) * 0.08,
+      sp.from.z + Math.sin(a) * 0.5 * rise,
+    );
     sp.g.scale.setScalar(1 + Math.sin(sp.t * 14) * 0.08);
     if (Math.random() < dt * 20) fx.ember(sp.g.position.clone());
     if (sp.t > 2.1) {

@@ -12,7 +12,10 @@ export class Batcher {
    * @param cell pieces are merged per square cell of this size (metres), so the camera and the shadow
    *   map can cull the parts of the world that are out of view instead of drawing everything always.
    */
-  constructor(private makeMat?: () => THREE.Material, private cell = 64) {}
+  constructor(
+    private makeMat?: () => THREE.Material,
+    private cell = 64,
+  ) {}
   private solid: THREE.BufferGeometry[] = [];
   private glow: THREE.BufferGeometry[] = [];
   private m = new THREE.Matrix4();
@@ -20,7 +23,14 @@ export class Batcher {
   private e = new THREE.Euler();
   private c = new THREE.Color();
 
-  add(geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, pos: THREE.Vector3Like, rot?: [number, number, number], scale?: THREE.Vector3Like, glow = false) {
+  add(
+    geo: THREE.BufferGeometry,
+    color: THREE.ColorRepresentation,
+    pos: THREE.Vector3Like,
+    rot?: [number, number, number],
+    scale?: THREE.Vector3Like,
+    glow = false,
+  ) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
     g.deleteAttribute('uv');
     this.e.set(rot?.[0] ?? 0, rot?.[1] ?? 0, rot?.[2] ?? 0, 'YXZ');
@@ -36,32 +46,88 @@ export class Batcher {
     return g;
   }
 
-  box(w: number, h: number, d: number, color: THREE.ColorRepresentation, x: number, y: number, z: number, rotY = 0, glow = false) {
+  box(
+    w: number,
+    h: number,
+    d: number,
+    color: THREE.ColorRepresentation,
+    x: number,
+    y: number,
+    z: number,
+    rotY = 0,
+    glow = false,
+  ) {
     return this.add(new THREE.BoxGeometry(w, h, d), color, { x, y, z }, [0, rotY, 0], undefined, glow);
   }
 
   /** Box that you also collide with. */
-  solidBox(w: number, h: number, d: number, color: THREE.ColorRepresentation, x: number, y: number, z: number, rotY = 0) {
+  solidBox(
+    w: number,
+    h: number,
+    d: number,
+    color: THREE.ColorRepresentation,
+    x: number,
+    y: number,
+    z: number,
+    rotY = 0,
+  ) {
     this.box(w, h, d, color, x, y, z, rotY);
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
     staticBox(x, y, z, w / 2, h / 2, d / 2, q);
   }
 
-  cyl(rTop: number, rBot: number, h: number, seg: number, color: THREE.ColorRepresentation, x: number, y: number, z: number, glow = false) {
+  cyl(
+    rTop: number,
+    rBot: number,
+    h: number,
+    seg: number,
+    color: THREE.ColorRepresentation,
+    x: number,
+    y: number,
+    z: number,
+    glow = false,
+  ) {
     return this.add(new THREE.CylinderGeometry(rTop, rBot, h, seg), color, { x, y, z }, undefined, undefined, glow);
   }
 
-  solidCyl(rTop: number, rBot: number, h: number, seg: number, color: THREE.ColorRepresentation, x: number, y: number, z: number) {
+  solidCyl(
+    rTop: number,
+    rBot: number,
+    h: number,
+    seg: number,
+    color: THREE.ColorRepresentation,
+    x: number,
+    y: number,
+    z: number,
+  ) {
     this.cyl(rTop, rBot, h, seg, color, x, y, z);
     staticCylinder(x, y, z, h / 2, Math.max(rTop, rBot));
   }
 
-  cone(r: number, h: number, seg: number, color: THREE.ColorRepresentation, x: number, y: number, z: number, glow = false) {
+  cone(
+    r: number,
+    h: number,
+    seg: number,
+    color: THREE.ColorRepresentation,
+    x: number,
+    y: number,
+    z: number,
+    glow = false,
+  ) {
     return this.add(new THREE.ConeGeometry(r, h, seg), color, { x, y, z }, undefined, undefined, glow);
   }
 
   /** Triangular roof prism: length along local X, apex up. */
-  roof(len: number, width: number, height: number, color: THREE.ColorRepresentation, x: number, y: number, z: number, rotY: number) {
+  roof(
+    len: number,
+    width: number,
+    height: number,
+    color: THREE.ColorRepresentation,
+    x: number,
+    y: number,
+    z: number,
+    rotY: number,
+  ) {
     const g = new THREE.CylinderGeometry(1, 1, 1, 3);
     g.rotateZ(Math.PI / 2).rotateX(-Math.PI / 2);
     // base of the triangle sits at y = -0.5 before scaling
@@ -70,7 +136,9 @@ export class Batcher {
   }
 
   build() {
-    const solidMat = this.makeMat?.() ?? new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0.02 });
+    const solidMat =
+      this.makeMat?.() ??
+      new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0.02 });
     // Glow pieces (windows, flames, crystals) are bright enough to trigger bloom.
     const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     for (const geo of this.cells(this.solid)) {
@@ -119,13 +187,16 @@ export const hdr = (hex: number, k: number) => new THREE.Color(hex).multiplyScal
 export function stoneMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = 'varying vec3 vSP;\nvarying vec3 vSN;\n' + sh.vertexShader.replace(
-      '#include <worldpos_vertex>',
-      `#include <worldpos_vertex>
+    sh.vertexShader =
+      'varying vec3 vSP;\nvarying vec3 vSN;\n' +
+      sh.vertexShader.replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
        vSP = (modelMatrix * vec4(transformed, 1.0)).xyz;
        vSN = normalize(mat3(modelMatrix) * objectNormal);`,
-    );
-    sh.fragmentShader = `varying vec3 vSP;
+      );
+    sh.fragmentShader =
+      `varying vec3 vSP;
       varying vec3 vSN;
       float sh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float sn(vec2 p) {
@@ -133,9 +204,10 @@ export function stoneMaterial() {
         vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(sh2(i), sh2(i + vec2(1, 0)), u.x), mix(sh2(i + vec2(0, 1)), sh2(i + vec2(1, 1)), u.x), u.y);
       }
-      ` + sh.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
+      ` +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
        {
          vec3 an = abs(vSN);
          vec2 st = an.y > max(an.x, an.z) ? vSP.xz * vec2(1.0, 1.6) : (an.x > an.z ? vSP.zy : vSP.xy);
@@ -158,7 +230,7 @@ export function stoneMaterial() {
          c = mix(c, vec3(0.26, 0.36, 0.17) * (0.8 + sh2(cell) * 0.3), clamp(moss, 0.0, 1.0) * 0.75);
          diffuseColor.rgb = c;
        }`,
-    );
+      );
   };
   m.customProgramCacheKey = () => 'stone';
   return m;

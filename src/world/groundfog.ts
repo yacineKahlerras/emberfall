@@ -14,18 +14,22 @@ import * as THREE from 'three';
  */
 type V4 = { x: number; y: number; z: number; w: number };
 type C3 = { r: number; g: number; b: number };
-interface GroundFogU { fog: V4; col: C3; noise: V4 }
+interface GroundFogU {
+  fog: V4;
+  col: C3;
+  noise: V4;
+}
 const G = globalThis as unknown as { __groundFogU?: GroundFogU };
 /**
  * fog: x = density at the base (per metre, 0 = off), y = base height, z = 1 / falloff height, w = max opacity
  * col: the fog's colour (linear)
  * noise: xy = drift offset, z = patchiness 0..1
  */
-export const groundFogU: GroundFogU = G.__groundFogU ??= {
+export const groundFogU: GroundFogU = (G.__groundFogU ??= {
   fog: { x: 0, y: -0.5, z: 1 / 3.2, w: 0.94 },
   col: { r: 0.8, g: 0.8, b: 0.8 },
   noise: { x: 0, y: 0, z: 0.6, w: 0 },
-};
+});
 
 const PARS_V = /* glsl */ `
 #ifdef USE_FOG
@@ -84,7 +88,18 @@ const FRAG = /* glsl */ `
     u.uGFogCol = { value: groundFogU.col };
     u.uGFogN = { value: groundFogU.noise };
   };
-  for (const id of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap', 'points', 'sprite', 'dashed'] as const) {
+  for (const id of [
+    'basic',
+    'lambert',
+    'phong',
+    'standard',
+    'physical',
+    'toon',
+    'matcap',
+    'points',
+    'sprite',
+    'dashed',
+  ] as const) {
     const s = (THREE.ShaderLib as Record<string, { uniforms: Record<string, { value: unknown }> }>)[id];
     if (s) add(s.uniforms);
   }

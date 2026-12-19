@@ -91,7 +91,12 @@ export function addSway(sh: THREE.WebGLProgramParametersWithUniforms, mask: stri
   sh.uniforms.uWind = windU.uWind;
   sh.uniforms.uWindT = windU.uWindT;
   if (bend) sh.uniforms.uBenders = windU.uBenders;
-  sh.vertexShader = WIND_GLSL + (bend ? BEND_GLSL : '') + sh.vertexShader.replace('#include <project_vertex>', /* glsl */ `
+  sh.vertexShader =
+    WIND_GLSL +
+    (bend ? BEND_GLSL : '') +
+    sh.vertexShader.replace(
+      '#include <project_vertex>',
+      /* glsl */ `
     vec4 mvPosition = vec4( transformed, 1.0 );
     #ifdef USE_INSTANCING
       mvPosition = instanceMatrix * mvPosition;
@@ -109,7 +114,8 @@ export function addSway(sh: THREE.WebGLProgramParametersWithUniforms, mask: stri
       mvPosition.y -= dot(off, off) * 0.25;
     }
     mvPosition = modelViewMatrix * mvPosition;
-    gl_Position = projectionMatrix * mvPosition;`);
+    gl_Position = projectionMatrix * mvPosition;`,
+    );
 }
 
 // ---------- cloud shadows: patched into three's lighting once, for all lit materials ----------
@@ -134,7 +140,10 @@ const CLOUD_PARS = /* glsl */ `
   const key = 'getDirectionalLightInfo( directionalLight, directLight );';
   const chunk = THREE.ShaderChunk.lights_fragment_begin;
   if (chunk.includes(key) && !chunk.includes('cloudShade')) {
-    THREE.ShaderChunk.lights_fragment_begin = chunk.replace(key, `${key}\n\t\tdirectLight.color *= cloudShade( geometryPosition );`);
+    THREE.ShaderChunk.lights_fragment_begin = chunk.replace(
+      key,
+      `${key}\n\t\tdirectLight.color *= cloudShade( geometryPosition );`,
+    );
     THREE.ShaderChunk.lights_pars_begin += CLOUD_PARS;
     for (const id of ['standard', 'physical', 'lambert', 'phong', 'toon', 'shadow'] as const) {
       (THREE.ShaderLib[id].uniforms as Record<string, { value: unknown }>).uCloud = { value: cloudV };
@@ -159,10 +168,15 @@ export function updateWind(dt: number, rain: number, indoors = false) {
   // strength breathes over ~half a minute, and a shower brings a squall
   const breathe = 0.5 + 0.12 * Math.sin(tt * 0.21) + 0.08 * Math.sin(tt * 0.077 + 2.1);
   // windy days and storms: a stronger base and sharp gust bursts every few seconds
-  const ww = windWeather.windy, ws = windWeather.storm;
-  const burst = Math.max(0, Math.sin(tt * 0.83 + Math.sin(tt * 0.29) * 2.2)) ** 3 * 0.7
-    + Math.max(0, Math.sin(tt * 2.1 + Math.sin(tt * 0.53 + 1) * 1.5)) ** 4 * 0.3;
-  wind.strength = Math.min(2, breathe * (1 + ww * 0.35) + rain * 0.75 + ww * (0.35 + 0.55 * burst) + ws * (0.15 + 0.4 * burst));
+  const ww = windWeather.windy,
+    ws = windWeather.storm;
+  const burst =
+    Math.max(0, Math.sin(tt * 0.83 + Math.sin(tt * 0.29) * 2.2)) ** 3 * 0.7 +
+    Math.max(0, Math.sin(tt * 2.1 + Math.sin(tt * 0.53 + 1) * 1.5)) ** 4 * 0.3;
+  wind.strength = Math.min(
+    2,
+    breathe * (1 + ww * 0.35) + rain * 0.75 + ww * (0.35 + 0.55 * burst) + ws * (0.15 + 0.4 * burst),
+  );
   wind.travel += dt * (8 + wind.strength * 6);
   wind.clock += dt * (0.8 + wind.strength * 0.7);
   const u = windU.uWind.value;
@@ -178,7 +192,8 @@ export function updateWind(dt: number, rain: number, indoors = false) {
 /** CPU mirror of windGust, for particles. */
 export function gustAt(x: number, z: number) {
   const d = wind.dir;
-  const along = x * d.x + z * d.y - wind.travel, across = -x * d.y + z * d.x;
+  const along = x * d.x + z * d.y - wind.travel,
+    across = -x * d.y + z * d.x;
   let g = Math.sin(along * 0.052 + Math.sin(across * 0.031) * 1.7 + Math.sin(across * 0.073 + 1.3) * 0.6) * 0.5 + 0.5;
   g *= 0.55 + 0.45 * Math.sin(across * 0.017 + along * 0.009 + 2);
   return g * g * g;
@@ -193,4 +208,7 @@ export function clearBender(i: number) {
 }
 
 /** Toggle for A/B performance tests. */
-export function setCloudShadows(on: boolean) { cloudV.w = on ? 0 : 1; if (!on) cloudV.z = 0; }
+export function setCloudShadows(on: boolean) {
+  cloudV.w = on ? 0 : 1;
+  if (!on) cloudV.z = 0;
+}

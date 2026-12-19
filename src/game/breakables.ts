@@ -36,35 +36,65 @@ const rr = (a: number, b: number) => a + R() * (b - a);
 function part(g: THREE.BufferGeometry, hex: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   const n = g.index ? g.toNonIndexed() : g;
   n.deleteAttribute('uv');
-  n.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
-  const c = new THREE.Color(hex), col = new Float32Array(n.attributes.position.count * 3);
-  for (let i = 0; i < col.length; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; }
+  n.applyMatrix4(
+    new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+      new THREE.Vector3(1, 1, 1),
+    ),
+  );
+  const c = new THREE.Color(hex),
+    col = new Float32Array(n.attributes.position.count * 3);
+  for (let i = 0; i < col.length; i += 3) {
+    col[i] = c.r;
+    col[i + 1] = c.g;
+    col[i + 2] = c.b;
+  }
   n.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return n;
 }
 function crateGeo() {
-  const S = 0.8, h = S / 2, P = 0x6a4729, B = 0xa57a48;
+  const S = 0.8,
+    h = S / 2,
+    P = 0x6a4729,
+    B = 0xa57a48;
   const parts = [part(new THREE.BoxGeometry(S - 0.04, S - 0.04, S - 0.04), B, 0, h, 0)];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(part(new THREE.BoxGeometry(0.1, S, 0.1), P, sx * (h - 0.04), h, sz * (h - 0.04)));
-  for (const y of [0.05, S - 0.05]) for (const s of [-1, 1]) {
-    parts.push(part(new THREE.BoxGeometry(S, 0.09, 0.07), P, 0, y, s * (h - 0.025)));
-    parts.push(part(new THREE.BoxGeometry(0.07, 0.09, S), P, s * (h - 0.025), y, 0));
-  }
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      parts.push(part(new THREE.BoxGeometry(0.1, S, 0.1), P, sx * (h - 0.04), h, sz * (h - 0.04)));
+  for (const y of [0.05, S - 0.05])
+    for (const s of [-1, 1]) {
+      parts.push(part(new THREE.BoxGeometry(S, 0.09, 0.07), P, 0, y, s * (h - 0.025)));
+      parts.push(part(new THREE.BoxGeometry(0.07, 0.09, S), P, s * (h - 0.025), y, 0));
+    }
   // diagonal braces on each side
   const L = Math.SQRT2 * (S - 0.16);
   for (const s of [-1, 1]) {
-    parts.push(part(new THREE.BoxGeometry(L, 0.08, 0.04), P, 0, h, s * (h - 0.01), 0, 0, Math.PI / 4 * s));
-    parts.push(part(new THREE.BoxGeometry(0.04, 0.08, L), P, s * (h - 0.01), h, 0, Math.PI / 4 * s, 0, 0));
+    parts.push(part(new THREE.BoxGeometry(L, 0.08, 0.04), P, 0, h, s * (h - 0.01), 0, 0, (Math.PI / 4) * s));
+    parts.push(part(new THREE.BoxGeometry(0.04, 0.08, L), P, s * (h - 0.01), h, 0, (Math.PI / 4) * s, 0, 0));
   }
   return mergeGeometries(parts)!;
 }
 function lathe(profile: [number, number][], seg: number, hex: number, y = 0) {
-  return part(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), seg), hex, 0, y);
+  return part(
+    new THREE.LatheGeometry(
+      profile.map(([r, h]) => new THREE.Vector2(r, h)),
+      seg,
+    ),
+    hex,
+    0,
+    y,
+  );
 }
 function barrelGeo() {
-  const W = 0x87552b, HOOP = 0x34343a, LID = 0x6e4524;
+  const W = 0x87552b,
+    HOOP = 0x34343a,
+    LID = 0x6e4524;
   const prof: [number, number][] = [];
-  for (let i = 0; i <= 6; i++) { const t = i / 6; prof.push([0.36 + Math.sin(t * Math.PI) * 0.07, t * 0.98]); }
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    prof.push([0.36 + Math.sin(t * Math.PI) * 0.07, t * 0.98]);
+  }
   const parts = [lathe(prof, 12, W)];
   for (const t of [0.12, 0.88]) {
     const r = 0.36 + Math.sin(t * Math.PI) * 0.07 + 0.012;
@@ -74,10 +104,31 @@ function barrelGeo() {
   return mergeGeometries(parts)!;
 }
 function potGeo() {
-  const CLAY = 0xb0603a, RIM = 0x8a4428, BAND = 0xd9a46a;
-  const body: [number, number][] = [[0.0, 0], [0.16, 0.0], [0.26, 0.1], [0.31, 0.26], [0.29, 0.42], [0.2, 0.56], [0.13, 0.62]];
+  const CLAY = 0xb0603a,
+    RIM = 0x8a4428,
+    BAND = 0xd9a46a;
+  const body: [number, number][] = [
+    [0.0, 0],
+    [0.16, 0.0],
+    [0.26, 0.1],
+    [0.31, 0.26],
+    [0.29, 0.42],
+    [0.2, 0.56],
+    [0.13, 0.62],
+  ];
   const parts = [lathe(body, 12, CLAY)];
-  parts.push(lathe([[0.13, 0.61], [0.17, 0.66], [0.17, 0.7], [0.12, 0.7]], 12, RIM));
+  parts.push(
+    lathe(
+      [
+        [0.13, 0.61],
+        [0.17, 0.66],
+        [0.17, 0.7],
+        [0.12, 0.7],
+      ],
+      12,
+      RIM,
+    ),
+  );
   parts.push(part(new THREE.CylinderGeometry(0.312, 0.31, 0.05, 12, 1, true), BAND, 0, 0.3));
   return mergeGeometries(parts)!;
 }
@@ -86,7 +137,11 @@ interface Prop extends Hittable {
   prop: true;
   kind: PropKind;
   idx: number; // instance index in its kind's mesh
-  x: number; z: number; y: number; yaw: number; s: number;
+  x: number;
+  z: number;
+  y: number;
+  yaw: number;
+  s: number;
   broken: boolean;
   brokenT: number;
   collider: RAPIER.Collider | null;
@@ -94,7 +149,11 @@ interface Prop extends Hittable {
 const props: Prop[] = [];
 const meshes = {} as Record<PropKind, THREE.InstancedMesh>;
 const CAP: Record<PropKind, number> = { crate: 90, barrel: 90, pot: 90 };
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
+const _m = new THREE.Matrix4(),
+  _q = new THREE.Quaternion(),
+  _s = new THREE.Vector3(),
+  _p = new THREE.Vector3(),
+  _e = new THREE.Euler();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 function ensureMeshes() {
@@ -110,7 +169,11 @@ function ensureMeshes() {
     meshes[k] = m;
   }
 }
-const SIZE: Record<PropKind, { r: number; h: number }> = { crate: { r: 0.5, h: 0.8 }, barrel: { r: 0.44, h: 1 }, pot: { r: 0.32, h: 0.7 } };
+const SIZE: Record<PropKind, { r: number; h: number }> = {
+  crate: { r: 0.5, h: 0.8 },
+  barrel: { r: 0.44, h: 1 },
+  pot: { r: 0.32, h: 0.7 },
+};
 
 function place(p: Prop, on: boolean) {
   const mesh = meshes[p.kind];
@@ -121,7 +184,10 @@ function place(p: Prop, on: boolean) {
   mesh.instanceMatrix.needsUpdate = true;
   if (on && !p.collider) {
     const sz = SIZE[p.kind];
-    p.collider = world.createCollider(RAPIER.ColliderDesc.cylinder(sz.h * p.s / 2, sz.r * p.s).setTranslation(p.x, p.y + sz.h * p.s / 2, p.z), staticBody);
+    p.collider = world.createCollider(
+      RAPIER.ColliderDesc.cylinder((sz.h * p.s) / 2, sz.r * p.s).setTranslation(p.x, p.y + (sz.h * p.s) / 2, p.z),
+      staticBody,
+    );
   } else if (!on && p.collider) {
     world.removeCollider(p.collider, false);
     p.collider = null;
@@ -136,8 +202,20 @@ export function spawnProp(x: number, z: number, kind: PropKind, yaw = prand() * 
   const y = heightAt(x, z);
   const sz = SIZE[kind];
   const p: Prop = {
-    prop: true, kind, idx: mesh.count++, x, z, y, yaw, s: scale, broken: false, brokenT: 0, collider: null,
-    position: new THREE.Vector3(x, y, z), radius: sz.r * scale, height: sz.h * scale,
+    prop: true,
+    kind,
+    idx: mesh.count++,
+    x,
+    z,
+    y,
+    yaw,
+    s: scale,
+    broken: false,
+    brokenT: 0,
+    collider: null,
+    position: new THREE.Vector3(x, y, z),
+    radius: sz.r * scale,
+    height: sz.h * scale,
     canBeHit: () => !p.broken,
     onHit: (info: HitInfo) => smash(p, info),
   };
@@ -150,22 +228,76 @@ export function spawnProp(x: number, z: number, kind: PropKind, yaw = prand() * 
 // ---------- pieces: pooled tumbling shards (also grass clippings) ----------
 const MAX_SHARDS = 360;
 interface Shard {
-  on: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number;
-  rx: number; ry: number; rz: number; wx: number; wy: number; wz: number;
-  sx: number; sy: number; sz: number; life: number; max: number; grav: number; drag: number;
-  flutter: number; rest: boolean; ph: number; tick: number; // tick: landing sound, 0 none, 1 wood, 2 clay
+  on: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  wx: number;
+  wy: number;
+  wz: number;
+  sx: number;
+  sy: number;
+  sz: number;
+  life: number;
+  max: number;
+  grav: number;
+  drag: number;
+  flutter: number;
+  rest: boolean;
+  ph: number;
+  tick: number; // tick: landing sound, 0 none, 1 wood, 2 clay
 }
-const shards: Shard[] = Array.from({ length: MAX_SHARDS }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, sx: 1, sy: 1, sz: 1, life: 0, max: 1, grav: 20, drag: 0.3, flutter: 0, rest: false, ph: 0, tick: 0 }));
-let shardMesh: THREE.InstancedMesh | null = null, nextShard = 0, liveShards = 0;
+const shards: Shard[] = Array.from({ length: MAX_SHARDS }, () => ({
+  on: false,
+  x: 0,
+  y: 0,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  rx: 0,
+  ry: 0,
+  rz: 0,
+  wx: 0,
+  wy: 0,
+  wz: 0,
+  sx: 1,
+  sy: 1,
+  sz: 1,
+  life: 0,
+  max: 1,
+  grav: 20,
+  drag: 0.3,
+  flutter: 0,
+  rest: false,
+  ph: 0,
+  tick: 0,
+}));
+let shardMesh: THREE.InstancedMesh | null = null,
+  nextShard = 0,
+  liveShards = 0;
 /** What the next shards sound like when they land (set around a smash). */
 let shardTick = 0;
 const _c = new THREE.Color();
 
 function ensureShards() {
   if (shardMesh) return shardMesh;
-  shardMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85, side: THREE.DoubleSide }), MAX_SHARDS);
+  shardMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85, side: THREE.DoubleSide }),
+    MAX_SHARDS,
+  );
   shardMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  for (let i = 0; i < MAX_SHARDS; i++) { shardMesh.setMatrixAt(i, ZERO); shardMesh.setColorAt(i, _c.setRGB(1, 1, 1)); }
+  for (let i = 0; i < MAX_SHARDS; i++) {
+    shardMesh.setMatrixAt(i, ZERO);
+    shardMesh.setColorAt(i, _c.setRGB(1, 1, 1));
+  }
   shardMesh.frustumCulled = false;
   shardMesh.castShadow = true;
   scene.add(shardMesh);
@@ -176,16 +308,54 @@ function ensureShards() {
  * Throw one piece. Size (sx, sy, sz): keep the thinnest side in sz, so it comes to rest lying flat.
  * flutter > 0: light things (grass) that drift and see-saw instead of tumbling.
  */
-export function shard(x: number, y: number, z: number, vx: number, vy: number, vz: number, sx: number, sy: number, sz: number, color: THREE.Color, life = 5, grav = 20, drag = 0.3, flutter = 0) {
+export function shard(
+  x: number,
+  y: number,
+  z: number,
+  vx: number,
+  vy: number,
+  vz: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  color: THREE.Color,
+  life = 5,
+  grav = 20,
+  drag = 0.3,
+  flutter = 0,
+) {
   const mesh = ensureShards();
   const i = nextShard;
   nextShard = (nextShard + 1) % MAX_SHARDS;
   const s = shards[i];
   if (!s.on) liveShards++;
-  Object.assign(s, { on: true, x, y, z, vx, vy, vz, sx, sy, sz, life, max: life, grav, drag, flutter, rest: false, ph: R() * 6.28, tick: flutter > 0 ? 0 : shardTick });
-  s.rx = R() * 6.28; s.ry = R() * 6.28; s.rz = R() * 6.28;
+  Object.assign(s, {
+    on: true,
+    x,
+    y,
+    z,
+    vx,
+    vy,
+    vz,
+    sx,
+    sy,
+    sz,
+    life,
+    max: life,
+    grav,
+    drag,
+    flutter,
+    rest: false,
+    ph: R() * 6.28,
+    tick: flutter > 0 ? 0 : shardTick,
+  });
+  s.rx = R() * 6.28;
+  s.ry = R() * 6.28;
+  s.rz = R() * 6.28;
   const spin = flutter > 0 ? 4 : 14;
-  s.wx = rr(-spin, spin); s.wy = rr(-spin, spin); s.wz = rr(-spin, spin);
+  s.wx = rr(-spin, spin);
+  s.wy = rr(-spin, spin);
+  s.wz = rr(-spin, spin);
   mesh.setColorAt(i, color);
   mesh.instanceColor!.needsUpdate = true;
 }
@@ -203,29 +373,51 @@ function updateShards(dt: number) {
     const s = shards[i];
     if (!s.on) continue;
     s.life -= dt;
-    if (s.life <= 0) { s.on = false; liveShards--; mesh.setMatrixAt(i, ZERO); continue; }
+    if (s.life <= 0) {
+      s.on = false;
+      liveShards--;
+      mesh.setMatrixAt(i, ZERO);
+      continue;
+    }
     const g = heightAt(s.x, s.z);
     if (!s.rest) {
       s.vy -= s.grav * dt;
       const k = Math.max(0, 1 - s.drag * dt);
-      s.vx *= k; s.vy *= s.flutter > 0 ? k : 1; s.vz *= k;
-      if (s.flutter > 0) { // see-saw down like a leaf
+      s.vx *= k;
+      s.vy *= s.flutter > 0 ? k : 1;
+      s.vz *= k;
+      if (s.flutter > 0) {
+        // see-saw down like a leaf
         s.ph += dt * 7;
         s.vx += Math.cos(s.ph) * s.flutter * dt * 6;
         s.vz += Math.sin(s.ph * 0.7) * s.flutter * dt * 6;
       }
-      s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-      s.rx += s.wx * dt; s.ry += s.wy * dt; s.rz += s.wz * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.z += s.vz * dt;
+      s.rx += s.wx * dt;
+      s.ry += s.wy * dt;
+      s.rz += s.wz * dt;
       const floor = g + s.sz * 0.5;
       if (s.y < floor) {
         s.y = floor;
         if (s.vy < -2.2 && s.flutter === 0) {
           // now and then a piece is heard landing: rare, quiet, only the first hard bounce
-          if (s.tick && s.vy < -4 && R() < 0.08) { _at.set(s.x, s.y, s.z); sfx3d('debris', _at, s.tick === 2); }
+          if (s.tick && s.vy < -4 && R() < 0.08) {
+            _at.set(s.x, s.y, s.z);
+            sfx3d('debris', _at, s.tick === 2);
+          }
           s.tick = 0;
-          s.vy *= -0.32; s.vx *= 0.55; s.vz *= 0.55;
-          s.wx *= 0.5; s.wy *= 0.5; s.wz *= 0.5;
-        } else { s.rest = true; s.vx = s.vy = s.vz = 0; }
+          s.vy *= -0.32;
+          s.vx *= 0.55;
+          s.vz *= 0.55;
+          s.wx *= 0.5;
+          s.wy *= 0.5;
+          s.wz *= 0.5;
+        } else {
+          s.rest = true;
+          s.vx = s.vy = s.vz = 0;
+        }
       }
     } else {
       // settle flat: the thin local z axis turns to point up (Euler XYZ: rx = +-PI/2, ry = 0 or PI)
@@ -246,20 +438,47 @@ function updateShards(dt: number) {
 }
 
 // ---------- smashing ----------
-const WOOD = new THREE.Color(0xa57a48), WOOD_D = new THREE.Color(0x6a4729), STAVE = new THREE.Color(0x87552b), HOOP = new THREE.Color(0x34343a), CLAY = new THREE.Color(0xb0603a), CLAY_IN = new THREE.Color(0x5a3020), BAND = new THREE.Color(0xd9a46a);
-const DUST = new THREE.Color(0.62, 0.52, 0.4), CLAY_DUST = new THREE.Color(0.72, 0.5, 0.36);
-const _dir = new THREE.Vector3(), _at = new THREE.Vector3();
+const WOOD = new THREE.Color(0xa57a48),
+  WOOD_D = new THREE.Color(0x6a4729),
+  STAVE = new THREE.Color(0x87552b),
+  HOOP = new THREE.Color(0x34343a),
+  CLAY = new THREE.Color(0xb0603a),
+  CLAY_IN = new THREE.Color(0x5a3020),
+  BAND = new THREE.Color(0xd9a46a);
+const DUST = new THREE.Color(0.62, 0.52, 0.4),
+  CLAY_DUST = new THREE.Color(0.72, 0.5, 0.36);
+const _dir = new THREE.Vector3(),
+  _at = new THREE.Vector3();
 
-function burst(p: Prop, n: number, push: number, sx: [number, number], sy: [number, number], sz: [number, number], cols: THREE.Color[], hMax: number) {
+function burst(
+  p: Prop,
+  n: number,
+  push: number,
+  sx: [number, number],
+  sy: [number, number],
+  sz: [number, number],
+  cols: THREE.Color[],
+  hMax: number,
+) {
   for (let i = 0; i < n; i++) {
-    const a = R() * 6.28, r = rr(0.05, p.radius * 0.8);
-    const ox = Math.cos(a) * r, oz = Math.sin(a) * r;
+    const a = R() * 6.28,
+      r = rr(0.05, p.radius * 0.8);
+    const ox = Math.cos(a) * r,
+      oz = Math.sin(a) * r;
     const out = rr(1.5, 4);
     _c.copy(cols[i % cols.length]).multiplyScalar(rr(0.8, 1.15));
     shard(
-      p.x + ox, p.y + rr(0.1, hMax) * p.s, p.z + oz,
-      Math.cos(a) * out + _dir.x * push * rr(0.4, 1), rr(3, 7), Math.sin(a) * out + _dir.z * push * rr(0.4, 1),
-      rr(sx[0], sx[1]) * p.s, rr(sy[0], sy[1]) * p.s, rr(sz[0], sz[1]) * p.s, _c, rr(4.5, 7),
+      p.x + ox,
+      p.y + rr(0.1, hMax) * p.s,
+      p.z + oz,
+      Math.cos(a) * out + _dir.x * push * rr(0.4, 1),
+      rr(3, 7),
+      Math.sin(a) * out + _dir.z * push * rr(0.4, 1),
+      rr(sx[0], sx[1]) * p.s,
+      rr(sy[0], sy[1]) * p.s,
+      rr(sz[0], sz[1]) * p.s,
+      _c,
+      rr(4.5, 7),
     );
   }
 }
@@ -310,14 +529,40 @@ function spotFree(x: number, z: number) {
   const y = heightAt(x, z);
   if (y < MARSH_WATER + 0.15) return false; // not in the water
   // flat enough
-  for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) if (Math.abs(heightAt(x + dx, z + dz) - y) > 0.3) return false;
+  for (const [dx, dz] of [
+    [0.6, 0],
+    [-0.6, 0],
+    [0, 0.6],
+    [0, -0.6],
+  ])
+    if (Math.abs(heightAt(x + dx, z + dz) - y) > 0.3) return false;
   for (const p of props) if ((p.x - x) ** 2 + (p.z - z) ** 2 < 0.85 ** 2) return false;
   let blocked = false;
-  world.intersectionsWithShape({ x, y: y + 0.75, z }, IDQ, _shape, () => { blocked = true; return false; }, undefined, undefined, undefined, undefined, (c) => isScenery(c));
+  world.intersectionsWithShape(
+    { x, y: y + 0.75, z },
+    IDQ,
+    _shape,
+    () => {
+      blocked = true;
+      return false;
+    },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    (c) => isScenery(c),
+  );
   return !blocked;
 }
 
-interface Cluster { x: number; z: number; r0: number; r1: number; groups: number; mix: PropKind[] }
+interface Cluster {
+  x: number;
+  z: number;
+  r0: number;
+  r1: number;
+  groups: number;
+  mix: PropKind[];
+}
 const pending: Cluster[] = [];
 
 /** Queue a few little groups of props in a ring r0..r1 around (x, z). Placed on the first update (colliders exist then). */
@@ -329,8 +574,10 @@ function resolveClusters() {
   for (const c of pending) {
     let made = 0;
     for (let tries = 0; tries < 80 && made < c.groups; tries++) {
-      const a = prand() * 6.28, d = c.r0 + prand() * (c.r1 - c.r0);
-      const gx = c.x + Math.cos(a) * d, gz = c.z + Math.sin(a) * d;
+      const a = prand() * 6.28,
+        d = c.r0 + prand() * (c.r1 - c.r0);
+      const gx = c.x + Math.cos(a) * d,
+        gz = c.z + Math.sin(a) * d;
       if (!spotFree(gx, gz)) continue;
       made++;
       // a little group: 2-4 props shoulder to shoulder, the odd one a step apart
@@ -338,9 +585,11 @@ function resolveClusters() {
       const k0 = c.mix[Math.floor(prand() * c.mix.length)];
       spawnProp(gx, gz, k0, prand() * 6.28, 0.9 + prand() * 0.2);
       for (let i = 1, t = 0; i < n && t < 12; t++) {
-        const b = prand() * 6.28, kind = prand() < 0.6 ? k0 : c.mix[Math.floor(prand() * c.mix.length)];
+        const b = prand() * 6.28,
+          kind = prand() < 0.6 ? k0 : c.mix[Math.floor(prand() * c.mix.length)];
         const sp = kind === 'pot' ? 0.7 : 0.95;
-        const px = gx + Math.cos(b) * sp * (1 + (i - 1) * 0.6), pz = gz + Math.sin(b) * sp * (1 + (i - 1) * 0.6);
+        const px = gx + Math.cos(b) * sp * (1 + (i - 1) * 0.6),
+          pz = gz + Math.sin(b) * sp * (1 + (i - 1) * 0.6);
         if (!spotFree(px, pz)) continue;
         spawnProp(px, pz, kind, prand() * 6.28, kind === 'pot' ? 0.75 + prand() * 0.4 : 0.85 + prand() * 0.25);
         i++;
@@ -351,7 +600,8 @@ function resolveClusters() {
 }
 
 // ---------- per frame ----------
-let started = 0, checkT = 0;
+let started = 0,
+  checkT = 0;
 export function updateBreakables(dt: number) {
   // wait two frames so the physics broad phase knows every static collider before placing clusters
   if (pending.length && ++started > 2) resolveClusters();
@@ -371,17 +621,34 @@ export function updateBreakables(dt: number) {
 }
 
 /** The swish of a blade through grass. k 0..1: how much was cut. */
-export function rustle(pos: THREE.Vector3, k = 1) { sfx3d('grassCut', pos, k); }
+export function rustle(pos: THREE.Vector3, k = 1) {
+  sfx3d('grassCut', pos, k);
+}
 
 /** Testing: every prop, and smash the nearest one. */
 export const propsDebug = {
-  get list() { return props.map((p) => [p.kind, +p.x.toFixed(1), +p.z.toFixed(1), p.broken]); },
+  get list() {
+    return props.map((p) => [p.kind, +p.x.toFixed(1), +p.z.toFixed(1), p.broken]);
+  },
   nearest(x: number, z: number) {
-    let best: Prop | null = null, bd = Infinity;
-    for (const p of props) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (!p.broken && d < bd) { bd = d; best = p; } }
+    let best: Prop | null = null,
+      bd = Infinity;
+    for (const p of props) {
+      const d = (p.x - x) ** 2 + (p.z - z) ** 2;
+      if (!p.broken && d < bd) {
+        bd = d;
+        best = p;
+      }
+    }
     return best ? { kind: best.kind, x: best.x, z: best.z, d: Math.sqrt(bd) } : null;
   },
-  respawnAll() { for (const p of props) if (p.broken) { p.broken = false; place(p, true); } },
+  respawnAll() {
+    for (const p of props)
+      if (p.broken) {
+        p.broken = false;
+        place(p, true);
+      }
+  },
 };
 
 /** The world's clusters of breakables. Call once after the world (and its colliders) is built. */

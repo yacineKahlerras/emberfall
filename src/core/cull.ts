@@ -6,7 +6,13 @@ import { scene } from './engine';
  * three.js walks and culls every node attached to the scene each frame, visible or not, so props far
  * from the player are detached entirely and re-attached when the player comes near.
  */
-interface Item { obj: THREE.Object3D; x: number; z: number; r: number; on: boolean }
+interface Item {
+  obj: THREE.Object3D;
+  x: number;
+  z: number;
+  r: number;
+  on: boolean;
+}
 const items: Item[] = [];
 let timer = 0;
 

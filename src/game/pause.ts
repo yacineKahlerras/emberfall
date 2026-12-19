@@ -20,15 +20,57 @@ import { setGrassDensity, probeFrameTime } from '../core/perf';
  */
 const KEY = 'emberfall-settings-v1';
 type Quality = 'high' | 'medium' | 'low' | 'custom';
-interface Settings { sens: number; invertY: boolean; quality: Quality; shafts: boolean; bloom: boolean; shadows: 'high' | 'medium'; scale: number; grass: number; vol: number; mus: number; shake: number; flash: number; fov: number; hudFade: boolean;
+interface Settings {
+  sens: number;
+  invertY: boolean;
+  quality: Quality;
+  shafts: boolean;
+  bloom: boolean;
+  shadows: 'high' | 'medium';
+  scale: number;
+  grass: number;
+  vol: number;
+  mus: number;
+  shake: number;
+  flash: number;
+  fov: number;
+  hudFade: boolean;
   /** accessibility */
-  sprintToggle: boolean; blockToggle: boolean; autoCentre: boolean; barkSize: number; glints: GlintPalette }
+  sprintToggle: boolean;
+  blockToggle: boolean;
+  autoCentre: boolean;
+  barkSize: number;
+  glints: GlintPalette;
+}
 const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
-const settings: Settings = { sens: 1, invertY: false, quality: 'high', shafts: true, bloom: true, shadows: 'high', scale: 1, grass: 1, vol: 1, mus: 1, shake: 1, flash: 1, fov: 62, hudFade: true,
-  sprintToggle: false, blockToggle: false, autoCentre: false, barkSize: 1, glints: 'classic', ...stored };
+const settings: Settings = {
+  sens: 1,
+  invertY: false,
+  quality: 'high',
+  shafts: true,
+  bloom: true,
+  shadows: 'high',
+  scale: 1,
+  grass: 1,
+  vol: 1,
+  mus: 1,
+  shake: 1,
+  flash: 1,
+  fov: 62,
+  hudFade: true,
+  sprintToggle: false,
+  blockToggle: false,
+  autoCentre: false,
+  barkSize: 1,
+  glints: 'classic',
+  ...stored,
+};
 
 /** Graphics presets: render scale, shadow map, grass density, bloom and sun shafts. */
-const PRESETS: Record<Exclude<Quality, 'custom'>, Pick<Settings, 'shafts' | 'bloom' | 'shadows' | 'scale' | 'grass'>> = {
+const PRESETS: Record<
+  Exclude<Quality, 'custom'>,
+  Pick<Settings, 'shafts' | 'bloom' | 'shadows' | 'scale' | 'grass'>
+> = {
   high: { shafts: true, bloom: true, shadows: 'high', scale: 1, grass: 1 },
   medium: { shafts: true, bloom: true, shadows: 'medium', scale: 0.85, grass: 0.7 },
   low: { shafts: false, bloom: false, shadows: 'medium', scale: 0.7, grass: 0.45 },
@@ -77,7 +119,11 @@ function apply() {
     composer.setSize(window.innerWidth, window.innerHeight);
   }
   // until the first-run probe has picked a preset, don't store one (so a closed tab probes again next time)
-  try { localStorage.setItem(KEY, JSON.stringify({ ...settings, quality: probing ? undefined : settings.quality })); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...settings, quality: probing ? undefined : settings.quality }));
+  } catch {
+    /* ignore */
+  }
 }
 
 function row(label: string, control: string) {
@@ -86,7 +132,8 @@ function row(label: string, control: string) {
 
 /** The journal: what the player has done and what is left, for completionists. */
 function journal() {
-  const tick = (done: boolean, name: string, note = '') => `<li class="${done ? 'done' : ''}"><i></i><span>${name}</span>${note ? `<em>${note}</em>` : ''}</li>`;
+  const tick = (done: boolean, name: string, note = '') =>
+    `<li class="${done ? 'done' : ''}"><i></i><span>${name}</span>${note ? `<em>${note}</em>` : ''}</li>`;
   const shards = [...Array(12).keys()].filter((i) => quest.shards & (1 << i)).length;
   const tale = Math.min(15, quest.stage);
   return `
@@ -115,9 +162,16 @@ function journal() {
 
 let keysOpen = false;
 function keysHtml() {
-  return `<details class="keys" ${keysOpen ? 'open' : ''}><summary data-act="keys">Key bindings</summary><div class="keygrid">`
-    + bindings().map((b) => `<span>${b.label}</span><button class="keybtn${b.changed ? ' changed' : ''}" data-act="rebind" data-id="${b.id}">${b.keyLabel}</button>`).join('')
-    + `</div><button class="pbtn" data-act="resetkeys">Reset keys</button></details>`;
+  return (
+    `<details class="keys" ${keysOpen ? 'open' : ''}><summary data-act="keys">Key bindings</summary><div class="keygrid">` +
+    bindings()
+      .map(
+        (b) =>
+          `<span>${b.label}</span><button class="keybtn${b.changed ? ' changed' : ''}" data-act="rebind" data-id="${b.id}">${b.keyLabel}</button>`,
+      )
+      .join('') +
+    `</div><button class="pbtn" data-act="resetkeys">Reset keys</button></details>`
+  );
 }
 
 function render() {
@@ -143,7 +197,16 @@ function render() {
       ${row('Sprint', `<select data-set="sprintToggle"><option value="0" ${settings.sprintToggle ? '' : 'selected'}>Hold</option><option value="1" ${settings.sprintToggle ? 'selected' : ''}>Toggle</option></select>`)}
       ${row('Block', `<select data-set="blockToggle"><option value="0" ${settings.blockToggle ? '' : 'selected'}>Hold</option><option value="1" ${settings.blockToggle ? 'selected' : ''}>Toggle</option></select>`)}
       ${row('Camera re-centres behind you', `<input type="checkbox" ${settings.autoCentre ? 'checked' : ''} data-set="autoCentre">`)}
-      ${row('Speech text size', `<select data-set="barkSize">${[[1, 'Normal'], [1.4, 'Large'], [1.8, 'Largest']].map(([v, l]) => `<option value="${v}" ${settings.barkSize === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+      ${row(
+        'Speech text size',
+        `<select data-set="barkSize">${[
+          [1, 'Normal'],
+          [1.4, 'Large'],
+          [1.8, 'Largest'],
+        ]
+          .map(([v, l]) => `<option value="${v}" ${settings.barkSize === v ? 'selected' : ''}>${l}</option>`)
+          .join('')}</select>`,
+      )}
       ${row('Attack warnings', `<select data-set="glints"><option value="classic" ${settings.glints === 'classic' ? 'selected' : ''}>Gold / red</option><option value="blueorange" ${settings.glints === 'blueorange' ? 'selected' : ''}>Blue / orange + shape</option></select>`)}
       <h3>Graphics</h3>
       ${row('Quality', `<select data-set="quality">${(['high', 'medium', 'low', 'custom'] as const).map((q) => `<option value="${q}" ${settings.quality === q ? 'selected' : ''}>${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select>`)}
@@ -163,34 +226,56 @@ el.addEventListener('input', (e) => {
   const t = e.target as HTMLInputElement | HTMLSelectElement;
   const k = t.dataset.set as keyof Settings | undefined;
   if (!k) return;
-  if (t instanceof HTMLInputElement && t.type === 'checkbox') (settings as unknown as Record<string, unknown>)[k] = t.checked;
+  if (t instanceof HTMLInputElement && t.type === 'checkbox')
+    (settings as unknown as Record<string, unknown>)[k] = t.checked;
   else if (k === 'shadows') settings.shadows = t.value as Settings['shadows'];
   else if (k === 'sprintToggle' || k === 'blockToggle') settings[k] = t.value === '1';
   else if (k === 'glints') settings.glints = t.value as GlintPalette;
-  else if (k === 'quality') { usePreset(t.value as Quality); probing = false; }
-  else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
+  else if (k === 'quality') {
+    usePreset(t.value as Quality);
+    probing = false;
+  } else (settings as unknown as Record<string, unknown>)[k] = parseFloat(t.value);
   // a preset fills in the graphics rows; touching one of them by hand makes it Custom
   if (k === 'quality') rerenderKeeping();
-  else if ((GRAPHICS as readonly string[]).includes(k) && settings.quality !== 'custom') { settings.quality = 'custom'; probing = false; const q = el.querySelector<HTMLSelectElement>('[data-set="quality"]'); if (q) q.value = 'custom'; }
+  else if ((GRAPHICS as readonly string[]).includes(k) && settings.quality !== 'custom') {
+    settings.quality = 'custom';
+    probing = false;
+    const q = el.querySelector<HTMLSelectElement>('[data-set="quality"]');
+    if (q) q.value = 'custom';
+  }
   const em = t.parentElement?.querySelector('em');
   if (em && k === 'fov') em.textContent = `${settings.fov}°`;
   if (em && k === 'sens') em.textContent = `${settings.sens.toFixed(2)}×`;
-  if (em && (k === 'vol' || k === 'mus' || k === 'shake' || k === 'flash')) em.textContent = `${Math.round(settings[k] * 100)}%`;
+  if (em && (k === 'vol' || k === 'mus' || k === 'shake' || k === 'flash'))
+    em.textContent = `${Math.round(settings[k] * 100)}%`;
   apply();
 });
 el.addEventListener('click', (e) => {
   const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
   if (act === 'resume') closePause();
-  if (act === 'photo') { open = false; el.classList.add('hidden'); enterPhoto(() => openPause()); }
-  if (act === 'save') { saveGame(); location.reload(); }
+  if (act === 'photo') {
+    open = false;
+    el.classList.add('hidden');
+    enterPhoto(() => openPause());
+  }
+  if (act === 'save') {
+    saveGame();
+    location.reload();
+  }
   if (act === 'keys') keysOpen = !(e.target as HTMLElement).closest('details')?.open;
   if (act === 'rebind') {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')!;
     btn.textContent = 'Press a key…';
     btn.classList.add('wait');
-    captureKey().then((code) => { if (code) rebind(btn.dataset.id!, code); if (open) rerenderKeeping(); });
+    captureKey().then((code) => {
+      if (code) rebind(btn.dataset.id!, code);
+      if (open) rerenderKeeping();
+    });
   }
-  if (act === 'resetkeys') { resetBindings(); rerenderKeeping(); }
+  if (act === 'resetkeys') {
+    resetBindings();
+    rerenderKeeping();
+  }
 });
 
 /** re-render without losing the card's scroll position */
@@ -220,13 +305,24 @@ export const pauseOpen = () => open;
 
 export function updatePause() {
   // photo mode owns the frame (its Esc / B leads back here or to play)
-  if (photoActive()) { updatePhoto(); wasLocked = input.locked; return; }
+  if (photoActive()) {
+    updatePhoto();
+    wasLocked = input.locked;
+    return;
+  }
   // Esc frees the mouse (the browser eats the key itself): treat that as "pause"
   const victory = !document.getElementById('victory')?.classList.contains('hidden');
-  if (wasLocked && !input.locked && game.mode === 'play' && !menuOpen() && !victory && input.lastDevice !== 'pad') openPause();
+  if (wasLocked && !input.locked && game.mode === 'play' && !menuOpen() && !victory && input.lastDevice !== 'pad')
+    openPause();
   else if (open && input.pressed('Escape')) closePause();
-  else if (!open && game.mode === 'play' && input.pressed('Escape') && !menuOpen()) { document.exitPointerLock?.(); openPause(); }
-  else if (!open && game.mode === 'play' && input.pressed('KeyP') && !menuOpen() && !victory) enterPhoto(() => { game.mode = 'play'; input.requestLock(); });
+  else if (!open && game.mode === 'play' && input.pressed('Escape') && !menuOpen()) {
+    document.exitPointerLock?.();
+    openPause();
+  } else if (!open && game.mode === 'play' && input.pressed('KeyP') && !menuOpen() && !victory)
+    enterPhoto(() => {
+      game.mode = 'play';
+      input.requestLock();
+    });
   wasLocked = input.locked;
 }
 
@@ -237,7 +333,10 @@ apply();
 if (probing) {
   probeFrameTime((ms) => {
     probing = false;
-    if (settings.quality !== 'high') { apply(); return; } // the player already chose
+    if (settings.quality !== 'high') {
+      apply();
+      return;
+    } // the player already chose
     usePreset(ms < 21 ? 'high' : ms < 32 ? 'medium' : 'low');
     apply();
   });

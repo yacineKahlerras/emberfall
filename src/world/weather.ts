@@ -52,32 +52,76 @@ export const weather = {
 };
 
 // ---------- the schedule ----------
-interface Target { cloud: number; rain: number; storm: number; windy: number }
+interface Target {
+  cloud: number;
+  rain: number;
+  storm: number;
+  windy: number;
+}
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const ease = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const ease = (x: number) => {
+  x = Math.min(1, Math.max(0, x));
+  return x * x * (3 - 2 * x);
+};
 const DUR: Record<WxState, [number, number]> = {
-  clear: [180, 390], cloudy: [90, 180], rain: [70, 150], storm: [70, 130], clearing: [50, 80], windy: [150, 270],
+  clear: [180, 390],
+  cloudy: [90, 180],
+  rain: [70, 150],
+  storm: [70, 130],
+  clearing: [50, 80],
+  windy: [150, 270],
 };
 /** how long the change into each state takes */
 const TRANS: Record<WxState, [number, number]> = {
-  clear: [45, 90], cloudy: [40, 80], rain: [30, 50], storm: [30, 45], clearing: [40, 70], windy: [30, 60],
+  clear: [45, 90],
+  cloudy: [40, 80],
+  rain: [30, 50],
+  storm: [30, 45],
+  clearing: [40, 70],
+  windy: [30, 60],
 };
 const NEXT: Record<WxState, [WxState, number][]> = {
-  clear: [['cloudy', 0.4], ['windy', 0.28], ['clear', 0.32]],
-  cloudy: [['rain', 0.5], ['clear', 0.3], ['windy', 0.2]],
-  rain: [['storm', 0.35], ['clearing', 0.65]],
-  storm: [['rain', 0.3], ['clearing', 0.7]],
-  clearing: [['clear', 0.8], ['windy', 0.2]],
-  windy: [['clear', 0.55], ['cloudy', 0.45]],
+  clear: [
+    ['cloudy', 0.4],
+    ['windy', 0.28],
+    ['clear', 0.32],
+  ],
+  cloudy: [
+    ['rain', 0.5],
+    ['clear', 0.3],
+    ['windy', 0.2],
+  ],
+  rain: [
+    ['storm', 0.35],
+    ['clearing', 0.65],
+  ],
+  storm: [
+    ['rain', 0.3],
+    ['clearing', 0.7],
+  ],
+  clearing: [
+    ['clear', 0.8],
+    ['windy', 0.2],
+  ],
+  windy: [
+    ['clear', 0.55],
+    ['cloudy', 0.45],
+  ],
 };
 function targetOf(s: WxState, out: Target) {
   switch (s) {
-    case 'clear': return Object.assign(out, { cloud: 0, rain: 0, storm: 0, windy: 0 });
-    case 'cloudy': return Object.assign(out, { cloud: rand(0.7, 1), rain: 0, storm: 0, windy: 0.15 });
-    case 'rain': return Object.assign(out, { cloud: 1, rain: rand(0.55, 0.85), storm: 0, windy: 0.2 });
-    case 'storm': return Object.assign(out, { cloud: 1, rain: 1, storm: 1, windy: 0.45 });
-    case 'clearing': return Object.assign(out, { cloud: 0.35, rain: 0, storm: 0, windy: 0.1 });
-    case 'windy': return Object.assign(out, { cloud: rand(0.1, 0.45), rain: 0, storm: 0, windy: rand(0.8, 1) });
+    case 'clear':
+      return Object.assign(out, { cloud: 0, rain: 0, storm: 0, windy: 0 });
+    case 'cloudy':
+      return Object.assign(out, { cloud: rand(0.7, 1), rain: 0, storm: 0, windy: 0.15 });
+    case 'rain':
+      return Object.assign(out, { cloud: 1, rain: rand(0.55, 0.85), storm: 0, windy: 0.2 });
+    case 'storm':
+      return Object.assign(out, { cloud: 1, rain: 1, storm: 1, windy: 0.45 });
+    case 'clearing':
+      return Object.assign(out, { cloud: 0.35, rain: 0, storm: 0, windy: 0.1 });
+    case 'windy':
+      return Object.assign(out, { cloud: rand(0.1, 0.45), rain: 0, storm: 0, windy: rand(0.8, 1) });
   }
 }
 const from: Target = { cloud: 0, rain: 0, storm: 0, windy: 0 };
@@ -85,12 +129,16 @@ const to: Target = { cloud: 0, rain: 0, storm: 0, windy: 0 };
 let trans = 60;
 let rainbowArmed = false;
 let sinceRain = 1e9; // seconds since it last rained
-let fogDay = false, fogForced = false;
+let fogDay = false,
+  fogForced = false;
 let lastTime = daylight.time;
 
 function enter(s: WxState, fade = rand(...TRANS[s])) {
   const prev = weather.state;
-  from.cloud = weather.cloud; from.rain = weather.rain; from.storm = weather.storm; from.windy = weather.windy;
+  from.cloud = weather.cloud;
+  from.rain = weather.rain;
+  from.storm = weather.storm;
+  from.windy = weather.windy;
   targetOf(s, to);
   weather.state = s;
   weather.t = 0;
@@ -101,7 +149,9 @@ function enter(s: WxState, fade = rand(...TRANS[s])) {
 }
 function pickNext(s: WxState): WxState {
   let r = Math.random();
-  for (const [n, p] of NEXT[s]) { if ((r -= p) <= 0) return n; }
+  for (const [n, p] of NEXT[s]) {
+    if ((r -= p) <= 0) return n;
+  }
   return NEXT[s][0][0];
 }
 
@@ -116,7 +166,8 @@ function stepCycle(dt: number) {
   // a shower breathes a little: heavier and lighter spells
   if (weather.state === 'rain') r *= 0.88 + 0.12 * Math.sin(weather.t * 0.21) * Math.sin(weather.t * 0.067 + 1);
   weather.rain = from.rain + (r - from.rain) * e;
-  if (weather.rain > 0.1) sinceRain = 0; else sinceRain += dt;
+  if (weather.rain > 0.1) sinceRain = 0;
+  else sinceRain += dt;
   // the ground dries slowly after the rain stops
   weather.wet = Math.max(weather.rain, weather.wet - dt / 150);
 }
@@ -128,7 +179,10 @@ function stepFog(dt: number) {
   if (lastTime < 0.14 && t >= 0.14) {
     fogDay = !fogForced && weather.rain < 0.1 && weather.windy < 0.5 && Math.random() < (sinceRain < 900 ? 0.65 : 0.3);
   }
-  if (t > 0.45) { fogDay = false; fogForced = false; }
+  if (t > 0.45) {
+    fogDay = false;
+    fogForced = false;
+  }
   lastTime = t;
   // the morning's shape: thickens before sunrise, holds through dawn, burns off as the sun climbs
   const shape = THREE.MathUtils.smoothstep(t, 0.16, 0.23) * (1 - THREE.MathUtils.smoothstep(t, 0.3, 0.37));
@@ -142,7 +196,10 @@ function stepRainbow(dt: number) {
   const el = daylight.elevation;
   const sunOk = THREE.MathUtils.smoothstep(el, 1.5, 5) * (1 - THREE.MathUtils.smoothstep(el, 34, 41));
   const window_ = weather.state === 'clearing' || (weather.state === 'clear' && weather.t < 40);
-  const target = rainbowArmed && window_ ? sunOk * (1 - THREE.MathUtils.smoothstep(weather.rain, 0.25, 0.5)) * (1 - weather.cloud * 0.6) : 0;
+  const target =
+    rainbowArmed && window_
+      ? sunOk * (1 - THREE.MathUtils.smoothstep(weather.rain, 0.25, 0.5)) * (1 - weather.cloud * 0.6)
+      : 0;
   const forced = rbForce > 0 ? sunOk : 0;
   if (rbForce > 0) rbForce -= dt;
   weather.rainbow += (Math.max(target, forced) - weather.rainbow) * (1 - Math.exp(-dt / 5));
@@ -178,7 +235,11 @@ lightning.onThunder ??= (distance, loudness) => {
  *   forceWeather(null)         hand control back to the schedule
  */
 export function forceWeather(k: number | null | WxState | 'fog' | 'rainbow' | 'lightning', fade = 3) {
-  if (k === null) { weather.held = false; weather.dur = weather.t + rand(20, 40); return; }
+  if (k === null) {
+    weather.held = false;
+    weather.dur = weather.t + rand(20, 40);
+    return;
+  }
   if (k === 'fog') {
     fogForced = true;
     const t = daylight.time;
@@ -187,8 +248,14 @@ export function forceWeather(k: number | null | WxState | 'fog' | 'rainbow' | 'l
     weather.fog = Math.max(weather.fog, fade <= 0 ? 1 : 0);
     return;
   }
-  if (k === 'rainbow') { rbForce = 90; return; }
-  if (k === 'lightning') { strike(lastPlayer, true, true); return; }
+  if (k === 'rainbow') {
+    rbForce = 90;
+    return;
+  }
+  if (k === 'lightning') {
+    strike(lastPlayer, true, true);
+    return;
+  }
   weather.held = true;
   if (typeof k === 'number') {
     enter('rain', fade);
@@ -206,19 +273,35 @@ const lastPlayer = new THREE.Vector3();
 /** Save: a compact snapshot (state, time in it, current values, fog morning). */
 export function weatherSave() {
   const r = (x: number) => +x.toFixed(3);
-  return { s: weather.state, t: Math.round(weather.t), d: Math.round(weather.dur), c: r(weather.cloud), r: r(weather.rain), st: r(weather.storm), w: r(weather.windy), f: fogDay ? 1 : 0 };
+  return {
+    s: weather.state,
+    t: Math.round(weather.t),
+    d: Math.round(weather.dur),
+    c: r(weather.cloud),
+    r: r(weather.rain),
+    st: r(weather.storm),
+    w: r(weather.windy),
+    f: fogDay ? 1 : 0,
+  };
 }
 export function weatherLoad(d: unknown) {
   if (!d || typeof d !== 'object') return;
   const o = d as Record<string, unknown>;
-  const num = (v: unknown, lo: number, hi: number, def: number) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
+  const num = (v: unknown, lo: number, hi: number, def: number) =>
+    typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def;
   const s = o.s as WxState;
   if (!(s in DUR)) return;
-  weather.cloud = num(o.c, 0, 1, 0); weather.rain = num(o.r, 0, 1, 0); weather.storm = num(o.st, 0, 1, 0); weather.windy = num(o.w, 0, 1, 0);
+  weather.cloud = num(o.c, 0, 1, 0);
+  weather.rain = num(o.r, 0, 1, 0);
+  weather.storm = num(o.st, 0, 1, 0);
+  weather.windy = num(o.w, 0, 1, 0);
   weather.wet = weather.rain;
   enter(s);
   // already settled into the saved state: no fade back in
-  from.cloud = to.cloud = weather.cloud; from.rain = to.rain = weather.rain; from.storm = to.storm = weather.storm; from.windy = to.windy = weather.windy;
+  from.cloud = to.cloud = weather.cloud;
+  from.rain = to.rain = weather.rain;
+  from.storm = to.storm = weather.storm;
+  from.windy = to.windy = weather.windy;
   weather.t = num(o.t, 0, 1e4, 0);
   weather.dur = num(o.d, 10, 1e4, weather.dur);
   fogDay = o.f === 1;
@@ -242,10 +325,15 @@ const rainU = {
 let rainMesh: THREE.Mesh | null = null;
 
 function buildRain() {
-  const pos = new Float32Array(DROPS * 4 * 3), corner = new Float32Array(DROPS * 4 * 2), rnd = new Float32Array(DROPS * 4);
+  const pos = new Float32Array(DROPS * 4 * 3),
+    corner = new Float32Array(DROPS * 4 * 2),
+    rnd = new Float32Array(DROPS * 4);
   const idx = new Uint32Array(DROPS * 6);
   for (let i = 0; i < DROPS; i++) {
-    const sx = Math.random(), sy = Math.random(), sz = Math.random(), r = Math.random();
+    const sx = Math.random(),
+      sy = Math.random(),
+      sz = Math.random(),
+      r = Math.random();
     for (let c = 0; c < 4; c++) {
       const v = i * 4 + c;
       pos.set([sx, sy, sz], v * 3);
@@ -320,7 +408,14 @@ export function buildWeather() {
   // the terrain: vertex-coloured, very rough standard material
   scene.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    if (!ground && m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial && m.vertexColors && m.roughness === 0.95) ground = m;
+    if (
+      !ground &&
+      m &&
+      (m as THREE.MeshStandardMaterial).isMeshStandardMaterial &&
+      m.vertexColors &&
+      m.roughness === 0.95
+    )
+      ground = m;
   });
   baseRough = ground?.roughness ?? 0;
   buildRain();
@@ -373,6 +468,8 @@ export function updateWeather(dt: number, cameraPos: THREE.Vector3, playerPos: T
   o.set(o.x % BOX.x, o.y % BOX.y, o.z % BOX.z);
   rainU.uCam.value.copy(cameraPos);
   rainU.uRain.value = r * (1 + 0.28 * s);
-  rainU.uColor.value.setRGB(0.85, 0.89, 0.95).multiplyScalar((0.4 + 0.6 * daylight.light) * (1 + lightning.flash * 1.5)); // dimmer streaks at night
+  rainU.uColor.value
+    .setRGB(0.85, 0.89, 0.95)
+    .multiplyScalar((0.4 + 0.6 * daylight.light) * (1 + lightning.flash * 1.5)); // dimmer streaks at night
   rainU.uPx.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / window.innerHeight;
 }

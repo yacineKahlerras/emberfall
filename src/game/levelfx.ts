@@ -9,9 +9,10 @@ const H = 46;
 const beamGeo = new THREE.CylinderGeometry(1, 1, H, 32, 1, true).translate(0, H / 2, 0);
 const ringGeo = new THREE.RingGeometry(0.82, 1, 64).rotateX(-Math.PI / 2);
 
-const beamMat = () => new THREE.ShaderMaterial({
-  uniforms: { uA: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(1.5, 1.0, 0.38) } },
-  vertexShader: /* glsl */ `
+const beamMat = () =>
+  new THREE.ShaderMaterial({
+    uniforms: { uA: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(1.5, 1.0, 0.38) } },
+    vertexShader: /* glsl */ `
     varying vec2 vUv; varying float vFacing;
     void main() {
       vUv = uv;
@@ -20,7 +21,7 @@ const beamMat = () => new THREE.ShaderMaterial({
       vFacing = abs(dot(n, normalize(-mv.xyz)));
       gl_Position = projectionMatrix * mv;
     }`,
-  fragmentShader: /* glsl */ `
+    fragmentShader: /* glsl */ `
     uniform float uA, uT; uniform vec3 uC; varying vec2 vUv; varying float vFacing;
     void main() {
       float core = pow(vFacing, 2.2);                      // bright in the middle, soft at the sides
@@ -29,8 +30,12 @@ const beamMat = () => new THREE.ShaderMaterial({
       float rise = 0.8 + 0.2 * sin(vUv.y * 60.0 - uT * 22.0);
       gl_FragColor = vec4(uC * core * up * streak * rise * uA, 1.0);
     }`,
-  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-});
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
 
 let active = 0;
 export function pillarOfLight(at: THREE.Vector3) {
@@ -39,10 +44,19 @@ export function pillarOfLight(at: THREE.Vector3) {
   const outer = new THREE.Mesh(beamGeo, beamMat());
   const inner = new THREE.Mesh(beamGeo, beamMat());
   (inner.material as THREE.ShaderMaterial).uniforms.uC.value.setRGB(1.8, 1.5, 0.95);
-  const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.95, 0.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(1.4, 0.95, 0.4),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.position.y = 0.08;
-  for (const m of [outer, inner, ring]) { m.frustumCulled = false; m.renderOrder = 5; }
+  for (const m of [outer, inner, ring]) {
+    m.frustumCulled = false;
+    m.renderOrder = 5;
+  }
   g.add(outer, inner, ring);
   scene.add(g);
   active++;
@@ -65,7 +79,10 @@ export function pillarOfLight(at: THREE.Vector3) {
     outer.scale.set(r * 1.1, 0.15 + 0.85 * (1 - Math.pow(1 - inK, 2)), r * 1.1);
     inner.scale.set(r * 0.4, outer.scale.y, r * 0.4);
     const a = inK * (1 - outK);
-    for (const [m, s] of [[outer, 0.22], [inner, 0.7]] as const) {
+    for (const [m, s] of [
+      [outer, 0.22],
+      [inner, 0.7],
+    ] as const) {
       const u = (m.material as THREE.ShaderMaterial).uniforms;
       u.uA.value = a * s;
       u.uT.value = t;

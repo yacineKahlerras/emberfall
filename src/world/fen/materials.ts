@@ -17,12 +17,19 @@ const NOISE = /* glsl */ `
  * phase-shifted per instance. Like the forest trees, pixels between the camera and the player dither away.
  */
 export function swayingMaterial(amp: number, seeThrough: boolean, key: string) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    flatShading: true,
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+  });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = timeUniform;
-    sh.vertexShader = 'attribute float aSway;\nuniform float uTime;\n' + sh.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
+    sh.vertexShader =
+      'attribute float aSway;\nuniform float uTime;\n' +
+      sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
        #ifdef USE_INSTANCING
          vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
        #else
@@ -32,18 +39,23 @@ export function swayingMaterial(amp: number, seeThrough: boolean, key: string) {
        float gust = 0.75 + 0.25 * sin(uTime * 0.37 + ip.x * 0.05);
        transformed.x += sin(uTime * 1.15 + ip.x * 0.31 + ip.y * 0.17 + position.y * 0.5) * sw * gust;
        transformed.z += sin(uTime * 0.93 + ip.y * 0.23 + position.x * 0.6) * sw * 0.7 * gust;`,
-    );
+      );
     if (seeThrough) {
       sh.uniforms.uFocus = focusView;
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>
+        .replace(
+          '#include <common>',
+          `#include <common>
           uniform vec3 uFocus;
           float fenBayer(vec2 p) {
             ivec2 q = ivec2(mod(p, 4.0));
             int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
             return (float(m[q.x + q.y * 4]) + 0.5) / 16.0;
-          }`)
-        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          }`,
+        )
+        .replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
           {
             vec3 p = -vViewPosition;
             float t = dot(p, uFocus) / max(dot(uFocus, uFocus), 0.01);
@@ -53,7 +65,8 @@ export function swayingMaterial(amp: number, seeThrough: boolean, key: string) {
             float lens = 1.0 - smoothstep(2.0, 5.0, length(p));
             float fade = max(cone, lens);
             if (fade > 0.001 && fade > fenBayer(gl_FragCoord.xy)) discard;
-          }`);
+          }`,
+        );
     }
   };
   m.customProgramCacheKey = () => `fenSway-${key}-${amp}-${seeThrough}`;
@@ -233,7 +246,10 @@ export function mistSheetMaterial(color: THREE.ColorRepresentation) {
  * aCenter, aCorner (-1..1), aSize and aPhase; the vertex shader builds the billboard.
  */
 export function mistPuffMaterial(color: THREE.ColorRepresentation, waterY: number) {
-  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(color) }, uWater: { value: waterY } }]);
+  const uniforms = THREE.UniformsUtils.merge([
+    THREE.UniformsLib.fog,
+    { uColor: { value: new THREE.Color(color) }, uWater: { value: waterY } },
+  ]);
   uniforms.uTime = timeUniform;
   return new THREE.ShaderMaterial({
     uniforms,
@@ -294,10 +310,15 @@ export function mistPuffMaterial(color: THREE.ColorRepresentation, waterY: numbe
  * aKind: 0 wisp core, 1 wisp halo, 2 firefly.
  */
 export function wispMaterial() {
-  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uPlayer: { value: new THREE.Vector3() }, uScale: { value: window.innerHeight / 2 } }]);
+  const uniforms = THREE.UniformsUtils.merge([
+    THREE.UniformsLib.fog,
+    { uPlayer: { value: new THREE.Vector3() }, uScale: { value: window.innerHeight / 2 } },
+  ]);
   uniforms.uTime = timeUniform;
   uniforms.uMap = { value: glowTexture };
-  addEventListener('resize', () => { uniforms.uScale.value = window.innerHeight / 2; });
+  addEventListener('resize', () => {
+    uniforms.uScale.value = window.innerHeight / 2;
+  });
   return new THREE.ShaderMaterial({
     uniforms,
     fog: true,

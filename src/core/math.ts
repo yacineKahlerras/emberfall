@@ -38,15 +38,23 @@ function hash(ix: number, iz: number) {
 }
 
 export function noise2(x: number, z: number) {
-  const ix = Math.floor(x), iz = Math.floor(z);
-  const fx = x - ix, fz = z - iz;
-  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
-  const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+  const ix = Math.floor(x),
+    iz = Math.floor(z);
+  const fx = x - ix,
+    fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx),
+    v = fz * fz * (3 - 2 * fz);
+  const a = hash(ix, iz),
+    b = hash(ix + 1, iz),
+    c = hash(ix, iz + 1),
+    d = hash(ix + 1, iz + 1);
   return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
 }
 
 export function fbm(x: number, z: number, octaves = 4) {
-  let sum = 0, amp = 0.5, f = 1;
+  let sum = 0,
+    amp = 0.5,
+    f = 1;
   for (let i = 0; i < octaves; i++) {
     sum += noise2(x * f, z * f) * amp;
     f *= 2;
@@ -56,7 +64,8 @@ export function fbm(x: number, z: number, octaves = 4) {
 }
 
 export function distToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
-  const dx = bx - ax, dz = bz - az;
+  const dx = bx - ax,
+    dz = bz - az;
   const t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1);
   return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 }

@@ -21,10 +21,16 @@ const WAVES: Kind[][] = [
   ['wraith', 'shieldSkel', 'archer', 'skeleton', 'ghoul'],
   ['wolf', 'wolf', 'wraith', 'mage', 'shieldSkel', 'ghoul'],
 ];
-const RING = 11, LEAVE = 26, COOLDOWN = 300;
+const RING = 11,
+  LEAVE = 26,
+  COOLDOWN = 300;
 
 let center = new THREE.Vector3();
-let active = false, wave = -1, live: Enemy[] = [], gap = 0, cooldown = 0;
+let active = false,
+  wave = -1,
+  live: Enemy[] = [],
+  gap = 0,
+  cooldown = 0;
 let altar: Interactable;
 
 function spawnWave(i: number) {
@@ -35,7 +41,8 @@ function spawnWave(i: number) {
   const kinds = [...WAVES[i], ...Array.from({ length: extra }, (_, k) => pool[(i + k) % pool.length])];
   kinds.forEach((k, j) => {
     const a = (j / kinds.length) * Math.PI * 2 + range(-0.2, 0.2);
-    const x = center.x + Math.sin(a) * RING, z = center.z + Math.cos(a) * RING;
+    const x = center.x + Math.sin(a) * RING,
+      z = center.z + Math.cos(a) * RING;
     const e = spawnEnemy(k, x, z, { elite: (i === 2 && j === 0) || (progress.level >= 8 && j === kinds.length - 1) });
     e.summoned = true;
     e.state = 'chase';
@@ -65,7 +72,11 @@ function end(won: boolean) {
     sfx.chest();
     ui.banner('Trial complete', `+${gold} gold · flask refilled`);
   } else {
-    for (const e of live) if (e.alive) { fx.burst(e.position.clone().setY(e.position.y + 1), FROST[0], 16, 3, 0.14); e.vanish(); }
+    for (const e of live)
+      if (e.alive) {
+        fx.burst(e.position.clone().setY(e.position.y + 1), FROST[0], 16, 3, 0.14);
+        e.vanish();
+      }
     ui.banner('Trial failed', 'The stones fall silent');
   }
   live = [];
@@ -79,7 +90,10 @@ export function buildTrial(altarTop: THREE.Vector3, ground: THREE.Vector3) {
     label: 'Kneel at the altar (begin the Trial)',
     enabled: true,
     use() {
-      if (cooldown > 0) { ui.toast(`The stones are still humming. Return in ${Math.ceil(cooldown / 60)} min.`); return; }
+      if (cooldown > 0) {
+        ui.toast(`The stones are still humming. Return in ${Math.ceil(cooldown / 60)} min.`);
+        return;
+      }
       active = true;
       wave = -1;
       gap = 2.5;
@@ -95,12 +109,18 @@ export function updateTrial(dt: number) {
   cooldown = Math.max(0, cooldown - dt);
   if (!active) return;
   const p = game.player;
-  if (!p.alive || p.position.distanceTo(center) > LEAVE) { end(false); return; }
+  if (!p.alive || p.position.distanceTo(center) > LEAVE) {
+    end(false);
+    return;
+  }
   if (live.length && live.some((e) => e.alive)) return;
   gap -= dt;
   if (gap > 0) return;
   wave++;
-  if (wave >= WAVES.length) { end(true); return; }
+  if (wave >= WAVES.length) {
+    end(true);
+    return;
+  }
   spawnWave(wave);
   gap = 3;
 }

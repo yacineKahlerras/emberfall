@@ -9,24 +9,42 @@ import { frontierSpots } from './spots';
 import { WOOD_D, BONE, gy, minY, V, line, qY, alongX, rubble, brazier, greenFlame, banner, propBox } from './props';
 
 const ST = [0x8a857b, 0x938d82, 0x7f7a71, 0x8c887f];
-const TRIM = 0x9a948a, DARK = 0x1e1a18, IVY = [0x3d6b2e, 0x4a7a35, 0x355e28];
+const TRIM = 0x9a948a,
+  DARK = 0x1e1a18,
+  IVY = [0x3d6b2e, 0x4a7a35, 0x355e28];
 const st = () => pick(ST);
 
 /** Ivy: flattened leafy clumps hugging a face, with a few hanging strands. */
 function ivy(x: number, y0: number, z: number, rot: number, h: number, w: number) {
-  batch.add(new THREE.IcosahedronGeometry(1, 1), pick(IVY), { x, y: y0 + h / 2, z }, [0, rot, 0], { x: w / 2, y: h / 2, z: 0.18 });
+  batch.add(new THREE.IcosahedronGeometry(1, 1), pick(IVY), { x, y: y0 + h / 2, z }, [0, rot, 0], {
+    x: w / 2,
+    y: h / 2,
+    z: 0.18,
+  });
   for (let i = 0; i < 3; i++) {
-    const c = Math.cos(rot), s = Math.sin(rot);
+    const c = Math.cos(rot),
+      s = Math.sin(rot);
     const lx = range(-w / 2, w / 2);
-    const px = x + lx * c, pz = z - lx * s;
-    batch.add(new THREE.IcosahedronGeometry(1, 0), pick(IVY), { x: px, y: y0 + h * range(0.5, 1.05), z: pz }, [0, rot, 0], { x: range(0.3, 0.6), y: range(0.4, 0.8), z: 0.14 });
+    const px = x + lx * c,
+      pz = z - lx * s;
+    batch.add(
+      new THREE.IcosahedronGeometry(1, 0),
+      pick(IVY),
+      { x: px, y: y0 + h * range(0.5, 1.05), z: pz },
+      [0, rot, 0],
+      { x: range(0.3, 0.6), y: range(0.4, 0.8), z: 0.14 },
+    );
   }
 }
 
 export function buildRuins() {
   const { x: RX, z: RZ } = RUINS;
-  const TX = RX - 3, TZ = RZ - 2; // the tower
-  const Ro = 5.4, T = 1.1, Ri = Ro - T, Rm = Ro - T / 2;
+  const TX = RX - 3,
+    TZ = RZ - 2; // the tower
+  const Ro = 5.4,
+    T = 1.1,
+    Ri = Ro - T,
+    Rm = Ro - T / 2;
   const y0 = minY(TX, TZ, Ro) - 0.35;
   let floorY = -Infinity;
   for (let i = 0; i < 12; i++) {
@@ -40,9 +58,13 @@ export function buildRuins() {
   const tang = (a: number) => alongX(0, 0, -Math.sin(a), Math.cos(a));
 
   // stair + ledge layout (inside, along the wall, turning away from the door)
-  const STEPS = 14, RISE = 0.34, DA = 0.2, A0 = D + 0.72;
+  const STEPS = 14,
+    RISE = 0.34,
+    DA = 0.2,
+    A0 = D + 0.72;
   const ledgeY = floorY + STEPS * RISE;
-  const L0 = A0 + STEPS * DA, L1 = L0 + 1.25;
+  const L0 = A0 + STEPS * DA,
+    L1 = L0 + 1.25;
   const breach = (L0 + L1) / 2; // the wall broke away above the ledge: a lookout
 
   // --- the tower wall: segments with a jagged, broken top ---
@@ -73,7 +95,16 @@ export function buildRuins() {
     if (rng() < 0.7) {
       const [qx, qz] = ring(a + range(-0.05, 0.05), Rm + range(-0.15, 0.15));
       const hh = range(0.3, 0.9);
-      stoneBatch.box(w * range(0.4, 0.8), hh, T * range(0.6, 0.9), st(), qx, top + hh / 2 - 0.05, qz, r2 + range(-0.1, 0.1));
+      stoneBatch.box(
+        w * range(0.4, 0.8),
+        hh,
+        T * range(0.6, 0.9),
+        st(),
+        qx,
+        top + hh / 2 - 0.05,
+        qz,
+        r2 + range(-0.1, 0.1),
+      );
     }
     // corbels and merlons survive only where the wall is near full height
     if (h > 13.2) {
@@ -87,7 +118,10 @@ export function buildRuins() {
     // battered plinth and a string course
     const [bx, bz] = ring(a, Ro + 0.3);
     if (!isDoor) stoneBatch.box(w + 0.2, 1.4, 0.9, TRIM, bx, y0 + 0.55, bz, r2);
-    if (h > 7.4) { const [sx, sz] = ring(a, Ro + 0.08); stoneBatch.box(w + 0.05, 0.3, 0.35, TRIM, sx, floorY + 7.0, sz, r2); }
+    if (h > 7.4) {
+      const [sx, sz] = ring(a, Ro + 0.08);
+      stoneBatch.box(w + 0.05, 0.3, 0.35, TRIM, sx, floorY + 7.0, sz, r2);
+    }
     // arrow slits
     if (!isDoor && i % 4 === 1) {
       for (const sy of [2.6, 8.8]) {
@@ -157,7 +191,8 @@ export function buildRuins() {
   }
   {
     const a = breach + Math.PI;
-    const [ax, az] = ring(a, Ri - 0.1), [bx, bz] = ring(a + 0.25, Ri - 2.6);
+    const [ax, az] = ring(a, Ri - 0.1),
+      [bx, bz] = ring(a + 0.25, Ri - 2.6);
     line(V(ax, floorY + 9.0, az), V(bx, floorY + 8.3, bz), 0.14, 0x4a3a2a, 4);
   }
   // a cold hearth brazier inside, normal fire
@@ -181,7 +216,12 @@ export function buildRuins() {
     for (let i = 0; i < 7; i++) {
       const [px, pz] = ring(breach + range(-0.5, 0.5), Ro + range(1.2, 6.5));
       const s = range(0.6, 1.1);
-      stoneBatch.add(new THREE.BoxGeometry(1.15 * s, 0.58 * s, 0.9 * s), st(), { x: px, y: gy(px, pz) + 0.2 * s, z: pz }, [range(-0.4, 0.4), rng() * 6, range(-0.4, 0.4)]);
+      stoneBatch.add(
+        new THREE.BoxGeometry(1.15 * s, 0.58 * s, 0.9 * s),
+        st(),
+        { x: px, y: gy(px, pz) + 0.2 * s, z: pz },
+        [range(-0.4, 0.4), rng() * 6, range(-0.4, 0.4)],
+      );
     }
     reserve(cx, cz, 4);
     const [p2x, p2z] = ring(breach - 2.0, Ro + 2.2);
@@ -190,29 +230,55 @@ export function buildRuins() {
 
   // --- curtain-wall fragments running out from the tower ---
   const wallRun = (a: number, r0: number, r1: number, hs: number[], thick = 1.5, gapAt = -1) => {
-    const [ax, az] = ring(a, r0), [bx, bz] = ring(a, r1);
+    const [ax, az] = ring(a, r0),
+      [bx, bz] = ring(a, r1);
     const n = hs.length;
     const r2 = alongX(ax, az, bx, bz);
     const seg = (r1 - r0) / n;
     for (let i = 0; i < n; i++) {
       if (i === gapAt) continue;
       const t = (i + 0.5) / n;
-      const px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
+      const px = ax + (bx - ax) * t,
+        pz = az + (bz - az) * t;
       const by = minY(px, pz, 1) - 0.4;
       const h = hs[i];
       stoneBatch.box(seg + 0.04, h + 0.4, thick, st(), px, by + (h + 0.4) / 2, pz, r2);
       staticBox(px, by + (h + 0.4) / 2, pz, seg / 2, (h + 0.4) / 2, thick / 2, qY(r2));
       // the remains of a parapet on the tallest blocks
       if (h > 4.5) {
-        const nx = Math.sin(r2), nz = Math.cos(r2);
-        for (const o of [-1, 1]) stoneBatch.box(0.8, 0.9, 0.45, st(), px + nx * o * (thick / 2 - 0.2), by + h + 0.85, pz + nz * o * (thick / 2 - 0.2), r2);
+        const nx = Math.sin(r2),
+          nz = Math.cos(r2);
+        for (const o of [-1, 1])
+          stoneBatch.box(
+            0.8,
+            0.9,
+            0.45,
+            st(),
+            px + nx * o * (thick / 2 - 0.2),
+            by + h + 0.85,
+            pz + nz * o * (thick / 2 - 0.2),
+            r2,
+          );
       }
-      if (rng() < 0.45) ivy(px + Math.sin(r2) * (thick / 2 + 0.1), by + 0.4, pz + Math.cos(r2) * (thick / 2 + 0.1), r2, Math.min(h, range(1.5, 3.5)), seg);
+      if (rng() < 0.45)
+        ivy(
+          px + Math.sin(r2) * (thick / 2 + 0.1),
+          by + 0.4,
+          pz + Math.cos(r2) * (thick / 2 + 0.1),
+          r2,
+          Math.min(h, range(1.5, 3.5)),
+          seg,
+        );
       // fallen blocks at its foot
       if (rng() < 0.6) {
         const side = rng() < 0.5 ? -1 : 1;
-        const fx = px + Math.sin(r2) * side * range(1.4, 2.4), fz = pz + Math.cos(r2) * side * range(1.4, 2.4);
-        stoneBatch.add(new THREE.BoxGeometry(1.0, 0.55, 0.8), st(), { x: fx, y: gy(fx, fz) + 0.15, z: fz }, [range(-0.3, 0.3), rng() * 6, range(-0.3, 0.3)]);
+        const fx = px + Math.sin(r2) * side * range(1.4, 2.4),
+          fz = pz + Math.cos(r2) * side * range(1.4, 2.4);
+        stoneBatch.add(new THREE.BoxGeometry(1.0, 0.55, 0.8), st(), { x: fx, y: gy(fx, fz) + 0.15, z: fz }, [
+          range(-0.3, 0.3),
+          rng() * 6,
+          range(-0.3, 0.3),
+        ]);
       }
     }
     reserve((ax + bx) / 2, (az + bz) / 2, (r1 - r0) / 2 + 1.5);
@@ -223,10 +289,14 @@ export function buildRuins() {
   {
     const [gx, gz] = ring(D, 14);
     const r2 = tang(D);
-    const lx = Math.cos(r2), lz = -Math.sin(r2), rx = Math.sin(r2), rz = Math.cos(r2);
+    const lx = Math.cos(r2),
+      lz = -Math.sin(r2),
+      rx = Math.sin(r2),
+      rz = Math.cos(r2);
     const hs = [4.6, 3.1];
     [-1, 1].forEach((o, i) => {
-      const px = gx + lx * o * 2.3, pz = gz + lz * o * 2.3;
+      const px = gx + lx * o * 2.3,
+        pz = gz + lz * o * 2.3;
       const by = minY(px, pz, 0.8) - 0.4;
       stoneBatch.box(1.3, hs[i] + 0.4, 1.3, st(), px, by + (hs[i] + 0.4) / 2, pz, r2);
       stoneBatch.box(1.6, 0.6, 1.6, TRIM, px, by + 0.6, pz, r2);
@@ -234,8 +304,13 @@ export function buildRuins() {
       if (i === 0) stoneBatch.box(1.5, 0.4, 1.5, TRIM, px, by + hs[i] + 0.55, pz, r2);
       if (i === 0) ivy(px + rx * 0.7, by + 0.4, pz + rz * 0.7, r2, 3.2, 1.2);
     });
-    const fx = gx + lx * 3.6 + rx * 1.2, fz = gz + lz * 3.6 + rz * 1.2;
-    stoneBatch.add(new THREE.BoxGeometry(4.6, 0.6, 0.9), TRIM, { x: fx, y: gy(fx, fz) + 0.18, z: fz }, [0.08, r2 + 1.2, 0.1]);
+    const fx = gx + lx * 3.6 + rx * 1.2,
+      fz = gz + lz * 3.6 + rz * 1.2;
+    stoneBatch.add(new THREE.BoxGeometry(4.6, 0.6, 0.9), TRIM, { x: fx, y: gy(fx, fz) + 0.18, z: fz }, [
+      0.08,
+      r2 + 1.2,
+      0.1,
+    ]);
     propBox(fx, gy(fx, fz) + 0.3, fz, 2.3, 0.3, 0.45, r2 + 1.2);
     rubble(stoneBatch, gx + lx * 2.3, gz + lz * 2.3, 1.6, 8, ST);
     reserve(gx, gz, 4);
@@ -258,20 +333,45 @@ export function buildRuins() {
   }
   // bones and a broken shield: the garrison that did not leave
   for (let i = 0; i < 9; i++) {
-    const a = rng() * Math.PI * 2, r = range(Ro + 1.5, 14);
+    const a = rng() * Math.PI * 2,
+      r = range(Ro + 1.5, 14);
     const [bx, bz] = ring(a, r);
     if (angD(a, D) < 0.3) continue;
     const by = gy(bx, bz);
     if (i % 3 === 0) {
-      batch.add(new THREE.IcosahedronGeometry(0.15, 1), BONE, { x: bx, y: by + 0.12, z: bz }, [0, rng() * 6, 0], { x: 1, y: 0.9, z: 1.15 });
+      batch.add(new THREE.IcosahedronGeometry(0.15, 1), BONE, { x: bx, y: by + 0.12, z: bz }, [0, rng() * 6, 0], {
+        x: 1,
+        y: 0.9,
+        z: 1.15,
+      });
     }
-    batch.add(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 5).rotateZ(Math.PI / 2), BONE, { x: bx + 0.25, y: by + 0.04, z: bz }, [0, rng() * 6, 0]);
-    batch.add(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 5).rotateZ(Math.PI / 2), BONE, { x: bx - 0.1, y: by + 0.04, z: bz + 0.2 }, [0, rng() * 6, 0]);
+    batch.add(
+      new THREE.CylinderGeometry(0.035, 0.035, 0.5, 5).rotateZ(Math.PI / 2),
+      BONE,
+      { x: bx + 0.25, y: by + 0.04, z: bz },
+      [0, rng() * 6, 0],
+    );
+    batch.add(
+      new THREE.CylinderGeometry(0.03, 0.03, 0.4, 5).rotateZ(Math.PI / 2),
+      BONE,
+      { x: bx - 0.1, y: by + 0.04, z: bz + 0.2 },
+      [0, rng() * 6, 0],
+    );
   }
   {
     const [sx, sz] = ring(D - 0.9, Ro + 3);
-    batch.add(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 10), 0x4a5a6a, { x: sx, y: gy(sx, sz) + 0.12, z: sz }, [0.25, 0.7, 0]);
-    batch.add(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 8), 0x8a8a90, { x: sx, y: gy(sx, sz) + 0.16, z: sz }, [0.25, 0.7, 0]);
+    batch.add(
+      new THREE.CylinderGeometry(0.45, 0.45, 0.06, 10),
+      0x4a5a6a,
+      { x: sx, y: gy(sx, sz) + 0.12, z: sz },
+      [0.25, 0.7, 0],
+    );
+    batch.add(
+      new THREE.CylinderGeometry(0.1, 0.1, 0.08, 8),
+      0x8a8a90,
+      { x: sx, y: gy(sx, sz) + 0.16, z: sz },
+      [0.25, 0.7, 0],
+    );
     const [wx, wz] = ring(D - 1.05, Ro + 3.6);
     batch.add(new THREE.BoxGeometry(0.06, 0.02, 1.0), 0x9aa0a8, { x: wx, y: gy(wx, wz) + 0.04, z: wz }, [0, 0.9, 0]);
     batch.add(new THREE.BoxGeometry(0.3, 0.05, 0.06), WOOD_D, { x: wx, y: gy(wx, wz) + 0.05, z: wz }, [0, 0.9, 0]);
@@ -283,7 +383,10 @@ export function buildRuins() {
   }
 
   // --- spots for the undead garrison ---
-  const spot = (a: number, r: number) => { const [x, z] = ring(a, r); return new THREE.Vector3(x, gy(x, z), z); };
+  const spot = (a: number, r: number) => {
+    const [x, z] = ring(a, r);
+    return new THREE.Vector3(x, gy(x, z), z);
+  };
   frontierSpots.ruinsPosts.push(
     spot(D, Ro + 5.5),
     spot(D + 1.1, Ro + 6),

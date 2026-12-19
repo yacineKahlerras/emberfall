@@ -23,9 +23,18 @@ function campfire(x: number, z: number, light = true) {
   const y = heightAt(x, z);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    batch.add(new THREE.DodecahedronGeometry(0.16, 0), 0x77706a, { x: x + Math.cos(a) * 0.55, y: y + 0.08, z: z + Math.sin(a) * 0.55 });
+    batch.add(new THREE.DodecahedronGeometry(0.16, 0), 0x77706a, {
+      x: x + Math.cos(a) * 0.55,
+      y: y + 0.08,
+      z: z + Math.sin(a) * 0.55,
+    });
   }
-  for (let i = 0; i < 3; i++) batch.add(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 6).rotateZ(Math.PI / 2), 0x3a2a1e, { x, y: y + 0.12, z }, [0, (i * Math.PI) / 3, 0]);
+  for (let i = 0; i < 3; i++)
+    batch.add(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 6).rotateZ(Math.PI / 2), 0x3a2a1e, { x, y: y + 0.12, z }, [
+      0,
+      (i * Math.PI) / 3,
+      0,
+    ]);
   flame(x, y + 0.1, z, light, 1.1);
 }
 
@@ -41,7 +50,13 @@ export function buildWayside() {
     sack(x - 0.6, z - 2.4, 0.3, 0.9);
     barrel(x + 3.1, z - 0.6, 0.9);
     for (let i = 0; i < 3; i++) spawnEnemy('wolf', x + 4 + i * 1.5, z + (i - 1) * 2.4);
-    chest(x - 2.6, z - 0.2, 1.9, rewards.loot(new THREE.Vector3(x - 2.6, 0, z - 0.2), 60, 1), 'Search the merchant\'s strongbox');
+    chest(
+      x - 2.6,
+      z - 0.2,
+      1.9,
+      rewards.loot(new THREE.Vector3(x - 2.6, 0, z - 0.2), 60, 1),
+      "Search the merchant's strongbox",
+    );
   }
   // --- Woodcutters' camp on the heath: the fire is cold, the graves are fresh ---
   {
@@ -53,8 +68,13 @@ export function buildWayside() {
     seatLog(x + 0.4, z - 2.4, -0.6, 1.8);
     campfire(x, z, false);
     cart(x - 4.5, z - 3, 2.6, 'none');
-    for (const [dx, dz] of [[-3, 4], [2, 5], [5, 3]]) spawnEnemy('ghoul', x + dx, z + dz, { buried: true });
-    chest(x - 2.6, z - 4.6, 0.6, rewards.vitality(10), 'Open the woodcutters\' chest');
+    for (const [dx, dz] of [
+      [-3, 4],
+      [2, 5],
+      [5, 3],
+    ])
+      spawnEnemy('ghoul', x + dx, z + dz, { buried: true });
+    chest(x - 2.6, z - 4.6, 0.6, rewards.vitality(10), "Open the woodcutters' chest");
   }
   // --- The hermit's fire in the north-west hills ---
   {
@@ -65,7 +85,13 @@ export function buildWayside() {
     woodpile(x - 2.8, z + 1.6, 0.9, 3);
     // a lean-to of poles and a hide roof
     const y = heightAt(x - 2, z - 2.5);
-    for (const sx of [-1, 1]) batch.add(new THREE.CylinderGeometry(0.06, 0.07, 2.4, 6), 0x5e4130, { x: x - 2 + sx * 1.1, y: y + 1.0, z: z - 3.2 }, [0.5, 0, 0]);
+    for (const sx of [-1, 1])
+      batch.add(
+        new THREE.CylinderGeometry(0.06, 0.07, 2.4, 6),
+        0x5e4130,
+        { x: x - 2 + sx * 1.1, y: y + 1.0, z: z - 3.2 },
+        [0.5, 0, 0],
+      );
     batch.add(new THREE.BoxGeometry(2.6, 0.05, 2.2), 0x8a6a48, { x: x - 2, y: y + 1.15, z: z - 2.6 }, [0.55, 0, 0]);
     batch.add(new THREE.BoxGeometry(1.2, 0.12, 1.9), 0x6a5a48, { x: x - 2, y: y + 0.07, z: z - 2.4 });
     sack(x - 0.6, z - 2.6, 0.4, 0.8);

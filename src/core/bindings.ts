@@ -5,7 +5,12 @@
 // that action's default (virtual) code, and an action's default key stops working once
 // the action has been moved to another key (unless that key now carries another action).
 
-export interface ActionDef { id: string; label: string; group: string; code: string }
+export interface ActionDef {
+  id: string;
+  label: string;
+  group: string;
+  code: string;
+}
 
 /** Every remappable action, with the virtual code the game reads for it. */
 export const ACTIONS: readonly ActionDef[] = [
@@ -43,7 +48,9 @@ for (const a of ACTIONS) binds[a.id] = a.code;
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, string>;
   for (const a of ACTIONS) if (typeof saved[a.id] === 'string' && !RESERVED.has(saved[a.id])) binds[a.id] = saved[a.id];
-} catch { /* ignore */ }
+} catch {
+  /* ignore */
+}
 
 /** physical -> virtual for bound keys; defaults that were moved away map to null (swallowed). */
 let table = new Map<string, string | null>();
@@ -57,7 +64,9 @@ function rebuild() {
     const diff: Record<string, string> = {};
     for (const a of ACTIONS) if (binds[a.id] !== a.code) diff[a.id] = binds[a.id];
     localStorage.setItem(KEY, JSON.stringify(diff));
-  } catch { /* private mode */ }
+  } catch {
+    /* private mode */
+  }
   for (const f of listeners) f();
 }
 rebuild();
@@ -65,7 +74,7 @@ rebuild();
 /** The virtual code a physical key produces ('' when it does nothing). */
 export function translateKey(physical: string): string {
   const v = table.get(physical);
-  return v === undefined ? physical : v ?? '';
+  return v === undefined ? physical : (v ?? '');
 }
 
 /**
@@ -83,19 +92,30 @@ export function rebind(action: string, code: string): boolean {
 export function resetBindings(action?: string) {
   for (const a of ACTIONS) if (!action || a.id === action) binds[a.id] = a.code;
   // resetting one action may collide with another that took its key: swap that one back too
-  if (action) { const def = ACTIONS.find((a) => a.id === action)!; for (const a of ACTIONS) if (a.id !== action && binds[a.id] === def.code) binds[a.id] = a.code; }
+  if (action) {
+    const def = ACTIONS.find((a) => a.id === action)!;
+    for (const a of ACTIONS) if (a.id !== action && binds[a.id] === def.code) binds[a.id] = a.code;
+  }
   rebuild();
 }
 /** Current bindings for a Controls list. */
 export function bindings() {
-  return ACTIONS.map((a) => ({ ...a, key: binds[a.id], keyLabel: keyLabel(binds[a.id]), changed: binds[a.id] !== a.code }));
+  return ACTIONS.map((a) => ({
+    ...a,
+    key: binds[a.id],
+    keyLabel: keyLabel(binds[a.id]),
+    changed: binds[a.id] !== a.code,
+  }));
 }
 /** The physical key currently bound to the action that owns virtual code `code`. */
 export function boundKey(virtualCode: string): string {
   const a = ACTIONS.find((x) => x.code === virtualCode);
   return a ? binds[a.id] : virtualCode;
 }
-export function onBindingsChange(f: () => void) { listeners.add(f); return () => listeners.delete(f); }
+export function onBindingsChange(f: () => void) {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}
 
 /** Short human label for a KeyboardEvent.code ('KeyE' -> 'E', 'ShiftLeft' -> 'Shift'). */
 export function keyLabel(code: string): string {
@@ -103,11 +123,32 @@ export function keyLabel(code: string): string {
   if (code.startsWith('Digit')) return code.slice(5);
   if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
   if (code.startsWith('Arrow')) return { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[code] ?? code;
-  if (code.startsWith('Mouse')) return ['Click', 'Middle-click', 'Right-click', 'Mouse 4', 'Mouse 5'][+code.slice(5)] ?? code;
+  if (code.startsWith('Mouse'))
+    return ['Click', 'Middle-click', 'Right-click', 'Mouse 4', 'Mouse 5'][+code.slice(5)] ?? code;
   const named: Record<string, string> = {
-    Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'AltGr',
-    Slash: '/', Backslash: '\\', Comma: ',', Period: '.', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=',
-    Backquote: '`', Tab: 'Tab', Enter: 'Enter', Backspace: 'Bksp', CapsLock: 'Caps', IntlBackslash: '<',
+    Space: 'Space',
+    ShiftLeft: 'Shift',
+    ShiftRight: 'R-Shift',
+    ControlLeft: 'Ctrl',
+    ControlRight: 'R-Ctrl',
+    AltLeft: 'Alt',
+    AltRight: 'AltGr',
+    Slash: '/',
+    Backslash: '\\',
+    Comma: ',',
+    Period: '.',
+    Semicolon: ';',
+    Quote: "'",
+    BracketLeft: '[',
+    BracketRight: ']',
+    Minus: '-',
+    Equal: '=',
+    Backquote: '`',
+    Tab: 'Tab',
+    Enter: 'Enter',
+    Backspace: 'Bksp',
+    CapsLock: 'Caps',
+    IntlBackslash: '<',
   };
   return named[code] ?? code;
 }
@@ -117,9 +158,14 @@ let capture: ((code: string | null) => void) | null = null;
 /** Resolves with the next physical key pressed (null if Escape or cancelled). That key press is not seen by the game. */
 export function captureKey(): Promise<string | null> {
   capture?.(null);
-  return new Promise((res) => { capture = res; });
+  return new Promise((res) => {
+    capture = res;
+  });
 }
-export function cancelCapture() { capture?.(null); capture = null; }
+export function cancelCapture() {
+  capture?.(null);
+  capture = null;
+}
 export const capturing = () => capture != null;
 /** Called by input.ts on keydown; true if the press was eaten by a pending capture. */
 export function feedCapture(code: string): boolean {

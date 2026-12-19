@@ -74,9 +74,7 @@ function addMesh(geo: THREE.BufferGeometry, mat: THREE.Material, pos: THREE.Vect
 function fixedBox(pos: THREE.Vector3, half: THREE.Vector3, color: number, rot?: THREE.Euler) {
   addMesh(new THREE.BoxGeometry(half.x * 2, half.y * 2, half.z * 2), flat(color), pos, rot);
   const q = new THREE.Quaternion().setFromEuler(rot ?? new THREE.Euler());
-  const body = world.createRigidBody(
-    RAPIER.RigidBodyDesc.fixed().setTranslation(pos.x, pos.y, pos.z).setRotation(q),
-  );
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(pos.x, pos.y, pos.z).setRotation(q));
   world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setFriction(0.9), body);
 }
 
@@ -92,8 +90,16 @@ ocean.receiveShadow = true;
 scene.add(ocean);
 
 // Island: low-poly cylinder of grass on a sand rim
-addMesh(new THREE.CylinderGeometry(ISLAND_RADIUS + 4, ISLAND_RADIUS + 8, 2, 28), flat(0xf1d99a), new THREE.Vector3(0, -1.6, 0));
-const grass = addMesh(new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 2, 2, 28), flat(0x7cc35a), new THREE.Vector3(0, -1, 0));
+addMesh(
+  new THREE.CylinderGeometry(ISLAND_RADIUS + 4, ISLAND_RADIUS + 8, 2, 28),
+  flat(0xf1d99a),
+  new THREE.Vector3(0, -1.6, 0),
+);
+const grass = addMesh(
+  new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 2, 2, 28),
+  flat(0x7cc35a),
+  new THREE.Vector3(0, -1, 0),
+);
 grass.castShadow = false;
 {
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -1, 0));
@@ -116,7 +122,12 @@ fixedBox(new THREE.Vector3(32, 1.25, -30), new THREE.Vector3(6, 1.25, 6), 0xc9a3
   const angle = Math.asin(2.5 / 10);
   const len = 5;
   const cx = 32 - 6 - Math.cos(angle) * len;
-  fixedBox(new THREE.Vector3(cx + 0.3, 1.25 - 0.2, -30), new THREE.Vector3(len, 0.25, 3), 0xe8834a, new THREE.Euler(0, 0, angle));
+  fixedBox(
+    new THREE.Vector3(cx + 0.3, 1.25 - 0.2, -30),
+    new THREE.Vector3(len, 0.25, 3),
+    0xe8834a,
+    new THREE.Euler(0, 0, angle),
+  );
 }
 
 // Trees and rocks (static obstacles)
@@ -129,19 +140,30 @@ function tree(x: number, z: number) {
 }
 function rock(x: number, z: number) {
   const r = randRange(0.8, 1.8);
-  addMesh(new THREE.DodecahedronGeometry(r, 0), flat(0x9aa0a8), new THREE.Vector3(x, r * 0.4, z),
-    new THREE.Euler(rand() * 3, rand() * 3, rand() * 3));
+  addMesh(
+    new THREE.DodecahedronGeometry(r, 0),
+    flat(0x9aa0a8),
+    new THREE.Vector3(x, r * 0.4, z),
+    new THREE.Euler(rand() * 3, rand() * 3, rand() * 3),
+  );
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, r * 0.4, z));
   world.createCollider(RAPIER.ColliderDesc.ball(r * 0.85), body);
 }
 const clearOf = (x: number, z: number) =>
-  Math.hypot(x, z) > 8 && Math.hypot(x - 25, z) > 9 && Math.hypot(x - 28, z + 30) > 12 &&
-  Math.hypot(x + 20, z - 30) > 9 && Math.hypot(x + 30, z + 25) > 9 && Math.hypot(x + 15, z + 5) > 8;
+  Math.hypot(x, z) > 8 &&
+  Math.hypot(x - 25, z) > 9 &&
+  Math.hypot(x - 28, z + 30) > 12 &&
+  Math.hypot(x + 20, z - 30) > 9 &&
+  Math.hypot(x + 30, z + 25) > 9 &&
+  Math.hypot(x + 15, z + 5) > 8;
 for (let i = 0; i < 45; i++) {
-  const a = rand() * Math.PI * 2, d = randRange(10, ISLAND_RADIUS - 4);
-  const x = Math.cos(a) * d, z = Math.sin(a) * d;
+  const a = rand() * Math.PI * 2,
+    d = randRange(10, ISLAND_RADIUS - 4);
+  const x = Math.cos(a) * d,
+    z = Math.sin(a) * d;
   if (!clearOf(x, z)) continue;
-  if (rand() < 0.75) tree(x, z); else rock(x, z);
+  if (rand() < 0.75) tree(x, z);
+  else rock(x, z);
 }
 
 // Crates (dynamic, smashable)
@@ -157,8 +179,7 @@ function crate(x: number, y: number, z: number) {
 }
 function pyramid(cx: number, cz: number, rows: number) {
   for (let r = 0; r < rows; r++)
-    for (let i = 0; i < rows - r; i++)
-      crate(cx, 0.5 + r * 1.0, cz + (i - (rows - r - 1) / 2) * 1.02);
+    for (let i = 0; i < rows - r; i++) crate(cx, 0.5 + r * 1.0, cz + (i - (rows - r - 1) / 2) * 1.02);
 }
 pyramid(-15, -5, 5);
 pyramid(12, 18, 4);
@@ -168,11 +189,26 @@ for (let i = 0; i < 6; i++) crate(-5 + i * 1.02, 0.5, -20);
 // Coins
 const coinGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.15, 12);
 coinGeo.rotateX(Math.PI / 2);
-const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0x7a5200, metalness: 0.6, roughness: 0.3, flatShading: true });
+const coinMat = new THREE.MeshStandardMaterial({
+  color: 0xffd34d,
+  emissive: 0x7a5200,
+  metalness: 0.6,
+  roughness: 0.3,
+  flatShading: true,
+});
 const coinSpots: [number, number, number][] = [
-  [15, 1.2, 0], [36, 5.5, 0], [32, 3.8, -30], [-20, 1.2, 15], [-20, 4, 40],
-  [-45, 1.2, -10], [-35, 4, -35], [0, 1.2, -45], [50, 1.2, 30], [10, 1.2, 50],
-  [-55, 1.2, 25], [55, 1.2, -45],
+  [15, 1.2, 0],
+  [36, 5.5, 0],
+  [32, 3.8, -30],
+  [-20, 1.2, 15],
+  [-20, 4, 40],
+  [-45, 1.2, -10],
+  [-35, 4, -35],
+  [0, 1.2, -45],
+  [50, 1.2, 30],
+  [10, 1.2, 50],
+  [-55, 1.2, 25],
+  [55, 1.2, -45],
 ];
 const coins = coinSpots.map(([x, y, z]) => {
   const m = addMesh(coinGeo, coinMat, new THREE.Vector3(x, y, z));
@@ -191,7 +227,10 @@ scene.add(carGroup);
   cabin.castShadow = true;
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.9), flat(0x2a3a5a));
   windshield.position.set(0.42, y + 0.27, 0);
-  const lights = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.15, 0.9), new THREE.MeshBasicMaterial({ color: 0xfff2b0 }));
+  const lights = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.15, 0.9),
+    new THREE.MeshBasicMaterial({ color: 0xfff2b0 }),
+  );
   lights.position.set(x + 0.01, 0.05, 0);
   carGroup.add(body, cabin, windshield, lights);
 }
@@ -226,7 +265,13 @@ wheelGeo.rotateX(Math.PI / 2); // axis along Z, matching the axle
 const wheelMat = flat(0x2b2b2b);
 const hubMat = flat(0xcccccc);
 for (const w of wheelSpots) {
-  vehicle.addWheel({ x: w.x, y: -0.1, z: w.z }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }, CAR.suspensionRest, CAR.wheelRadius);
+  vehicle.addWheel(
+    { x: w.x, y: -0.1, z: w.z },
+    { x: 0, y: -1, z: 0 },
+    { x: 0, y: 0, z: 1 },
+    CAR.suspensionRest,
+    CAR.wheelRadius,
+  );
   const i = vehicle.numWheels() - 1;
   vehicle.setWheelSuspensionStiffness(i, 28);
   vehicle.setWheelFrictionSlip(i, 2.2);
@@ -294,7 +339,10 @@ function flipUpright() {
 let upsideDownTime = 0;
 
 function startGame() {
-  for (const c of coins) { c.taken = false; c.mesh.visible = true; }
+  for (const c of coins) {
+    c.taken = false;
+    c.mesh.visible = true;
+  }
   for (const c of crates) {
     c.body.setTranslation(c.start, true);
     c.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
@@ -338,7 +386,8 @@ function drive(dt: number) {
   const hand = playing && pressed('Space');
 
   const speed = vehicle.currentVehicleSpeed();
-  let engine = 0, brake = 0;
+  let engine = 0,
+    brake = 0;
   if (up) engine = speed < -1 ? 0 : CAR.engineForce;
   if (up && speed < -1) brake = CAR.brakeForce;
   if (down) {
@@ -348,7 +397,7 @@ function drive(dt: number) {
   if (!up && !down) brake = 0.05;
 
   // Less steering at high speed keeps the car stable.
-  const steerTarget = ((left ? 1 : 0) - (right ? 1 : 0)) * CAR.maxSteer / (1 + Math.abs(speed) * 0.04);
+  const steerTarget = (((left ? 1 : 0) - (right ? 1 : 0)) * CAR.maxSteer) / (1 + Math.abs(speed) * 0.04);
   steer += (steerTarget - steer) * Math.min(1, CAR.steerSpeed * dt);
 
   for (let i = 0; i < 4; i++) {
@@ -372,7 +421,10 @@ function update(dt: number) {
   const r = chassis.rotation();
   const upY = new THREE.Vector3(0, 1, 0).applyQuaternion(tmpQ.set(r.x, r.y, r.z, r.w)).y;
   upsideDownTime = upY < 0.3 && Math.abs(vehicle.currentVehicleSpeed()) < 2 ? upsideDownTime + dt : 0;
-  if (upsideDownTime > 2) { flipUpright(); upsideDownTime = 0; }
+  if (upsideDownTime > 2) {
+    flipUpright();
+    upsideDownTime = 0;
+  }
 
   if (state === 'playing') {
     timeLeft -= dt;
@@ -387,13 +439,17 @@ function update(dt: number) {
       if (!c.knocked && c.start.distanceTo(c.body.translation() as THREE.Vector3) > 1.2) c.knocked = true;
     }
     if (coins.every((c) => c.taken)) endGame(true);
-    else if (timeLeft <= 0) { timeLeft = 0; endGame(false); }
+    else if (timeLeft <= 0) {
+      timeLeft = 0;
+      endGame(false);
+    }
   }
 }
 
 function render(t: number) {
   for (const { body, obj } of synced) {
-    const p = body.translation(), r = body.rotation();
+    const p = body.translation(),
+      r = body.rotation();
     obj.position.set(p.x, p.y, p.z);
     obj.quaternion.set(r.x, r.y, r.z, r.w);
   }
@@ -419,9 +475,17 @@ function render(t: number) {
   forward.set(1, 0, 0).applyQuaternion(tmpQ).setY(0);
   if (forward.lengthSq() < 0.01) forward.set(1, 0, 0);
   forward.normalize();
-  camTarget.copy(carGroup.position).addScaledVector(forward, -8).add(tmpV.set(0, 3.6, 0));
+  camTarget
+    .copy(carGroup.position)
+    .addScaledVector(forward, -8)
+    .add(tmpV.set(0, 3.6, 0));
   camera.position.lerp(camTarget, 0.08);
-  camera.lookAt(tmpV.copy(carGroup.position).addScaledVector(forward, 3).add(new THREE.Vector3(0, 0.8, 0)));
+  camera.lookAt(
+    tmpV
+      .copy(carGroup.position)
+      .addScaledVector(forward, 3)
+      .add(new THREE.Vector3(0, 0.8, 0)),
+  );
 
   // Shadow camera follows the car so shadows stay sharp.
   sun.position.copy(carGroup.position).add(tmpV.set(20, 40, 15));
@@ -458,12 +522,24 @@ addEventListener('resize', () => {
 
 // Debug hook for automated testing.
 (window as unknown as { game: unknown }).game = {
-  get state() { return state; },
-  get car() { return chassis.translation(); },
-  get speed() { return vehicle.currentVehicleSpeed(); },
-  get coins() { return coins.filter((c) => c.taken).length; },
-  get crates() { return crates.filter((c) => c.knocked).length; },
-  get timeLeft() { return timeLeft; },
+  get state() {
+    return state;
+  },
+  get car() {
+    return chassis.translation();
+  },
+  get speed() {
+    return vehicle.currentVehicleSpeed();
+  },
+  get coins() {
+    return coins.filter((c) => c.taken).length;
+  },
+  get crates() {
+    return crates.filter((c) => c.knocked).length;
+  },
+  get timeLeft() {
+    return timeLeft;
+  },
   coinSpots,
   teleport(x: number, z: number, yaw = 0, y = 2) {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);

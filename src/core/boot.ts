@@ -5,7 +5,11 @@
  * told how long the next step should take so it keeps creeping forward on the
  * compositor while the main thread is busy.
  */
-type BootUI = { stage(label: string, from: number, to: number, ms: number): void; done(): void; fail(msg: string): void };
+type BootUI = {
+  stage(label: string, from: number, to: number, ms: number): void;
+  done(): void;
+  fail(msg: string): void;
+};
 const ui = (window as unknown as { __boot?: BootUI }).__boot;
 
 /**
@@ -31,7 +35,10 @@ const TOTAL = PRELUDE_MS + STAGES.reduce((s, [, ms]) => s + ms, 0);
 const span = new Map<string, [number, number]>();
 {
   let at = PRELUDE_MS;
-  for (const [label, ms] of STAGES) { span.set(label, [at / TOTAL, (at + ms) / TOTAL]); at += ms; }
+  for (const [label, ms] of STAGES) {
+    span.set(label, [at / TOTAL, (at + ms) / TOTAL]);
+    at += ms;
+  }
 }
 
 const t0 = performance.now();
@@ -40,10 +47,14 @@ let current = 'modules';
 const timings: [string, number][] = [];
 
 /** Let the browser paint once (skipped when the tab is hidden: nothing to paint, and rAF would stall). */
-const paint = () => new Promise<void>((resolve) => {
-  if (document.hidden) { setTimeout(resolve, 0); return; }
-  requestAnimationFrame(() => setTimeout(resolve, 0));
-});
+const paint = () =>
+  new Promise<void>((resolve) => {
+    if (document.hidden) {
+      setTimeout(resolve, 0);
+      return;
+    }
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
 
 /** Start the next chunk of work: names it on the loading screen and yields one frame so it paints. */
 export async function bootStep(label: string): Promise<void> {
@@ -59,6 +70,9 @@ export async function bootStep(label: string): Promise<void> {
 /** Hand over to the title screen. */
 export function bootDone(): void {
   timings.push([current, Math.round(performance.now() - mark)]);
-  (window as unknown as { __bootTimings?: unknown }).__bootTimings = { total: Math.round(performance.now() - t0), steps: timings };
+  (window as unknown as { __bootTimings?: unknown }).__bootTimings = {
+    total: Math.round(performance.now() - t0),
+    steps: timings,
+  };
   ui?.done();
 }

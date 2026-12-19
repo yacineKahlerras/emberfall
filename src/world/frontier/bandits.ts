@@ -8,8 +8,30 @@ import { flame } from '../structures';
 import { BANDITS } from '../layout';
 import { frontierSpots } from './spots';
 import {
-  WOOD, WOOD_D, WOOD_L, IRON, ROPE, BONE, LOGS, HAY, local, faceTo, alongX, gy, minY, V, line, propBox, qY,
-  barrel, crate, sack, seatLog, woodpile, banner, hayBale,
+  WOOD,
+  WOOD_D,
+  WOOD_L,
+  IRON,
+  ROPE,
+  BONE,
+  LOGS,
+  HAY,
+  local,
+  faceTo,
+  alongX,
+  gy,
+  minY,
+  V,
+  line,
+  propBox,
+  qY,
+  barrel,
+  crate,
+  sack,
+  seatLog,
+  woodpile,
+  banner,
+  hayBale,
 } from './props';
 
 const { x: BX, z: BZ } = BANDITS;
@@ -32,7 +54,11 @@ function skull(x: number, y: number, z: number, rot: number, s = 1, horns = fals
   if (horns) {
     for (const sx of [-1, 1]) {
       const [hx, hz] = P(sx * 0.2 * s, 0);
-      batch.add(new THREE.ConeGeometry(0.06 * s, 0.42 * s, 5), 0xcfc2a0, { x: hx, y: y + 0.12 * s, z: hz }, [0, rot, -sx * 0.9]);
+      batch.add(new THREE.ConeGeometry(0.06 * s, 0.42 * s, 5), 0xcfc2a0, { x: hx, y: y + 0.12 * s, z: hz }, [
+        0,
+        rot,
+        -sx * 0.9,
+      ]);
     }
   }
 }
@@ -47,7 +73,8 @@ function tent(x: number, z: number, rot: number, len: number, w: number, h: numb
   const [ox, oz] = P(0, len / 2 + 0.02);
   batch.roof(0.05, w * 0.5, h * 0.66, 0x1e1712, ox, y, oz, rot + Math.PI / 2);
   for (const s of [-1, 1]) {
-    const [ax, az] = P(s * w * 0.27, len / 2 + 0.07), [bx, bz] = P(s * w * 0.1, len / 2 + 0.07);
+    const [ax, az] = P(s * w * 0.27, len / 2 + 0.07),
+      [bx, bz] = P(s * w * 0.1, len / 2 + 0.07);
     line(V(ax, y + 0.05, az), V(bx, y + h * 0.72, bz), 0.07, dark, 5);
   }
   // poles, ridge, guy ropes and stakes
@@ -67,18 +94,30 @@ function tent(x: number, z: number, rot: number, len: number, w: number, h: numb
     line(V(a[0], y + h + 0.02, a[1]), V(b[0], y + h + 0.02, b[1]), 0.05, WOOD_D, 5);
   }
   // sewn-on patches on the slopes
-  const th = Math.atan2(h, w / 2), nl = Math.hypot(h, w / 2);
+  const th = Math.atan2(h, w / 2),
+    nl = Math.hypot(h, w / 2);
   for (let i = 0; i < 2; i++) {
     const s = i === 0 ? 1 : -1;
     const lz = range(-len / 3, len / 3);
     const t = range(0.3, 0.6);
-    const lx = s * (w / 2) * (1 - t) + s * (h / nl) * 0.025, ly = h * t + (w / 2 / nl) * 0.025;
+    const lx = s * (w / 2) * (1 - t) + s * (h / nl) * 0.025,
+      ly = h * t + (w / 2 / nl) * 0.025;
     const [px, pz] = P(lx, lz);
-    batch.add(new THREE.BoxGeometry(range(0.4, 0.6), 0.02, range(0.4, 0.7)), pick([0x9a8466, 0x5a4a3a, 0xa86a4a]), { x: px, y: y + ly, z: pz }, [0, rot, -s * th]);
+    batch.add(
+      new THREE.BoxGeometry(range(0.4, 0.6), 0.02, range(0.4, 0.7)),
+      pick([0x9a8466, 0x5a4a3a, 0xa86a4a]),
+      { x: px, y: y + ly, z: pz },
+      [0, rot, -s * th],
+    );
   }
   // bedroll peeking out of the opening
   const [rx, rz] = P(0.2, len / 2 - 0.5);
-  batch.add(new THREE.CylinderGeometry(0.18, 0.18, 0.9, 8).rotateZ(Math.PI / 2), pick([0x6a5a8a, 0x5a6a4a, 0x8a5a3a]), { x: rx, y: y + 0.18, z: rz }, [0, rot, 0]);
+  batch.add(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.9, 8).rotateZ(Math.PI / 2),
+    pick([0x6a5a8a, 0x5a6a4a, 0x8a5a3a]),
+    { x: rx, y: y + 0.18, z: rz },
+    [0, rot, 0],
+  );
   propBox(x, y + h * 0.45, z, w * 0.36, h * 0.45, len / 2, rot);
   reserve(x, z, Math.max(len, w) * 0.6 + 0.8);
 }
@@ -89,15 +128,30 @@ function watchPlatform(x: number, z: number, rot: number, H = 5) {
   const P = local(x, z, rot);
   const q = qY(rot);
   const S = 1.35;
-  for (const [lx, lz] of [[-S, -S], [S, -S], [-S, S], [S, S]]) {
+  for (const [lx, lz] of [
+    [-S, -S],
+    [S, -S],
+    [-S, S],
+    [S, S],
+  ]) {
     const [px, pz] = P(lx, lz);
-    batch.add(new THREE.CylinderGeometry(0.13, 0.16, H + 2.6, 6), pick(LOGS), { x: px, y: y - 0.3 + (H + 2.6) / 2, z: pz });
+    batch.add(new THREE.CylinderGeometry(0.13, 0.16, H + 2.6, 6), pick(LOGS), {
+      x: px,
+      y: y - 0.3 + (H + 2.6) / 2,
+      z: pz,
+    });
     batch.cone(0.13, 0.35, 6, 0x8a6a48, px, y + H + 2.47, pz);
     propBox(px, y + H / 2, pz, 0.15, H / 2, 0.15, q);
   }
   // cross bracing under the floor
-  for (const [ax, az, bx, bz] of [[-S, -S, S, -S], [-S, S, S, S], [-S, -S, -S, S], [S, -S, S, S]]) {
-    const [p0x, p0z] = P(ax, az), [p1x, p1z] = P(bx, bz);
+  for (const [ax, az, bx, bz] of [
+    [-S, -S, S, -S],
+    [-S, S, S, S],
+    [-S, -S, -S, S],
+    [S, -S, S, S],
+  ]) {
+    const [p0x, p0z] = P(ax, az),
+      [p1x, p1z] = P(bx, bz);
     line(V(p0x, y + 0.6, p0z), V(p1x, y + H - 0.5, p1z), 0.06, WOOD_D, 4);
     line(V(p1x, y + 0.6, p1z), V(p0x, y + H - 0.5, p0z), 0.06, WOOD_D, 4);
     line(V(p0x, y + H - 0.25, p0z), V(p1x, y + H - 0.25, p1z), 0.08, WOOD_D, 5);
@@ -109,9 +163,16 @@ function watchPlatform(x: number, z: number, rot: number, H = 5) {
   }
   staticBox(x, top - 0.11, z, 1.6, 0.11, 1.6, q);
   // railing on three sides, a plank breastwork facing out (local -Z, toward the wall)
-  for (const [ax, az, bx, bz, solid] of [[-S, -S, S, -S, true], [-S, -S, -S, S, false], [S, -S, S, S, false]] as [number, number, number, number, boolean][]) {
-    const [p0x, p0z] = P(ax, az), [p1x, p1z] = P(bx, bz);
-    const mx = (p0x + p1x) / 2, mz = (p0z + p1z) / 2, r2 = alongX(p0x, p0z, p1x, p1z);
+  for (const [ax, az, bx, bz, solid] of [
+    [-S, -S, S, -S, true],
+    [-S, -S, -S, S, false],
+    [S, -S, S, S, false],
+  ] as [number, number, number, number, boolean][]) {
+    const [p0x, p0z] = P(ax, az),
+      [p1x, p1z] = P(bx, bz);
+    const mx = (p0x + p1x) / 2,
+      mz = (p0z + p1z) / 2,
+      r2 = alongX(p0x, p0z, p1x, p1z);
     if (solid) batch.box(2.8, 0.9, 0.1, 0x6e4a2e, mx, top + 0.45, mz, r2);
     else for (const hy of [0.5, 1.0]) line(V(p0x, top + hy, p0z), V(p1x, top + hy, p1z), 0.045, WOOD_D, 4);
     propBox(mx, top + 0.55, mz, 1.4, 0.55, 0.08, r2);
@@ -120,19 +181,22 @@ function watchPlatform(x: number, z: number, rot: number, H = 5) {
   batch.roof(3.5, 3.6, 1.0, 0x6a4a32, x, y + H + 2.2, z, rot);
   // ladder on the camp side (+Z)
   for (const s of [-0.32, 0.32]) {
-    const [ax, az] = P(s, S + 1.25), [bx, bz] = P(s, S + 0.3);
+    const [ax, az] = P(s, S + 1.25),
+      [bx, bz] = P(s, S + 0.3);
     line(V(ax, gy(ax, az), az), V(bx, top + 0.9, bz), 0.05, WOOD_L, 4);
   }
   for (let k = 1; k < 15; k++) {
     const t = k / 15;
-    const [ax, az] = P(-0.32, S + 1.25 - t * 0.95), [bx, bz] = P(0.32, S + 1.25 - t * 0.95);
+    const [ax, az] = P(-0.32, S + 1.25 - t * 0.95),
+      [bx, bz] = P(0.32, S + 1.25 - t * 0.95);
     const yy = gy(ax, az) * (1 - t) + (top + 0.9) * t;
     line(V(ax, yy, az), V(bx, yy, bz), 0.03, WOOD_L, 4);
   }
   // a quiver rack and a lantern up top
   const [qx, qz] = P(1.0, -0.9);
   batch.cyl(0.12, 0.1, 0.55, 6, 0x6a3a22, qx, top + 0.28, qz);
-  for (let i = 0; i < 4; i++) batch.box(0.02, 0.3, 0.02, 0xd8d0c0, qx + range(-0.05, 0.05), top + 0.65, qz + range(-0.05, 0.05));
+  for (let i = 0; i < 4; i++)
+    batch.box(0.02, 0.3, 0.02, 0xd8d0c0, qx + range(-0.05, 0.05), top + 0.65, qz + range(-0.05, 0.05));
   frontierSpots.banditPlatforms.push(new THREE.Vector3(x, top, z));
   reserve(x, z, 3);
 }
@@ -140,14 +204,18 @@ function watchPlatform(x: number, z: number, rot: number, H = 5) {
 function chiefTent(x: number, z: number, rot: number) {
   const y = minY(x, z, 3.5) - 0.05;
   const P = local(x, z, rot);
-  const R = 3.4, WH = 2.3;
-  const RED = 0x7e2a22, RED2 = 0x5e1e18, TRIM = 0xb8904a;
+  const R = 3.4,
+    WH = 2.3;
+  const RED = 0x7e2a22,
+    RED2 = 0x5e1e18,
+    TRIM = 0xb8904a;
   // wall panels around a circle, open at the front
   const N = 18;
   for (let i = 0; i < N; i++) {
     const a = ((i + 0.5) / N) * Math.PI * 2; // 0 = local +Z (front)
     if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.45) continue;
-    const lx = Math.sin(a) * R, lz = Math.cos(a) * R;
+    const lx = Math.sin(a) * R,
+      lz = Math.cos(a) * R;
     const [px, pz] = P(lx, lz);
     const wr = rot + a;
     batch.box(2 * R * Math.sin(Math.PI / N) + 0.06, WH, 0.1, i % 2 ? RED : RED2, px, y + WH / 2, pz, wr);
@@ -159,7 +227,13 @@ function chiefTent(x: number, z: number, rot: number) {
   batch.cyl(R + 0.5, R + 0.5, 0.22, N, TRIM, x, y + WH + 0.05, z);
   for (let i = 0; i < N; i++) {
     const a = ((i + 0.5) / N) * Math.PI * 2;
-    batch.add(new THREE.ConeGeometry(0.28, 0.4, 3).rotateX(Math.PI), i % 2 ? RED2 : TRIM, { x: x + Math.cos(a) * (R + 0.48), y: y + WH - 0.25, z: z + Math.sin(a) * (R + 0.48) }, [0, Math.PI / 2 - a, 0], { x: 1, y: 1, z: 0.15 });
+    batch.add(
+      new THREE.ConeGeometry(0.28, 0.4, 3).rotateX(Math.PI),
+      i % 2 ? RED2 : TRIM,
+      { x: x + Math.cos(a) * (R + 0.48), y: y + WH - 0.25, z: z + Math.sin(a) * (R + 0.48) },
+      [0, Math.PI / 2 - a, 0],
+      { x: 1, y: 1, z: 0.15 },
+    );
   }
   // centre pole rising through the apex with a horned skull
   batch.cyl(0.1, 0.12, WH + 3.6, 6, WOOD_D, x, y + (WH + 3.6) / 2, z);
@@ -202,10 +276,17 @@ function chiefTent(x: number, z: number, rot: number) {
 function cage(x: number, z: number, rot: number) {
   const y = minY(x, z, 1.4);
   const P = local(x, z, rot);
-  const W = 2.4, H = 2.3, F = 0.3;
+  const W = 2.4,
+    H = 2.3,
+    F = 0.3;
   batch.box(W + 0.2, F, W + 0.2, 0x5e4130, x, y + F / 2, z, rot);
   batch.box(W - 0.2, 0.06, W - 0.2, HAY, x, y + F + 0.02, z, rot);
-  for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+  for (const [lx, lz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
     const [px, pz] = P((lx * W) / 2, (lz * W) / 2);
     batch.box(0.16, H + 0.1, 0.16, WOOD_D, px, y + F + H / 2, pz, rot);
   }
@@ -225,7 +306,8 @@ function cage(x: number, z: number, rot: number) {
     propBox(mx, y + F + H / 2, mz, W / 2, H / 2 + F / 2, 0.08, sr);
   }
   for (let i = 0; i < 6; i++) {
-    const [ax, az] = P(-W / 2, -W / 2 + (i + 0.5) * (W / 6)), [bx, bz] = P(W / 2, -W / 2 + (i + 0.5) * (W / 6));
+    const [ax, az] = P(-W / 2, -W / 2 + (i + 0.5) * (W / 6)),
+      [bx, bz] = P(W / 2, -W / 2 + (i + 0.5) * (W / 6));
     line(V(ax, y + F + H + 0.05, az), V(bx, y + F + H + 0.05, bz), 0.05, WOOD_D, 4);
   }
   // padlock on the door side, a bucket inside, chain
@@ -240,7 +322,10 @@ function cage(x: number, z: number, rot: number) {
 function weaponRack(x: number, z: number, rot: number) {
   const y = gy(x, z);
   const P = local(x, z, rot);
-  for (const s of [-1, 1]) { const [px, pz] = P(s * 1.1, 0); batch.box(0.12, 1.7, 0.12, WOOD_D, px, y + 0.85, pz, rot); }
+  for (const s of [-1, 1]) {
+    const [px, pz] = P(s * 1.1, 0);
+    batch.box(0.12, 1.7, 0.12, WOOD_D, px, y + 0.85, pz, rot);
+  }
   batch.box(2.4, 0.1, 0.14, WOOD_D, x, y + 1.45, z, rot);
   batch.box(2.4, 0.1, 0.3, WOOD_D, x, y + 0.35, z, rot);
   for (let i = 0; i < 5; i++) {
@@ -250,7 +335,12 @@ function weaponRack(x: number, z: number, rot: number) {
     if (i % 2 === 0) {
       // spear
       batch.add(new THREE.CylinderGeometry(0.025, 0.03, 2.2, 5), WOOD_L, { x: px, y: y + 1.2, z: pz }, [0, rot, tilt]);
-      batch.add(new THREE.ConeGeometry(0.06, 0.3, 4), 0xb0b8c0, { x: px - Math.cos(rot) * tilt * 1.15, y: y + 2.42, z: pz + Math.sin(rot) * tilt * 1.15 }, [0, rot, tilt]);
+      batch.add(
+        new THREE.ConeGeometry(0.06, 0.3, 4),
+        0xb0b8c0,
+        { x: px - Math.cos(rot) * tilt * 1.15, y: y + 2.42, z: pz + Math.sin(rot) * tilt * 1.15 },
+        [0, rot, tilt],
+      );
     } else {
       // axe
       batch.add(new THREE.CylinderGeometry(0.03, 0.035, 1.2, 5), WOOD_L, { x: px, y: y + 0.95, z: pz }, [0, rot, tilt]);
@@ -260,8 +350,18 @@ function weaponRack(x: number, z: number, rot: number) {
   }
   // a shield leaning on the rack
   const [sx, sz] = P(1.35, 0.25);
-  batch.add(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12).rotateX(Math.PI / 2), 0x7a2a22, { x: sx, y: y + 0.45, z: sz }, [-0.25, rot, 0]);
-  batch.add(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 8).rotateX(Math.PI / 2), 0x8a8a90, { x: sx, y: y + 0.45, z: sz }, [-0.25, rot, 0]);
+  batch.add(
+    new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12).rotateX(Math.PI / 2),
+    0x7a2a22,
+    { x: sx, y: y + 0.45, z: sz },
+    [-0.25, rot, 0],
+  );
+  batch.add(
+    new THREE.CylinderGeometry(0.1, 0.1, 0.08, 8).rotateX(Math.PI / 2),
+    0x8a8a90,
+    { x: sx, y: y + 0.45, z: sz },
+    [-0.25, rot, 0],
+  );
   propBox(x, y + 0.85, z, 1.2, 0.85, 0.2, rot);
   reserve(x, z, 1.4);
 }
@@ -271,7 +371,8 @@ function skullPole(x: number, z: number, rot: number) {
   line(V(x, y - 0.3, z), V(x, y + 2.9, z), 0.07, WOOD_D, 6, 0.05);
   skull(x, y + 3.0, z, rot, 1.1, true);
   const P = local(x, z, rot);
-  const [ax, az] = P(-0.5, 0), [bx, bz] = P(0.5, 0);
+  const [ax, az] = P(-0.5, 0),
+    [bx, bz] = P(0.5, 0);
   line(V(ax, y + 2.4, az), V(bx, y + 2.4, bz), 0.04, WOOD_D, 4);
   for (const s of [-0.42, 0.42]) {
     const [px, pz] = P(s, 0);
@@ -286,22 +387,32 @@ function skullPole(x: number, z: number, rot: number) {
 export function buildBandits() {
   // --- palisade of sharpened logs ---
   const gapHalf = 3.3 / RP;
-  const start = G + gapHalf, end = G + Math.PI * 2 - gapHalf;
+  const start = G + gapHalf,
+    end = G + Math.PI * 2 - gapHalf;
   const step = 0.5 / RP;
   for (let a = start; a <= end + 1e-6; a += step) {
     const [x, z] = pos(a + range(-0.003, 0.003), RP + range(-0.08, 0.08));
-    const r = range(0.22, 0.28), h = range(4.4, 5.3);
+    const r = range(0.22, 0.28),
+      h = range(4.4, 5.3);
     const base = gy(x, z) - 0.6;
     const col = pick(LOGS);
-    batch.add(new THREE.CylinderGeometry(r, r * 1.06, h, 6), col, { x, y: base + h / 2, z }, [range(-0.025, 0.025), rng() * 6, range(-0.025, 0.025)]);
+    batch.add(new THREE.CylinderGeometry(r, r * 1.06, h, 6), col, { x, y: base + h / 2, z }, [
+      range(-0.025, 0.025),
+      rng() * 6,
+      range(-0.025, 0.025),
+    ]);
     batch.add(new THREE.ConeGeometry(r, 0.75, 6), 0x8a6a48, { x, y: base + h + 0.37, z }, [0, rng() * 6, 0]);
   }
   // binding beams inside and colliders, chord by chord
-  const chords = Math.ceil((end - start) * RP / 3);
+  const chords = Math.ceil(((end - start) * RP) / 3);
   for (let i = 0; i < chords; i++) {
-    const a0 = start + ((end - start) * i) / chords, a1 = start + ((end - start) * (i + 1)) / chords;
-    const [x0, z0] = pos(a0, RP), [x1, z1] = pos(a1, RP);
-    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0);
+    const a0 = start + ((end - start) * i) / chords,
+      a1 = start + ((end - start) * (i + 1)) / chords;
+    const [x0, z0] = pos(a0, RP),
+      [x1, z1] = pos(a1, RP);
+    const mx = (x0 + x1) / 2,
+      mz = (z0 + z1) / 2,
+      len = Math.hypot(x1 - x0, z1 - z0);
     const r2 = alongX(x0, z0, x1, z1);
     const yb = gy(mx, mz);
     const [ix, iz] = pos((a0 + a1) / 2, RP - 0.36);
@@ -309,7 +420,8 @@ export function buildBandits() {
     staticBox(mx, yb + 2.2, mz, len / 2 + 0.05, 2.8, 0.38, qY(r2));
   }
   // --- gate: two big posts, a crossbeam with skulls, leaves swung open inward ---
-  const nx = Math.cos(G), nz = Math.sin(G);
+  const nx = Math.cos(G),
+    nz = Math.sin(G);
   const posts = [pos(G - gapHalf, RP), pos(G + gapHalf, RP)];
   for (const [px, pz] of posts) {
     const y = gy(px, pz);
@@ -319,15 +431,18 @@ export function buildBandits() {
     skull(px + nx * 0.47, y + 5.2, pz + nz * 0.47, Math.atan2(nx, nz), 1.1);
   }
   {
-    const [ax, az] = posts[0], [bx, bz] = posts[1];
+    const [ax, az] = posts[0],
+      [bx, bz] = posts[1];
     const y = Math.max(gy(ax, az), gy(bx, bz));
     line(V(ax, y + 6.1, az), V(bx, y + 6.1, bz), 0.24, 0x5e4130, 7);
     line(V(ax, y + 5.55, az), V(bx, y + 5.55, bz), 0.18, 0x67462e, 7);
-    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const mx = (ax + bx) / 2,
+      mz = (az + bz) / 2;
     skull(mx + nx * 0.3, y + 6.15, mz + nz * 0.3, Math.atan2(nx, nz), 1.5, true);
     // a crude sign hanging below
     for (const s of [-0.6, 0.6]) {
-      const tx = mx - nz * s, tz = mz + nx * s;
+      const tx = mx - nz * s,
+        tz = mz + nx * s;
       line(V(tx, y + 5.45, tz), V(tx, y + 4.9, tz), 0.012, ROPE, 3);
     }
     batch.box(1.7, 0.55, 0.08, 0x6e4a2e, mx + nx * 0.1, y + 4.7, mz + nz * 0.1, alongX(ax, az, bx, bz));
@@ -335,27 +450,40 @@ export function buildBandits() {
     batch.box(1.0, 0.08, 0.1, 0x8e1f2b, mx + nx * 0.12, y + 4.72, mz + nz * 0.12, alongX(ax, az, bx, bz) - 0.4);
   }
   for (let k = 0; k < 2; k++) {
-    const [hx, hz] = posts[k], [ox, oz] = posts[1 - k];
+    const [hx, hz] = posts[k],
+      [ox, oz] = posts[1 - k];
     const tl = Math.hypot(ox - hx, oz - hz);
-    const tx = (ox - hx) / tl, tz = (oz - hz) / tl;
+    const tx = (ox - hx) / tl,
+      tz = (oz - hz) / tl;
     const open = 1.25 + range(-0.1, 0.1);
-    const dx = tx * Math.cos(open) - nx * Math.sin(open), dz = tz * Math.cos(open) - nz * Math.sin(open);
+    const dx = tx * Math.cos(open) - nx * Math.sin(open),
+      dz = tz * Math.cos(open) - nz * Math.sin(open);
     const leaf = 3.0;
     const r2 = alongX(0, 0, dx, dz);
     for (let i = 0; i < 6; i++) {
       const d = 0.45 + i * 0.5;
-      const x = hx + dx * d, z = hz + dz * d;
-      const h = range(3.9, 4.3), y = gy(x, z) + 0.05;
+      const x = hx + dx * d,
+        z = hz + dz * d;
+      const h = range(3.9, 4.3),
+        y = gy(x, z) + 0.05;
       batch.cyl(0.2, 0.21, h, 6, pick(LOGS), x, y + h / 2, z);
       batch.cone(0.2, 0.55, 6, 0x8a6a48, x, y + h + 0.27, z);
     }
-    const cx = hx + dx * (leaf / 2 + 0.2), cz = hz + dz * (leaf / 2 + 0.2);
+    const cx = hx + dx * (leaf / 2 + 0.2),
+      cz = hz + dz * (leaf / 2 + 0.2);
     const cy = gy(cx, cz);
     // braces on the inner face (Z of the leaf)
-    const inX = -dz, inZ = dx;
-    const sgn = (inX * -nx + inZ * -nz) > 0 ? 1 : -1;
-    for (const hy of [1.0, 3.0]) batch.box(leaf, 0.2, 0.12, WOOD_D, cx + inX * sgn * 0.24, cy + hy, cz + inZ * sgn * 0.24, r2);
-    batch.add(new THREE.BoxGeometry(leaf * 1.1, 0.16, 0.1), WOOD_D, { x: cx + inX * sgn * 0.26, y: cy + 2.0, z: cz + inZ * sgn * 0.26 }, [0, r2, 0.6]);
+    const inX = -dz,
+      inZ = dx;
+    const sgn = inX * -nx + inZ * -nz > 0 ? 1 : -1;
+    for (const hy of [1.0, 3.0])
+      batch.box(leaf, 0.2, 0.12, WOOD_D, cx + inX * sgn * 0.24, cy + hy, cz + inZ * sgn * 0.24, r2);
+    batch.add(
+      new THREE.BoxGeometry(leaf * 1.1, 0.16, 0.1),
+      WOOD_D,
+      { x: cx + inX * sgn * 0.26, y: cy + 2.0, z: cz + inZ * sgn * 0.26 },
+      [0, r2, 0.6],
+    );
     staticBox(cx, cy + 2.1, cz, leaf / 2, 2.1, 0.22, qY(r2));
   }
   reserve(BX, BZ, RP + 3);
@@ -372,14 +500,34 @@ export function buildBandits() {
     batch.cyl(1.25, 1.3, 0.05, 12, 0x2e2622, BX, y + 0.02, BZ);
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * Math.PI * 2;
-      const sx = BX + Math.cos(a) * 1.1, sz = BZ + Math.sin(a) * 1.1;
-      batch.add(new THREE.DodecahedronGeometry(range(0.22, 0.3), 0), pick([0x77736c, 0x6a665f, 0x84807a]), { x: sx, y: gy(sx, sz) + 0.1, z: sz }, [rng() * 3, rng() * 3, 0], { x: 1, y: 0.75, z: 1 });
+      const sx = BX + Math.cos(a) * 1.1,
+        sz = BZ + Math.sin(a) * 1.1;
+      batch.add(
+        new THREE.DodecahedronGeometry(range(0.22, 0.3), 0),
+        pick([0x77736c, 0x6a665f, 0x84807a]),
+        { x: sx, y: gy(sx, sz) + 0.1, z: sz },
+        [rng() * 3, rng() * 3, 0],
+        { x: 1, y: 0.75, z: 1 },
+      );
     }
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI + 0.3;
-      batch.add(new THREE.CylinderGeometry(0.1, 0.12, 1.3, 6).rotateZ(Math.PI / 2), 0x3a2a1e, { x: BX, y: y + 0.18 + (i % 2) * 0.08, z: BZ }, [0, a, 0.25 * (i % 2 ? 1 : -1)]);
+      batch.add(
+        new THREE.CylinderGeometry(0.1, 0.12, 1.3, 6).rotateZ(Math.PI / 2),
+        0x3a2a1e,
+        { x: BX, y: y + 0.18 + (i % 2) * 0.08, z: BZ },
+        [0, a, 0.25 * (i % 2 ? 1 : -1)],
+      );
     }
-    for (let i = 0; i < 6; i++) batch.add(new THREE.DodecahedronGeometry(0.09, 0), hdr(0xff5a1a, 1.8), { x: BX + range(-0.4, 0.4), y: y + 0.08, z: BZ + range(-0.4, 0.4) }, undefined, undefined, true);
+    for (let i = 0; i < 6; i++)
+      batch.add(
+        new THREE.DodecahedronGeometry(0.09, 0),
+        hdr(0xff5a1a, 1.8),
+        { x: BX + range(-0.4, 0.4), y: y + 0.08, z: BZ + range(-0.4, 0.4) },
+        undefined,
+        undefined,
+        true,
+      );
     flame(BX, y + 0.15, BZ, true, 1.9);
     addSmokeSource(new THREE.Vector3(BX, y + 1.6, BZ), true);
     frontierSpots.banditFire.set(BX, y, BZ);
@@ -390,17 +538,27 @@ export function buildBandits() {
       const [px, pz] = S(s * 1.45, 0);
       const py = gy(px, pz);
       line(V(px, py - 0.2, pz), V(px, py + 1.05, pz), 0.04, WOOD_D, 5);
-      const [ax, az] = S(s * 1.45, 0.16), [bx, bz] = S(s * 1.45, -0.16);
+      const [ax, az] = S(s * 1.45, 0.16),
+        [bx, bz] = S(s * 1.45, -0.16);
       line(V(px, py + 0.95, pz), V(ax, py + 1.3, az), 0.03, WOOD_D, 4);
       line(V(px, py + 0.95, pz), V(bx, py + 1.3, bz), 0.03, WOOD_D, 4);
     }
     {
-      const [ax, az] = S(-1.75, 0), [bx, bz] = S(1.75, 0);
+      const [ax, az] = S(-1.75, 0),
+        [bx, bz] = S(1.75, 0);
       line(V(ax, y + 1.15, az), V(bx, y + 1.15, bz), 0.035, 0x3a2a1e, 5);
       // a roasting boar haunch
-      batch.add(new THREE.IcosahedronGeometry(0.4, 1), 0x7a3a1e, { x: BX, y: y + 1.12, z: BZ }, [0, sr, 0], { x: 1.6, y: 0.85, z: 0.9 });
+      batch.add(new THREE.IcosahedronGeometry(0.4, 1), 0x7a3a1e, { x: BX, y: y + 1.12, z: BZ }, [0, sr, 0], {
+        x: 1.6,
+        y: 0.85,
+        z: 0.9,
+      });
       const [lx, lz] = S(0.75, 0);
-      batch.add(new THREE.IcosahedronGeometry(0.18, 0), 0x8a4a2a, { x: lx, y: y + 1.12, z: lz }, [0, sr, 0], { x: 1.2, y: 0.8, z: 0.8 });
+      batch.add(new THREE.IcosahedronGeometry(0.18, 0), 0x8a4a2a, { x: lx, y: y + 1.12, z: lz }, [0, sr, 0], {
+        x: 1.2,
+        y: 0.8,
+        z: 0.8,
+      });
       const [ex, ez] = S(0.98, 0);
       batch.add(new THREE.SphereGeometry(0.07, 6, 4), BONE, { x: ex, y: y + 1.12, z: ez });
       const [hx, hz] = S(1.7, 0.02);
@@ -425,7 +583,11 @@ export function buildBandits() {
 
   // --- tents around the fire, the chief's pavilion at the back ---
   const tents: [number, number, number, number, number][] = [
-    [1.25, 13, 3.4, 2.8, 2.1], [1.9, 13.5, 3.0, 2.6, 1.9], [-1.25, 13, 3.6, 3.0, 2.2], [-1.9, 13.5, 3.0, 2.6, 1.9], [2.55, 12.5, 3.2, 2.7, 2.0],
+    [1.25, 13, 3.4, 2.8, 2.1],
+    [1.9, 13.5, 3.0, 2.6, 1.9],
+    [-1.25, 13, 3.6, 3.0, 2.2],
+    [-1.9, 13.5, 3.0, 2.6, 1.9],
+    [2.55, 12.5, 3.2, 2.7, 2.0],
   ];
   tents.forEach(([da, r, len, w, h], i) => {
     const [tx, tz] = pos(G + da, r);
@@ -466,24 +628,41 @@ export function buildBandits() {
     }
     const [rx, rz] = P(0, 0);
     batch.add(new THREE.BoxGeometry(4.8, 0.12, 3.2), 0x6a4a32, { x: rx, y: y + 2.75, z: rz }, [-0.3, rot, 0]);
-    for (const [lx, lz] of [[-1.5, -0.6], [-0.7, -0.5]]) { const [px, pz] = P(lx, lz); barrel(px, pz); }
+    for (const [lx, lz] of [
+      [-1.5, -0.6],
+      [-0.7, -0.5],
+    ]) {
+      const [px, pz] = P(lx, lz);
+      barrel(px, pz);
+    }
     let [px, pz] = P(0.4, -0.5);
     const t = crate(px, pz, rot + 0.1, 0.8);
     crate(px, pz, rot - 0.3, 0.6, t, false);
     [px, pz] = P(1.4, -0.3);
     crate(px, pz, rot + 0.4, 0.75);
-    for (const lx of [-1.8, -1.1, 1.6]) { const [qx, qz] = P(lx, 0.6); sack(qx, qz, rng() * 6); }
+    for (const lx of [-1.8, -1.1, 1.6]) {
+      const [qx, qz] = P(lx, 0.6);
+      sack(qx, qz, rng() * 6);
+    }
     [px, pz] = P(0.6, 0.6);
     hayBale(px, pz, rot);
     reserve(sx, sz, 3);
   }
 
   // --- weapon racks, supplies, firewood ---
-  for (const [da, r] of [[1.58, RP - 2.4], [Math.PI - 0.55, 12.2]]) {
+  for (const [da, r] of [
+    [1.58, RP - 2.4],
+    [Math.PI - 0.55, 12.2],
+  ]) {
     const [wx, wz] = pos(G + da, r);
     weaponRack(wx, wz, toFire(wx, wz));
   }
-  for (const [da, r] of [[0.95, RP - 3], [-0.95, RP - 3], [-1.58, RP - 2.4], [Math.PI + 0.62, RP - 3.4]]) {
+  for (const [da, r] of [
+    [0.95, RP - 3],
+    [-0.95, RP - 3],
+    [-1.58, RP - 2.4],
+    [Math.PI + 0.62, RP - 3.4],
+  ]) {
     const [sx, sz] = pos(G + da, r);
     const rot = toFire(sx, sz);
     const P = local(sx, sz, rot);
@@ -505,7 +684,16 @@ export function buildBandits() {
   }
 
   // --- where the bandits stand about ---
-  const standSpots: [number, number][] = [[0.6, 5.2], [2.2, 5.6], [-1.5, 5.6], [0.32, RP - 6], [-0.32, RP - 6], [-2.25, 10.5], [2.55, 17], [1.58, 9.2]];
+  const standSpots: [number, number][] = [
+    [0.6, 5.2],
+    [2.2, 5.6],
+    [-1.5, 5.6],
+    [0.32, RP - 6],
+    [-0.32, RP - 6],
+    [-2.25, 10.5],
+    [2.55, 17],
+    [1.58, 9.2],
+  ];
   for (const [da, r] of standSpots) {
     const [px, pz] = pos(G + da, r);
     frontierSpots.banditPosts.push(new THREE.Vector3(px, gy(px, pz), pz));
