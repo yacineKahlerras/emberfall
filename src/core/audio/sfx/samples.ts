@@ -43,4 +43,3 @@ export const thunderCrackSample = (i: number) =>
 export const brownNoiseLoop = () =>
   cachedBuffer('amb:brown', (sampleRate) => D.noiseLoop(sampleRate, 'brown'.length * 7, 'brown', 5), 32000); // the ambience's own brown bed
 export const fireLoopSample = () => cachedBuffer('amb:fireLoop', (sampleRate) => D.fireLoop(sampleRate, 1, 6), 32000);
-export const whiteNoiseLoop = () => cachedBuffer('noise:white', (sampleRate) => D.noiseLoop(sampleRate, 3, 'white', 2));

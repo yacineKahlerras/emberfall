@@ -1,7 +1,7 @@
 // Fishing sounds: the cast, the bobber plopping down, a bite, the reel clicking and a snapped line.
-import { playTone, randomBetween, playNoise } from '../engine';
+import { playTone, randomBetween, playNoise, whiteNoiseLoop } from '../engine';
 import { playVariant, shortVoice, stingerNote } from './kit';
-import { whooshSample, footstepSample, whiteNoiseLoop } from './samples';
+import { whooshSample, footstepSample } from './samples';
 
 export const fishingSounds = {
   // Fishing: the rod whips, line sings off the reel, the bobber plops down; a bite, the reel's click, a snapped line

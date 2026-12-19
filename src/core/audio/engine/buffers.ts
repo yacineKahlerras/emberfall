@@ -1,6 +1,6 @@
-// Rendered sample buffers: render once, cache forever, and pre-render in idle time.
+// Rendered sample buffers: render once, cache forever, and pre-render in idle time; plus the shared white-noise loop.
 // ---------- buffers ----------
-import type { Mono, Stereo } from '../dsp';
+import { noiseLoop, type Mono, type Stereo } from '../dsp';
 import { currentEngine } from './current';
 
 const bufferCache = new Map<string, AudioBuffer>();
@@ -28,6 +28,8 @@ export function cachedBuffer(
   return buffer;
 }
 export const hasCachedBuffer = (key: string) => bufferCache.has(key);
+/** Two seconds of looping white noise, shared by every noise burst, breath and consonant. */
+export const whiteNoiseLoop = () => cachedBuffer('noise:white', (sampleRate) => noiseLoop(sampleRate, 3, 'white', 2));
 
 /** Idle-time pre-rendering so first plays never hitch. */
 const warmQueue: (() => void)[] = [];

@@ -1,7 +1,27 @@
-// The building blocks every sound is made from: play a buffer, an oscillator tone, a filtered noise burst.
+// The building blocks every sound is made from: play a buffer, an oscillator tone, a filtered noise burst, a formant bank.
 // ---------- building blocks ----------
 import { Voice } from './voice';
 import { now } from './current';
+
+/** Parallel band-pass formants from source into destination: each [frequency, Q, level], levels scaled by levelScale. */
+export function formantBank(
+  voice: Voice,
+  source: AudioNode,
+  destination: AudioNode,
+  formants: number[][],
+  levelScale: number,
+) {
+  const ctx = voice.engine.ctx;
+  for (const [frequency, resonance, level] of formants) {
+    const bandpass = voice.addNode(ctx.createBiquadFilter());
+    bandpass.type = 'bandpass';
+    bandpass.frequency.value = frequency;
+    bandpass.Q.value = resonance;
+    const formantGain = voice.addNode(ctx.createGain());
+    formantGain.gain.value = level * levelScale;
+    source.connect(bandpass).connect(formantGain).connect(destination);
+  }
+}
 
 /** Play a buffer through a voice. Returns the source. */
 export function playBuffer(

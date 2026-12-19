@@ -1,11 +1,11 @@
 // Reward and feedback sounds: abilities ready, shards, chimes, upgrades, healing, pickups, coins, potions,
 // levelling up, shopping, warping and the low-health heartbeat.
-import { now, jitter, playNoise, currentEngine, pickVariant, playTone, cachedBuffer } from '../engine';
+import { now, jitter, playNoise, currentEngine, pickVariant, playTone, cachedBuffer, whiteNoiseLoop } from '../engine';
 import { isRecent, playOneShot, shortVoice, PENTATONIC, stingerNote, sinceStart, playVariant } from './kit';
 import { playChord } from '../music';
 import * as D from '../dsp';
 import { audioState } from '../state';
-import { tinkSample, whiteNoiseLoop, coinSample } from './samples';
+import { tinkSample, coinSample } from './samples';
 
 let coinStreak = 0,
   lastCoinTime = 0,
