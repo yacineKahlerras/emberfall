@@ -2,7 +2,8 @@
 // wind from where they were towards the new state's targets.
 import { weather, type WeatherState } from './state';
 import { STATE_DURATION, TRANSITION_DURATION, NEXT_STATE_CHANCES } from './schedule';
-import { randomBetween, easeInOut } from './helpers';
+import { randomBetween } from './helpers';
+import { smoothstep } from '../../core/math';
 
 // ---------- the schedule ----------
 interface WeatherTarget {
@@ -71,7 +72,7 @@ function pickNextState(state: WeatherState): WeatherState {
 export function stepCycle(dt: number) {
   weather.t += dt;
   if (!weather.held && weather.t >= weather.dur) enterState(pickNextState(weather.state));
-  const blend = easeInOut(weather.t / cycle.transitionSeconds);
+  const blend = smoothstep(0, 1, weather.t / cycle.transitionSeconds);
   weather.cloud = transitionFrom.cloud + (transitionTo.cloud - transitionFrom.cloud) * blend;
   weather.storm = transitionFrom.storm + (transitionTo.storm - transitionFrom.storm) * blend;
   weather.windy = transitionFrom.windy + (transitionTo.windy - transitionFrom.windy) * blend;

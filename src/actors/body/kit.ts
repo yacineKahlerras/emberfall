@@ -1,6 +1,7 @@
 // BodyKit: collects coloured body parts on bones, then merges them into one skinned mesh per material kind.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { easeInOut } from '../../core/math';
 import type { BoneBlend, MaterialKind } from './types';
 
 /** Collects body parts (geometry, bone, colour, material kind) and binds them all to the skeleton at the end. */
@@ -62,7 +63,7 @@ export class BodyKit {
         if (blend) {
           const y = positions.getY(i);
           const blendProgress = Math.min(1, Math.max(0, (y - blend.from) / (blend.until - blend.from)));
-          weight = blendProgress * blendProgress * (3 - 2 * blendProgress) * (blend.max ?? 1);
+          weight = easeInOut(blendProgress) * (blend.max ?? 1);
         }
         skinIndices[i * 4] = boneIndex;
         skinWeights[i * 4] = 1 - weight;
