@@ -11,6 +11,7 @@ import { buildDogModel } from './model';
 import { DogLeg, DogState } from './types';
 import { stepDog } from './update';
 
+/** The dog. Most fields are internal state shared with the update, brain and animation steps in this folder. */
 export class Dog {
   root = new THREE.Group();
   body = new THREE.Group();
