@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, SKY_SUN_DIR } from '../core/engine';
+import { scene, SKY_SUN_DIR } from '../../core/engine';
 
 /**
  * After a shower, with the sun low behind you: a rainbow opposite the sun. One camera-centred dome drawn
@@ -7,7 +7,7 @@ import { scene, SKY_SUN_DIR } from '../core/engine';
  * pixel's angle from the antisolar point and paints the primary bow at ~40.5-42.3 degrees, a faint reversed
  * secondary at ~51-54, and the slightly brighter sky inside the bow. Hidden (no draw call) when amount = 0.
  */
-const rbU = {
+const rainbowUniforms = {
   uAnti: { value: new THREE.Vector3(0, -1, 0) },
   uAmt: { value: 0 },
 };
@@ -15,8 +15,8 @@ let dome: THREE.Mesh | null = null;
 
 export function buildRainbow() {
   if (dome) return;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: rbU,
+  const material = new THREE.ShaderMaterial({
+    uniforms: rainbowUniforms,
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() {
@@ -57,7 +57,7 @@ export function buildRainbow() {
     blending: THREE.AdditiveBlending,
     fog: false,
   });
-  dome = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
+  dome = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), material);
   dome.frustumCulled = false;
   dome.visible = false;
   dome.renderOrder = -1; // right after the sky, before the world's transparents
@@ -70,6 +70,6 @@ export function updateRainbow(amount: number, cameraPos: THREE.Vector3) {
   dome.visible = amount > 0.002;
   if (!dome.visible) return;
   dome.position.copy(cameraPos);
-  rbU.uAnti.value.copy(SKY_SUN_DIR).negate();
-  rbU.uAmt.value = amount;
+  rainbowUniforms.uAnti.value.copy(SKY_SUN_DIR).negate();
+  rainbowUniforms.uAmt.value = amount;
 }

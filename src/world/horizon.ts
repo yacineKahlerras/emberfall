@@ -17,80 +17,91 @@ export const horizonU = {
   uAmb: { value: new THREE.Color(0.3, 0.3, 0.3) },
 };
 
-type Bump = { x: number; z: number; h: number; w: number; sharp: number };
+/** A landmark peak: world position, height h, width w, and how sharp its summit is. */
+type Peak = { x: number; z: number; h: number; w: number; sharp: number };
 // landmark peaks (world xz; north is -Z)
-const PEAKS: Bump[] = [
+const PEAKS: Peak[] = [
   { x: -230, z: -1010, h: 370, w: 120, sharp: 1.35 }, // the Pale Spire, behind the keep
   { x: -390, z: -960, h: 250, w: 170, sharp: 1 },
   { x: 820, z: 600, h: 330, w: 200, sharp: 1.1 }, // Whitecrown, over the fen
   { x: -940, z: 400, h: 255, w: 190, sharp: 1.2 },
 ];
 
-function ring(
+/** One ring-shaped mountain range: vertex rows from the inner foot (r0) to the outer edge (r1). */
+function buildRangeRing(
   r0: number,
   r1: number,
-  hLo: number,
-  hHi: number,
-  freq: number,
+  heightLow: number,
+  heightHigh: number,
+  noiseFrequency: number,
   segs: number,
   rows: number,
   haze: number,
   seed: number,
 ) {
-  const pos: number[] = [],
-    hz: number[] = [],
-    idx: number[] = [];
+  const positions: number[] = [],
+    hazeValues: number[] = [],
+    indices: number[] = [];
   for (let j = 0; j <= rows; j++) {
-    const rho = j / rows;
+    const rowFraction = j / rows;
     // profile across the range: rises from the inner foot to the crest at ~40%, falls away behind
-    const env = Math.pow(Math.sin(Math.PI * Math.min(1, rho / 0.8)), 0.75) * (rho < 0.8 ? 1 : 0);
+    const envelope = Math.pow(Math.sin(Math.PI * Math.min(1, rowFraction / 0.8)), 0.75) * (rowFraction < 0.8 ? 1 : 0);
     for (let i = 0; i < segs; i++) {
-      const a = (i / segs) * Math.PI * 2;
+      const angle = (i / segs) * Math.PI * 2;
       // jitter radius and angle a little so the facets don't line up into rings
-      const jr = (fbm(i * 0.37 + seed, j * 1.7) * 0.5 * (r1 - r0)) / rows;
-      const r = r0 + (r1 - r0) * rho + jr;
-      const x = Math.sin(a) * r,
-        z = Math.cos(a) * r;
-      const n = fbm(x * freq + seed, z * freq - seed, 4);
-      const n2 = fbm(x * freq * 3.1 - seed, z * freq * 3.1 + seed, 2);
-      let h = env * (hLo + (hHi - hLo) * Math.pow(Math.min(1, Math.max(0, 0.5 + n * 0.85)), 1.3) + n2 * 18);
-      for (const p of PEAKS) {
-        const d = Math.hypot(x - p.x, z - p.z) / p.w;
-        if (d < 3) h = Math.max(h, p.h * Math.exp(-Math.pow(d, p.sharp) * 1.6) * (0.92 + 0.08 * n2) + env * hLo * 0.3);
+      const radiusJitter = (fbm(i * 0.37 + seed, j * 1.7) * 0.5 * (r1 - r0)) / rows;
+      const radius = r0 + (r1 - r0) * rowFraction + radiusJitter;
+      const x = Math.sin(angle) * radius,
+        z = Math.cos(angle) * radius;
+      const noise = fbm(x * noiseFrequency + seed, z * noiseFrequency - seed, 4);
+      const detailNoise = fbm(x * noiseFrequency * 3.1 - seed, z * noiseFrequency * 3.1 + seed, 2);
+      let height =
+        envelope *
+        (heightLow +
+          (heightHigh - heightLow) * Math.pow(Math.min(1, Math.max(0, 0.5 + noise * 0.85)), 1.3) +
+          detailNoise * 18);
+      for (const peak of PEAKS) {
+        const peakDistance = Math.hypot(x - peak.x, z - peak.z) / peak.w;
+        if (peakDistance < 3)
+          height = Math.max(
+            height,
+            peak.h * Math.exp(-Math.pow(peakDistance, peak.sharp) * 1.6) * (0.92 + 0.08 * detailNoise) +
+              envelope * heightLow * 0.3,
+          );
       }
-      pos.push(x, j === 0 ? -60 : h - 25, z);
-      hz.push(haze);
+      positions.push(x, j === 0 ? -60 : height - 25, z);
+      hazeValues.push(haze);
     }
   }
-  return { pos, hz, idx, segs, rows };
+  return { positions, hazeValues, indices, segs, rows };
 }
 
 export function buildHorizon() {
-  const parts = [
-    ring(470, 760, 70, 175, 0.0042, 220, 7, 0.5, 11.3), // the near range: darker, bluish
-    ring(800, 1150, 130, 330, 0.0028, 240, 8, 0.72, 4.7), // the far range: paler, snow on the crests
+  const ranges = [
+    buildRangeRing(470, 760, 70, 175, 0.0042, 220, 7, 0.5, 11.3), // the near range: darker, bluish
+    buildRangeRing(800, 1150, 130, 330, 0.0028, 240, 8, 0.72, 4.7), // the far range: paler, snow on the crests
   ];
-  const pos: number[] = [],
-    hz: number[] = [],
-    idx: number[] = [];
-  for (const p of parts) {
-    const base = pos.length / 3;
-    pos.push(...p.pos);
-    hz.push(...p.hz);
-    for (let j = 0; j < p.rows; j++)
-      for (let i = 0; i < p.segs; i++) {
-        const a = base + j * p.segs + i,
-          b = base + j * p.segs + ((i + 1) % p.segs);
-        const c = a + p.segs,
-          d = b + p.segs;
-        idx.push(a, c, b, b, c, d);
+  const positions: number[] = [],
+    hazeValues: number[] = [],
+    indices: number[] = [];
+  for (const range of ranges) {
+    const firstVertex = positions.length / 3;
+    positions.push(...range.positions);
+    hazeValues.push(...range.hazeValues);
+    for (let j = 0; j < range.rows; j++)
+      for (let i = 0; i < range.segs; i++) {
+        const a = firstVertex + j * range.segs + i,
+          b = firstVertex + j * range.segs + ((i + 1) % range.segs);
+        const c = a + range.segs,
+          d = b + range.segs;
+        indices.push(a, c, b, b, c, d);
       }
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('aHaze', new THREE.Float32BufferAttribute(hz, 1));
-  geo.setIndex(idx);
-  const mat = new THREE.ShaderMaterial({
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('aHaze', new THREE.Float32BufferAttribute(hazeValues, 1));
+  geometry.setIndex(indices);
+  const material = new THREE.ShaderMaterial({
     uniforms: horizonU,
     vertexShader: /* glsl */ `
       attribute float aHaze;
@@ -128,7 +139,7 @@ export function buildHorizon() {
       }`,
     side: THREE.DoubleSide,
   });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.matrixAutoUpdate = false;
   mesh.name = 'horizon-ranges';

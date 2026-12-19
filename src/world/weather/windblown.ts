@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { scene, sun, hemi, timeUniform } from '../core/engine';
-import { wind, gustAt } from './wind';
+import { scene, sun, hemi, timeUniform } from '../../core/engine';
+import { wind, gustAt } from '../wind';
 
 /**
  * Windy days: leaves and petals torn loose and carried across the land in the gusts. One instanced draw
  * call; every flake lives in a box that wraps around the camera and all motion (the downwind carry, the
  * gust lift, the tumbling) happens in the vertex shader. `amount` 0..1 decides how many are out.
  */
-const COUNT = 520;
-const BOX = new THREE.Vector3(46, 14, 46);
-const dbU = {
+const FLAKE_COUNT = 520;
+const FLAKE_BOX_SIZE = new THREE.Vector3(46, 14, 46);
+const windblownUniforms = {
   uOff: { value: new THREE.Vector3() },
   uCam: { value: new THREE.Vector3() },
-  uBox: { value: BOX },
+  uBox: { value: FLAKE_BOX_SIZE },
   uAmt: { value: 0 },
   uTime: timeUniform,
   uDir: { value: new THREE.Vector2(1, 0) },
@@ -20,32 +20,34 @@ const dbU = {
   uAmb: { value: new THREE.Color(0.5, 0.5, 0.5) },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
 };
-let mesh: THREE.Mesh | null = null;
+let flakesMesh: THREE.Mesh | null = null;
 
 export function buildWindblown() {
-  if (mesh) return;
-  const base = new THREE.PlaneGeometry(1, 1);
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.index = base.index;
-  geo.setAttribute('position', base.attributes.position);
-  geo.setAttribute('uv', base.attributes.uv);
-  const seed = new Float32Array(COUNT * 4),
-    col = new Float32Array(COUNT * 4);
+  if (flakesMesh) return;
+  const plane = new THREE.PlaneGeometry(1, 1);
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.index = plane.index;
+  geometry.setAttribute('position', plane.attributes.position);
+  geometry.setAttribute('uv', plane.attributes.uv);
+  const seeds = new Float32Array(FLAKE_COUNT * 4),
+    colors = new Float32Array(FLAKE_COUNT * 4);
   // autumn leaves, green leaves, and petals (white, blossom pink, buttercup yellow)
   const leaves = [0xd98a2a, 0xc0562a, 0xe8b840, 0x8aa83a, 0x6a9a34, 0xb07a30];
   const petals = [0xf4f0e6, 0xf2b8c8, 0xf6d860, 0xe8e0f4];
-  const c = new THREE.Color();
-  for (let i = 0; i < COUNT; i++) {
-    seed.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
-    const petal = i % 3 === 0;
-    c.setHex(petal ? petals[i % petals.length] : leaves[i % leaves.length]).multiplyScalar(0.85 + Math.random() * 0.3);
-    col.set([c.r, c.g, c.b, petal ? 1 : 0], i * 4);
+  const color = new THREE.Color();
+  for (let i = 0; i < FLAKE_COUNT; i++) {
+    seeds.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
+    const isPetal = i % 3 === 0;
+    color
+      .setHex(isPetal ? petals[i % petals.length] : leaves[i % leaves.length])
+      .multiplyScalar(0.85 + Math.random() * 0.3);
+    colors.set([color.r, color.g, color.b, isPetal ? 1 : 0], i * 4);
   }
-  geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4));
-  geo.setAttribute('aCol', new THREE.InstancedBufferAttribute(col, 4));
-  geo.instanceCount = COUNT;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: dbU,
+  geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
+  geometry.setAttribute('aCol', new THREE.InstancedBufferAttribute(colors, 4));
+  geometry.instanceCount = FLAKE_COUNT;
+  const material = new THREE.ShaderMaterial({
+    uniforms: windblownUniforms,
     vertexShader: /* glsl */ `
       uniform vec3 uOff, uCam, uBox, uSunDir;
       uniform vec2 uDir;
@@ -104,29 +106,29 @@ export function buildWindblown() {
     depthWrite: true,
     fog: false,
   });
-  mesh = new THREE.Mesh(geo, mat);
-  mesh.frustumCulled = false;
-  mesh.visible = false;
-  mesh.renderOrder = 2;
-  scene.add(mesh);
+  flakesMesh = new THREE.Mesh(geometry, material);
+  flakesMesh.frustumCulled = false;
+  flakesMesh.visible = false;
+  flakesMesh.renderOrder = 2;
+  scene.add(flakesMesh);
 }
 
 /** Per frame. amount 0..1: how many flakes are out (windy days and storms). */
 export function updateWindblown(dt: number, amount: number, cameraPos: THREE.Vector3, indoors: boolean) {
-  if (!mesh) return;
-  mesh.visible = amount > 0.01 && !indoors;
-  if (!mesh.visible) return;
+  if (!flakesMesh) return;
+  flakesMesh.visible = amount > 0.01 && !indoors;
+  if (!flakesMesh.visible) return;
   // carried downwind at gust speed: lulls let them drift, gusts throw them
-  const g = gustAt(cameraPos.x, cameraPos.z);
-  const v = (2.5 + wind.strength * (4 + 7 * g)) * dt;
-  const o = dbU.uOff.value;
-  o.x = (o.x + wind.dir.x * v) % 10000;
-  o.z = (o.z + wind.dir.y * v) % 10000;
-  o.y = (o.y + (g - 0.35) * 1.2 * dt + 10000) % 10000;
-  dbU.uDir.value.copy(wind.dir);
-  dbU.uCam.value.copy(cameraPos);
-  dbU.uAmt.value = amount;
-  dbU.uLit.value.copy(sun.color).multiplyScalar(sun.intensity * 0.32);
-  dbU.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.55);
-  dbU.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
+  const gust = gustAt(cameraPos.x, cameraPos.z);
+  const carry = (2.5 + wind.strength * (4 + 7 * gust)) * dt;
+  const offset = windblownUniforms.uOff.value;
+  offset.x = (offset.x + wind.dir.x * carry) % 10000;
+  offset.z = (offset.z + wind.dir.y * carry) % 10000;
+  offset.y = (offset.y + (gust - 0.35) * 1.2 * dt + 10000) % 10000;
+  windblownUniforms.uDir.value.copy(wind.dir);
+  windblownUniforms.uCam.value.copy(cameraPos);
+  windblownUniforms.uAmt.value = amount;
+  windblownUniforms.uLit.value.copy(sun.color).multiplyScalar(sun.intensity * 0.32);
+  windblownUniforms.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.55);
+  windblownUniforms.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
 }

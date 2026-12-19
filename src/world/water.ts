@@ -8,7 +8,7 @@ import { SUN_DIR, timeUniform } from '../core/engine';
  * - falls: thin sheets of water with streaks racing downwards and a white break-up at the bottom.
  */
 
-const NOISE = /* glsl */ `
+const NOISE_GLSL = /* glsl */ `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -17,21 +17,21 @@ const NOISE = /* glsl */ `
   }
 `;
 
-export interface SurfaceOpts {
+export interface WaterSurfaceOptions {
   radius: number; // basin radius (foam forms near it)
   impact?: number; // radius of the ring where falling water lands (0 = centre)
   deep?: THREE.ColorRepresentation;
   shallow?: THREE.ColorRepresentation;
 }
 
-export function waterSurfaceMaterial(o: SurfaceOpts) {
+export function waterSurfaceMaterial(options: WaterSurfaceOptions) {
   const uniforms = THREE.UniformsUtils.merge([
     THREE.UniformsLib.fog,
     {
-      uRadius: { value: o.radius },
-      uImpact: { value: o.impact ?? 0 },
-      uDeep: { value: new THREE.Color(o.deep ?? 0x0d4f63) },
-      uShallow: { value: new THREE.Color(o.shallow ?? 0x3fb6c4) },
+      uRadius: { value: options.radius },
+      uImpact: { value: options.impact ?? 0 },
+      uDeep: { value: new THREE.Color(options.deep ?? 0x0d4f63) },
+      uShallow: { value: new THREE.Color(options.shallow ?? 0x3fb6c4) },
       uSky: { value: new THREE.Color(0xa9d4ee) },
       uHorizon: { value: new THREE.Color(0xf4caa0) },
       uSunDir: { value: SUN_DIR.clone() },
@@ -59,7 +59,7 @@ export function waterSurfaceMaterial(o: SurfaceOpts) {
       uniform float uTime, uRadius, uImpact;
       uniform vec3 uDeep, uShallow, uSky, uHorizon, uSunDir, uCenter;
       varying vec3 vWorld;
-      ${NOISE}
+      ${NOISE_GLSL}
       // height field: travelling waves + rings spreading out from the impact ring
       float heightAt(vec2 p) {
         float t = uTime;
@@ -143,7 +143,7 @@ export function waterFallMaterial(speed = 1.6) {
       uniform float uTime, uSpeed;
       varying vec2 vUv;
       varying vec3 vN, vWorld;
-      ${NOISE}
+      ${NOISE_GLSL}
       void main() {
         float t = uTime * uSpeed;
         // water accelerates as it falls: stretch the streaks lower down
@@ -175,17 +175,17 @@ export function waterFallMaterial(speed = 1.6) {
  * A lathe sheet that pours over a circular lip at (r0, y0) and lands at radius r1, height y1,
  * following a ballistic arc. Returns a mesh centred on the fountain axis.
  */
-export function pourSheet(r0: number, y0: number, r1: number, y1: number, mat: THREE.Material, segs = 40) {
-  const pts: THREE.Vector2[] = [];
-  const N = 14;
-  for (let i = 0; i <= N; i++) {
-    const u = i / N;
+export function pourSheet(r0: number, y0: number, r1: number, y1: number, material: THREE.Material, segs = 40) {
+  const profile: THREE.Vector2[] = [];
+  const PROFILE_STEPS = 14;
+  for (let i = 0; i <= PROFILE_STEPS; i++) {
+    const progress = i / PROFILE_STEPS;
     // horizontal drift is linear in time, drop is quadratic: a parabola
-    pts.push(new THREE.Vector2(r0 + (r1 - r0) * u, y0 - (y0 - y1) * u * u));
+    profile.push(new THREE.Vector2(r0 + (r1 - r0) * progress, y0 - (y0 - y1) * progress * progress));
   }
   // lathe uv.y follows the profile from first point (top) to last (bottom)
-  const g = new THREE.LatheGeometry(pts, segs);
-  const m = new THREE.Mesh(g, mat);
-  m.renderOrder = 3;
-  return m;
+  const geometry = new THREE.LatheGeometry(profile, segs);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.renderOrder = 3;
+  return mesh;
 }

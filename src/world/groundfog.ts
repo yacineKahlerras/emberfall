@@ -12,36 +12,36 @@ import * as THREE from 'three';
  * by reference when it clones uniforms), so no material needs touching. Hand-written ShaderMaterials that
  * merge UniformsLib.fog before this module loads just don't get the term (their uniform reads 0).
  */
-type V4 = { x: number; y: number; z: number; w: number };
-type C3 = { r: number; g: number; b: number };
-interface GroundFogU {
-  fog: V4;
-  col: C3;
-  noise: V4;
+type Vec4Like = { x: number; y: number; z: number; w: number };
+type ColorLike = { r: number; g: number; b: number };
+interface GroundFogUniforms {
+  fog: Vec4Like;
+  col: ColorLike;
+  noise: Vec4Like;
 }
-const G = globalThis as unknown as { __groundFogU?: GroundFogU };
+const globalStore = globalThis as unknown as { __groundFogU?: GroundFogUniforms };
 /**
  * fog: x = density at the base (per metre, 0 = off), y = base height, z = 1 / falloff height, w = max opacity
  * col: the fog's colour (linear)
  * noise: xy = drift offset, z = patchiness 0..1
  */
-export const groundFogU: GroundFogU = (G.__groundFogU ??= {
+export const groundFogU: GroundFogUniforms = (globalStore.__groundFogU ??= {
   fog: { x: 0, y: -0.5, z: 1 / 3.2, w: 0.94 },
   col: { r: 0.8, g: 0.8, b: 0.8 },
   noise: { x: 0, y: 0, z: 0.6, w: 0 },
 });
 
-const PARS_V = /* glsl */ `
+const GROUND_FOG_VERTEX_PARS = /* glsl */ `
 #ifdef USE_FOG
   varying vec3 vFogWorld;
 #endif
 `;
-const VERT = /* glsl */ `
+const GROUND_FOG_VERTEX = /* glsl */ `
 #ifdef USE_FOG
   vFogWorld = transpose( mat3( viewMatrix ) ) * mvPosition.xyz + cameraPosition;
 #endif
 `;
-const PARS_F = /* glsl */ `
+const GROUND_FOG_FRAGMENT_PARS = /* glsl */ `
 #ifdef USE_FOG
   varying vec3 vFogWorld;
   uniform vec4 uGFog;
@@ -55,7 +55,7 @@ const PARS_F = /* glsl */ `
   }
 #endif
 `;
-const FRAG = /* glsl */ `
+const GROUND_FOG_FRAGMENT = /* glsl */ `
 #ifdef USE_FOG
   if ( uGFog.x > 0.0 ) {
     vec3 gfD = vFogWorld - cameraPosition;
@@ -76,19 +76,19 @@ const FRAG = /* glsl */ `
 `;
 
 {
-  const C = THREE.ShaderChunk as unknown as Record<string, string>;
-  if (!C.fog_fragment.includes('uGFog')) {
-    C.fog_pars_vertex += PARS_V;
-    C.fog_vertex += VERT;
-    C.fog_pars_fragment += PARS_F;
-    C.fog_fragment += FRAG;
+  const chunks = THREE.ShaderChunk as unknown as Record<string, string>;
+  if (!chunks.fog_fragment.includes('uGFog')) {
+    chunks.fog_pars_vertex += GROUND_FOG_VERTEX_PARS;
+    chunks.fog_vertex += GROUND_FOG_VERTEX;
+    chunks.fog_pars_fragment += GROUND_FOG_FRAGMENT_PARS;
+    chunks.fog_fragment += GROUND_FOG_FRAGMENT;
   }
-  const add = (u: Record<string, { value: unknown }>) => {
-    u.uGFog = { value: groundFogU.fog };
-    u.uGFogCol = { value: groundFogU.col };
-    u.uGFogN = { value: groundFogU.noise };
+  const addGroundFogUniforms = (uniforms: Record<string, { value: unknown }>) => {
+    uniforms.uGFog = { value: groundFogU.fog };
+    uniforms.uGFogCol = { value: groundFogU.col };
+    uniforms.uGFogN = { value: groundFogU.noise };
   };
-  for (const id of [
+  for (const shaderId of [
     'basic',
     'lambert',
     'phong',
@@ -100,9 +100,11 @@ const FRAG = /* glsl */ `
     'sprite',
     'dashed',
   ] as const) {
-    const s = (THREE.ShaderLib as Record<string, { uniforms: Record<string, { value: unknown }> }>)[id];
-    if (s) add(s.uniforms);
+    const shaderLibEntry = (THREE.ShaderLib as Record<string, { uniforms: Record<string, { value: unknown }> }>)[
+      shaderId
+    ];
+    if (shaderLibEntry) addGroundFogUniforms(shaderLibEntry.uniforms);
   }
   // hand-written fogged ShaderMaterials created from now on (UniformsUtils.merge keeps the plain objects shared)
-  add(THREE.UniformsLib.fog as unknown as Record<string, { value: unknown }>);
+  addGroundFogUniforms(THREE.UniformsLib.fog as unknown as Record<string, { value: unknown }>);
 }
