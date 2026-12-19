@@ -18,7 +18,7 @@ function addFace(kit: BodyKit, look: Look, rig: Rig) {
   const skin = look.skin;
   const hair = look.hair;
   // neck (blends into the head)
-  kit.add(rig.neck, shapes.cyl(0.058, 0.066, 0.14, 12), skin, 'matte', [0, 0.04, 0], [0, 0, 0], [1, 1, 0.95], {
+  kit.add(rig.neck, shapes.cylinder(0.058, 0.066, 0.14, 12), skin, 'matte', [0, 0.04, 0], [0, 0, 0], [1, 1, 0.95], {
     to: headBone,
     from: 0.02,
     until: 0.1,
@@ -86,7 +86,7 @@ function addFace(kit: BodyKit, look: Look, rig: Rig) {
     // brows
     kit.add(
       headBone,
-      shapes.cap(0.011, 0.05, 6),
+      shapes.capsule(0.011, 0.05, 6),
       hair ?? 0x3a2a1e,
       'matte',
       [side * 0.07, eyeY + 0.058, 0.168],
@@ -95,7 +95,7 @@ function addFace(kit: BodyKit, look: Look, rig: Rig) {
     );
   }
   // nose with bridge, mouth with lips
-  kit.add(headBone, shapes.cap(0.018, 0.04, 8), skin, 'matte', [0, 0.18, 0.18], [-0.35, 0, 0]);
+  kit.add(headBone, shapes.capsule(0.018, 0.04, 8), skin, 'matte', [0, 0.18, 0.18], [-0.35, 0, 0]);
   kit.add(headBone, shapes.sphere(0.024, 10, 8), skin, 'matte', [0, 0.158, 0.19], [0, 0, 0], [1.1, 0.85, 0.9]);
   kit.add(
     headBone,
@@ -108,7 +108,7 @@ function addFace(kit: BodyKit, look: Look, rig: Rig) {
   );
   // the lower lip rides the mouth bone (at 0, 0.11, 0.17), which drops open to speak
   kit.add(headBone, shapes.sphere(0.02, 10, 6), 0x3a1612, 'matte', [0, 0.104, 0.164], [0, 0, 0], [1.0, 0.6, 0.45]); // inside of the mouth, shows when the lip drops
-  kit.add(rig.mouth, shapes.cap(0.008, 0.035, 6), 0xb0605a, 'matte', [0, -0.007, 0.003], [0, 0, Math.PI / 2]);
+  kit.add(rig.mouth, shapes.capsule(0.008, 0.035, 6), 0xb0605a, 'matte', [0, -0.007, 0.003], [0, 0, Math.PI / 2]);
   if (look.blush)
     for (const side of [-1, 1])
       kit.add(
@@ -145,7 +145,7 @@ function addHairAndBeard(kit: BodyKit, look: Look, rig: Rig) {
         const angle = Math.PI * 0.05 + (i / 8) * Math.PI * 0.9;
         kit.add(
           headBone,
-          shapes.cap(0.04, 0.09, 8),
+          shapes.capsule(0.04, 0.09, 8),
           i % 2 ? hair : hairHighlight,
           'matte',
           [Math.cos(angle) * 0.172, 0.22, Math.sin(angle) * -0.175 - 0.01],
@@ -156,7 +156,7 @@ function addHairAndBeard(kit: BodyKit, look: Look, rig: Rig) {
       for (let i = 0; i < 4; i++) {
         kit.add(
           headBone,
-          shapes.cap(0.034, 0.08, 8),
+          shapes.capsule(0.034, 0.08, 8),
           i % 2 ? hairHighlight : hair,
           'matte',
           [-0.09 + i * 0.06, 0.35 - Math.abs(i - 1.5) * 0.012, 0.15],
@@ -170,7 +170,7 @@ function addHairAndBeard(kit: BodyKit, look: Look, rig: Rig) {
         const x = -0.15 + i * 0.05;
         kit.add(
           headBone,
-          shapes.cap(0.045, 0.22, 8),
+          shapes.capsule(0.045, 0.22, 8),
           i % 2 ? hair : hairHighlight,
           'matte',
           [x, 0.06, -0.1 - (1 - Math.abs(x) * 4) * 0.03],
@@ -185,8 +185,8 @@ function addHairAndBeard(kit: BodyKit, look: Look, rig: Rig) {
     }
     if (style === 'ponytail') {
       kit.add(headBone, shapes.torus(0.035, 0.012), 0x8e1f2b, 'matte', [0, 0.27, -0.2], [0.5, 0, 0]);
-      kit.add(headBone, shapes.cap(0.05, 0.16, 8), hair, 'matte', [0, 0.18, -0.24], [0.4, 0, 0]);
-      kit.add(headBone, shapes.cap(0.04, 0.12, 8), hairHighlight, 'matte', [0, 0.06, -0.27], [0.15, 0, 0]);
+      kit.add(headBone, shapes.capsule(0.05, 0.16, 8), hair, 'matte', [0, 0.18, -0.24], [0.4, 0, 0]);
+      kit.add(headBone, shapes.capsule(0.04, 0.12, 8), hairHighlight, 'matte', [0, 0.06, -0.27], [0.15, 0, 0]);
     }
     if (style === 'spiky') {
       for (let i = 0; i < 8; i++) {
@@ -226,7 +226,7 @@ function addHairAndBeard(kit: BodyKit, look: Look, rig: Rig) {
     for (let i = 0; i < 5; i++)
       kit.add(
         headBone,
-        shapes.cap(0.03, 0.06, 6),
+        shapes.capsule(0.03, 0.06, 6),
         shadeColor(look.beard, i % 2 ? 1.15 : 0.9),
         'matte',
         [-0.07 + i * 0.035, 0.03, 0.15],
@@ -236,7 +236,7 @@ function addHairAndBeard(kit: BodyKit, look: Look, rig: Rig) {
     for (const side of [-1, 1])
       kit.add(
         headBone,
-        shapes.cap(0.016, 0.05, 6),
+        shapes.capsule(0.016, 0.05, 6),
         look.beard,
         'matte',
         [side * 0.03, 0.13, 0.19],
@@ -270,7 +270,7 @@ function addHeadwear(kit: BodyKit, look: Look, rig: Rig) {
     );
   }
   if (look.hat === 'straw') {
-    kit.add(headBone, shapes.cyl(0.36, 0.4, 0.02, 24), 0xe0c070, 'matte', [0, 0.35, 0]);
+    kit.add(headBone, shapes.cylinder(0.36, 0.4, 0.02, 24), 0xe0c070, 'matte', [0, 0.35, 0]);
     kit.add(headBone, shapes.torus(0.39, 0.012), 0xcaa858, 'matte', [0, 0.35, 0], [Math.PI / 2, 0, 0]);
     kit.add(
       headBone,
@@ -289,7 +289,7 @@ function addHeadwear(kit: BodyKit, look: Look, rig: Rig) {
       'matte',
       [0, 0.35, 0],
     );
-    kit.add(headBone, shapes.cyl(0.198, 0.2, 0.04, 18), 0xb0402a, 'matte', [0, 0.38, 0]);
+    kit.add(headBone, shapes.cylinder(0.198, 0.2, 0.04, 18), 0xb0402a, 'matte', [0, 0.38, 0]);
   }
   if (look.hat === 'cap') {
     const capColor = look.hatColor ?? 0x8e1f2b;
@@ -353,7 +353,7 @@ function addHeadwear(kit: BodyKit, look: Look, rig: Rig) {
         // on the plume bone (head-local 0, 0.46, -0.06) so the crest can bob and trail
         kit.add(
           rig.plume,
-          shapes.cap(0.03, 0.12, 6),
+          shapes.capsule(0.03, 0.12, 6),
           i % 2 ? look.plume : shadeColor(look.plume, 1.2),
           'cloth',
           [0, Math.cos(angle) * 0.05, Math.sin(angle) * 0.2],

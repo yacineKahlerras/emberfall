@@ -37,7 +37,7 @@ export function updateMusicAndAmbience(realDt: number) {
     const isNearWoods = [FOREST_S, PINES_W].some(
       (forest) => Math.hypot(playerPosition.x - forest.x, playerPosition.z - forest.z) < forest.r,
     );
-    ambience.indoors = indoor.k;
+    ambience.indoors = indoor.blend;
     ambience.update(
       realDt,
       isNearWoods && ZONE_AMBIENCE[lastZone] === 'field' ? 'forest' : ZONE_AMBIENCE[lastZone],

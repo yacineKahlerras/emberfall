@@ -1,6 +1,6 @@
 // Keeps the HUD's level, XP bar, gold and potions in step with the player's progress, and announces level-ups.
 import { ui } from '../game/ui';
-import { progress, xpToNext, MAX_LEVEL, HP_PER_LEVEL } from '../game/progress';
+import { progress, xpForNextLevel, MAX_LEVEL, HP_PER_LEVEL } from '../game/progress';
 
 /** What each milestone level unlocks (other levels just get the standard health and damage bump). */
 const LEVEL_PERKS: Record<number, string> = {
@@ -12,7 +12,7 @@ const LEVEL_PERKS: Record<number, string> = {
 const drawProgress = () =>
   ui.progress(
     progress.level,
-    progress.level >= MAX_LEVEL ? 1 : progress.xp / xpToNext(progress.level),
+    progress.level >= MAX_LEVEL ? 1 : progress.xp / xpForNextLevel(progress.level),
     progress.gold,
     progress.potions,
     progress.maxPotions,

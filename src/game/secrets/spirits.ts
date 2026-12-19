@@ -7,7 +7,7 @@ import { addGold, gainXp } from '../progress';
 import { ui } from '../ui';
 import { SPIRIT_COLOR } from './colors';
 import { MILESTONES } from './milestones';
-import { secretsFound, SECRET_COUNT, type Secret } from './registry';
+import { countSecretsFound, SECRET_COUNT, type Secret } from './registry';
 
 const spirits: { group: THREE.Group; age: number; from: THREE.Vector3 }[] = [];
 
@@ -22,7 +22,7 @@ export function releaseSpirit(secret: Secret) {
   spirits.push({ group, age: 0, from });
   fx.burst(from, SPIRIT_COLOR, 18, 3, 0.1, -1);
   sfx.chime();
-  const foundCount = secretsFound();
+  const foundCount = countSecretsFound();
   damageNumber(from.clone().add(new THREE.Vector3(0, 1.4, 0)), 'Emberling!', 'heal');
   addGold(15);
   gainXp(25);

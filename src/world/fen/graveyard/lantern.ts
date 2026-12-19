@@ -1,7 +1,7 @@
 /** A hooked lantern post: a wooden pole with an iron arm and a caged, lit lantern. */
 
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { flame } from '../../structures';
 import { beamGeometry, groundY, ignoreCam } from '../common';
@@ -39,7 +39,7 @@ export function lanternPost(x: number, z: number, dirX: number, dirZ: number) {
     [1, 1],
   ])
     batch.box(0.025, 0.42, 0.025, IRON, lanternX + cornerX * 0.125, lanternY, lanternZ + cornerZ * 0.125);
-  batch.box(0.2, 0.03, 0.2, hdr(0xffb35c, 1.2), lanternX, lanternY + 0.2, lanternZ, 0, true);
+  batch.box(0.2, 0.03, 0.2, hdrColor(0xffb35c, 1.2), lanternX, lanternY + 0.2, lanternZ, 0, true);
   flame(lanternX, lanternY - 0.17, lanternZ, true, 0.45);
   ignoreCam(staticBox(x, ground + 1.6, z, 0.1, 1.6, 0.1));
 }

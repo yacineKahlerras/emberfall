@@ -85,7 +85,7 @@ export function buildTreantBody(kit: BodyKit, look: Look, rig: Rig) {
     const angle = -0.9 + i * 0.36;
     kit.add(
       rig.torso,
-      shapes.cap(0.03, 0.5, 5),
+      shapes.capsule(0.03, 0.5, 5),
       rootColor,
       'matte',
       [Math.sin(angle) * 0.4, 0.3, Math.cos(angle) * 0.33],
@@ -94,7 +94,7 @@ export function buildTreantBody(kit: BodyKit, look: Look, rig: Rig) {
     if (i % 2)
       kit.add(
         rig.torso,
-        shapes.cap(0.012, 0.22, 4),
+        shapes.capsule(0.012, 0.22, 4),
         glowColor,
         'glow',
         [Math.sin(angle + 0.18) * 0.41, 0.2 + i * 0.03, Math.cos(angle + 0.18) * 0.34],
@@ -115,7 +115,7 @@ export function buildTreantBody(kit: BodyKit, look: Look, rig: Rig) {
     kit.add(rig.torso, shapes.dome(0.06, 0.5), 0xc0392b, 'matte', [side * 0.3, 0.45, 0.25], [0.5, 0, side * 0.4]);
     kit.add(
       rig.torso,
-      shapes.cyl(0.015, 0.02, 0.06, 5),
+      shapes.cylinder(0.015, 0.02, 0.06, 5),
       0xe8dcc0,
       'matte',
       [side * 0.3, 0.42, 0.24],
@@ -168,14 +168,28 @@ export function buildTreantBody(kit: BodyKit, look: Look, rig: Rig) {
     // antler branches with sub-twigs and leaf tufts
     kit.add(
       headBone,
-      shapes.cap(0.035, 0.42, 5),
+      shapes.capsule(0.035, 0.42, 5),
       barkAccent,
       'matte',
       [side * 0.15, 0.5, -0.02],
       [0.1, 0, -side * 0.5],
     );
-    kit.add(headBone, shapes.cap(0.025, 0.25, 5), barkAccent, 'matte', [side * 0.3, 0.68, 0.02], [0.3, 0, -side * 1.1]);
-    kit.add(headBone, shapes.cap(0.02, 0.2, 5), barkAccent, 'matte', [side * 0.2, 0.75, -0.05], [-0.4, 0, -side * 0.1]);
+    kit.add(
+      headBone,
+      shapes.capsule(0.025, 0.25, 5),
+      barkAccent,
+      'matte',
+      [side * 0.3, 0.68, 0.02],
+      [0.3, 0, -side * 1.1],
+    );
+    kit.add(
+      headBone,
+      shapes.capsule(0.02, 0.2, 5),
+      barkAccent,
+      'matte',
+      [side * 0.2, 0.75, -0.05],
+      [-0.4, 0, -side * 0.1],
+    );
     kit.add(headBone, shapes.rock(0.11, 20 + side), leafColor, 'matte', [side * 0.42, 0.76, 0.02]);
     kit.add(headBone, shapes.rock(0.09, 22 + side), leafLight, 'matte', [side * 0.2, 0.88, -0.06]);
   }

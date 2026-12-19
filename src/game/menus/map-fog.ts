@@ -1,5 +1,5 @@
 // The map's fog of war: unexplored land lies under blank, faintly inked parchment.
-import { FOG_N, paintMask, fogVersion } from '../fog';
+import { FOG_GRID_SIZE, paintFogMask, fogRevealVersion } from '../fog';
 import { fogCanvas } from './map-dom';
 
 // ---------- fog of war: unexplored land lies under blank, faintly inked parchment ----------
@@ -7,7 +7,7 @@ const FOG_PIXELS = 384;
 let fogPaper: HTMLCanvasElement | null = null;
 let fogDrawnVersion = -1;
 const fogMask = document.createElement('canvas');
-fogMask.width = fogMask.height = FOG_N;
+fogMask.width = fogMask.height = FOG_GRID_SIZE;
 function paperTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = FOG_PIXELS;
@@ -53,15 +53,15 @@ function paperTexture() {
   return canvas;
 }
 export function drawFog() {
-  if (fogDrawnVersion === fogVersion()) return;
-  fogDrawnVersion = fogVersion();
+  if (fogDrawnVersion === fogRevealVersion()) return;
+  fogDrawnVersion = fogRevealVersion();
   fogPaper ??= paperTexture();
   fogCanvas.width = fogCanvas.height = FOG_PIXELS;
   const ctx = fogCanvas.getContext('2d')!;
   ctx.drawImage(fogPaper, 0, 0);
-  paintMask(fogMask.getContext('2d')!);
+  paintFogMask(fogMask.getContext('2d')!);
   ctx.globalCompositeOperation = 'destination-out';
-  ctx.filter = `blur(${(FOG_PIXELS / FOG_N) * 1.4}px)`;
+  ctx.filter = `blur(${(FOG_PIXELS / FOG_GRID_SIZE) * 1.4}px)`;
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(fogMask, 0, 0, FOG_PIXELS, FOG_PIXELS);
   ctx.filter = 'none';

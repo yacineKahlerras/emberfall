@@ -9,7 +9,7 @@ import { fbm } from '../core/math';
  * One mesh, one draw call, no fog: the shader does its own aerial perspective toward the horizon colour
  * that atmosphere.ts feeds it every frame (fog colour: so day, dusk, night, mood and rain all carry over).
  */
-export const horizonU = {
+export const horizonUniforms = {
   uHaze: { value: new THREE.Color(0.76, 0.46, 0.26) },
   uHazeMul: { value: 1 },
   uLightDir: { value: new THREE.Vector3(0, 1, 0) },
@@ -102,7 +102,7 @@ export function buildHorizon() {
   geometry.setAttribute('aHaze', new THREE.Float32BufferAttribute(hazeValues, 1));
   geometry.setIndex(indices);
   const material = new THREE.ShaderMaterial({
-    uniforms: horizonU,
+    uniforms: horizonUniforms,
     vertexShader: /* glsl */ `
       attribute float aHaze;
       varying vec3 vW;

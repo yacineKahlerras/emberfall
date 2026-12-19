@@ -6,7 +6,7 @@ import { updateCulling } from '../core/cull';
 import { updateSmoke } from '../game/smoke';
 import { fx } from '../game/fx';
 import { game } from '../game/state';
-import { updateCamera, cam } from '../game/camera';
+import { updateCamera, cameraState } from '../game/camera';
 import { updateGrass } from '../world/terrain';
 import { updateNature, focusView } from '../world/nature';
 import { updateInteriors } from '../world/interiors';
@@ -39,7 +39,7 @@ export function updateSceneryAndCamera(dt: number, realDt: number) {
   updateCulling(realDt, game.player.position);
   updateGrass(game.player.position, game.player.position);
   if (!debugView.on) updateCamera(realDt);
-  setListener(camera.position, cam.yaw);
+  setListener(camera.position, cameraState.yaw);
   updateSunSprite();
   updateWeather(dt, camera.position, game.player.position);
   updateLife(realDt, camera.position, game.player.position);

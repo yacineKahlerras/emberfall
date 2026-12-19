@@ -14,7 +14,7 @@ import { floorAt, hasStandingRoomAt } from './space-queries';
 /** On its own: graze, wander a step now and then, come when whistled for. */
 export function roamHorse(horse: Horse, dt: number) {
   const player = game.player;
-  const toPlayer = tempVector.set(player.position.x - horse.pos.x, 0, player.position.z - horse.pos.z);
+  const toPlayer = tempVector.set(player.position.x - horse.position.x, 0, player.position.z - horse.position.z);
   const distance = toPlayer.length();
   let wantSpeed = 0,
     wantYaw = horse.yaw;
@@ -65,14 +65,14 @@ export function roamHorse(horse: Horse, dt: number) {
   const next = { x: translation.x + movement.x, y: translation.y + movement.y, z: translation.z + movement.z };
   const floor = heightAt(next.x, next.z);
   if (next.y < floor - 1.5) next.y = floor + 0.8;
-  horse.pos.set(next.x, next.y - 0.8, next.z);
+  horse.position.set(next.x, next.y - 0.8, next.z);
   horse.place();
 }
 
 /** Reappear dist metres behind the player (away from the camera's view) and run in. */
 export function arriveBehind(horse: Horse, dist: number) {
   const playerPos = game.player.position;
-  const back = Math.atan2(-Math.sin(game.camYaw), -Math.cos(game.camYaw));
+  const back = Math.atan2(-Math.sin(game.cameraYaw), -Math.cos(game.cameraYaw));
   for (const angleOffset of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]) {
     for (const radius of [dist, dist * 0.75, dist * 1.25]) {
       const angle = back + angleOffset,

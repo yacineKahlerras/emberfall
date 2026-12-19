@@ -34,16 +34,24 @@ export function buildSkeletonBody(kit: BodyKit, look: Look, rig: Rig) {
     [rig.legR, rig.kneeR, rig.footR],
     [rig.legL, rig.kneeL, rig.footL],
   ] as const) {
-    kit.add(leg, shapes.cap(0.033, 0.34, 8), boneColor, 'matte', [0, -0.21, 0]);
+    kit.add(leg, shapes.capsule(0.033, 0.34, 8), boneColor, 'matte', [0, -0.21, 0]);
     kit.add(leg, shapes.sphere(0.045, 8, 6), agedBoneColor, 'matte', [0, -0.03, 0]);
     kit.add(knee, shapes.sphere(0.048, 8, 6), agedBoneColor, 'matte', [0, 0, 0.01]);
-    kit.add(knee, shapes.cap(0.028, 0.3, 8), boneColor, 'matte', [0.012, -0.19, 0]);
-    kit.add(knee, shapes.cap(0.018, 0.3, 6), agedBoneColor, 'matte', [-0.025, -0.19, 0]);
-    kit.add(foot, shapes.cap(0.035, 0.1, 6), boneColor, 'matte', [0, -0.03, 0.05], [Math.PI / 2, 0, 0], [1.2, 1, 0.6]);
+    kit.add(knee, shapes.capsule(0.028, 0.3, 8), boneColor, 'matte', [0.012, -0.19, 0]);
+    kit.add(knee, shapes.capsule(0.018, 0.3, 6), agedBoneColor, 'matte', [-0.025, -0.19, 0]);
+    kit.add(
+      foot,
+      shapes.capsule(0.035, 0.1, 6),
+      boneColor,
+      'matte',
+      [0, -0.03, 0.05],
+      [Math.PI / 2, 0, 0],
+      [1.2, 1, 0.6],
+    );
     for (let i = 0; i < 3; i++)
       kit.add(
         foot,
-        shapes.cap(0.012, 0.05, 4),
+        shapes.capsule(0.012, 0.05, 4),
         agedBoneColor,
         'matte',
         [-0.025 + i * 0.025, -0.05, 0.13],
@@ -61,7 +69,7 @@ export function buildSkeletonBody(kit: BodyKit, look: Look, rig: Rig) {
       [0, 0, 0],
       [1.2, 0.8, 1],
     );
-  kit.add(rig.torso, shapes.cap(0.022, 0.52, 6), boneColor, 'matte', [0, 0.3, -0.07]);
+  kit.add(rig.torso, shapes.capsule(0.022, 0.52, 6), boneColor, 'matte', [0, 0.3, -0.07]);
   for (let i = 0; i < 5; i++) {
     const ribScale = 1 - Math.abs(i - 1.8) * 0.12;
     kit.add(
@@ -74,8 +82,8 @@ export function buildSkeletonBody(kit: BodyKit, look: Look, rig: Rig) {
       [1.15, 0.8, 1],
     );
   }
-  kit.add(rig.torso, shapes.cap(0.02, 0.2, 6), boneColor, 'matte', [0, 0.35, 0.12], [0.1, 0, 0]); // sternum
-  kit.add(rig.torso, shapes.cap(0.026, 0.44, 6), boneColor, 'matte', [0, 0.56, 0.01], [0, 0, Math.PI / 2]); // collarbone
+  kit.add(rig.torso, shapes.capsule(0.02, 0.2, 6), boneColor, 'matte', [0, 0.35, 0.12], [0.1, 0, 0]); // sternum
+  kit.add(rig.torso, shapes.capsule(0.026, 0.44, 6), boneColor, 'matte', [0, 0.56, 0.01], [0, 0, Math.PI / 2]); // collarbone
   if (look.armor !== undefined) {
     kit.add(
       rig.torso,
@@ -101,17 +109,24 @@ export function buildSkeletonBody(kit: BodyKit, look: Look, rig: Rig) {
     [rig.armL, rig.elbowL, rig.handL],
   ] as const) {
     kit.add(arm, shapes.sphere(0.05, 8, 6), agedBoneColor, 'matte', [0, 0, 0]);
-    kit.add(arm, shapes.cap(0.028, 0.3, 6), boneColor, 'matte', [0, -0.18, 0]);
+    kit.add(arm, shapes.capsule(0.028, 0.3, 6), boneColor, 'matte', [0, -0.18, 0]);
     kit.add(elbow, shapes.sphere(0.035, 8, 6), agedBoneColor, 'matte', [0, 0, 0]);
-    kit.add(elbow, shapes.cap(0.022, 0.27, 6), boneColor, 'matte', [0.012, -0.16, 0]);
-    kit.add(elbow, shapes.cap(0.015, 0.27, 6), agedBoneColor, 'matte', [-0.018, -0.16, 0]);
+    kit.add(elbow, shapes.capsule(0.022, 0.27, 6), boneColor, 'matte', [0.012, -0.16, 0]);
+    kit.add(elbow, shapes.capsule(0.015, 0.27, 6), agedBoneColor, 'matte', [-0.018, -0.16, 0]);
     kit.add(hand, shapes.sphere(0.035, 8, 6), boneColor, 'matte', [0, -0.02, 0], [0, 0, 0], [0.8, 1.1, 1]);
     for (let i = 0; i < 4; i++)
-      kit.add(hand, shapes.cap(0.009, 0.05, 4), agedBoneColor, 'matte', [-0.024 + i * 0.016, -0.06, 0.02], [0.6, 0, 0]);
+      kit.add(
+        hand,
+        shapes.capsule(0.009, 0.05, 4),
+        agedBoneColor,
+        'matte',
+        [-0.024 + i * 0.016, -0.06, 0.02],
+        [0.6, 0, 0],
+      );
   }
   // skull: cranium, cheekbones, deep sockets with glowing eyes, jaw with teeth
   const headBone = rig.head;
-  kit.add(rig.neck, shapes.cap(0.022, 0.1, 6), boneColor, 'matte', [0, 0.04, -0.02]);
+  kit.add(rig.neck, shapes.capsule(0.022, 0.1, 6), boneColor, 'matte', [0, 0.04, -0.02]);
   kit.add(headBone, shapes.sphere(0.17, 18, 14), boneColor, 'matte', [0, 0.24, -0.01], [0, 0, 0], [0.98, 1.0, 1.1]);
   kit.add(headBone, shapes.sphere(0.1, 12, 8), boneColor, 'matte', [0, 0.17, 0.08], [0, 0, 0], [1.25, 0.8, 0.9]);
   for (const side of [-1, 1]) {
@@ -210,8 +225,8 @@ export function buildSkeletonBody(kit: BodyKit, look: Look, rig: Rig) {
       [rig.armR, rig.elbowR],
       [rig.armL, rig.elbowL],
     ] as const) {
-      kit.add(arm, shapes.cyl(0.07, 0.1, 0.32, 10, true), look.dress, 'cloth', [0, -0.17, 0]);
-      kit.add(elbow, shapes.cyl(0.1, 0.13, 0.22, 10, true), look.dress, 'cloth', [0, -0.12, 0]);
+      kit.add(arm, shapes.cylinder(0.07, 0.1, 0.32, 10, true), look.dress, 'cloth', [0, -0.17, 0]);
+      kit.add(elbow, shapes.cylinder(0.1, 0.13, 0.22, 10, true), look.dress, 'cloth', [0, -0.12, 0]);
     }
     if (look.belt !== undefined)
       kit.add(

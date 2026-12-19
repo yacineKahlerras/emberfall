@@ -27,7 +27,7 @@ export function updateEmberBoltCast(player: Player, attack: AttackState, progres
       owner: 'player',
       from: hand,
       vel: aim.clone().multiplyScalar(26),
-      damage: Math.round(26 * player.mult),
+      damage: Math.round(26 * player.totalDamageMultiplier),
       splash: 2.4,
       size: 0.32,
       homing: target,
@@ -53,7 +53,7 @@ export function updateEmberBoltCast(player: Player, attack: AttackState, progres
             .clone()
             .applyAxisAngle(new THREE.Vector3(0, 1, 0), sideAngle)
             .multiplyScalar(24),
-          damage: Math.round(16 * player.mult),
+          damage: Math.round(16 * player.totalDamageMultiplier),
           splash: 1.8,
           size: 0.24,
           homing: sideTarget ?? target,

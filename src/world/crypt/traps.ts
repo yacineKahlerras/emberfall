@@ -1,6 +1,6 @@
 /** The trap corridor: pressure plates that arm bands of floor spikes, hurting the player and enemies alike. */
 import * as THREE from 'three';
-import { hdr } from '../../core/batch';
+import { hdrColor } from '../../core/batch';
 import { sfx } from '../../core/audio';
 import { eruptSpikes } from '../../actors/enemies';
 import { fx, telegraph, feel } from '../../game/fx';
@@ -20,7 +20,7 @@ interface SpikeBand {
 }
 const spikeBands: SpikeBand[] = [];
 const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x6e675c, roughness: 0.85 });
-const plateGlyphMaterial = new THREE.MeshBasicMaterial({ color: hdr(0xff5a20, 0.35), toneMapped: false });
+const plateGlyphMaterial = new THREE.MeshBasicMaterial({ color: hdrColor(0xff5a20, 0.35), toneMapped: false });
 
 export function buildTraps() {
   const bounds = TRAP_CORRIDOR;
@@ -122,7 +122,7 @@ export function updateTraps(dt: number) {
           telegraph(new THREE.Vector3(x, 0, band.z), 1.08, 0.85, new THREE.Color(2.4, 0.4, 0.15));
           fx.dust(new THREE.Vector3(x, 0.05, band.z), 4);
         }
-        plateGlyphMaterial.color.copy(hdr(0xff5a20, 2.5));
+        plateGlyphMaterial.color.copy(hdrColor(0xff5a20, 2.5));
       }
     } else if (band.state === 'armed') {
       band.timer -= dt;
@@ -170,5 +170,5 @@ export function updateTraps(dt: number) {
     }
   }
   const isAnyArmed = spikeBands.some((band) => band.state === 'armed');
-  plateGlyphMaterial.color.lerp(hdr(0xff5a20, isAnyArmed ? 2.5 : 0.35), Math.min(1, dt * 3));
+  plateGlyphMaterial.color.lerp(hdrColor(0xff5a20, isAnyArmed ? 2.5 : 0.35), Math.min(1, dt * 3));
 }

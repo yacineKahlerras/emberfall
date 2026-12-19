@@ -1,7 +1,7 @@
 /**
  * Emberfall's entry point. Builds the valley step by step behind the loading screen (each `bootStep` label shows
  * there), creates the player and fills the world, wires up the title screen, then starts the frame loop.
- * The per-frame work lives in src/app/, and the placing of enemies, chests and shrines in src/world/populate/.
+ * The per-frame work lives in src/app/, and the placing of enemies, chests and shrines in src/game/populate/.
  */
 import { followSun, scene, renderer, camera, composer } from './core/engine';
 import { batch } from './core/batch';
@@ -24,10 +24,10 @@ import { buildLife } from './world/life';
 import { Player } from './actors/player';
 import { game } from './game/state';
 import { buildPeople } from './game/story';
-import { snapCamera, cam } from './game/camera';
+import { snapCamera, cameraState } from './game/camera';
 import { setTravelHandler } from './game/menus';
 import { bootStep, bootDone } from './core/boot';
-import { populateWorld } from './world/populate';
+import { populateWorld } from './game/populate';
 import { connectProgressToHud } from './app/progress-display';
 import { setUpStartScreen } from './app/start-screen';
 import { prepareFrameLoop, frame } from './app/loop';
@@ -93,7 +93,7 @@ function pointCameraAtPlayer() {
   snapCamera();
   followSun(game.player.position);
   setTravelHandler(() => {
-    cam.yaw = game.player.yaw;
+    cameraState.yaw = game.player.yaw;
     snapCamera();
   });
 }

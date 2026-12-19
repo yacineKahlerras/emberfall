@@ -88,7 +88,7 @@ export function followRoutineClock(npc: Npc) {
   const playerPos = game.player.position;
   const isFar = Math.hypot(npc.position.x - playerPos.x, npc.position.z - playerPos.z) > 70;
   const shouldSnap = npc.plan === '' || clockJumped() || isFar;
-  if (npc.talking) return; // finish the conversation first
+  if (npc.isTalking) return; // finish the conversation first
   if (!shouldSnap && npc.routineState === 'day' && npc.activity !== 'route') {
     // get up off the bench before heading anywhere
     if (npc.activity === 'toSeat') npc.standUp();

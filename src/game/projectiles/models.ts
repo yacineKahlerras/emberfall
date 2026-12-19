@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { glowSprite } from '../fx';
 import { PROJECTILE_PALETTES } from './palettes';
-import type { ProjKind } from './types';
+import type { ProjectileKind } from './types';
 
 // ---------- Meshes ----------
 const boneModel = (() => {
@@ -49,7 +49,7 @@ const rockGeometry = new THREE.DodecahedronGeometry(0.5, 1);
 }
 const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x7c7770, flatShading: true, roughness: 0.95 });
 
-export function createProjectileModel(kind: ProjKind, size: number) {
+export function createProjectileModel(kind: ProjectileKind, size: number) {
   if (kind === 'arrow') return arrowModel.clone();
   if (kind === 'bone') return boneModel.clone();
   if (kind === 'rock') {

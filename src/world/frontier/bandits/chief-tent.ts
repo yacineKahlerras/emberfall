@@ -1,6 +1,6 @@
 // The chief's round pavilion at the back of the camp: red panels, a conical roof, torches, a throne and the loot chest.
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { reserve } from '../../nature';
 import { flame } from '../../structures';
 import { frontierSpots } from '../spots';
@@ -85,7 +85,7 @@ function chiefTent(x: number, z: number, rot: number) {
   const [bedX, bedZ] = toWorld(1.7, -1.4);
   batch.box(0.9, 0.2, 1.9, 0x6e5a4a, bedX, y + 0.12, bedZ, rot - 0.6);
   batch.box(0.9, 0.08, 1.2, 0x8a3a2e, bedX, y + 0.25, bedZ, rot - 0.6);
-  batch.box(0.25, 0.25, 0.25, hdr(0xffb653, 2.2), x, y + 2.6, z, 0, true);
+  batch.box(0.25, 0.25, 0.25, hdrColor(0xffb653, 2.2), x, y + 2.6, z, 0, true);
   const [chestX, chestZ] = toWorld(0, -radius + 1.0);
   frontierSpots.banditChest.set(chestX, groundHeight(chestX, chestZ), chestZ);
   frontierSpots.banditChestYaw = rot;

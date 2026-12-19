@@ -77,17 +77,17 @@ export function roadDistance(x: number, z: number) {
   return nearest;
 }
 
-export const distCity = (x: number, z: number) => Math.hypot(x - CITY.x, z - CITY.z);
-export const distCastle = (x: number, z: number) => Math.max(Math.abs(x - CASTLE.x), Math.abs(z - CASTLE.z));
-export const distLake = (x: number, z: number) => Math.hypot(x - LAKE.x, z - LAKE.z);
+export const distanceToCity = (x: number, z: number) => Math.hypot(x - CITY.x, z - CITY.z);
+export const distanceToCastle = (x: number, z: number) => Math.max(Math.abs(x - CASTLE.x), Math.abs(z - CASTLE.z));
+export const distanceToLake = (x: number, z: number) => Math.hypot(x - LAKE.x, z - LAKE.z);
 
 /** Terrain height. Towns, roads and the castle are flattened; mountains ring the edge. */
 export function heightAt(x: number, z: number) {
   if (inCrypt(x, z)) return CRYPT.floor;
   let height = fbm(x * 0.011 + 3.1, z * 0.011 - 1.7) * 9 + fbm(x * 0.06, z * 0.06, 2) * 0.5;
   const flatness = Math.min(
-    smoothstep(CITY.r, CITY.r + 20, distCity(x, z)),
-    smoothstep(CASTLE.half + 4, CASTLE.half + 24, distCastle(x, z)),
+    smoothstep(CITY.r, CITY.r + 20, distanceToCity(x, z)),
+    smoothstep(CASTLE.half + 4, CASTLE.half + 24, distanceToCastle(x, z)),
     smoothstep(3, 14, roadDistance(x, z)),
     smoothstep(6, 18, Math.hypot(x - CAMP.x, z - CAMP.z)),
   );
@@ -123,7 +123,7 @@ export function heightAt(x: number, z: number) {
   height +=
     smoothstep(edge - 62, edge, distanceFromCentre) *
     (30 + fbm(x * 0.03, z * 0.03) * 22) *
-    smoothstep(CASTLE.half + 6, CASTLE.half + 34, distCastle(x, z));
+    smoothstep(CASTLE.half + 6, CASTLE.half + 34, distanceToCastle(x, z));
   // behind the keep the cliffs rise straight up, so its back wall stands against rock, not in it
   height +=
     smoothstep(CASTLE.z - CASTLE.half - 8, CASTLE.z - CASTLE.half - 40, z) * smoothstep(60, 20, Math.abs(x)) * 20;
@@ -137,7 +137,7 @@ export function heightAt(x: number, z: number) {
  * then eases back into the natural terrain over a few dozen metres.
  */
 function lakeShore(x: number, z: number, naturalHeight: number) {
-  const lakeDistance = distLake(x, z);
+  const lakeDistance = distanceToLake(x, z);
   if (lakeDistance > LAKE.r + 58) return naturalHeight;
   const waterLevel = MARSH_WATER;
   const shoreDistance = lakeDistance - (LAKE.r + fbm(x * 0.06 + 40, z * 0.06 - 12, 2) * 3); // signed distance to the shoreline
@@ -186,11 +186,11 @@ export const ZONE_NAMES: Record<Zone, [string, string]> = {
 
 export function zoneAt(x: number, z: number): Zone {
   if (inCrypt(x, z)) return 'graveyard'; // the barrow lies under Hollow Rest
-  if (distCity(x, z) < CITY.r + 6) return 'city';
-  if (distCastle(x, z) < CASTLE.half + 8) return 'castle';
+  if (distanceToCity(x, z) < CITY.r + 6) return 'city';
+  if (distanceToCastle(x, z) < CASTLE.half + 8) return 'castle';
   if (Math.hypot(x - FOREST_W.x, z - FOREST_W.z) < FOREST_W.r) return 'forestW';
   if (Math.hypot(x - FOREST_E.x, z - FOREST_E.z) < FOREST_E.r) return 'forestE';
-  if (distLake(x, z) < LAKE.r + 6) return 'lake';
+  if (distanceToLake(x, z) < LAKE.r + 6) return 'lake';
   const isNear = (place: { x: number; z: number; r: number }, padding = 6) =>
     Math.hypot(x - place.x, z - place.z) < place.r + padding;
   if (isNear(HAMLET, 10)) return 'hamlet';

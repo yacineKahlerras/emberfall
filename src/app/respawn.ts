@@ -1,7 +1,7 @@
 // Death and respawn: after the player falls, show the death card, fade out, and wake them at the nearest found shrine.
 import { ui } from '../game/ui';
 import { game } from '../game/state';
-import { snapCamera, cam } from '../game/camera';
+import { snapCamera, cameraState } from '../game/camera';
 import { shrines } from '../game/interact';
 import { inCrypt } from '../world/crypt';
 import { mausoleumDoor } from '../world/fen/graveyard';
@@ -37,6 +37,6 @@ function respawnAtNearestShrine() {
       game.player.teleport(shrine.pos.x + 2.5, shrine.pos.z + 2.5, Math.PI);
     }
   }
-  cam.yaw = game.player.yaw;
+  cameraState.yaw = game.player.yaw;
   snapCamera();
 }

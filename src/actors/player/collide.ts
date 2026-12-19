@@ -1,6 +1,6 @@
 // Moving the knight's capsule through the world with the character controller: collisions, ground contact,
 // and the landing squash after a fall.
-import { RAPIER, charController, isScenery } from '../../core/physics';
+import { RAPIER, characterController, isScenery } from '../../core/physics';
 import { rumble } from '../../core/input';
 import { clamp } from '../../core/math';
 import { fx, feel } from '../../game/fx';
@@ -13,10 +13,10 @@ import type { Player } from './player';
 
 export function collideAndMove(player: Player, frame: PlayerFrame, dt: number) {
   // --- Collide & move ---
-  const desired = { x: player.vel.x * dt, y: player.vy * dt, z: player.vel.z * dt };
+  const desired = { x: player.velocity.x * dt, y: player.verticalVelocity * dt, z: player.velocity.z * dt };
   // mounted: a gentler slope limit, and the horse shoulders through people rather than snagging on them
-  const controller = frame.isRiding ? rideController : charController;
-  if (player.swimming) controller.disableSnapToGround(); // the controller is shared: restored right after
+  const controller = frame.isRiding ? rideController : characterController;
+  if (player.isSwimming) controller.disableSnapToGround(); // the controller is shared: restored right after
   controller.computeColliderMovement(
     player.collider,
     desired,
@@ -24,14 +24,14 @@ export function collideAndMove(player: Player, frame: PlayerFrame, dt: number) {
     undefined,
     frame.isRiding ? isScenery : undefined,
   );
-  if (player.swimming) controller.enableSnapToGround(0.5);
+  if (player.isSwimming) controller.enableSnapToGround(0.5);
   const movement = controller.computedMovement();
-  const wasGrounded = player.grounded;
-  player.grounded = controller.computedGrounded() && !player.swimming;
-  if (player.swimming) player.fallStartHeight = player.position.y; // no landing thump when you wade out
-  if (!player.grounded)
+  const wasGrounded = player.isGrounded;
+  player.isGrounded = controller.computedGrounded() && !player.isSwimming;
+  if (player.isSwimming) player.fallStartHeight = player.position.y; // no landing thump when you wade out
+  if (!player.isGrounded)
     player.fallStartHeight = wasGrounded ? player.position.y : Math.max(player.fallStartHeight, player.position.y);
-  if (player.grounded && player.vy < 0) {
+  if (player.isGrounded && player.verticalVelocity < 0) {
     if (!wasGrounded && !frame.isRiding) {
       // landing squash and dust, scaled by the height of the fall
       const fallHeight = player.fallStartHeight - player.position.y;
@@ -45,7 +45,7 @@ export function collideAndMove(player: Player, frame: PlayerFrame, dt: number) {
         if (impact > 0.6) feel.addShake(0.1 * impact);
       }
     }
-    player.vy = -1;
+    player.verticalVelocity = -1;
   }
   player.landingSquash = Math.max(0, player.landingSquash - dt * 1.9);
   const current = player.rigidBody.translation();

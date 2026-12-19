@@ -20,7 +20,7 @@ export function advanceGait(horse: Horse, dt: number): GaitFrame {
   const gaitSpeed = Math.max(horse.groundSpeed, Math.abs(horse.turnRate) * 1.1);
   const movingBlend = clamp(gaitSpeed / 0.35, 0, 1);
   horse.animTime += dt;
-  horse.isOnFlatFloor = Math.abs(heightAt(horse.pos.x, horse.pos.z) - horse.pos.y) > 0.25; // on a floor or bridge
+  horse.isOnFlatFloor = Math.abs(heightAt(horse.position.x, horse.position.z) - horse.position.y) > 0.25; // on a floor or bridge
 
   // --- gait timing: stride length follows speed so planted hooves never slide ---
   const gallopWeight = smoothstep(10.2, 12.4, gaitSpeed);
@@ -36,6 +36,6 @@ export function advanceGait(horse: Horse, dt: number): GaitFrame {
     strideHalf = maxStrideHalf;
   }
   if (gaitSpeed > 0.02) horse.gaitPhase = (horse.gaitPhase + dt / stridePeriod) % 1;
-  if (ride.on) ride.gallop = gallopWeight;
+  if (ride.isRiding) ride.gallopBlend = gallopWeight;
   return { gaitSpeed, movingBlend, gallopWeight, trotWeight, walkWeight, dutyFactor, strideHalf };
 }

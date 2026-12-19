@@ -2,8 +2,8 @@
 
 /** Something worth the player's attention happened: the breathing HUD wakes up (hud.ts reads it). */
 export const hudWake = {
-  t: 0,
+  lastPingTime: 0,
   ping() {
-    hudWake.t = performance.now();
+    hudWake.lastPingTime = performance.now();
   },
 };

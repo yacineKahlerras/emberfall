@@ -1,6 +1,6 @@
 // Whether a fire is safe to rest at: fires in enemy camps are theirs, and nobody may rest with foes about.
 import { game } from '../state';
-import { lock } from '../lockon';
+import { lockOn } from '../lockon';
 import { interactables } from '../interact';
 import { ENEMY_CAMP_RADIUS, SAFE_RADIUS } from './fire-data';
 import { fires, type Fire } from './state';
@@ -31,7 +31,7 @@ function excludeEnemyCamps() {
 /** A foe is fighting us, locked on, or awake near the fire. */
 export function isThreatened(fire: Fire) {
   const playerPosition = game.player.position;
-  if (lock.target) return true;
+  if (lockOn.target) return true;
   return game.enemies.some(
     (e) =>
       e.alive &&

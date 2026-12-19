@@ -1,13 +1,13 @@
 // Soft lock: which enemy a swing or spell should turn toward (the locked-on target first, else the best one in front).
 import type * as THREE from 'three';
 import { clamp } from '../../core/math';
-import { lock } from '../../game/lockon';
+import { lockOn } from '../../game/lockon';
 import { game, type Hittable } from '../../game/state';
 import type { Player } from './player';
 
 /** Soft lock: the closest enemy roughly in front, if any. */
 export function findSoftTarget(player: Player, direction: THREE.Vector3, range = 6, cone = 1.4): Hittable | null {
-  const lockTarget = lock.target;
+  const lockTarget = lockOn.target;
   if (
     lockTarget &&
     lockTarget.canBeHit() &&

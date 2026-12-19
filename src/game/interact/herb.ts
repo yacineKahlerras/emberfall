@@ -21,7 +21,7 @@ const HERB_COLORS: Record<HerbKind, number[]> = {
 };
 
 /** Glowing herb / berry bush that heals a little when picked, and grows back. */
-export function herb(x: number, z: number, kind: HerbKind) {
+export function buildHerb(x: number, z: number, kind: HerbKind) {
   const y = heightAt(x, z);
   const group = new THREE.Group();
   group.position.set(x, y, z);

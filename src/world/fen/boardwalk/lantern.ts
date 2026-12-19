@@ -1,7 +1,7 @@
 /** Corpse-light: a rusted cage lantern on a crooked pole beside the boardwalk. */
 
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { staticCylinder } from '../../../core/physics';
 import { beamGeometry, groundY, ignoreCam, randRange } from '../common';
 import { IRON_COLOR, POST_COLOR } from './palette';
@@ -36,6 +36,6 @@ export function buildCorpseLantern(x: number, z: number, deckHeight: number, dir
     [1, 1],
   ])
     batch.box(0.025, 0.36, 0.025, IRON_COLOR, lanternX + cornerX * 0.11, lanternY, lanternZ + cornerZ * 0.11);
-  batch.box(0.15, 0.22, 0.15, hdr(0x6fe8d8, 1.6), lanternX, lanternY - 0.02, lanternZ, 0, true);
+  batch.box(0.15, 0.22, 0.15, hdrColor(0x6fe8d8, 1.6), lanternX, lanternY - 0.02, lanternZ, 0, true);
   ignoreCam(staticCylinder(x, ground + 1.5, z, 1.5, 0.12));
 }

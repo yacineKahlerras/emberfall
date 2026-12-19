@@ -27,7 +27,7 @@ export class Horse {
   pommelAnchor = new THREE.Object3D();
   stirrups: { group: THREE.Group; anchor: THREE.Vector3; restPosition: THREE.Vector3; strap: Strap }[] = [];
   reins = [new Strap(9, 0.0105), new Strap(9, 0.0105)];
-  pos = new THREE.Vector3();
+  position = new THREE.Vector3();
   prevPos = new THREE.Vector3();
   yaw = HORSE_HOME.yaw;
   speed = 0; // commanded forward speed
@@ -69,12 +69,12 @@ export class Horse {
   grazeBlend = 0; // 0..1 how far the head is lowered to graze (eases toward grazeWanted)
 
   constructor(x: number, z: number, onMount: () => void) {
-    this.pos.set(x, heightAt(x, z), z);
-    this.prevPos.copy(this.pos);
+    this.position.set(x, heightAt(x, z), z);
+    this.prevPos.copy(this.position);
     buildHorseModel(this);
     scene.add(this.root);
     this.rigidBody = world.createRigidBody(
-      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, this.pos.y + 0.8, z),
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, this.position.y + 0.8, z),
     );
     // a sensor capsule the controller walks about; a solid box the player bumps into
     this.probeCollider = world.createCollider(RAPIER.ColliderDesc.capsule(0.35, 0.45).setSensor(true), this.rigidBody);
@@ -98,25 +98,25 @@ export class Horse {
     if (this.isOnFlatFloor) return 0;
     const sinYaw = Math.sin(this.yaw),
       cosYaw = Math.cos(this.yaw);
-    const worldX = this.pos.x + sinYaw * z + cosYaw * x,
-      worldZ = this.pos.z + cosYaw * z - sinYaw * x;
-    return clamp(heightAt(worldX, worldZ) - this.pos.y, -0.35, 0.35);
+    const worldX = this.position.x + sinYaw * z + cosYaw * x,
+      worldZ = this.position.z + cosYaw * z - sinYaw * x;
+    return clamp(heightAt(worldX, worldZ) - this.position.y, -0.35, 0.35);
   }
 
   teleport(x: number, z: number, yaw = this.yaw, y?: number) {
-    this.pos.set(x, y ?? heightAt(x, z), z);
-    this.prevPos.copy(this.pos);
+    this.position.set(x, y ?? heightAt(x, z), z);
+    this.prevPos.copy(this.position);
     this.yaw = yaw;
     this.speed = this.groundSpeed = this.turnRate = 0;
-    this.rigidBody.setTranslation({ x, y: this.pos.y + 0.8, z }, true);
+    this.rigidBody.setTranslation({ x, y: this.position.y + 0.8, z }, true);
     this.place();
   }
 
   place() {
-    this.rigidBody.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.8, z: this.pos.z });
+    this.rigidBody.setNextKinematicTranslation({ x: this.position.x, y: this.position.y + 0.8, z: this.position.z });
     const rotation = tempQuat.setFromAxisAngle(UP, this.yaw);
     this.rigidBody.setNextKinematicRotation({ x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w });
-    this.root.position.copy(this.pos);
+    this.root.position.copy(this.position);
     this.root.rotation.y = this.yaw;
   }
 }

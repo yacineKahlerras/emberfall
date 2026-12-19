@@ -3,7 +3,7 @@ import { sfx } from '../../core/audio';
 import { gainXp } from '../progress';
 import { fx } from '../fx';
 import { FISH, RARITY_XP, type WaterKind } from './fish-data';
-import { fishing } from './catch-log';
+import { fishingRecord } from './catch-log';
 import { WATER_LEVEL, session, scratchPoint } from './state';
 import { bobber, fishingLine } from './line';
 import { fishMaterial, fishHolder } from './fish-model';
@@ -23,16 +23,16 @@ export function rollFish(water: WaterKind) {
 export function landCatch() {
   const fish = session.fish!;
   const size = Math.round(session.fishSize);
-  const isFirst = !fishing.caught[fish.name];
-  const isRecord = !isFirst && size > (fishing.best[fish.name] ?? 0);
-  fishing.caught[fish.name] = (fishing.caught[fish.name] ?? 0) + 1;
-  fishing.best[fish.name] = Math.max(fishing.best[fish.name] ?? 0, size);
+  const isFirst = !fishingRecord.caught[fish.name];
+  const isRecord = !isFirst && size > (fishingRecord.best[fish.name] ?? 0);
+  fishingRecord.caught[fish.name] = (fishingRecord.caught[fish.name] ?? 0) + 1;
+  fishingRecord.best[fish.name] = Math.max(fishingRecord.best[fish.name] ?? 0, size);
   const value = Math.max(
     1,
     Math.round(fish.value * (0.7 + (0.6 * (session.fishSize - fish.size[0])) / (fish.size[1] - fish.size[0]))),
   );
-  fishing.catch.count++;
-  fishing.catch.value += value;
+  fishingRecord.catch.count++;
+  fishingRecord.catch.value += value;
   const foot: string[] = [`Worth <b>${value}</b> gold at the merchant`];
   if (isFirst) {
     const xp = RARITY_XP[fish.rarity];

@@ -10,6 +10,6 @@ export { stoneMaterial } from './stoneMaterial';
 export const batch = new Batcher();
 
 /** HDR color (values above 1 glow under bloom). */
-export const hdr = (hex: number, brightness: number) => new THREE.Color(hex).multiplyScalar(brightness);
+export const hdrColor = (hex: number, brightness: number) => new THREE.Color(hex).multiplyScalar(brightness);
 
 export const stoneBatch = new Batcher(stoneMaterial);

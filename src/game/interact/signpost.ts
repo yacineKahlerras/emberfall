@@ -9,7 +9,7 @@ import { interactHandlers } from './handlers';
 import { woodMaterial, darkWoodMaterial } from './materials';
 
 /** Wooden signpost you can read. */
-export function signpost(x: number, z: number, rotY: number, text: string) {
+export function buildSignpost(x: number, z: number, rotY: number, text: string) {
   const y = heightAt(x, z);
   const group = new THREE.Group();
   group.position.set(x, y, z);

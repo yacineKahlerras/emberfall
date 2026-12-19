@@ -5,9 +5,9 @@ import {
   LAKE,
   MARSH,
   KEEP_CLEAR,
-  distCastle,
-  distCity,
-  distLake,
+  distanceToCastle,
+  distanceToCity,
+  distanceToLake,
   heightAt,
   roadDistance,
   edgeRadius,
@@ -17,9 +17,9 @@ import {
 export function isOpenGround(x: number, z: number) {
   return (
     roadDistance(x, z) > 6 &&
-    distCity(x, z) > CITY.r + 4 &&
-    distCastle(x, z) > CASTLE.half + 6 &&
-    distLake(x, z) > LAKE.r + 3 &&
+    distanceToCity(x, z) > CITY.r + 4 &&
+    distanceToCastle(x, z) > CASTLE.half + 6 &&
+    distanceToLake(x, z) > LAKE.r + 3 &&
     Math.hypot(x - CAMP.x, z - CAMP.z) > 14 &&
     Math.hypot(x, z) < edgeRadius(x, z) - 44 &&
     heightAt(x, z) < 14 &&

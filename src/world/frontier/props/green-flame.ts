@@ -1,6 +1,6 @@
 // Ghostly green flames (the Old Watch braziers) and their per-frame flicker.
 import * as THREE from 'three';
-import { hdr } from '../../../core/batch';
+import { hdrColor } from '../../../core/batch';
 import { scene } from '../../../core/engine';
 import { cullable } from '../../../core/cull';
 import { rng } from '../../../core/math';
@@ -11,8 +11,8 @@ const greenFlames: GreenFlame[] = [];
 let outerFlameMaterial: THREE.MeshBasicMaterial | null = null,
   innerFlameMaterial: THREE.MeshBasicMaterial | null = null;
 export function greenFlame(x: number, y: number, z: number, withLight: boolean, size = 1) {
-  outerFlameMaterial ??= new THREE.MeshBasicMaterial({ color: hdr(0x46e07a, 3.2), toneMapped: false });
-  innerFlameMaterial ??= new THREE.MeshBasicMaterial({ color: hdr(0xc8ffd8, 4.5), toneMapped: false });
+  outerFlameMaterial ??= new THREE.MeshBasicMaterial({ color: hdrColor(0x46e07a, 3.2), toneMapped: false });
+  innerFlameMaterial ??= new THREE.MeshBasicMaterial({ color: hdrColor(0xc8ffd8, 4.5), toneMapped: false });
   const group = new THREE.Group();
   const outer = new THREE.Mesh(new THREE.ConeGeometry(0.17 * size, 0.6 * size, 6), outerFlameMaterial);
   const inner = new THREE.Mesh(new THREE.ConeGeometry(0.08 * size, 0.34 * size, 6), innerFlameMaterial);

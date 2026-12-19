@@ -6,7 +6,7 @@ export const UP = new THREE.Vector3(0, 1, 0);
 export const yawQuaternion = (yaw: number) => new THREE.Quaternion().setFromAxisAngle(UP, yaw);
 export const groundHeight = (x: number, z: number) => heightAt(x, z);
 /** Lowest terrain under a footprint (so a base never floats on a slope). */
-export function minY(x: number, z: number, radius: number) {
+export function lowestGroundUnder(x: number, z: number, radius: number) {
   let lowest = heightAt(x, z);
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
@@ -16,7 +16,7 @@ export function minY(x: number, z: number, radius: number) {
 }
 
 /** Local frame: local +Z is the facing direction (yaw = atan2(dx, dz), like three's rotation.y). */
-export function local(x: number, z: number, rot: number) {
+export function localToWorld(x: number, z: number, rot: number) {
   const cosYaw = Math.cos(rot),
     sinYaw = Math.sin(rot);
   return (lx: number, lz: number): [number, number] => [x + lx * cosYaw + lz * sinYaw, z - lx * sinYaw + lz * cosYaw];

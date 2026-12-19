@@ -10,7 +10,7 @@ import { buildForge } from './forge';
 import { buildHealerPavilion } from './healer-pavilion';
 import { roadArchway } from './street-props';
 import { windmill } from './windmill';
-import { fence, wheatField, cropRows } from './farm';
+import { buildFence, buildWheatField, buildCropRows } from './farm';
 
 export function buildTown() {
   const { x: cx, z: cz } = CITY;
@@ -27,11 +27,11 @@ export function buildTown() {
 
   // --- Countryside: windmill, wheat, vegetable rows, pasture ---
   windmill(46, 96);
-  wheatField(30, 92, 14, 9, 0.15);
-  wheatField(58, 78, 10, 12, -0.3);
-  cropRows(22, 104, 5, 10, 0x3f8f3a, 0.28);
-  cropRows(40, 110, 4, 8, 0xe07a2a, 0.36);
-  fence([
+  buildWheatField(30, 92, 14, 9, 0.15);
+  buildWheatField(58, 78, 10, 12, -0.3);
+  buildCropRows(22, 104, 5, 10, 0x3f8f3a, 0.28);
+  buildCropRows(40, 110, 4, 8, 0xe07a2a, 0.36);
+  buildFence([
     [-56, 74],
     [-28, 74],
     [-28, 100],

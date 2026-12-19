@@ -22,12 +22,12 @@ import type { Player } from './player';
 export function updateSwimState(player: Player, isRiding: boolean) {
   const position = player.position;
   if (isRiding || !player.alive || player.mantleState) {
-    if (player.swimming && (isRiding || player.mantleState)) player.swimming = false;
+    if (player.isSwimming && (isRiding || player.mantleState)) player.isSwimming = false;
     return;
   }
   const depth = waterDepthAt(position.x, position.z);
-  if (!player.swimming && depth > SWIM_START_DEPTH && position.y < MARSH_WATER - SWIM_FLOAT_DEPTH + 0.25) {
-    player.swimming = true;
+  if (!player.isSwimming && depth > SWIM_START_DEPTH && position.y < MARSH_WATER - SWIM_FLOAT_DEPTH + 0.25) {
+    player.isSwimming = true;
     player.attackState = player.rollState = player.leapState = player.drinkState = null;
     player.isPlunging = false;
     player.attackHeldTime = -1;
@@ -37,7 +37,7 @@ export function updateSwimState(player: Player, isRiding: boolean) {
     player.landingSquash = 0;
     player.strokePhase = 0.85;
     // a jump or fall in: a plunge and a splash, deeper and louder the harder you hit the water
-    const impact = clamp(-player.vy / 12, 0, 1);
+    const impact = clamp(-player.verticalVelocity / 12, 0, 1);
     scratchPoint.set(position.x, MARSH_WATER + 0.05, position.z);
     for (let i = 0; i < 6 + impact * 18; i++) fx.splash(scratchPoint);
     for (let i = 0; i < 2 + impact * 12; i++) fx.water(scratchPoint);
@@ -46,9 +46,9 @@ export function updateSwimState(player: Player, isRiding: boolean) {
     if (impact > 0.15) sfx.plunge(impact);
     else sfx.wade(1.2, 0.6);
     if (impact > 0.5) rumble(0.3 * impact, 0.15, 120);
-  } else if (player.swimming && (depth < SWIM_STOP_DEPTH || position.y > MARSH_WATER - 0.4)) {
-    player.swimming = false;
-    player.vy = Math.min(player.vy, 0);
+  } else if (player.isSwimming && (depth < SWIM_STOP_DEPTH || position.y > MARSH_WATER - 0.4)) {
+    player.isSwimming = false;
+    player.verticalVelocity = Math.min(player.verticalVelocity, 0);
   }
 }
 
@@ -71,10 +71,10 @@ export function updateSwimStroke(player: Player, frame: PlayerFrame, dt: number)
   if (crossed(0.66)) playStrokeSplash(player, isMoving ? (isFast ? 1 : 0.75) : 0.3, true);
   else if (crossed(0.08) && isMoving) playStrokeSplash(player, isFast ? 0.6 : 0.4, false);
   // a wake trailing off the shoulders while moving
-  const speed = Math.hypot(player.vel.x, player.vel.z);
+  const speed = Math.hypot(player.velocity.x, player.velocity.z);
   if ((player.wakeTimer -= dt) <= 0 && speed > 0.8) {
     player.wakeTimer = 0.16;
-    const travelYaw = Math.atan2(player.vel.x, player.vel.z);
+    const travelYaw = Math.atan2(player.velocity.x, player.velocity.z);
     waterRing(
       player.position.x + Math.sin(travelYaw) * 0.55,
       player.position.z + Math.cos(travelYaw) * 0.55,

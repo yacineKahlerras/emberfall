@@ -39,9 +39,9 @@ export function buildGolemBody(kit: BodyKit, look: Look, rig: Rig) {
     );
   }
   // glowing rune cracks
-  kit.add(rig.torso, shapes.cap(0.025, 0.28, 6), glowColor, 'glow', [0, 0.38, 0.36], [0, 0, 0.3]);
-  kit.add(rig.torso, shapes.cap(0.02, 0.16, 6), glowColor, 'glow', [0.09, 0.47, 0.34], [0, 0, -0.9]);
-  kit.add(rig.torso, shapes.cap(0.02, 0.14, 6), glowColor, 'glow', [-0.08, 0.28, 0.35], [0, 0, 1.1]);
+  kit.add(rig.torso, shapes.capsule(0.025, 0.28, 6), glowColor, 'glow', [0, 0.38, 0.36], [0, 0, 0.3]);
+  kit.add(rig.torso, shapes.capsule(0.02, 0.16, 6), glowColor, 'glow', [0.09, 0.47, 0.34], [0, 0, -0.9]);
+  kit.add(rig.torso, shapes.capsule(0.02, 0.14, 6), glowColor, 'glow', [-0.08, 0.28, 0.35], [0, 0, 1.1]);
   kit.add(rig.torso, shapes.torus(0.07, 0.012), glowColor, 'glow', [0, 0.4, 0.37]);
   for (const [arm, elbow, hand, seed] of [
     [rig.armR, rig.elbowR, rig.handR, 8],
@@ -52,7 +52,7 @@ export function buildGolemBody(kit: BodyKit, look: Look, rig: Rig) {
     kit.add(arm, shapes.rock(0.14, seed + 2), stoneDark, 'matte', [0, -0.2, 0], [0, seed, 0], [1, 1.5, 1]);
     kit.add(elbow, shapes.rock(0.13, seed + 3), stoneColor, 'matte', [0, -0.13, 0], [seed, 0, seed], [1, 1.4, 1]);
     kit.add(hand, shapes.rock(0.17, seed + 5), stoneAccent, 'matte', [0, -0.02, 0.02], [0, seed, 0], [1.15, 1, 1.15]);
-    kit.add(elbow, shapes.cap(0.015, 0.12, 4), glowColor, 'glow', [0, -0.15, 0.11], [0, 0, 0.4]);
+    kit.add(elbow, shapes.capsule(0.015, 0.12, 4), glowColor, 'glow', [0, -0.15, 0.11], [0, 0, 0.4]);
   }
   const headBone = rig.head;
   kit.add(headBone, shapes.rock(0.2, 11), stoneColor, 'matte', [0, 0.17, 0.02], [0.3, 0.4, 0], [1.1, 0.85, 1]);

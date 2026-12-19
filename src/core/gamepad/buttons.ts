@@ -3,7 +3,7 @@
 export type Device = 'kbm' | 'pad';
 
 /** Standard-mapping button indices. */
-export const BTN = {
+export const PAD_BUTTON = {
   A: 0,
   B: 1,
   X: 2,

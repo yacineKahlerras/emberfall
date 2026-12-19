@@ -20,10 +20,10 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
 /** Direction toward the key light: the sun by day, the moon at night (written by atmosphere.ts, read live). */
-export const SUN_DIR = SKY_SUN_DIR.clone();
+export const KEY_LIGHT_DIR = SKY_SUN_DIR.clone();
 
-export const hemi = new THREE.HemisphereLight(0xa8c8ff, 0x6a5238, 0.8);
-scene.add(hemi);
+export const hemisphereLight = new THREE.HemisphereLight(0xa8c8ff, 0x6a5238, 0.8);
+scene.add(hemisphereLight);
 
 const lightSpaceX = new THREE.Vector3(),
   lightSpaceY = new THREE.Vector3(),
@@ -36,15 +36,15 @@ const lightSpaceX = new THREE.Vector3(),
 export function followSun(target: THREE.Vector3) {
   const texel = (SHADOW_AREA_HALF_SIZE * 2) / sun.shadow.mapSize.x;
   // light-space basis, the same one the shadow camera's lookAt builds
-  lightSpaceX.crossVectors(WORLD_UP, SUN_DIR).normalize();
-  lightSpaceY.crossVectors(SUN_DIR, lightSpaceX);
+  lightSpaceX.crossVectors(WORLD_UP, KEY_LIGHT_DIR).normalize();
+  lightSpaceY.crossVectors(KEY_LIGHT_DIR, lightSpaceX);
   const snappedX = Math.round(target.dot(lightSpaceX) / texel) * texel;
   const snappedY = Math.round(target.dot(lightSpaceY) / texel) * texel;
-  const alongLight = target.dot(SUN_DIR);
+  const alongLight = target.dot(KEY_LIGHT_DIR);
   sun.target.position
     .copy(lightSpaceX)
     .multiplyScalar(snappedX)
     .addScaledVector(lightSpaceY, snappedY)
-    .addScaledVector(SUN_DIR, alongLight);
-  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 140);
+    .addScaledVector(KEY_LIGHT_DIR, alongLight);
+  sun.position.copy(sun.target.position).addScaledVector(KEY_LIGHT_DIR, 140);
 }

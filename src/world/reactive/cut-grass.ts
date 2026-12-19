@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dropOrb } from '../../game/combat';
+import { dropPickup } from '../../game/combat';
 import { shard, rustle } from '../../game/breakables';
 import { cutGrass, grassCutAt, grassDensity } from '../terrain';
 import { heightAt, inCrypt } from '../layout';
@@ -88,7 +88,11 @@ export function strikeGrass(origin: THREE.Vector3, facing: number, reach: number
   if (liveSamples >= 4) {
     const roll = random();
     if (roll < 0.05)
-      dropOrb(tempVector.set(centerX, heightAt(centerX, centerZ) - 0.6, centerZ), 'gold', 1 + Math.floor(random() * 3));
-    else if (roll < 0.075) dropOrb(tempVector.set(centerX, heightAt(centerX, centerZ) - 0.6, centerZ), 'heal', 10);
+      dropPickup(
+        tempVector.set(centerX, heightAt(centerX, centerZ) - 0.6, centerZ),
+        'gold',
+        1 + Math.floor(random() * 3),
+      );
+    else if (roll < 0.075) dropPickup(tempVector.set(centerX, heightAt(centerX, centerZ) - 0.6, centerZ), 'heal', 10);
   }
 }

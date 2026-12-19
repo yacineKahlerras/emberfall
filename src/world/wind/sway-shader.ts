@@ -1,7 +1,7 @@
 // GLSL for wind sway (gust fronts, per-plant sway, parting around actors) and the patch that adds it to a
 // lit material's vertex shader.
 import * as THREE from 'three';
-import { windU } from './state';
+import { windUniforms } from './state';
 
 /** Wind sway shared by every swaying thing. p = world xz of the plant's root, ph = per-plant phase. */
 export const WIND_GLSL = /* glsl */ `
@@ -51,9 +51,9 @@ export const BEND_GLSL = /* glsl */ `
  * bend: also part around actors (flowers, small plants).
  */
 export function addSway(shader: THREE.WebGLProgramParametersWithUniforms, mask: string, bend = false) {
-  shader.uniforms.uWind = windU.uWind;
-  shader.uniforms.uWindT = windU.uWindT;
-  if (bend) shader.uniforms.uBenders = windU.uBenders;
+  shader.uniforms.uWind = windUniforms.uWind;
+  shader.uniforms.uWindT = windUniforms.uWindT;
+  if (bend) shader.uniforms.uBenders = windUniforms.uBenders;
   shader.vertexShader =
     WIND_GLSL +
     (bend ? BEND_GLSL : '') +

@@ -2,10 +2,10 @@
 // patrol, and register a boss lair on the map.
 import * as THREE from 'three';
 import { rng } from '../../core/math';
-import { isFree } from '../nature';
-import { heightAt } from '../layout';
-import { spawnEnemy } from '../../actors/enemies';
-import { lairs } from '../../game/menus';
+import { isFree } from '../../world/nature/index';
+import { heightAt } from '../../world/layout';
+import { spawnEnemy } from '../../actors/enemies/index';
+import { lairs } from '../menus/index';
 
 export type EnemyKind = Parameters<typeof spawnEnemy>[0];
 

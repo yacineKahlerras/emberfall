@@ -15,7 +15,7 @@ export function animateNeckAndHead(horse: Horse, dt: number, gait: GaitFrame, bo
       (walkWeight * 0.07 * Math.sin(horse.gaitPhase * Math.PI * 4 + 0.5) +
         trotWeight * 0.025 * Math.sin(horse.gaitPhase * Math.PI * 4 + 1)) +
     gallopWeight * 0.12 * Math.sin(horse.gaitPhase * Math.PI * 2 + 1.4);
-  if (!ride.on && movingBlend < 0.1 && horse.state === 'idle') {
+  if (!ride.isRiding && movingBlend < 0.1 && horse.state === 'idle') {
     if ((horse.grazeTimer -= dt) < 0) {
       horse.grazeTimer = horse.grazeWanted > 0.5 ? 6 + Math.random() * 10 : 4 + Math.random() * 6;
       horse.grazeWanted = horse.grazeWanted > 0.5 ? 0 : 1.01;
@@ -24,9 +24,9 @@ export function animateNeckAndHead(horse: Horse, dt: number, gait: GaitFrame, bo
   const graze = (horse.grazeBlend = lerp(horse.grazeBlend, horse.grazeWanted > 0.5 ? 1 : 0, damp(2.2, dt)));
   const player = game.player;
   let wantLookYaw = 0;
-  if (!ride.on && graze < 0.3) {
-    const yawToPlayer = Math.atan2(player.position.x - horse.pos.x, player.position.z - horse.pos.z);
-    const distToPlayer = horse.pos.distanceTo(player.position);
+  if (!ride.isRiding && graze < 0.3) {
+    const yawToPlayer = Math.atan2(player.position.x - horse.position.x, player.position.z - horse.position.z);
+    const distToPlayer = horse.position.distanceTo(player.position);
     if (distToPlayer < 9) wantLookYaw = clamp(angleDelta(horse.yaw, yawToPlayer), -0.9, 0.9);
   }
   horse.lookYaw = lerp(horse.lookYaw, wantLookYaw, damp(2.5, dt));
@@ -35,7 +35,7 @@ export function animateNeckAndHead(horse: Horse, dt: number, gait: GaitFrame, bo
   if (movingBlend < 0.1 && graze < 0.2 && (horse.idleTimer -= dt) <= 0) {
     horse.idleTimer = 7 + Math.random() * 10;
     horse.headShakeTime = 0.9;
-    if (horse.pos.distanceToSquared(player.position) < 400) sfx.snort();
+    if (horse.position.distanceToSquared(player.position) < 400) sfx.snort();
   }
   const shake =
     horse.headShakeTime > 0

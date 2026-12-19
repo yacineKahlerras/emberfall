@@ -1,7 +1,7 @@
 /** The east end: a two-step dais, the altar with its glowing sigil and rotten cloth, candles, candelabra and statues. */
 
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { beamGeometry, fenStone, randRange, randomPick } from '../common';
 import { buildCandelabra, placeAltarCandles, placeDaisCandles } from './altar-candles';
@@ -63,7 +63,7 @@ function buildAltarBlock() {
 // a sigil that glows faintly, the colour of the windows
 function buildSigil() {
   const top = DAIS_TOP;
-  const glow = hdr(SIGIL_GLOW, 1.5);
+  const glow = hdrColor(SIGIL_GLOW, 1.5);
   batch.add(
     new THREE.TorusGeometry(0.24, 0.018, 4, 24),
     glow,

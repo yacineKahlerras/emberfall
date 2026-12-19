@@ -48,7 +48,7 @@ export const WARES: Ware[] = [
     buy: () => {
       bought.edge++;
       game.player.damageMult *= 1.12;
-      ui.honed(bought.edge);
+      ui.showHonedTier(bought.edge);
     },
   },
   {
@@ -90,7 +90,7 @@ export const WARES: Ware[] = [
     unavailableReason: () => (bought.charm >= 1 ? 'Sold out' : null),
     buy: () => {
       bought.charm++;
-      game.player.cdMult *= 0.8;
+      game.player.cooldownMultiplier *= 0.8;
     },
   },
   {

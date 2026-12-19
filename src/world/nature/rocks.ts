@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { staticBall } from '../../core/physics';
 import { range, rng } from '../../core/math';
-import { CASTLE, MARSH, KEEP_CLEAR, distCastle, heightAt, edgeRadius } from '../layout';
+import { CASTLE, MARSH, KEEP_CLEAR, distanceToCastle, heightAt, edgeRadius } from '../layout';
 import { reserve, isFree } from './spots';
 import { isOpenGround } from './open-ground';
 import { rockGeometry } from './ground-cover-geometry';
@@ -21,7 +21,7 @@ export function scatterRocks(solidMaterial: THREE.Material) {
       Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 0.8
     )
       continue;
-    if (!isFree(x, z, 1.5) || distCastle(x, z) < CASTLE.half + 8 || heightAt(x, z) > 18) continue;
+    if (!isFree(x, z, 1.5) || distanceToCastle(x, z) < CASTLE.half + 8 || heightAt(x, z) > 18) continue;
     const size = range(0.5, 2.2);
     const y = heightAt(x, z);
     matrix.compose(

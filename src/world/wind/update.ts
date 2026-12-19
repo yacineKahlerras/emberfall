@@ -1,5 +1,5 @@
 // The wind's per-frame step (direction, strength, gusts, cloud-shadow scroll) and its CPU gust sampler.
-import { wind, windWeather, windU } from './state';
+import { wind, windWeather, windUniforms } from './state';
 import { cloudShadow } from './cloud-shadows';
 
 // ---------- per-frame ----------
@@ -30,9 +30,9 @@ export function updateWind(dt: number, rain: number, indoors = false) {
   );
   wind.travel += dt * (8 + wind.strength * 6);
   wind.clock += dt * (0.8 + wind.strength * 0.7);
-  const windVector = windU.uWind.value;
+  const windVector = windUniforms.uWind.value;
   windVector.set(wind.dir.x, wind.dir.y, wind.strength, wind.travel);
-  windU.uWindT.value = wind.clock;
+  windUniforms.uWindT.value = wind.clock;
   // cloud shadows scroll downwind; under the overcast of a shower the whole sky is cloud, so they fade
   const cloudSpeed = CLOUD_SPEED * (1 + windWeather.windy * 2.2 + windWeather.storm * 1.2);
   cloudShadow.x -= wind.dir.x * cloudSpeed * dt;

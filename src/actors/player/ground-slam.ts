@@ -10,14 +10,14 @@ import type { Player } from './player';
 
 /** In the air during a leap: keep the launch velocity, no steering. */
 export function keepLeapMomentum(player: Player, frame: PlayerFrame) {
-  frame.targetVelocity = player.vel.clone();
+  frame.targetVelocity = player.velocity.clone();
   frame.acceleration = 0;
 }
 
 /** Plunge attack lands: finish the overhead swing with a slam. */
 export function landPlungeAttack(player: Player) {
   // plunge attack lands
-  if (player.isPlunging && player.grounded) {
+  if (player.isPlunging && player.isGrounded) {
     player.isPlunging = false;
     player.attackState = {
       move: 'overhead',
@@ -37,9 +37,9 @@ export function updateLeapSlam(player: Player, dt: number) {
   if (player.leapState) {
     const leap = player.leapState;
     leap.time += dt;
-    if (leap.landedAt < 0 && player.grounded && leap.time > 0.25) {
+    if (leap.landedAt < 0 && player.isGrounded && leap.time > 0.25) {
       leap.landedAt = leap.time;
-      player.vel.set(0, 0, 0);
+      player.velocity.set(0, 0, 0);
       groundSlam(player, progress.level >= 10 ? 7 : 5.5, progress.level >= 10 ? 46 : 34, true);
     }
     if (leap.landedAt >= 0 && leap.time - leap.landedAt > 0.42) player.leapState = null;
@@ -70,7 +70,7 @@ function groundSlam(player: Player, radius: number, damage: number, isFiery: boo
     player.position,
     player.yaw,
     { damage, reach: radius, arc: Math.PI, knock: 13, heavy: true },
-    player.mult,
+    player.totalDamageMultiplier,
   );
   if (hits) {
     player.comboHits += hits;

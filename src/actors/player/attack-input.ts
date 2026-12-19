@@ -17,10 +17,10 @@ export function updateAttackButton(player: Player, frame: PlayerFrame, dt: numbe
     if (player.attackState) {
       if (player.attackState.time > MOVES[player.attackState.move].duration * 0.2)
         player.attackState.isNextQueued = true;
-    } else if (!player.grounded && player.position.y - heightAt(player.position.x, player.position.z) > 0.8) {
+    } else if (!player.isGrounded && player.position.y - heightAt(player.position.x, player.position.z) > 0.8) {
       // air attack: plunge straight down
       player.isPlunging = true;
-      player.vy = -22;
+      player.verticalVelocity = -22;
       player.attackState = {
         move: 'overhead',
         time: 0.2,
@@ -30,7 +30,7 @@ export function updateAttackButton(player: Player, frame: PlayerFrame, dt: numbe
         spinStart: 0,
       };
       sfx.swoosh(0.6);
-    } else if (player.sprinting) {
+    } else if (player.isSprinting) {
       player.startMove('dash', frame.aimDirection);
       player.comboIndex = 1;
     } else {
@@ -39,7 +39,7 @@ export function updateAttackButton(player: Player, frame: PlayerFrame, dt: numbe
   }
   if (player.attackHeldTime >= 0) {
     player.attackHeldTime += dt;
-    if (!isAttackDown || !frame.canAct || player.swimming) {
+    if (!isAttackDown || !frame.canAct || player.isSwimming) {
       // released: a tap fires the next combo move; a held charge unleashes it
       if (player.charge >= 1) player.startMove('whirl', frame.aimDirection);
       else if (player.charge > 0.3) player.startMove('heavy', frame.aimDirection);

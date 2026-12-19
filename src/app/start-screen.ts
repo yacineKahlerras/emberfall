@@ -5,7 +5,7 @@ import { footEvents } from '../actors/humanoid';
 import { restoreHunt } from '../game/hunts';
 import { game } from '../game/state';
 import { ui } from '../game/ui';
-import { snapCamera, cam } from '../game/camera';
+import { snapCamera, cameraState } from '../game/camera';
 import { hasSave, loadGame, clearSave } from '../game/save';
 import { announceStartingZone } from './zone-banners';
 
@@ -23,7 +23,7 @@ export function setUpStartScreen() {
   function start(shouldContinue = hasSavedGame) {
     if (game.mode !== 'start') return;
     if (shouldContinue && loadGame()) {
-      cam.yaw = game.player.yaw;
+      cameraState.yaw = game.player.yaw;
       snapCamera();
       restoreHunt();
     }

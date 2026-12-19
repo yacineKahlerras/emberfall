@@ -20,18 +20,18 @@ export function campUpperBodyPose(
     const strokeSwing = Math.sin(time * 5.5);
     wantedPose = {
       ...CAMP_REST_POSE,
-      sx: -0.8,
-      sy: 0.4,
-      sz: -0.05,
-      el: -1.2,
-      wr: 1.4,
-      wt: 0.15,
-      lx: -1.0 + strokeSwing * 0.12,
-      ly: -0.5,
-      lz: 0.05,
-      lel: -1.3 + strokeSwing * 0.22,
-      tp: 0.22,
-      ty: 0.12,
+      rightShoulderX: -0.8,
+      rightShoulderY: 0.4,
+      rightShoulderZ: -0.05,
+      rightElbow: -1.2,
+      rightWristPitch: 1.4,
+      rightWristTwist: 0.15,
+      leftShoulderX: -1.0 + strokeSwing * 0.12,
+      leftShoulderY: -0.5,
+      leftShoulderZ: 0.05,
+      leftElbow: -1.3 + strokeSwing * 0.22,
+      torsoPitch: 0.22,
+      torsoYaw: 0.12,
     };
     weight = enemy.sitAmount;
     nod = 0.32;
@@ -40,18 +40,18 @@ export function campUpperBodyPose(
     // slumped forward, blade laid across the lap, the free arm folded over it
     wantedPose = {
       ...CAMP_REST_POSE,
-      sx: -0.7,
-      sy: 0.4,
-      sz: 0.05,
-      el: -1.1,
-      wr: 1.45,
-      wt: 0.1,
-      lx: -0.75,
-      ly: -0.6,
-      lz: -0.2,
-      lel: -1.6,
-      tp: 0.4 + breath,
-      ty: 0.05,
+      rightShoulderX: -0.7,
+      rightShoulderY: 0.4,
+      rightShoulderZ: 0.05,
+      rightElbow: -1.1,
+      rightWristPitch: 1.45,
+      rightWristTwist: 0.1,
+      leftShoulderX: -0.75,
+      leftShoulderY: -0.6,
+      leftShoulderZ: -0.2,
+      leftElbow: -1.6,
+      torsoPitch: 0.4 + breath,
+      torsoYaw: 0.05,
     };
     weight = enemy.sitAmount;
     nod = activity === 'sleep' ? 0.55 : 0.2;
@@ -59,14 +59,14 @@ export function campUpperBodyPose(
     const handRub = Math.sin(time * 0.8) * 0.06;
     wantedPose = {
       ...CAMP_REST_POSE,
-      sx: -1.15 + handRub,
-      sz: -0.14,
-      el: -0.55,
-      wr: 0.15,
-      lx: -1.15 - handRub,
-      lz: 0.14,
-      lel: -0.55,
-      tp: 0.07,
+      rightShoulderX: -1.15 + handRub,
+      rightShoulderZ: -0.14,
+      rightElbow: -0.55,
+      rightWristPitch: 0.15,
+      leftShoulderX: -1.15 - handRub,
+      leftShoulderZ: 0.14,
+      leftElbow: -0.55,
+      torsoPitch: 0.07,
     };
     weight = 1;
   } else if (activity === 'stretch' && isStill) {

@@ -38,13 +38,14 @@ export function staticBall(x: number, y: number, z: number, radius: number) {
 /** True for world geometry (used so the camera only collides with scenery, not characters). */
 export const isScenery = (collider: RAPIER.Collider) => collider.parent()?.handle === staticBody.handle;
 /** Small props (trees, bushes, stumps) block walking but not the camera: foliage fades out instead. */
-export const camIgnore = new Set<number>();
-export const blocksCamera = (collider: RAPIER.Collider) => isScenery(collider) && !camIgnore.has(collider.handle);
+export const cameraIgnoredColliders = new Set<number>();
+export const blocksCamera = (collider: RAPIER.Collider) =>
+  isScenery(collider) && !cameraIgnoredColliders.has(collider.handle);
 
 /** Shared controller for every character: one instance can move many colliders. */
-export const charController = world.createCharacterController(0.05);
-charController.enableAutostep(0.45, 0.25, false);
-charController.enableSnapToGround(0.5);
-charController.setMaxSlopeClimbAngle((52 * Math.PI) / 180);
-charController.setMinSlopeSlideAngle((60 * Math.PI) / 180);
-charController.setSlideEnabled(true);
+export const characterController = world.createCharacterController(0.05);
+characterController.enableAutostep(0.45, 0.25, false);
+characterController.enableSnapToGround(0.5);
+characterController.setMaxSlopeClimbAngle((52 * Math.PI) / 180);
+characterController.setMinSlopeSlideAngle((60 * Math.PI) / 180);
+characterController.setSlideEnabled(true);

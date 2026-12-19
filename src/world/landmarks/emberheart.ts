@@ -1,6 +1,6 @@
 /** Landmark: the Emberheart, a vast dead tree with a live ember in its hollow. */
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { cullable } from '../../core/cull';
 import { scene } from '../../core/engine';
 import { staticBox, staticCylinder } from '../../core/physics';
@@ -164,7 +164,7 @@ function buildHollowAndEmber(x: number, z: number, y0: number, hollowDir: THREE.
   addTransformed(
     batch,
     new THREE.CircleGeometry(1, 14).scale(0.55, 0.95, 1).translate(0, -0.1, 0.07),
-    hdr(0x7a2a0a, 1.2),
+    hdrColor(0x7a2a0a, 1.2),
     hollowMatrix,
     true,
   ); // the glow on the inner walls
@@ -189,13 +189,13 @@ function buildHollowAndEmber(x: number, z: number, y0: number, hollowDir: THREE.
       vec3(x + Math.sin(a + randomRange(-0.15, 0.15)) * r2, y2, z + Math.cos(a + randomRange(-0.15, 0.15)) * r2),
       0.05,
       0.02,
-      hdr(0xff5a1a, 1.8),
+      hdrColor(0xff5a1a, 1.8),
       3,
       true,
     );
   }
-  const emberMat = new THREE.MeshBasicMaterial({ color: hdr(0xff6a1a, 3.5), toneMapped: false });
-  const coreMat = new THREE.MeshBasicMaterial({ color: hdr(0xffd080, 5), toneMapped: false });
+  const emberMat = new THREE.MeshBasicMaterial({ color: hdrColor(0xff6a1a, 3.5), toneMapped: false });
+  const coreMat = new THREE.MeshBasicMaterial({ color: hdrColor(0xffd080, 5), toneMapped: false });
   const ember = new THREE.Group();
   const emberShell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), emberMat);
   const emberCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), coreMat);

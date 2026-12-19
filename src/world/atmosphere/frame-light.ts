@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { daylight, advanceClock, sunAnglesAt } from './clock';
 import { currentLighting, sampleLightingAt } from './time-of-day';
 import { hauntedMoodAt, pinesMoodAt } from './region-mood';
-import { atmosWeather } from './weather-input';
+import { atmosphereWeatherInput } from './weather-input';
 import { GOLDEN_FOG_LUMINANCE } from './palettes';
 import { luminance } from './color-utils';
 
@@ -51,7 +51,7 @@ export function computeFrameLight(dt: number, playerPos: THREE.Vector3, rain: nu
   daylight.pines += (pinesMoodAt(playerPos.x, playerPos.z) - daylight.pines) * moodEase;
   const haunt = daylight.haunt,
     pines = daylight.pines;
-  const weatherInput = atmosWeather;
+  const weatherInput = atmosphereWeatherInput;
   const storm = weatherInput.storm,
     flash = weatherInput.flash,
     mistAmount = weatherInput.fog;

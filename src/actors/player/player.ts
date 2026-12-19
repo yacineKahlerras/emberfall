@@ -7,7 +7,7 @@ import { rng } from '../../core/math';
 import { Humanoid, emitStep } from '../humanoid';
 import { SwordTrail, fx, damageNumber } from '../../game/fx';
 import { flaskMesh } from '../../game/combat';
-import { levelDamage } from '../../game/progress';
+import { levelDamageMultiplier } from '../../game/progress';
 import { game, type Hittable } from '../../game/state';
 import { SPAWN, heightAt } from '../../world/layout';
 import { ride } from '../horse';
@@ -51,10 +51,10 @@ export class Player {
     shieldRim: 0xb3bcc6,
   });
   position = new THREE.Vector3(SPAWN.x, heightAt(SPAWN.x, SPAWN.z), SPAWN.z);
-  vel = new THREE.Vector3();
-  vy = 0;
+  velocity = new THREE.Vector3();
+  verticalVelocity = 0;
   yaw = Math.PI;
-  grounded = true;
+  isGrounded = true;
   hp = 120;
   maxHp = 120;
   damageMult = 1;
@@ -99,15 +99,15 @@ export class Player {
   bladeMaterial: THREE.MeshStandardMaterial | null = null;
   bladeBaseEmissive = new THREE.Color(0, 0, 0);
   bladeBaseEmissiveIntensity = 0;
-  sprinting = false;
+  isSprinting = false;
   /** Purchases and milestones, worn on the model. */
   readonly gear: KnightGear;
   /** Set while a calm activity (fishing) has the knight's hands full: no moving, attacks, abilities or flask. */
-  held = false;
+  isHandsBusy = false;
   /** ---- rest (rest.ts): 0..1 sitting on the ground by a campfire; the rest ritual drives it. */
-  restSit = 0;
+  restSitAmount = 0;
   /** In deep water: floating at the surface, stroking along; no fighting. */
-  swimming = false;
+  isSwimming = false;
   swimBlend = 0; // 0..1 blend of the swimming body
   strokePhase = 0; // breaststroke phase 0..1
   strokeEffort = 0; // 0 treading .. 1 stroking forward
@@ -144,9 +144,9 @@ export class Player {
     this.model.stepHook = (foot, weight) => {
       (foot ? this.model.rig.footL : this.model.rig.footR).getWorldPosition(scratchPoint);
       scratchPoint.y = Math.min(scratchPoint.y, this.position.y + 0.06);
-      const isRunning = Math.hypot(this.vel.x, this.vel.z) > 6.5;
+      const isRunning = Math.hypot(this.velocity.x, this.velocity.z) > 6.5;
       emitStep(scratchPoint, isRunning ? Math.max(weight, 0.65) : weight, 'player');
-      if (isRunning && !ride.on) fx.dust(scratchPoint, rng() < 0.5 ? 1 : 2);
+      if (isRunning && !ride.isRiding) fx.dust(scratchPoint, rng() < 0.5 ? 1 : 2);
     };
     this.syncModelTransform();
   }
@@ -161,8 +161,8 @@ export class Player {
     return this.blockAmount > 0.5;
   }
   /** Damage multiplier including a shrine blessing. */
-  get mult() {
-    return this.damageMult * levelDamage() * (this.blessingTimeLeft > 0 ? 1.35 : 1);
+  get totalDamageMultiplier() {
+    return this.damageMult * levelDamageMultiplier() * (this.blessingTimeLeft > 0 ? 1.35 : 1);
   }
   /** Drinking from the flask: a committed second, healing flows in near the end. */
   drinkState: DrinkState | null = null;
@@ -171,7 +171,7 @@ export class Player {
     return this.drinkState !== null;
   }
   blessingTimeLeft = 0;
-  cdMult = 1;
+  cooldownMultiplier = 1;
   bless(sec: number) {
     this.blessingTimeLeft = sec;
   }
@@ -225,8 +225,8 @@ export class Player {
 
   teleport(x: number, z: number, yaw = this.yaw, y?: number) {
     this.position.set(x, y ?? heightAt(x, z) + 0.1, z);
-    this.vel.set(0, 0, 0);
-    this.vy = 0;
+    this.velocity.set(0, 0, 0);
+    this.verticalVelocity = 0;
     this.yaw = yaw;
     this.mantleState = null;
     this.rigidBody.setTranslation({ x, y: this.position.y + CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS, z }, true);
@@ -278,7 +278,7 @@ export class Player {
     if (this.attackState) updateAttack(this, frame, dt);
     else if (this.rollState) updateRoll(this, frame, dt);
     else if (this.leapState) keepLeapMomentum(this, frame);
-    else if (this.swimming) updateSwimStroke(this, frame, dt);
+    else if (this.isSwimming) updateSwimStroke(this, frame, dt);
 
     updateFacing(this, frame, dt);
     applySteering(this, frame, dt);

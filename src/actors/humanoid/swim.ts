@@ -7,13 +7,13 @@ import type { AnimFrame } from './types';
 import type { Humanoid } from './humanoid';
 
 /** Interpolate a list of numeric keyframes at u (0..1) into out, eased in and out between keys. */
-function sampleKeys<T extends { t: number }>(keys: T[], u: number, out: Record<string, number>) {
+function sampleKeys<T extends { time: number }>(keys: T[], u: number, out: Record<string, number>) {
   let i = 1;
-  while (i < keys.length - 1 && u > keys[i].t) i++;
+  while (i < keys.length - 1 && u > keys[i].time) i++;
   const from = keys[i - 1] as unknown as Record<string, number>,
     to = keys[i] as unknown as Record<string, number>;
-  const blend = EASINGS.io(clamp((u - from.t) / (to.t - from.t), 0, 1));
-  for (const key in from) if (key !== 't') out[key] = lerp(from[key], to[key], blend);
+  const blend = EASINGS.io(clamp((u - from.time) / (to.time - from.time), 0, 1));
+  for (const key in from) if (key !== 'time') out[key] = lerp(from[key], to[key], blend);
   return out;
 }
 const swimArmScratch: Record<string, number> = {},
@@ -37,11 +37,15 @@ function swimPose(humanoid: Humanoid, weight: number, stroke: number, forward: n
   sampleKeys(SWIM_LEG_KEYS, stroke, swimLegScratch);
   // treading water: forearms sculling side to side in front, an easy alternating eggbeater kick
   const treadTime = humanoid.time * 3.1;
-  const tread = { sx: -0.95 + Math.sin(treadTime) * 0.12, sz: -0.55 + Math.sin(treadTime) * 0.3, el: -0.95 };
+  const tread = {
+    shoulderX: -0.95 + Math.sin(treadTime) * 0.12,
+    shoulderZ: -0.55 + Math.sin(treadTime) * 0.3,
+    elbow: -0.95,
+  };
   const arm = {
-    sx: lerp(tread.sx, swimArmScratch.sx, forward),
-    sz: lerp(tread.sz, swimArmScratch.sz, forward),
-    el: lerp(tread.el, swimArmScratch.el, forward),
+    shoulderX: lerp(tread.shoulderX, swimArmScratch.shoulderX, forward),
+    shoulderZ: lerp(tread.shoulderZ, swimArmScratch.shoulderZ, forward),
+    elbow: lerp(tread.elbow, swimArmScratch.elbow, forward),
   };
   // the chest lifts to breathe as the hands sweep in, and lies flat again in the glide
   const lift = Math.sin(clamp((stroke - 0.25) / 0.45, 0, 1) * Math.PI);
@@ -71,17 +75,17 @@ function swimPose(humanoid: Humanoid, weight: number, stroke: number, forward: n
   rig.neck.rotation.x = blend(rig.neck.rotation.x, -pitch * 0.5);
   rig.head.rotation.x = blend(rig.head.rotation.x, -pitch * 0.45 + 0.05);
   rig.armR.rotation.set(
-    blend(rig.armR.rotation.x, arm.sx),
+    blend(rig.armR.rotation.x, arm.shoulderX),
     blend(rig.armR.rotation.y, 0),
-    blend(rig.armR.rotation.z, arm.sz),
+    blend(rig.armR.rotation.z, arm.shoulderZ),
   );
   rig.armL.rotation.set(
-    blend(rig.armL.rotation.x, arm.sx),
+    blend(rig.armL.rotation.x, arm.shoulderX),
     blend(rig.armL.rotation.y, 0),
-    blend(rig.armL.rotation.z, -arm.sz),
+    blend(rig.armL.rotation.z, -arm.shoulderZ),
   );
-  rig.elbowR.rotation.x = blend(rig.elbowR.rotation.x, arm.el);
-  rig.elbowL.rotation.x = blend(rig.elbowL.rotation.x, arm.el);
+  rig.elbowR.rotation.x = blend(rig.elbowR.rotation.x, arm.elbow);
+  rig.elbowL.rotation.x = blend(rig.elbowL.rotation.x, arm.elbow);
   rig.handR.rotation.set(blend(rig.handR.rotation.x, 0.15), blend(rig.handR.rotation.y, 0), 0);
   const legs = [
     [rig.legR, rig.kneeR, rig.footR, -1, 0],

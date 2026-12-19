@@ -18,4 +18,4 @@ export function closePause() {
   if (game.mode === 'menu') game.mode = 'play';
   input.requestLock();
 }
-export const pauseOpen = () => pauseMenu.isOpen;
+export const isPauseOpen = () => pauseMenu.isOpen;

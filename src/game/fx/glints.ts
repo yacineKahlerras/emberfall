@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { scene } from '../../core/engine';
 import { rng } from '../../core/math';
 import { feel } from './feel';
-import { GLINT, GLINT_RED } from './palettes';
+import { GLINT_PARRY_COLOR, GLINT_DANGER_COLOR } from './palettes';
 import { starTexture, warnTexture } from './glint-textures';
 
 // ---------- Glints: a star flare on a weapon or eyes, a beat before the blow lands ----------
@@ -38,14 +38,14 @@ export function setGlintPalette(palette: GlintPalette) {
     feel.glintParry.setRGB(0.22, 0.75, 2.8);
     feel.glintDanger.setRGB(2.8, 0.85, 0.04);
   } else {
-    feel.glintParry.copy(GLINT);
-    feel.glintDanger.copy(GLINT_RED);
+    feel.glintParry.copy(GLINT_PARRY_COLOR);
+    feel.glintDanger.copy(GLINT_DANGER_COLOR);
   }
 }
 /** Flare a star at `pos` (or riding on `follow`): the parry cue before an enemy blow. */
 export function glint(
   pos: THREE.Vector3,
-  color = GLINT,
+  color = GLINT_PARRY_COLOR,
   size = 1.1,
   life = 0.32,
   follow: THREE.Object3D | null = null,

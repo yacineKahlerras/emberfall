@@ -20,4 +20,4 @@ export interface Interior {
 
 export const interiors: Interior[] = [];
 /** true while the player stands inside any interior (the camera tightens up) */
-export const indoor = { on: false, k: 0 };
+export const indoor = { on: false, blend: 0 };

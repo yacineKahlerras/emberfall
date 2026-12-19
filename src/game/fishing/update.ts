@@ -3,7 +3,7 @@
 import { input } from '../../core/input';
 import { sfx } from '../../core/audio';
 import { damp, angleDelta } from '../../core/math';
-import { cam } from '../camera';
+import { cameraState } from '../camera';
 import { game } from '../state';
 import { session, type FishingPhase } from './state';
 import { updateRipples } from './ripples';
@@ -66,8 +66,8 @@ function faceTheWater(dt: number) {
     player.model.root.rotation.y = player.yaw;
     // camera: a wider, lower framing out over the water, from just over the right shoulder
     const settle = session.phase === 'draw' || session.phase === 'cast' ? 3 : 1.1;
-    cam.yaw += angleDelta(cam.yaw, session.facingYaw - 0.62) * damp(settle, dt);
-    cam.pitch += (0.14 - cam.pitch) * damp(settle, dt);
-    cam.zoom += (6.8 - cam.zoom) * damp(2, dt);
+    cameraState.yaw += angleDelta(cameraState.yaw, session.facingYaw - 0.62) * damp(settle, dt);
+    cameraState.pitch += (0.14 - cameraState.pitch) * damp(settle, dt);
+    cameraState.zoom += (6.8 - cameraState.zoom) * damp(2, dt);
   }
 }

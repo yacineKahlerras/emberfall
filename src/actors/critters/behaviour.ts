@@ -15,7 +15,7 @@ export function moveCritter(critter: Critter, dt: number) {
 
   if (
     critter.kind === 'pigeon' &&
-    (critter.flightAmount > 0 || (dist < critter.traits.fleeDistance && game.player.vel.length() > 2.5))
+    (critter.flightAmount > 0 || (dist < critter.traits.fleeDistance && game.player.velocity.length() > 2.5))
   ) {
     // take off, circle over to a new spot in the square, and land
     if (!critter.landingSpot) {

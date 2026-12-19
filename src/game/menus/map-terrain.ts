@@ -16,7 +16,7 @@ import {
   PINES_W,
   MARSH,
   MARSH_WATER,
-  distCastle,
+  distanceToCastle,
 } from '../../world/layout';
 import { mapCanvas } from './map-dom';
 
@@ -52,7 +52,7 @@ export function bakeMap() {
       if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r || (fen > 0.2 && height < MARSH_WATER + 0.05))
         color.setHex(fen > 0.2 ? 0x4a6a62 : 0x5a9ab8);
       if (roadDistance(x, z) < 2.6) color.setHex(0xb08a5a);
-      if (Math.hypot(x - CITY.x, z - CITY.z) < CITY.r * 0.6 || distCastle(x, z) < CASTLE.half)
+      if (Math.hypot(x - CITY.x, z - CITY.z) < CITY.r * 0.6 || distanceToCastle(x, z) < CASTLE.half)
         color.lerp(layerColor.setHex(0x8a7e72), 0.7);
       color.multiplyScalar(shade);
       // age it like an old parchment map, darker past the edge of the world

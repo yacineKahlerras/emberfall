@@ -14,8 +14,8 @@ import {
   heightAt,
   inCrypt,
   roadDistance,
-  distCastle,
-  distLake,
+  distanceToCastle,
+  distanceToLake,
 } from '../world/layout';
 
 export type { Surface };
@@ -68,13 +68,13 @@ export function surfaceAt(x: number, z: number, y?: number): Surface {
   const isNear = (place: { x: number; z: number; r: number }, radiusScale = 1) =>
     Math.hypot(x - place.x, z - place.z) < place.r * radiusScale;
   if (y !== undefined && y > groundHeight + 0.35)
-    return isNear(CITY, 1.1) || distCastle(x, z) < CASTLE.half + 4 ? 'stone' : 'wood';
+    return isNear(CITY, 1.1) || distanceToCastle(x, z) < CASTLE.half + 4 ? 'stone' : 'wood';
   // wading (the lake rule matches world/reactive.ts, which draws the splashes and rings)
   if (isNear(MARSH, 1.15) && !isNear(GRAVEYARD) && groundHeight < MARSH_WATER + 0.04) return 'water';
-  if (distLake(x, z) < LAKE.r + 3 && groundHeight < MARSH_WATER - 0.02) return 'water';
+  if (distanceToLake(x, z) < LAKE.r + 3 && groundHeight < MARSH_WATER - 0.02) return 'water';
   // built-up places
   if (isNear(CITY, 1.02)) return 'stone';
-  if (distCastle(x, z) < CASTLE.half + 2) return 'stone';
+  if (distanceToCastle(x, z) < CASTLE.half + 2) return 'stone';
   if (isNear(RUINS, 0.8) || isNear(STONES, 0.6)) return 'stone';
   if (roadDistance(x, z) < 2.6) return 'dirt';
   if (isNear(HAMLET, 0.7) || isNear(BANDITS, 0.75)) return 'dirt';
@@ -84,6 +84,6 @@ export function surfaceAt(x: number, z: number, y?: number): Surface {
 /** How deep the water stands at (x, z), in metres: 0 on dry land. The lake and the fen pools share one level. */
 export function waterDepthAt(x: number, z: number) {
   if (inCrypt(x, z)) return 0;
-  const inside = distLake(x, z) < LAKE.r + 3 || Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.2;
+  const inside = distanceToLake(x, z) < LAKE.r + 3 || Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.2;
   return inside ? Math.max(0, MARSH_WATER - heightAt(x, z)) : 0;
 }

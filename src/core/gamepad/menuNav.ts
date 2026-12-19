@@ -1,5 +1,5 @@
 // Drives HTML menus with the pad: d-pad/stick moves focus spatially (or nudges a slider), A activates, right stick scrolls.
-import { BTN } from './buttons';
+import { PAD_BUTTON } from './buttons';
 import { lastDevice } from './device';
 import { clearFocus, defaultFocus, focusables, menuFocus, openPanel, setFocus } from './menuFocus';
 import type { PadState } from './reading';
@@ -127,10 +127,10 @@ export function menuNav(pad: PadState, dt: number, ok: (i: number) => boolean) {
   // direction from the d-pad, or the left stick past a threshold
   let dx = 0,
     dy = 0;
-  if (ok(BTN.UP) && pad.buttons[BTN.UP]) dy = -1;
-  else if (ok(BTN.DOWN) && pad.buttons[BTN.DOWN]) dy = 1;
-  else if (ok(BTN.LEFT) && pad.buttons[BTN.LEFT]) dx = -1;
-  else if (ok(BTN.RIGHT) && pad.buttons[BTN.RIGHT]) dx = 1;
+  if (ok(PAD_BUTTON.UP) && pad.buttons[PAD_BUTTON.UP]) dy = -1;
+  else if (ok(PAD_BUTTON.DOWN) && pad.buttons[PAD_BUTTON.DOWN]) dy = 1;
+  else if (ok(PAD_BUTTON.LEFT) && pad.buttons[PAD_BUTTON.LEFT]) dx = -1;
+  else if (ok(PAD_BUTTON.RIGHT) && pad.buttons[PAD_BUTTON.RIGHT]) dx = 1;
   else {
     const { x, y } = pad.lsRaw;
     if (Math.hypot(x, y) > 0.6) {
@@ -154,7 +154,7 @@ export function menuNav(pad: PadState, dt: number, ok: (i: number) => boolean) {
   if (shouldStep) {
     if (!(dx && menuFocus.element && adjustValue(menuFocus.element, dx))) moveFocus(dx, dy, list);
   }
-  if (menuFocus.element && ok(BTN.A) && pad.pressed[BTN.A]) activateElement(menuFocus.element);
+  if (menuFocus.element && ok(PAD_BUTTON.A) && pad.pressed[PAD_BUTTON.A]) activateElement(menuFocus.element);
 
   // right stick scrolls a long panel (the pause card)
   if (Math.abs(pad.rs.y) > 0) {

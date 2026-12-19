@@ -147,7 +147,7 @@ export const SHIELD_SKELETON_ATTACKS: EnemyAttack[] = [
     lungeSpeed: 7,
     onLand: (enemy) => {
       if (meleeHit(enemy, 10, 2.3, 1.0))
-        game.player.vel.addScaledVector(new THREE.Vector3(Math.sin(enemy.yaw), 0, Math.cos(enemy.yaw)), 9);
+        game.player.velocity.addScaledVector(new THREE.Vector3(Math.sin(enemy.yaw), 0, Math.cos(enemy.yaw)), 9);
     },
   },
   {

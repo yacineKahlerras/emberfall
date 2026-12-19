@@ -1,6 +1,6 @@
 /** Landmark: Kingsfall, a giant's sword driven into a cracked hillock, an old battlefield around it. */
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { chest, rewards } from '../../game/interact';
 import { WOOD_D, local, propCyl } from '../frontier/props';
@@ -90,14 +90,14 @@ export function buildKingsfall() {
   addTransformed(
     batch,
     new THREE.IcosahedronGeometry(0.34, 0).translate(0, 15.6, 0.62),
-    hdr(0xff7a2a, 2.6),
+    hdrColor(0xff7a2a, 2.6),
     swordMatrix,
     true,
   );
   addTransformed(
     batch,
     new THREE.IcosahedronGeometry(0.34, 0).translate(0, 15.6, -0.62),
-    hdr(0xff7a2a, 2.6),
+    hdrColor(0xff7a2a, 2.6),
     swordMatrix,
     true,
   );

@@ -3,7 +3,7 @@
 // and `feel` (screen shake, hit-stop, slow motion, camera kicks).
 // Call fx.update(dt) once per frame. The fx module creates its pools, lights and sprites when first imported.
 export { fx } from './fx';
-export { FIRE, FROST, VENOM, ARCANE, GLINT, GLINT_RED } from './palettes';
+export { FIRE, FROST, VENOM, ARCANE, GLINT_PARRY_COLOR as GLINT, GLINT_DANGER_COLOR as GLINT_RED } from './palettes';
 export { flashLight, carryLight } from './lights';
 export { telegraph } from './telegraph';
 export { setGlintPalette, glint, type GlintPalette } from './glints';

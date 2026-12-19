@@ -67,18 +67,18 @@ export function followStep(dog: Dog, dt: number, intent: DogIntent, player: Play
     .addScaledVector(right, side * 1.3)
     .addScaledVector(forward, -0.8);
   // run ahead a little when the player sprints
-  if (player.vel.length() > 7) dog.goal.addScaledVector(forward, 2.2);
+  if (player.velocity.length() > 7) dog.goal.addScaledVector(forward, 2.2);
   intent.goal = dog.goal;
   const distToGoal = dog.goal.distanceTo(dog.pos.clone().setY(dog.goal.y));
   intent.wantSpeed =
     distToGoal > 9
       ? 10.5
       : distToGoal > 3.5
-        ? Math.max(5.5, player.vel.length() * 1.05)
+        ? Math.max(5.5, player.velocity.length() * 1.05)
         : distToGoal > 0.7
-          ? Math.max(1.8, player.vel.length())
+          ? Math.max(1.8, player.velocity.length())
           : 0;
-  if (intent.wantSpeed === 0 && player.vel.length() < 0.5) dog.setState('idle');
+  if (intent.wantSpeed === 0 && player.velocity.length() < 0.5) dog.setState('idle');
   dog.happiness = lerp(dog.happiness, 0.8, dt);
 }
 

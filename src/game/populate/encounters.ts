@@ -1,12 +1,23 @@
 // Where the valley's enemies live: woodland camps, road patrols, the bandit stockade, the undead strongholds,
 // and the bosses in their lairs (plus the chests they guard).
 import { rng } from '../../core/math';
-import { spawnEnemy } from '../../actors/enemies';
-import { chest, rewards } from '../../game/interact';
-import { buildTrial } from '../../game/trials';
-import { frontierSpots } from '../frontier';
-import { graveSpots, chapelAltar } from '../fen';
-import { CASTLE, FOREST_E, FOREST_W, FOREST_S, PINES_W, POI, RUINS, STONES, GRAVEYARD, MARSH } from '../layout';
+import { spawnEnemy } from '../../actors/enemies/index';
+import { chest, rewards } from '../interact/index';
+import { buildTrial } from '../trials';
+import { frontierSpots } from '../../world/frontier';
+import { graveSpots, chapelAltar } from '../../world/fen';
+import {
+  CASTLE,
+  FOREST_E,
+  FOREST_W,
+  FOREST_S,
+  PINES_W,
+  POI,
+  RUINS,
+  STONES,
+  GRAVEYARD,
+  MARSH,
+} from '../../world/layout';
 import { spawnCamp, spawnPatrol, registerLair } from './placement';
 
 /** Slimes, wolves and spiders in the forests, and a wolf pack on the heath. */

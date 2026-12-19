@@ -1,7 +1,7 @@
 /** Stained glass for an arched opening: glowing panes in a lead grid, an arch head with a roundel. */
 
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { rand, randRange, randomPick } from '../common';
 import { framePoint, frameToWorld, type Frame } from './arches';
 import { FLOOR_Y } from './layout';
@@ -23,7 +23,7 @@ function archHead(frame: Frame, centerX: number, width: number, spring: number, 
   );
   batch.add(
     head,
-    hdr(randomPick(GLASS_COLORS), glow * 0.85),
+    hdrColor(randomPick(GLASS_COLORS), glow * 0.85),
     { x: frame.x, y: FLOOR_Y, z: frame.z },
     [0, frame.rot, 0],
     undefined,
@@ -40,7 +40,7 @@ function archHead(frame: Frame, centerX: number, width: number, spring: number, 
   );
   batch.add(
     new THREE.CylinderGeometry(roundelRadius * 0.8, roundelRadius * 0.8, 0.03, 14).rotateX(Math.PI / 2),
-    hdr(ROUNDEL_GOLD, glow * 0.9),
+    hdrColor(ROUNDEL_GOLD, glow * 0.9),
     { x: roundelX, y: FLOOR_Y + spring + archHeight * 0.45, z: roundelZ },
     [0, frame.rot, 0],
     undefined,
@@ -76,7 +76,7 @@ export function stainedGlass(
         paneWidth,
         paneHeight,
         0.02,
-        hdr(rand() < 0.08 ? GLASS_AMBER : randomPick(GLASS_COLORS), glow * randRange(0.75, 1.15)),
+        hdrColor(rand() < 0.08 ? GLASS_AMBER : randomPick(GLASS_COLORS), glow * randRange(0.75, 1.15)),
         x,
         FLOOR_Y + y,
         z,

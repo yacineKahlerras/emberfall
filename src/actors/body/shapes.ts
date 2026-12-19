@@ -33,9 +33,9 @@ export const shapes = {
       `s${radius}_${widthSegments}_${heightSegments}`,
       () => new THREE.SphereGeometry(radius, widthSegments, heightSegments),
     ),
-  cap: (radius: number, length: number, segments = 12) =>
+  capsule: (radius: number, length: number, segments = 12) =>
     cachedGeometry(`c${radius}_${length}_${segments}`, () => new THREE.CapsuleGeometry(radius, length, 4, segments)),
-  cyl: (radiusTop: number, radiusBottom: number, height: number, segments = 16, isOpenEnded = false) =>
+  cylinder: (radiusTop: number, radiusBottom: number, height: number, segments = 16, isOpenEnded = false) =>
     cachedGeometry(
       `y${radiusTop}_${radiusBottom}_${height}_${segments}${isOpenEnded}`,
       () => new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments, 1, isOpenEnded),

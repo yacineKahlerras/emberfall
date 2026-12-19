@@ -51,12 +51,12 @@ function pickFidget(humanoid: Humanoid) {
 /** Fidget pose at progress (0..1) over the base pose (missing channels = base); head offsets into fidgetHeadOffsets. */
 function sampleFidget(humanoid: Humanoid, keys: FidgetKeyframe[], progress: number, base: Pose): Pose {
   let i = 1;
-  while (i < keys.length - 1 && progress > keys[i].t) i++;
+  while (i < keys.length - 1 && progress > keys[i].time) i++;
   const from = keys[i - 1],
     to = keys[i];
-  const blend = EASINGS.io(clamp((progress - from.t) / (to.t - from.t), 0, 1));
+  const blend = EASINGS.io(clamp((progress - from.time) / (to.time - from.time), 0, 1));
   const out = { ...base };
-  for (const key of POSE_KEYS) out[key] = lerp(from.p[key] ?? base[key], to.p[key] ?? base[key], blend);
+  for (const key of POSE_KEYS) out[key] = lerp(from.pose[key] ?? base[key], to.pose[key] ?? base[key], blend);
   humanoid.fidgetHeadOffsets[0] = lerp(from.headYaw ?? 0, to.headYaw ?? 0, blend);
   humanoid.fidgetHeadOffsets[1] = lerp(from.headPitch ?? 0, to.headPitch ?? 0, blend);
   humanoid.fidgetHeadOffsets[2] = lerp(from.headRoll ?? 0, to.headRoll ?? 0, blend);

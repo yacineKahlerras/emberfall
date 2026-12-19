@@ -7,7 +7,7 @@ import { setBender, clearBender } from '../wind';
 const nearestDistancesSq = [0, 0, 0, 0];
 const nearestPositions: (THREE.Vector3 | null)[] = [null, null, null, null];
 export function updateGrassBenders(player: THREE.Vector3) {
-  if (horse) setBender(1, horse.pos.x, horse.pos.y, horse.pos.z, 2.3);
+  if (horse) setBender(1, horse.position.x, horse.position.y, horse.position.z, 2.3);
   else clearBender(1);
   nearestDistancesSq.fill(900);
   nearestPositions.fill(null);

@@ -103,7 +103,7 @@ function poseWalkingLegs(humanoid: Humanoid, frame: AnimFrame, dt: number) {
     } else {
       // compensate for the pelvis twist so feet stay pointing along the path
       solveLegIK(leg, knee, foot, footZ[i], -humanoid.hipHeight + ANKLE_HEIGHT + footLift[i], footPitch[i]);
-      leg.rotation.y = -pose.hy * 0.8;
+      leg.rotation.y = -pose.hipYaw * 0.8;
     }
   }
 }

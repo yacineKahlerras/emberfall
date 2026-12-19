@@ -5,9 +5,9 @@ import { sfx } from '../../core/audio';
 import { range } from '../../core/math';
 import { createProjectileModel } from './models';
 import { activeProjectiles } from './active';
-import type { ProjOpts } from './types';
+import type { ProjectileOptions } from './types';
 
-export function spawnProjectile(options: ProjOpts) {
+export function spawnProjectile(options: ProjectileOptions) {
   const size = options.size ?? 0.35;
   const model = createProjectileModel(options.kind, size);
   model.position.copy(options.from);

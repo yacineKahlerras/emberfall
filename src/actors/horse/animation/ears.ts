@@ -17,13 +17,16 @@ export function animateEars(horse: Horse, dt: number, gallopWeight: number, shak
       side = i === 0 ? 1 : -1;
     // ears swivel toward the player when near (and one turns back to listen to a rider)
     let wantYaw = 0;
-    if (ride.on) wantYaw = i === 0 ? (Math.sin(horse.animTime * 0.4) > 0.2 ? 1.2 : 0.1) : 0.15;
+    if (ride.isRiding) wantYaw = i === 0 ? (Math.sin(horse.animTime * 0.4) > 0.2 ? 1.2 : 0.1) : 0.15;
     else {
-      const distToPlayer = horse.pos.distanceTo(player.position);
+      const distToPlayer = horse.position.distanceTo(player.position);
       if (distToPlayer < 14)
         wantYaw =
           clamp(
-            angleDelta(horse.yaw, Math.atan2(player.position.x - horse.pos.x, player.position.z - horse.pos.z)) -
+            angleDelta(
+              horse.yaw,
+              Math.atan2(player.position.x - horse.position.x, player.position.z - horse.position.z),
+            ) -
               horse.lookYaw * 0.8,
             -1.4,
             1.4,

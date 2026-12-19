@@ -1,6 +1,6 @@
 // The Ember & Anvil tavern: hearth, bar, kegs, shelves of bottles, tables, a chandelier and its sign.
 import * as THREE from 'three';
-import { hdr } from '../../core/batch';
+import { hdrColor } from '../../core/batch';
 import { flame } from '../structures';
 import { buildShell } from './shell';
 import type { LocalFrame } from './frame';
@@ -135,7 +135,7 @@ function buildHangingSign(frame: LocalFrame) {
   box(0.9, 0.6, 0.06, 0x6a4428, 1.6, 2.5, hd + 1.0, false, Math.PI / 2);
   add(
     new THREE.CylinderGeometry(0.09, 0.08, 0.22, 8).rotateZ(Math.PI / 2),
-    hdr(0xffb04a, 1.4),
+    hdrColor(0xffb04a, 1.4),
     1.6,
     2.5,
     hd + 1.0,

@@ -1,6 +1,6 @@
 /** The entry hall at the foot of the stair: the way out, the door left ajar, torches, coffins and Sir Aldric's memorial tablet. */
 import * as THREE from 'three';
-import { hdr } from '../../core/batch';
+import { hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { interactables, readText } from '../../game/interact';
 import {
@@ -107,10 +107,10 @@ function buildDoorAjar() {
       z: 0.9,
     },
   );
-  propBatch.box(1.64, 2.7, 0.04, hdr(0xdfe8ff, 2.6), 0, doorY + 1.35, doorZ + 0.01, 0, true);
+  propBatch.box(1.64, 2.7, 0.04, hdrColor(0xdfe8ff, 2.6), 0, doorY + 1.35, doorZ + 0.01, 0, true);
   propBatch.add(
     new THREE.CylinderGeometry(0.82, 0.82, 0.04, 16, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2),
-    hdr(0xdfe8ff, 2.6),
+    hdrColor(0xdfe8ff, 2.6),
     { x: 0, y: doorY + 2.7, z: doorZ + 0.01 },
     undefined,
     undefined,

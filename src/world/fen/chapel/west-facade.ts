@@ -1,7 +1,7 @@
 /** The west facade: a broken gable with the great doorway, a rose window, buttresses and the torn-off doors. */
 
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { beamGeometry, fenStone, rand, randRange, randomPick } from '../common';
 import { archOutline, extrudeWall, frameToWorld, type Frame } from './arches';
@@ -85,7 +85,7 @@ function buildRoseWindow(frame: Frame) {
     );
     batch.add(
       wedge,
-      hdr(randomPick(GLASS_COLORS), randRange(1.4, 2.0)),
+      hdrColor(randomPick(GLASS_COLORS), randRange(1.4, 2.0)),
       { x: roseX, y: FLOOR_Y + ROSE_HEIGHT, z: roseZ },
       [0, frame.rot, 0],
       undefined,

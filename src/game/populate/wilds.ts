@@ -1,12 +1,12 @@
 // The peaceful things scattered across the valley: treasure chests, shrines, the hunt board, herbs, signposts,
 // and the barrels and crates you can smash.
 import * as THREE from 'three';
-import { chest, herb, shrine, signpost, rewards } from '../../game/interact';
-import { buildHuntBoard } from '../../game/hunts';
-import { spawnBreakable } from '../../game/combat';
-import { buildBreakables } from '../../game/breakables';
-import { frontierSpots } from '../frontier';
-import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, POI, RUINS, STONES, GRAVEYARD, CAMP } from '../layout';
+import { chest, herb, shrine, signpost, rewards } from '../interact/index';
+import { buildHuntBoard } from '../hunts';
+import { spawnBreakable } from '../combat';
+import { buildBreakables } from '../breakables/index';
+import { frontierSpots } from '../../world/frontier';
+import { CASTLE, CITY, FOREST_E, FOREST_W, FOREST_S, POI, RUINS, STONES, GRAVEYARD, CAMP } from '../../world/layout';
 import { scatter } from './placement';
 
 // Treasure, herbs, shrines and signs out in the wilds

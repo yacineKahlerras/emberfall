@@ -1,6 +1,6 @@
 // A 1–2 storey half-timbered house (solid, not enterable), used by the town and the hamlet.
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { rng, pick } from '../../core/math';
 import { reserve } from '../nature';
@@ -49,7 +49,7 @@ function houseFrame(x: number, z: number, rotY: number) {
 }
 
 /** Builds a 1–2 storey half-timbered house. Front (door) faces local +Z. */
-export function house(x: number, z: number, rotY: number, w: number, d: number, floors: 1 | 2, sign = false) {
+export function buildHouse(x: number, z: number, rotY: number, w: number, d: number, floors: 1 | 2, sign = false) {
   const plaster = pick(PLASTER),
     upperPlaster = pick(PLASTER),
     roofColor = pick(ROOFS),
@@ -172,7 +172,7 @@ function buildWindows(
   shutterColor: number,
 ) {
   const { toWorld, box } = frame;
-  const windowGlow = hdr(0xffb653, 2.4);
+  const windowGlow = hdrColor(0xffb653, 2.4);
   const windowAt = (lx: number, y: number, side: number, faceD: number, flowers: boolean) => {
     const lz = (side * faceD) / 2;
     box(0.9, 1.05, 0.06, TIMBER, lx, y, lz + side * 0.03);
@@ -217,5 +217,5 @@ function buildFrontDoor(frame: HouseFrame, rotY: number, d: number) {
   box(0.08, 0.08, 0.06, 0xd4af37, 0.35, base + 0.95, doorZ + 0.13);
   box(1.6, 0.3, 0.8, STONE, 0, base - 0.15, doorZ + 0.5);
   box(0.06, 0.4, 0.3, 0x2e2e33, 0.95, base + 2.0, doorZ + 0.15);
-  box(0.24, 0.3, 0.24, hdr(0xffc46b, 3), 0.95, base + 1.75, doorZ + 0.28, true);
+  box(0.24, 0.3, 0.24, hdrColor(0xffc46b, 3), 0.95, base + 1.75, doorZ + 0.28, true);
 }

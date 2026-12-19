@@ -37,13 +37,13 @@ export function wake() {
 
 export function finish() {
   const player = game.player;
-  player.restSit = 0;
+  player.restSitAmount = 0;
   if (restState.isSwordDown) layDownSword(false);
   document.body.classList.remove('resting');
   if (restUi.veil) restUi.veil.style.opacity = '0';
   restUi.menu?.classList.add('hidden');
   restState.phase = 'off';
-  restState.cameraBlend = camOverride.w; // ease out the rest of the way
+  restState.cameraBlend = camOverride.weight; // ease out the rest of the way
   if (game.mode === 'dialog') game.mode = 'play';
   input.requestLock();
 }

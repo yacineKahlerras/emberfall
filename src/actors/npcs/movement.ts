@@ -14,7 +14,7 @@ export function moveNpc(npc: Npc, dt: number, yawToPlayer: number, isNear: boole
     const seat = npc.seat!;
     const forwardX = Math.sin(seat.yaw),
       forwardZ = Math.cos(seat.yaw);
-    if (npc.talking) {
+    if (npc.isTalking) {
       // turn the head (not the body) to the player while seated
     } else if (npc.activity === 'toSeat') {
       const approachX = seat.x + forwardX * 0.55,
@@ -52,9 +52,9 @@ export function moveNpc(npc: Npc, dt: number, yawToPlayer: number, isNear: boole
         npc.position.y = heightAt(npc.position.x, npc.position.z);
       }
     }
-  } else if (npc.talking || (isNear && !npc.waypoints.length && !npc.partner)) {
+  } else if (npc.isTalking || (isNear && !npc.waypoints.length && !npc.partner)) {
     npc.yaw += angleDelta(npc.yaw, yawToPlayer) * damp(6, dt);
-  } else if (npc.waypoints.length && !npc.talking) {
+  } else if (npc.waypoints.length && !npc.isTalking) {
     // a free bench nearby? sit down a while
     if (
       npc.sitCooldown <= 0 &&

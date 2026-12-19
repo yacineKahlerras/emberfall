@@ -12,13 +12,13 @@ export const horseDebug = {
   get state() {
     return horse
       ? {
-          x: horse.pos.x,
-          z: horse.pos.z,
+          x: horse.position.x,
+          z: horse.position.z,
           yaw: horse.yaw,
           gs: horse.groundSpeed,
           speed: horse.speed,
-          mounted: ride.on,
-          k: ride.k,
+          mounted: ride.isRiding,
+          k: ride.seatedBlend,
           trans: mountState.transition?.kind ?? null,
         }
       : null;

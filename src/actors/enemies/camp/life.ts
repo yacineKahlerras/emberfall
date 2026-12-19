@@ -83,8 +83,8 @@ function updateWaking(enemy: Enemy, dt: number, isPlayerTargetable: boolean) {
 /** Asleep: only noise close by wakes them, and slowly; sprinting is loud, creeping is quiet. */
 function updateSleeping(enemy: Enemy, dt: number, distanceToPlayer: number, isPlayerTargetable: boolean) {
   const player = game.player,
-    playerSpeed = Math.hypot(player.vel.x, player.vel.z);
-  const loudness = player.sprinting ? 2.6 : playerSpeed > 0.6 ? 0.9 : 0.25;
+    playerSpeed = Math.hypot(player.velocity.x, player.velocity.z);
+  const loudness = player.isSprinting ? 2.6 : playerSpeed > 0.6 ? 0.9 : 0.25;
   if (isPlayerTargetable && distanceToPlayer < 10)
     enemy.rouseLevel += dt * loudness * (1.25 - distanceToPlayer / 10) * 1.3;
   else enemy.rouseLevel = Math.max(0, enemy.rouseLevel - dt * 0.1);

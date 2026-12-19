@@ -4,9 +4,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { scene, timeUniform } from '../../../core/engine';
 import { cullable } from '../../../core/cull';
 import { rng } from '../../../core/math';
-import { WOOD_D, BONE } from './palette';
-import { groundHeight, local } from './ground-frame';
-import { propCyl } from './colliders';
+import { WOOD_DARK, BONE } from './palette';
+import { groundHeight, localToWorld } from './ground-frame';
+import { propCylinder } from './colliders';
 import { cylinderBetween, vec3 } from './cylinder-between';
 
 // ---------- Hanging cloth banners that ripple in the wind ----------
@@ -54,11 +54,11 @@ export function banner(
   baseY?: number,
 ) {
   const y = baseY ?? groundHeight(x, z);
-  const toWorld = local(x, z, rot);
-  cylinderBetween(vec3(x, y - 0.3, z), vec3(x, y + poleH + 0.3, z), 0.08, WOOD_D, 6, 0.06);
+  const toWorld = localToWorld(x, z, rot);
+  cylinderBetween(vec3(x, y - 0.3, z), vec3(x, y + poleH + 0.3, z), 0.08, WOOD_DARK, 6, 0.06);
   const [bx0, bz0] = toWorld(-0.15, 0.08),
     [bx1, bz1] = toWorld(width + 0.25, 0.08);
-  cylinderBetween(vec3(bx0, y + poleH, bz0), vec3(bx1, y + poleH, bz1), 0.045, WOOD_D, 5);
+  cylinderBetween(vec3(bx0, y + poleH, bz0), vec3(bx1, y + poleH, bz1), 0.045, WOOD_DARK, 5);
   const cloth = new THREE.PlaneGeometry(width, height, 6, 9).translate(width / 2, -height / 2, 0);
   const positions = cloth.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < positions.count; i++) {
@@ -113,5 +113,5 @@ export function banner(
   mesh.castShadow = true;
   scene.add(mesh);
   cullable(mesh, 120);
-  propCyl(x, y + poleH / 2, z, poleH / 2, 0.12);
+  propCylinder(x, y + poleH / 2, z, poleH / 2, 0.12);
 }

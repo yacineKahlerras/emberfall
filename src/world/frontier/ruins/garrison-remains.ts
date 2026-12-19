@@ -1,6 +1,6 @@
 // What the dead garrison left: braziers of ghostly green fire, scattered bones, a shield and sword, a ghost-light.
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { range, rng } from '../../../core/math';
 import { reserve } from '../../nature';
 import { WOOD_D, BONE, groundHeight, brazier, greenFlame } from '../props';
@@ -86,5 +86,5 @@ export function dropShieldAndSword(site: RuinsSite) {
 export function placeGhostLight(site: RuinsSite) {
   const { innerRadius, floorY, doorAngle, ringPoint } = site;
   const [lightX, lightZ] = ringPoint(doorAngle, innerRadius - 0.5);
-  batch.box(0.12, 0.12, 0.12, hdr(0x7affb0, 1.6), lightX, floorY + 2.6, lightZ, 0, true);
+  batch.box(0.12, 0.12, 0.12, hdrColor(0x7affb0, 1.6), lightX, floorY + 2.6, lightZ, 0, true);
 }

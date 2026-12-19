@@ -20,11 +20,11 @@ export function applyActionAndFlinch(humanoid: Humanoid, frame: AnimFrame) {
     if (state.hurtDir === undefined) {
       target = {
         ...target,
-        tp: target.tp - 0.45 * hurt,
-        ty: target.ty + 0.25 * hurt,
+        torsoPitch: target.torsoPitch - 0.45 * hurt,
+        torsoYaw: target.torsoYaw + 0.25 * hurt,
         crouch: target.crouch + 0.06 * hurt,
-        lz: target.lz + 0.4 * hurt,
-        sz: target.sz - 0.4 * hurt,
+        leftShoulderZ: target.leftShoulderZ + 0.4 * hurt,
+        rightShoulderZ: target.rightShoulderZ - 0.4 * hurt,
       };
       frame.nod -= 0.3 * hurt;
     } else {
@@ -34,14 +34,14 @@ export function applyActionAndFlinch(humanoid: Humanoid, frame: AnimFrame) {
         fromSide = Math.sin(state.hurtDir);
       target = {
         ...target,
-        tp: target.tp - (fromFront > 0 ? 0.5 : 0.32) * fromFront * hurt,
-        ty: target.ty + 0.4 * fromSide * hurt,
-        tr: target.tr + 0.28 * fromSide * hurt,
+        torsoPitch: target.torsoPitch - (fromFront > 0 ? 0.5 : 0.32) * fromFront * hurt,
+        torsoYaw: target.torsoYaw + 0.4 * fromSide * hurt,
+        torsoRoll: target.torsoRoll + 0.28 * fromSide * hurt,
         crouch: target.crouch + 0.08 * hurt,
-        lz: target.lz + 0.45 * hurt,
-        sz: target.sz - 0.45 * hurt,
-        lx: target.lx + 0.25 * hurt,
-        sx: target.sx + 0.2 * hurt,
+        leftShoulderZ: target.leftShoulderZ + 0.45 * hurt,
+        rightShoulderZ: target.rightShoulderZ - 0.45 * hurt,
+        leftShoulderX: target.leftShoulderX + 0.25 * hurt,
+        rightShoulderX: target.rightShoulderX + 0.2 * hurt,
       };
       frame.nod -= 0.3 * fromFront * hurt;
       humanoid.fidgetHeadOffsets[2] += 0.25 * fromSide * hurt;

@@ -3,7 +3,7 @@ import { game } from '../../game/state';
 import { horse } from './instance';
 
 export function horseSave() {
-  return horse ? { x: horse.pos.x, z: horse.pos.z, yaw: horse.yaw } : undefined;
+  return horse ? { x: horse.position.x, z: horse.position.z, yaw: horse.yaw } : undefined;
 }
 export function horseLoad(saved: { x: number; z: number; yaw: number }) {
   const activeHorse = horse;

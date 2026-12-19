@@ -1,6 +1,6 @@
 // The ring of nine standing stones: leaning monoliths with lichen, moss and runes, and one fallen stone.
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { range, rng, pick } from '../../../core/math';
 import { reserve } from '../../nature';
@@ -10,7 +10,7 @@ import { monolithGeometry } from './monolith';
 import { runeGlyph } from './runes';
 import { CIRCLE_X, CIRCLE_Z, CIRCLE_RADIUS } from './site';
 
-const pickRuneColor = () => hdr(rng() < 0.6 ? CYAN : VIOLET, range(1.1, 1.5));
+const pickRuneColor = () => hdrColor(rng() < 0.6 ? CYAN : VIOLET, range(1.1, 1.5));
 
 export function raiseStoneRing() {
   for (let i = 0; i < 9; i++) {

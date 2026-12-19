@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { staticBox, staticCylinder, camIgnore } from '../../core/physics';
+import { staticBox, staticCylinder, cameraIgnoredColliders } from '../../core/physics';
 import { range, rng } from '../../core/math';
 import { FOREST_E, FOREST_W, FOREST_S, PINES_W, heightAt } from '../layout';
 import { reserve, isFree } from './spots';
@@ -27,7 +27,7 @@ export function growUndergrowth(materials: NatureMaterials) {
     list.push(matrix.clone());
     return yaw;
   };
-  const makeSolid = (collider: { handle: number }) => camIgnore.add(collider.handle);
+  const makeSolid = (collider: { handle: number }) => cameraIgnoredColliders.add(collider.handle);
   for (const forest of [FOREST_W, FOREST_E, FOREST_S, PINES_W]) {
     for (let i = 0; i < (forest === FOREST_W || forest === FOREST_E ? 700 : 420); i++) {
       const angle = rng() * Math.PI * 2,

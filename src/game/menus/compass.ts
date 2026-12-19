@@ -76,7 +76,7 @@ const captionWidth = (text: string) => text.length * 5.6 + 6;
 
 export function updateCompass() {
   const origin = navOrigin();
-  const yaw = game.camYaw;
+  const yaw = game.cameraYaw;
   for (const tick of ticks) placeOnStrip(tick.el, tick.bearing, yaw);
   let pinCount = 0;
   // captions: the quest's and the contract's always, plus the one other marker closest to the middle
@@ -116,9 +116,9 @@ export function updateCompass() {
   }
   const purse = pursePos();
   if (purse) show(purse.x, purse.z, 'purse', 'Your purse', 1500);
-  if (horse && !ride.on) {
-    const distance = Math.hypot(horse.pos.x - origin.x, horse.pos.z - origin.z);
-    if (distance > 12 && distance < 220) show(horse.pos.x, horse.pos.z, 'horse', HORSE_NAME);
+  if (horse && !ride.isRiding) {
+    const distance = Math.hypot(horse.position.x - origin.x, horse.position.z - origin.z);
+    if (distance > 12 && distance < 220) show(horse.position.x, horse.position.z, 'horse', HORSE_NAME);
   }
   for (let i = pinCount; i < pinPool.length; i++) pinPool[i].el.style.display = 'none';
   // the pinned targets get their captions first; then the single marker nearest the middle,

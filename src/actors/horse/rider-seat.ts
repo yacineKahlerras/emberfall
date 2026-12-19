@@ -27,7 +27,7 @@ export function placeRider(dt: number) {
   riderHeight = lerp(riderHeight, seatPos.y, damp(28, dt));
   riderHeight = clamp(riderHeight, seatPos.y - 0.04, seatPos.y + 0.04);
   ride.torsoBounce = clamp(-seatVerticalSpeed * 0.035, -0.1, 0.1);
-  seatPos.y = riderHeight + ride.gallop * 0.05; // up off the seat at the gallop
+  seatPos.y = riderHeight + ride.gallopBlend * 0.05; // up off the seat at the gallop
   root.rotation.order = 'YXZ';
   if (mountState.transition) {
     mountState.transition.elapsed += dt;
@@ -41,11 +41,11 @@ export function placeRider(dt: number) {
         mountState.transition.startYaw + angleDelta(mountState.transition.startYaw, activeHorse.yaw) * eased,
         0,
       );
-      ride.k = smoothstep(0.25, 0.9, progress);
+      ride.seatedBlend = smoothstep(0.25, 0.9, progress);
     } else {
       root.position.lerpVectors(mountState.transition.from, player.position, eased);
       root.position.y += Math.sin(Math.PI * progress) * 0.25;
-      ride.k = 1 - smoothstep(0.05, 0.75, progress);
+      ride.seatedBlend = 1 - smoothstep(0.05, 0.75, progress);
     }
     if (progress >= 1) {
       if (mountState.transition.kind === 'on' && !hasShownRidingTip) {
@@ -54,15 +54,15 @@ export function placeRider(dt: number) {
       }
       if (mountState.transition.kind === 'off') {
         root.rotation.set(0, player.yaw, 0);
-        ride.k = 0;
+        ride.seatedBlend = 0;
       }
       mountState.transition = null;
     }
     if (mountState.transition?.kind !== 'on') return;
   }
-  if (!ride.on) return;
+  if (!ride.isRiding) return;
   if (!mountState.transition) {
-    ride.k = 1;
+    ride.seatedBlend = 1;
     root.position.copy(seatPos);
     root.rotation.set(activeHorse.body.rotation.x * 0.45, activeHorse.yaw, activeHorse.body.rotation.z * 0.7);
   }

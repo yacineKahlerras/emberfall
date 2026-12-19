@@ -12,5 +12,5 @@ export const FROST = [new THREE.Color(0.6, 1.3, 2.5), new THREE.Color(0.4, 0.8, 
 export const VENOM = [new THREE.Color(0.8, 2, 0.3), new THREE.Color(0.4, 1.3, 0.15), new THREE.Color(1.3, 2.5, 0.5)];
 export const ARCANE = [new THREE.Color(1.6, 0.6, 2.5), new THREE.Color(1, 0.3, 2), new THREE.Color(2.2, 1.3, 3)];
 
-export const GLINT = new THREE.Color(3.2, 2.6, 1.6);
-export const GLINT_RED = new THREE.Color(4, 0.5, 0.25);
+export const GLINT_PARRY_COLOR = new THREE.Color(3.2, 2.6, 1.6);
+export const GLINT_DANGER_COLOR = new THREE.Color(4, 0.5, 0.25);

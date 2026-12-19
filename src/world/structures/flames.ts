@@ -2,7 +2,7 @@
 // that ember particles rise from.
 import * as THREE from 'three';
 import { cullable } from '../../core/cull';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { scene } from '../../core/engine';
 import { rng } from '../../core/math';
 
@@ -11,15 +11,15 @@ type Flame = { light: THREE.PointLight | null; mesh: THREE.Object3D; baseIntensi
 const flames: Flame[] = [];
 export const fireSpots: THREE.Vector3[] = []; // for ember particles
 
-export function flame(x: number, y: number, z: number, withLight: boolean, size = 1) {
+export function addFlame(x: number, y: number, z: number, withLight: boolean, size = 1) {
   const group = new THREE.Group();
   const outer = new THREE.Mesh(
     new THREE.ConeGeometry(0.16 * size, 0.5 * size, 6),
-    new THREE.MeshBasicMaterial({ color: hdr(0xff7a1a, 4), toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: hdrColor(0xff7a1a, 4), toneMapped: false }),
   );
   const inner = new THREE.Mesh(
     new THREE.ConeGeometry(0.08 * size, 0.3 * size, 6),
-    new THREE.MeshBasicMaterial({ color: hdr(0xffe08a, 6), toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: hdrColor(0xffe08a, 6), toneMapped: false }),
   );
   outer.position.y = 0.25 * size;
   inner.position.y = 0.17 * size;
@@ -50,5 +50,5 @@ export function updateFlames(time: number) {
 export function torch(x: number, y: number, z: number, light: boolean) {
   batch.cyl(0.06, 0.08, 0.9, 5, 0x4a3426, x, y - 0.45, z);
   batch.cyl(0.14, 0.1, 0.15, 6, 0x2a2a2a, x, y, z);
-  flame(x, y + 0.05, z, light);
+  addFlame(x, y + 0.05, z, light);
 }

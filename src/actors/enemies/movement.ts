@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import { range } from '../../core/math';
-import { charController } from '../../core/physics';
+import { characterController } from '../../core/physics';
 import { waterDepthAt } from '../../core/surface';
 import { ARCANE, FROST, fx } from '../../game/fx';
 import { game } from '../../game/state';
@@ -31,10 +31,10 @@ export function moveBody(enemy: Enemy, dt: number, velocity: THREE.Vector3) {
     y: enemy.verticalSpeed * dt,
     z: (velocity.z + enemy.knockback.z) * dt,
   };
-  charController.computeColliderMovement(enemy.collider, desired);
-  const movement = charController.computedMovement();
+  characterController.computeColliderMovement(enemy.collider, desired);
+  const movement = characterController.computedMovement();
   const wasGrounded = enemy.isGrounded;
-  enemy.isGrounded = charController.computedGrounded();
+  enemy.isGrounded = characterController.computedGrounded();
   if (enemy.isGrounded && enemy.verticalSpeed < 0) {
     if (!wasGrounded && enemy.slimeParts) enemy.slimeParts.mesh.scale.set(1.3, 0.55, 1.3); // squash on landing
     enemy.verticalSpeed = -1;

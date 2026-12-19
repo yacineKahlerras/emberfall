@@ -8,7 +8,7 @@ import { updateReactive } from '../world/reactive';
 import { updateFishing } from '../game/fishing';
 import { updateProjectiles } from '../game/projectiles';
 import { updateInteractables } from '../game/interact';
-import { updateOrbs } from '../game/combat';
+import { updatePickups } from '../game/combat';
 import { updateStory } from '../game/story';
 import { game } from '../game/state';
 
@@ -25,7 +25,7 @@ export function updateActors(dt: number, isFightFrozen: boolean) {
   updateCritters(dt);
   updateDog(dt);
   updateHorse(dt);
-  updateOrbs(dt);
+  updatePickups(dt);
   updateReactive(dt);
   updateProjectiles(enemyDt);
   updateSpikes(enemyDt);

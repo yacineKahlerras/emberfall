@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { skyU, envSky, bakeEnvironment, SKY_SUN_DIR, MOON_DIR, sunSprites, moonSprites } from '../../core/engine';
 import { directionFromAngles, skyLightBake } from './clock';
 import { currentLighting } from './time-of-day';
-import { atmosWeather } from './weather-input';
+import { atmosphereWeatherInput } from './weather-input';
 import { STORM_LOOK, LIGHTNING_COLOR, RAIN_LOOK, RAIN_SKY_LUMINANCE, overcastOf } from './weather-looks';
 import { HAUNTED_MOOD, SUN_DISC_COLOR, SUN_DISC_RED, SUN_CORONA_COLOR, SUN_CORONA_RED } from './palettes';
 import { luminance } from './color-utils';
@@ -20,7 +20,7 @@ let cloudClock = 0;
 /** Sky dome and sun / moon positions (also when indoors: cheap, and the sky is ready on the way out). */
 export function updateSkyDome(frame: FrameLight, dt: number) {
   const { sunElevation, sunAzimuth, night, haunt, storm, flash, cloudCover, brightness, overcast } = frame;
-  const weatherInput = atmosWeather;
+  const weatherInput = atmosphereWeatherInput;
   directionFromAngles(SKY_SUN_DIR, sunElevation, sunAzimuth);
   const moonElevation = THREE.MathUtils.clamp(14 - sunElevation * 0.8, 14, 58);
   directionFromAngles(MOON_DIR, moonElevation, sunAzimuth + 180 + 25);

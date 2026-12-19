@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Batcher, hdr } from '../../core/batch';
+import { Batcher, hdrColor } from '../../core/batch';
 import { mulberry32 } from '../../core/math';
 
 /** Shared pieces for the Barrow of Hollow Rest: its own seeded random stream, materials and props. */
@@ -22,7 +22,7 @@ export const WOOD = 0x4a3524,
   RUST = 0x4a3326;
 export const LINEN = [0xb5a88a, 0xa69a7d, 0xc0b498];
 export const WAX = 0xe8dcc0;
-export const FLAME = hdr(0xffb04a, 4.5);
+export const FLAME = hdrColor(0xffb04a, 4.5);
 
 /**
  * Crypt masonry: like the overworld stone (world-space courses, mortar, per-stone tint) but with
@@ -402,11 +402,11 @@ export function brazier(batch: Batcher, x: number, z: number, height = 1.05) {
   }
   batch.add(new THREE.CylinderGeometry(0.42, 0.22, 0.28, 10, 1, true), IRON, { x, y: height + 0.1, z });
   batch.add(new THREE.TorusGeometry(0.42, 0.03, 4, 12), RUST, { x, y: height + 0.24, z }, [Math.PI / 2, 0, 0]);
-  batch.cyl(0.36, 0.36, 0.06, 10, hdr(0xff5a1a, 2.2), x, height + 0.16, z, true);
+  batch.cyl(0.36, 0.36, 0.06, 10, hdrColor(0xff5a1a, 2.2), x, height + 0.16, z, true);
   for (let i = 0; i < 6; i++)
     batch.add(
       new THREE.DodecahedronGeometry(0.07, 0),
-      hdr(0xff7a2a, randomRange(1.2, 2.6)),
+      hdrColor(0xff7a2a, randomRange(1.2, 2.6)),
       { x: x + randomRange(-0.22, 0.22), y: height + 0.2, z: z + randomRange(-0.22, 0.22) },
       [random(), random(), 0],
       undefined,

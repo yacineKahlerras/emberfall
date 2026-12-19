@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { batch } from '../../core/batch';
 import { lampPost, stall } from '../structures';
 import { CITY } from '../layout';
-import { bench, planterTree, bunting } from './street-props';
+import { buildBench, planterTree, bunting } from './street-props';
 import { TIMBER } from './palette';
 
 export function buildPlazaDressing() {
@@ -23,7 +23,7 @@ export function buildPlazaDressing() {
   // benches facing the fountain, trees in planters
   for (let i = 0; i < 4; i++) {
     const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    bench(
+    buildBench(
       cx + Math.cos(angle) * 9.5,
       cz + Math.sin(angle) * 9.5,
       Math.atan2(Math.cos(angle), Math.sin(angle)) + Math.PI,

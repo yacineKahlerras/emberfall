@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import { cullable } from '../../core/cull';
 import { scene } from '../../core/engine';
-import { dropGold, dropOrb } from '../../game/combat';
+import { dropGold, dropPickup } from '../../game/combat';
 import { fx, glowSprite } from '../../game/fx';
 import { interactables, type Interactable } from '../../game/interact';
 import { game } from '../../game/state';
@@ -60,6 +60,6 @@ export const giveCoins =
   (n: number, potions = 0, heals = 0) =>
   (at: THREE.Vector3) => {
     dropGold(at, n);
-    for (let i = 0; i < potions; i++) dropOrb(at, 'potion');
-    for (let i = 0; i < heals; i++) dropOrb(at);
+    for (let i = 0; i < potions; i++) dropPickup(at, 'potion');
+    for (let i = 0; i < heals; i++) dropPickup(at);
   };

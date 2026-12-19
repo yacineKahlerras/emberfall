@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { camera } from './renderer';
-import { SUN_DIR } from './lights';
+import { KEY_LIGHT_DIR } from './lights';
 
 /**
  * Sun shafts: screen-space light scattering (GPU Gems 3, ch. 13). Bright pixels are smeared radially
@@ -79,8 +79,8 @@ export class SunShaftPass extends Pass {
     readBuffer: THREE.WebGLRenderTarget,
   ) {
     // where is the sun on screen, and how much is it in view?
-    this.sunOnScreen.copy(camera.position).addScaledVector(SUN_DIR, 1000).project(camera);
-    const facing = this.cameraForward.set(0, 0, -1).applyQuaternion(camera.quaternion).dot(SUN_DIR);
+    this.sunOnScreen.copy(camera.position).addScaledVector(KEY_LIGHT_DIR, 1000).project(camera);
+    const facing = this.cameraForward.set(0, 0, -1).applyQuaternion(camera.quaternion).dot(KEY_LIGHT_DIR);
     const sunScreenX = this.sunOnScreen.x * 0.5 + 0.5,
       sunScreenY = this.sunOnScreen.y * 0.5 + 0.5;
     const offScreen = Math.max(0, Math.abs(this.sunOnScreen.x) - 1, Math.abs(this.sunOnScreen.y) - 1);

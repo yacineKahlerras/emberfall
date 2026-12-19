@@ -17,4 +17,4 @@ export interface Secret {
 }
 export const secrets: Secret[] = [];
 
-export const secretsFound = () => secrets.filter((s) => s.found).length;
+export const countSecretsFound = () => secrets.filter((s) => s.found).length;

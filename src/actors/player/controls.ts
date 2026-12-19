@@ -8,15 +8,15 @@ import type { PlayerFrame } from './types';
 import type { Player } from './player';
 
 export function readControls(player: Player): PlayerFrame {
-  const camYaw = game.camYaw;
+  const camYaw = game.cameraYaw;
   const cameraForward = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw));
   const cameraRight = new THREE.Vector3(-Math.cos(camYaw), 0, Math.sin(camYaw));
-  const canAct = game.mode === 'play' && player.alive && !player.held;
-  const isRiding = ride.on;
+  const canAct = game.mode === 'play' && player.alive && !player.isHandsBusy;
+  const isRiding = ride.isRiding;
   const canActOnFoot = canAct && !isRiding; // on horseback: no rolls, blocks, flask, abilities or combos
   updateSwimState(player, isRiding);
   // swimming or hauling up a ledge: no rolls, blocks, flask, abilities or combos either
-  const canFight = canActOnFoot && !player.swimming && !player.mantleState;
+  const canFight = canActOnFoot && !player.isSwimming && !player.mantleState;
   const wishDirection = new THREE.Vector3();
   let moveAmount = 0;
   if (canAct) {

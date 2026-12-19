@@ -5,7 +5,7 @@ import { horse, ride, HORSE_NAME } from '../../actors/horse';
 import { inCrypt, ZONE_NAMES, FOREST_W, FOREST_E, FOREST_S, PINES_W, MARSH } from '../../world/layout';
 import { mausoleumDoor } from '../../world/fen/graveyard';
 import { shrines } from '../interact';
-import { revealed } from '../fog';
+import { isRevealed } from '../fog';
 import { mapPins, mapHint } from './map-dom';
 import { toMap } from './map-terrain';
 import { justDragged } from './map-view';
@@ -34,7 +34,7 @@ export function drawMapPins() {
   };
   // a place with a boss lair on it lifts its name above the lair's marker
   // towns are common knowledge; everything else must be found first
-  const isKnown = (x: number, z: number, slack = 2) => revealed(x, z, slack);
+  const isKnown = (x: number, z: number, slack = 2) => isRevealed(x, z, slack);
   for (const place of places) {
     if (place.kind !== 'town' && !isKnown(place.x, place.z)) continue;
     const isCrowded = lairs.some((lair) => lair.alive() && Math.hypot(lair.pos.x - place.x, lair.pos.z - place.z) < 26);
@@ -74,7 +74,8 @@ export function drawMapPins() {
     }
   }
   if (questTarget.pos) add(questTarget.pos.x, questTarget.pos.z, 'quest', '<i></i>');
-  if (horse && !ride.on) add(horse.pos.x, horse.pos.z, 'horse', '<i></i>', `${HORSE_NAME} (G to whistle)`);
+  if (horse && !ride.isRiding)
+    add(horse.position.x, horse.position.z, 'horse', '<i></i>', `${HORSE_NAME} (G to whistle)`);
   const player = game.player;
   // underground in the barrow: show the player at its door
   const isUnderground = inCrypt(player.position.x, player.position.z);
@@ -85,6 +86,6 @@ export function drawMapPins() {
     '<b class="cone"></b><em class="ring"></em><i><svg viewBox="0 0 24 24"><path d="M12 2 L20 21 L12 16.5 L4 21 Z"/></svg></i>',
   );
   (playerPin.querySelector('i') as HTMLElement).style.transform = `rotate(${Math.PI - player.yaw}rad)`;
-  (playerPin.querySelector('.cone') as HTMLElement).style.transform = `rotate(${Math.PI - game.camYaw}rad)`;
+  (playerPin.querySelector('.cone') as HTMLElement).style.transform = `rotate(${Math.PI - game.cameraYaw}rad)`;
   declutterMap();
 }

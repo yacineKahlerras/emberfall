@@ -1,6 +1,6 @@
 // The castle's building toolkit: its palette, arch geometry, a curtain wall segment and a round tower.
 import * as THREE from 'three';
-import { batch, hdr, stoneBatch } from '../../core/batch';
+import { batch, hdrColor, stoneBatch } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { range, rng, pick } from '../../core/math';
 import { CASTLE } from '../layout';
@@ -21,7 +21,7 @@ export const TRIM = 0x878178,
   RED = 0x8e1f2b,
   GOLD = 0xd4af37,
   IVY = 0x3d6b2e;
-export const WINDOW_GLOW = hdr(0xffa040, 2.0);
+export const WINDOW_GLOW = hdrColor(0xffa040, 2.0);
 
 /** Arch: a block with a half-round opening, extruded along its depth (local Z). */
 export function archGeometry(span: number, rise: number, width: number, depth: number) {

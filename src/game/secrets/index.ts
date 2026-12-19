@@ -4,7 +4,7 @@
  * cairn with its top stone knocked off wants finishing. Every find is a little
  * chime and a sparkle, and every ten make the knight a bit hardier.
  */
-export { SECRET_COUNT, secrets, secretsFound } from './registry';
+export { SECRET_COUNT, secrets, countSecretsFound as secretsFound } from './registry';
 export { buildSecrets } from './build';
 export { restoreSecrets } from './reveal';
 export { updateSecrets } from './update';

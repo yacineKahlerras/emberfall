@@ -5,13 +5,13 @@ import { pick } from '../../../core/math';
 import { type Talk } from '../../../actors/npcs';
 import { rewards } from '../../interact';
 import { upgradeFlask, addGold } from '../../progress';
-import { dropOrb } from '../../combat';
+import { dropPickup } from '../../combat';
 import { frontierSpots } from '../../../world/frontier';
 import { quest, advanceQuest } from '../quest';
 
 /** Drop a potion orb a little in front (+z) of `position`. */
 const dropPotionOrbBeside = (position: THREE.Vector3) =>
-  dropOrb(position.clone().add(new THREE.Vector3(0, 0, 1.5)), 'potion');
+  dropPickup(position.clone().add(new THREE.Vector3(0, 0, 1.5)), 'potion');
 
 export const reeveTalk = (): Talk => {
   if (quest.stage < 9)

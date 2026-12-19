@@ -24,7 +24,7 @@ export class Npc {
   waypointIndex = 0;
   waitTime = 0;
   speed = 0;
-  talking = false;
+  isTalking = false;
   marker: THREE.Mesh;
   markerKind: 'none' | 'new' | 'turnin' = 'none';
   // --- life ---
@@ -47,7 +47,7 @@ export class Npc {
   // --- daily routine (town folk only; quest givers and shopkeepers have none) ---
   routine: Routine | null = null;
   /** indoors and out of sight (not talkable) */
-  away = false;
+  isAway = false;
   /** carries a lantern after dark even without a routine (merchants open late, guards) */
   lanternAtNight = false;
   lantern: Lantern | null = null;
@@ -186,7 +186,7 @@ export class Npc {
 
   // ---------- daily routine ----------
   setHidden(hidden: boolean) {
-    this.away = hidden;
+    this.isAway = hidden;
     if (hidden) {
       this.model.root.removeFromParent();
       this.marker.removeFromParent();

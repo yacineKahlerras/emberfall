@@ -9,9 +9,9 @@ import {
   heightAt,
   roadDistance,
   edgeRadius,
-  distCity,
-  distCastle,
-  distLake,
+  distanceToCity,
+  distanceToCastle,
+  distanceToLake,
 } from '../../world/layout';
 import { isFree } from '../../world/nature';
 
@@ -21,9 +21,9 @@ export function isGoodSecretSpot(x: number, z: number) {
   if (Math.hypot(x, z) > edgeRadius(x, z) - 42) return false;
   if (
     roadDistance(x, z) < 5 ||
-    distCity(x, z) < CITY.r + 8 ||
-    distCastle(x, z) < CASTLE.half + 8 ||
-    distLake(x, z) < LAKE.r + 5
+    distanceToCity(x, z) < CITY.r + 8 ||
+    distanceToCastle(x, z) < CASTLE.half + 8 ||
+    distanceToLake(x, z) < LAKE.r + 5
   )
     return false;
   if (Math.hypot(x - CAMP.x, z - CAMP.z) < 16) return false;

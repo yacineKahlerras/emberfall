@@ -11,7 +11,8 @@ export function moveDog(dog: Dog, dt: number, intent: DogIntent, player: Player,
   let wantSpeed = intent.wantSpeed;
   const { goal, lookTarget } = intent;
   // jump along with the player
-  if (dog.isGrounded && player.vy > 6 && !player.grounded && dist < 7 && dog.state !== 'fight') dog.verticalSpeed = 5.5;
+  if (dog.isGrounded && player.verticalVelocity > 6 && !player.isGrounded && dist < 7 && dog.state !== 'fight')
+    dog.verticalSpeed = 5.5;
 
   // --- locomotion ---
   let direction = new THREE.Vector3();

@@ -1,11 +1,11 @@
 // Small town furniture: benches, trees in planters, festive bunting and the wooden archways over the roads.
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { pick } from '../../core/math';
 import { TIMBER, STONE, FLOWERS } from './palette';
 
-export function bench(x: number, z: number, rotY: number) {
+export function buildBench(x: number, z: number, rotY: number) {
   batch.box(1.8, 0.12, 0.5, 0x7a5636, x, 0.5, z, rotY);
   batch.box(1.8, 0.4, 0.1, 0x7a5636, x - Math.sin(rotY) * 0.22, 0.75, z - Math.cos(rotY) * 0.22, rotY);
   for (const sx of [-0.75, 0.75])
@@ -74,7 +74,7 @@ export function roadArchway(x: number, z: number, rotY: number, banner: number) 
       pz = z - sin * sx;
     batch.solidBox(0.5, 4.6, 0.5, TIMBER, px, 2.3, pz, rotY);
     batch.box(0.8, 0.5, 0.8, STONE, px, 0.25, pz, rotY);
-    batch.box(0.22, 0.3, 0.22, hdr(0xffc46b, 3), px + sin * 0.4, 3.4, pz + cos * 0.4, rotY, true);
+    batch.box(0.22, 0.3, 0.22, hdrColor(0xffc46b, 3), px + sin * 0.4, 3.4, pz + cos * 0.4, rotY, true);
   }
   batch.box(7.6, 0.4, 0.5, TIMBER, x, 4.7, z, rotY);
   batch.roof(8.2, 1.4, 0.9, 0x8f3c2a, x, 4.9, z, rotY);

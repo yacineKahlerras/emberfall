@@ -19,18 +19,18 @@ export const SKY_SUN_DIR = new THREE.Vector3().setFromSphericalCoords(
 );
 /** Where the moon is (the moon disc, and the key light at night). */
 export const MOON_DIR = new THREE.Vector3(0, 1, 0);
-export const skyU = sky.material.uniforms;
-skyU.turbidity.value = 7;
-skyU.rayleigh.value = 2.2;
-skyU.mieCoefficient.value = 0.0035;
-skyU.mieDirectionalG.value = 0.8;
-skyU.sunPosition.value.copy(SKY_SUN_DIR);
-if (skyU.cloudCoverage) {
-  skyU.cloudCoverage.value = 0.45;
-  skyU.cloudDensity.value = 0.5;
+export const skyUniforms = sky.material.uniforms;
+skyUniforms.turbidity.value = 7;
+skyUniforms.rayleigh.value = 2.2;
+skyUniforms.mieCoefficient.value = 0.0035;
+skyUniforms.mieDirectionalG.value = 0.8;
+skyUniforms.sunPosition.value.copy(SKY_SUN_DIR);
+if (skyUniforms.cloudCoverage) {
+  skyUniforms.cloudCoverage.value = 0.45;
+  skyUniforms.cloudDensity.value = 0.5;
 }
 // The built-in sun disc is thousands of times brighter than anything else and
 // makes bloom flood the screen. Hide it and draw a controlled sun instead.
-if (skyU.showSunDisc) skyU.showSunDisc.value = 0;
+if (skyUniforms.showSunDisc) skyUniforms.showSunDisc.value = 0;
 tameSky(sky, 0.62, 0.8, true);
 scene.add(sky);

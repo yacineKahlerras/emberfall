@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { staticCylinder, camIgnore } from '../../core/physics';
+import { staticCylinder, cameraIgnoredColliders } from '../../core/physics';
 import { fbm, range, rng } from '../../core/math';
-import { CASTLE, FOREST_E, FOREST_W, FOREST_S, PINES_W, POIS, distCastle, heightAt } from '../layout';
+import { CASTLE, FOREST_E, FOREST_W, FOREST_S, PINES_W, POIS, distanceToCastle, heightAt } from '../layout';
 import { reserve, isFree, canopySpots, treeSpots } from './spots';
 import { isOpenGround } from './open-ground';
 import { colorize } from './shaping';
@@ -50,7 +50,7 @@ export function plantTrees(materials: NatureMaterials) {
     );
     const trunkRadius =
       (kind === 'birch' ? 0.22 : kind === 'ancient' ? 0.85 : kind === 'apple' || kind === 'pear' ? 0.26 : 0.34) * scale;
-    camIgnore.add(staticCylinder(x, y + 1.5, z, 1.5, trunkRadius).handle);
+    cameraIgnoredColliders.add(staticCylinder(x, y + 1.5, z, 1.5, trunkRadius).handle);
     reserve(x, z, (kind === 'ancient' ? 3 : 1.4) * scale);
     // windfall under fruit trees
     if (kind === 'apple' || kind === 'pear')
@@ -172,7 +172,7 @@ function plantScatteredTrees(placeTree: PlaceTree, pickBroadleaf: () => TreeKind
   for (let i = 0; i < 1100; i++) {
     const x = range(-300, 300),
       z = range(-300, 300);
-    if (!isOpenGround(x, z) || !isFree(x, z, 3) || distCastle(x, z) < CASTLE.half + 42) continue;
+    if (!isOpenGround(x, z) || !isFree(x, z, 3) || distanceToCastle(x, z) < CASTLE.half + 42) continue;
     placeTree(x, z, rng() < 0.3 ? 'pine' : rng() < 0.06 ? 'dead' : pickBroadleaf(), range(0.9, 1.4));
   }
 }

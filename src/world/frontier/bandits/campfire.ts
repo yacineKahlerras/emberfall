@@ -1,6 +1,6 @@
 // The central campfire: a stone ring and burning logs, a roasting spit, seat logs, tankards and a cooking pot.
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { range, rng, pick } from '../../../core/math';
 import { addSmokeSource } from '../../../game/smoke';
 import { reserve } from '../../nature';
@@ -43,7 +43,7 @@ function buildFirePit(y: number) {
   for (let i = 0; i < 6; i++)
     batch.add(
       new THREE.DodecahedronGeometry(0.09, 0),
-      hdr(0xff5a1a, 1.8),
+      hdrColor(0xff5a1a, 1.8),
       { x: CAMP_X + range(-0.4, 0.4), y: y + 0.08, z: CAMP_Z + range(-0.4, 0.4) },
       undefined,
       undefined,

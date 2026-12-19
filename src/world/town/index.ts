@@ -6,6 +6,6 @@
 export { buildTown } from './build-town';
 export { updateTown } from './windmill';
 export { smokeSpots, fountainSpout, fountainSplash } from './markers';
-export { house } from './house';
-export { bench, planterTree, bunting, roadArchway } from './street-props';
-export { fence, wheatField, cropRows } from './farm';
+export { buildHouse as house } from './house';
+export { buildBench as bench, planterTree, bunting, roadArchway } from './street-props';
+export { buildFence as fence, buildWheatField as wheatField, buildCropRows as cropRows } from './farm';

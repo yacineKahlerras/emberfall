@@ -1,7 +1,7 @@
 /** The nave's floor: an inlaid ring with faint glowing runes, creeping moss and puddles, heaved flags and cracks. */
 
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { fenStone, rand, randRange, randomPick } from '../common';
 import { CENTER_X, CENTER_Z, FLOOR_Y, INTERIOR } from './layout';
 import { SIGIL_GLOW, STONE_COLORS } from './palette';
@@ -27,7 +27,7 @@ function buildRuneRing() {
       z = CENTER_Z + Math.sin(angle) * 2.95;
     batch.add(
       new THREE.BoxGeometry(0.09, 0.006, 0.36),
-      hdr(SIGIL_GLOW, 0.9),
+      hdrColor(SIGIL_GLOW, 0.9),
       { x, y: FLOOR_Y + 0.014, z },
       [0, -angle, 0],
       undefined,
@@ -35,7 +35,7 @@ function buildRuneRing() {
     );
     batch.add(
       new THREE.BoxGeometry(0.22, 0.006, 0.06),
-      hdr(SIGIL_GLOW, 0.9),
+      hdrColor(SIGIL_GLOW, 0.9),
       { x, y: FLOOR_Y + 0.014, z },
       [0, -angle + (i % 2 ? 0.6 : -0.6), 0],
       undefined,

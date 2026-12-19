@@ -4,9 +4,9 @@ import { music, sfx } from '../../core/audio';
 import { rumble } from '../../core/input';
 import { range, rng } from '../../core/math';
 import { world } from '../../core/physics';
-import { dropGold, dropOrb } from '../../game/combat';
+import { dropGold, dropPickup } from '../../game/combat';
 import { FROST, VENOM, damageNumber, feel, flashLight, fx, shockwave } from '../../game/fx';
-import { BOUNTY, gainXp } from '../../game/progress';
+import { ENEMY_REWARDS, gainXp } from '../../game/progress';
 import { game, type HitInfo } from '../../game/state';
 import { leaveSeat } from './camp/activities';
 import type { Enemy } from './enemy';
@@ -100,10 +100,10 @@ function playDeathEffects(enemy: Enemy, center: THREE.Vector3) {
 /** Health orbs, experience straight away, gold and the odd flask charge on the ground. */
 function dropRewards(enemy: Enemy) {
   const kind = enemy.kind;
-  if (rng() < (kind === 'slime' ? 0.3 : 0.45)) dropOrb(enemy.position);
-  if (enemy.isBoss) for (let i = 0; i < 6; i++) dropOrb(enemy.position);
+  if (rng() < (kind === 'slime' ? 0.3 : 0.45)) dropPickup(enemy.position);
+  if (enemy.isBoss) for (let i = 0; i < 6; i++) dropPickup(enemy.position);
   // bounty: experience straight away, gold and the odd flask charge on the ground
-  const [xp, [minGold, maxGold]] = BOUNTY[kind] ?? [10, [1, 3]];
+  const [xp, [minGold, maxGold]] = ENEMY_REWARDS[kind] ?? [10, [1, 3]];
   const xpGain = Math.round(xp * (enemy.elite ? 3 : 1));
   gainXp(xpGain);
   damageNumber(enemy.position.clone().add(new THREE.Vector3(0, enemy.height + 0.9, 0)), `+${xpGain} xp`, 'xp');
@@ -112,5 +112,5 @@ function dropRewards(enemy: Enemy) {
     Math.round(range(minGold, maxGold + 0.99) * (enemy.elite ? 4 : 1)) | 0,
     enemy.isBoss ? 2.6 : enemy.elite ? 1.8 : 1,
   );
-  if (enemy.elite || enemy.isBoss || (kind !== 'spiderling' && rng() < 0.08)) dropOrb(enemy.position, 'potion');
+  if (enemy.elite || enemy.isBoss || (kind !== 'spiderling' && rng() < 0.08)) dropPickup(enemy.position, 'potion');
 }

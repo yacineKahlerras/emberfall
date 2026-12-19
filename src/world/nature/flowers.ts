@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { range, rng } from '../../core/math';
-import { CITY, distCity, heightAt, roadDistance } from '../layout';
+import { CITY, distanceToCity, heightAt, roadDistance } from '../layout';
 import { isOpenGround } from './open-ground';
 import { colorize } from './shaping';
 import { addInstancedChunks, shrinkWithDistance } from './instancing';
@@ -54,13 +54,13 @@ export function buildFlowers() {
   for (let i = 0; i < 2200; i++) {
     const clumpX = range(-140, 140),
       clumpZ = range(-140, 140);
-    if (!isOpenGround(clumpX, clumpZ) && distCity(clumpX, clumpZ) > CITY.r + 4) continue;
-    if (distCity(clumpX, clumpZ) < 18 || roadDistance(clumpX, clumpZ) < 4) continue;
+    if (!isOpenGround(clumpX, clumpZ) && distanceToCity(clumpX, clumpZ) > CITY.r + 4) continue;
+    if (distanceToCity(clumpX, clumpZ) < 18 || roadDistance(clumpX, clumpZ) < 4) continue;
     const clumpColor = colors[Math.floor(rng() * colors.length)];
     for (let flower = 0; flower < 6; flower++) {
       const x = clumpX + range(-1.6, 1.6),
         z = clumpZ + range(-1.6, 1.6);
-      if (roadDistance(x, z) < 3 || distCity(x, z) < CITY.r - 3) continue;
+      if (roadDistance(x, z) < 3 || distanceToCity(x, z) < CITY.r - 3) continue;
       const height = range(0.35, 0.6),
         y = heightAt(x, z);
       rotation.setFromEuler(new THREE.Euler(range(-0.2, 0.2), rng() * 6.28, range(-0.2, 0.2)));

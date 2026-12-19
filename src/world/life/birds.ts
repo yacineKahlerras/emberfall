@@ -73,9 +73,9 @@ export function updateBirds(dt: number, player: THREE.Vector3) {
     arePerchesFound = true;
     findPerches();
   }
-  const playerVelocity = game.player?.vel;
+  const playerVelocity = game.player?.velocity;
   const speed = playerVelocity ? Math.hypot(playerVelocity.x, playerVelocity.z) : 0;
-  const horsePos = horse?.pos;
+  const horsePos = horse?.position;
   let isDirty = false;
   for (const flock of flocks) {
     const isNear =

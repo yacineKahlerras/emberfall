@@ -1,14 +1,14 @@
 // Street furniture shared by the town and the hamlet: lamp posts and market stalls.
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { scene } from '../../core/engine';
 import { pick } from '../../core/math';
 
 // ---------- City ----------
-export function lampPost(x: number, z: number, light: boolean) {
+export function buildLampPost(x: number, z: number, light: boolean) {
   batch.solidCyl(0.08, 0.12, 3.2, 6, 0x2e2e33, x, 1.6, z);
   batch.box(0.4, 0.5, 0.4, 0x2e2e33, x, 3.25, z);
-  batch.box(0.28, 0.36, 0.28, hdr(0xffc46b, 3.5), x, 3.25, z, 0, true);
+  batch.box(0.28, 0.36, 0.28, hdrColor(0xffc46b, 3.5), x, 3.25, z, 0, true);
   batch.cone(0.35, 0.3, 4, 0x2e2e33, x, 3.65, z);
   if (light) {
     const lampLight = new THREE.PointLight(0xffb45e, 10, 14, 1.6);
@@ -17,7 +17,7 @@ export function lampPost(x: number, z: number, light: boolean) {
   }
 }
 
-export function stall(x: number, z: number, rotY: number, color: number) {
+export function buildStall(x: number, z: number, rotY: number, color: number) {
   const cos = Math.cos(rotY),
     sin = Math.sin(rotY);
   for (const [lx, lz] of [

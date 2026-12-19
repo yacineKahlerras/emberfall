@@ -14,11 +14,11 @@ export function rideSteer(
   dt: number,
   wishDir: THREE.Vector3,
   isRunning: boolean,
-  rider: { yaw: number; vel: THREE.Vector3 },
+  rider: { yaw: number; velocity: THREE.Vector3 },
 ) {
   const activeHorse = horse;
   if (!activeHorse) return 0;
-  const canControl = ride.on && !mountState.transition && game.mode === 'play' && !ride.wantsToDismount;
+  const canControl = ride.isRiding && !mountState.transition && game.mode === 'play' && !ride.wantsToDismount;
   let wantYaw = activeHorse.yaw,
     targetSpeed = 0;
   if (canControl && wishDir.lengthSq() > 0) {
@@ -36,6 +36,6 @@ export function rideSteer(
     ui.toast(`${HORSE_NAME} won't go any deeper`);
   }
   rider.yaw = activeHorse.yaw;
-  rider.vel.set(Math.sin(activeHorse.yaw) * activeHorse.speed, 0, Math.cos(activeHorse.yaw) * activeHorse.speed);
+  rider.velocity.set(Math.sin(activeHorse.yaw) * activeHorse.speed, 0, Math.cos(activeHorse.yaw) * activeHorse.speed);
   return 0;
 }

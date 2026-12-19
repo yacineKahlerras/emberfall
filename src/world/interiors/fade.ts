@@ -30,5 +30,5 @@ export function updateInteriors(dt: number, playerPosition: THREE.Vector3) {
   }
   if (inside !== indoor.on) sfx.door(inside); // in through the door, or out again
   indoor.on = inside;
-  indoor.k += ((inside ? 1 : 0) - indoor.k) * damp(4, dt);
+  indoor.blend += ((inside ? 1 : 0) - indoor.blend) * damp(4, dt);
 }

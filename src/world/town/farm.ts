@@ -7,7 +7,7 @@ import { range, rng } from '../../core/math';
 import { reserve } from '../nature';
 import { heightAt } from '../layout';
 
-export function fence(points: [number, number][], closed = true) {
+export function buildFence(points: [number, number][], closed = true) {
   const corners = closed ? [...points, points[0]] : points;
   for (let i = 0; i < corners.length - 1; i++) {
     const [ax, az] = corners[i],
@@ -33,7 +33,7 @@ export function fence(points: [number, number][], closed = true) {
 }
 
 // ---------- Fields of wheat that sway in the wind ----------
-export function wheatField(cx: number, cz: number, w: number, d: number, rot: number) {
+export function buildWheatField(cx: number, cz: number, w: number, d: number, rot: number) {
   const stalk = new THREE.ConeGeometry(0.06, 1.1, 4, 1);
   stalk.translate(0, 0.55, 0);
   const material = new THREE.MeshStandardMaterial({ color: 0xe2c060, roughness: 0.8 });
@@ -77,7 +77,7 @@ export function wheatField(cx: number, cz: number, w: number, d: number, rot: nu
   reserve(cx, cz, Math.max(w, d) * 0.6);
 }
 
-export function cropRows(cx: number, cz: number, rows: number, len: number, color: number, size: number) {
+export function buildCropRows(cx: number, cz: number, rows: number, len: number, color: number, size: number) {
   for (let row = 0; row < rows; row++) {
     const z = cz - rows / 2 + row * 1.1;
     batch.box(len, 0.2, 0.7, 0x6b4f35, cx, heightAt(cx, z) + 0.05, z);

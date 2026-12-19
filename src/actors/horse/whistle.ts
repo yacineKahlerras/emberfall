@@ -12,9 +12,9 @@ export function whistle() {
   if (!activeHorse) return;
   sfx.whistle();
   ui.toast(`You whistle for ${HORSE_NAME}`);
-  const distance = activeHorse.pos.distanceTo(player.position);
+  const distance = activeHorse.position.distanceTo(player.position);
   if (distance > 70) arriveBehind(activeHorse, 25);
-  if (activeHorse.pos.distanceTo(player.position) > 4) {
+  if (activeHorse.position.distanceTo(player.position) > 4) {
     activeHorse.state = 'come';
     activeHorse.stuckTime = 0;
     activeHorse.grazeWanted = 0;

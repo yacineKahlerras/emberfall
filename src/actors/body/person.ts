@@ -46,7 +46,7 @@ function addLegs(kit: BodyKit, look: Look, rig: Rig) {
       max: 0.5,
     });
     // boot shaft over the lower calf, folded cuff
-    kit.add(knee, shapes.cyl(0.064, 0.056, 0.22, 14), boot, 'matte', [0, -0.29, 0], [0, 0, 0], [1, 1, 1], {
+    kit.add(knee, shapes.cylinder(0.064, 0.056, 0.22, 14), boot, 'matte', [0, -0.29, 0], [0, 0, 0], [1, 1, 1], {
       to: foot,
       from: -0.36,
       until: -0.42,
@@ -122,11 +122,11 @@ function addTorso(kit: BodyKit, look: Look, rig: Rig) {
   );
   if (!armored && look.dress === undefined) {
     // front lacing
-    kit.add(rig.torso, shapes.cap(0.006, 0.14, 4), 0xe8dcc0, 'matte', [0, 0.47, 0.145], [0.15, 0, 0]);
+    kit.add(rig.torso, shapes.capsule(0.006, 0.14, 4), 0xe8dcc0, 'matte', [0, 0.47, 0.145], [0.15, 0, 0]);
     for (let i = 0; i < 3; i++)
       kit.add(
         rig.torso,
-        shapes.cap(0.005, 0.05, 4),
+        shapes.capsule(0.005, 0.05, 4),
         0xe8dcc0,
         'matte',
         [0, 0.43 + i * 0.045, 0.148],
@@ -173,7 +173,7 @@ function addTorso(kit: BodyKit, look: Look, rig: Rig) {
     // emblem: a gold sun on the tabard
     kit.add(
       rig.torso,
-      shapes.cyl(0.05, 0.05, 0.012, 16),
+      shapes.cylinder(0.05, 0.05, 0.012, 16),
       0xd4af37,
       'metal',
       [0, 0.3, 0.185],
@@ -236,7 +236,7 @@ function addBeltAndSkirt(kit: BodyKit, look: Look, rig: Rig) {
     kit.add(rig.hips, shapes.box(0.3, 0.42, 0.02), look.apron, 'cloth', [0, -0.18, 0.175], [0.05, 0, 0]);
     kit.add(
       rig.torso,
-      shapes.cap(0.008, 0.38, 4),
+      shapes.capsule(0.008, 0.38, 4),
       shadeColor(look.apron, 0.7),
       'cloth',
       [0, 0.58, 0.05],
@@ -335,7 +335,7 @@ function addArms(kit: BodyKit, look: Look, rig: Rig) {
     );
     if (armored) {
       kit.add(elbow, shapes.sphere(0.06, 10, 8), steel, 'metal', [0, 0.0, -0.03], [0, 0, 0], [1, 1, 0.9]); // couter
-      kit.add(elbow, shapes.cyl(0.058, 0.05, 0.07, 12), shadeColor(steel, 0.85), 'metal', [0, -0.29, 0]); // gauntlet cuff
+      kit.add(elbow, shapes.cylinder(0.058, 0.05, 0.07, 12), shadeColor(steel, 0.85), 'metal', [0, -0.29, 0]); // gauntlet cuff
     } else {
       kit.add(elbow, shapes.torus(0.044, 0.014), shadeColor(fore, 0.75), 'cloth', [0, -0.27, 0], [Math.PI / 2, 0, 0]);
     }
@@ -347,8 +347,8 @@ function addArms(kit: BodyKit, look: Look, rig: Rig) {
 /** A relaxed fist: palm, curled finger row with knuckles, and a thumb. */
 function buildHand(kit: BodyKit, hand: THREE.Bone, color: number) {
   kit.add(hand, shapes.sphere(0.045, 12, 10), color, 'matte', [0, -0.025, 0], [0, 0, 0], [0.75, 1.15, 1.05]);
-  kit.add(hand, shapes.cap(0.022, 0.05, 8), color, 'matte', [0, -0.06, 0.03], [0, 0, Math.PI / 2], [1, 1, 1.1]);
+  kit.add(hand, shapes.capsule(0.022, 0.05, 8), color, 'matte', [0, -0.06, 0.03], [0, 0, Math.PI / 2], [1, 1, 1.1]);
   for (let i = 0; i < 4; i++)
     kit.add(hand, shapes.sphere(0.017, 6, 5), color, 'matte', [-0.033 + i * 0.022, -0.05, 0.045]);
-  kit.add(hand, shapes.cap(0.016, 0.035, 6), color, 'matte', [0.035, -0.035, 0.03], [0.5, 0, -0.5]);
+  kit.add(hand, shapes.capsule(0.016, 0.035, 6), color, 'matte', [0.035, -0.035, 0.03], [0.5, 0, -0.5]);
 }

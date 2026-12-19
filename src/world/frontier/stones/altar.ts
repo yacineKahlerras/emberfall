@@ -1,6 +1,6 @@
 // The altar at the centre of the ring: a slab on two supports over a flagstone dais, rune carvings and offerings.
 import * as THREE from 'three';
-import { batch, hdr } from '../../../core/batch';
+import { batch, hdrColor } from '../../../core/batch';
 import { range, rng, pick } from '../../../core/math';
 import { reserve } from '../../nature';
 import { groundHeight, minY, local, propBox } from '../props';
@@ -60,7 +60,7 @@ function buildAltarSlab(altarBaseY: number, altarYaw: number, altarToWorld: Loca
 
 function carveAltarTop(altarYaw: number, altarToWorld: LocalFrame, top: number) {
   // carved ring and strokes on the top, faintly lit
-  const ringColor = hdr(CYAN, 1.25);
+  const ringColor = hdrColor(CYAN, 1.25);
   batch.add(
     new THREE.TorusGeometry(0.42, 0.022, 3, 28).rotateX(Math.PI / 2),
     ringColor,
@@ -71,7 +71,7 @@ function carveAltarTop(altarYaw: number, altarToWorld: LocalFrame, top: number) 
   );
   batch.add(
     new THREE.TorusGeometry(0.22, 0.018, 3, 20).rotateX(Math.PI / 2),
-    hdr(VIOLET, 1.3),
+    hdrColor(VIOLET, 1.3),
     { x: CIRCLE_X, y: top + 0.005, z: CIRCLE_Z },
     undefined,
     undefined,
@@ -93,7 +93,7 @@ function carveAltarTop(altarYaw: number, altarToWorld: LocalFrame, top: number) 
     const [px, pz] = altarToWorld(side * 1.0, 0);
     batch.add(
       new THREE.BoxGeometry(0.03, 0.012, 0.6),
-      hdr(VIOLET, 1.2),
+      hdrColor(VIOLET, 1.2),
       { x: px, y: top + 0.004, z: pz },
       [0, altarYaw, 0],
       undefined,
@@ -103,7 +103,7 @@ function carveAltarTop(altarYaw: number, altarToWorld: LocalFrame, top: number) 
       const [strokeX, strokeZ] = altarToWorld(side * (0.78 + i * 0.12), range(-0.25, 0.25));
       batch.add(
         new THREE.BoxGeometry(0.025, 0.012, 0.14),
-        hdr(VIOLET, 1.2),
+        hdrColor(VIOLET, 1.2),
         { x: strokeX, y: top + 0.004, z: strokeZ },
         [0, altarYaw + range(-0.8, 0.8), 0],
         undefined,
@@ -144,7 +144,7 @@ function placeOfferings(altarToWorld: LocalFrame, top: number) {
     batch.cyl(0.05, 0.055, candleHeight, 6, 0xefe6cf, px, top + candleHeight / 2, pz);
     batch.add(
       new THREE.ConeGeometry(0.025, 0.07, 4),
-      hdr(0xffc46b, 2.4),
+      hdrColor(0xffc46b, 2.4),
       { x: px, y: top + candleHeight + 0.04, z: pz },
       undefined,
       undefined,

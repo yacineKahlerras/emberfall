@@ -5,9 +5,9 @@
  * Call populateWorld() once, after the player and townsfolk exist. The order of the steps matters: placement uses
  * the seeded random generator, so reordering them would move enemies and herbs around the map.
  */
-import { buildShards } from '../../game/shards';
-import { buildCrypt } from '../crypt';
-import { buildWeather } from '../weather';
+import { buildShards } from '../shards';
+import { buildCrypt } from '../../world/crypt/index';
+import { buildWeather } from '../../world/weather/index';
 import {
   spawnWildernessCamps,
   spawnRoadPatrols,

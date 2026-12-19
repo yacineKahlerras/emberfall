@@ -5,33 +5,33 @@ import { mountedSlash, SLASH_DURATION } from './mounted-attack';
 import { ride } from './ride-state';
 
 const RIDE_POSE: Pose = {
-  sx: -0.42,
-  sy: 0.18,
-  sz: -0.24,
-  el: -1.3,
-  wr: 0.5,
-  wt: 0,
-  lx: -0.62,
-  ly: -0.3,
-  lz: 0.1,
-  lel: -1.0,
-  ty: 0.05,
-  tp: 0.1,
-  tr: 0,
-  hy: 0,
+  rightShoulderX: -0.42,
+  rightShoulderY: 0.18,
+  rightShoulderZ: -0.24,
+  rightElbow: -1.3,
+  rightWristPitch: 0.5,
+  rightWristTwist: 0,
+  leftShoulderX: -0.62,
+  leftShoulderY: -0.3,
+  leftShoulderZ: 0.1,
+  leftElbow: -1.0,
+  torsoYaw: 0.05,
+  torsoPitch: 0.1,
+  torsoRoll: 0,
+  hipYaw: 0,
   crouch: 0,
   stance: 0,
 };
 
 /** Upper-body pose for the rider this frame: reins in the left hand, sword carried, leaning into the gallop. */
 export function riderAction(): Pose {
-  const gallop = ride.gallop;
+  const gallop = ride.gallopBlend;
   const basePose: Pose = {
     ...RIDE_POSE,
-    tp: RIDE_POSE.tp + gallop * 0.32 + ride.torsoBounce,
-    lx: RIDE_POSE.lx - gallop * 0.15,
-    lel: RIDE_POSE.lel + gallop * 0.2,
-    sx: RIDE_POSE.sx - gallop * 0.12,
+    torsoPitch: RIDE_POSE.torsoPitch + gallop * 0.32 + ride.torsoBounce,
+    leftShoulderX: RIDE_POSE.leftShoulderX - gallop * 0.15,
+    leftElbow: RIDE_POSE.leftElbow + gallop * 0.2,
+    rightShoulderX: RIDE_POSE.rightShoulderX - gallop * 0.12,
   };
   if (!mountedSlash) return basePose;
   const progress = mountedSlash.elapsed / SLASH_DURATION;
@@ -41,6 +41,6 @@ export function riderAction(): Pose {
   for (const key of Object.keys(pose) as (keyof Pose)[]) pose[key] = lerp(basePose[key], cutPose[key], blend);
   pose.crouch = 0;
   pose.stance = 0;
-  pose.hy = 0;
+  pose.hipYaw = 0;
   return pose;
 }

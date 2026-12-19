@@ -121,7 +121,7 @@ export function flaskMesh(scale = 1) {
   group.add(body, neck, cork);
   return group;
 }
-export function dropOrb(pos: THREE.Vector3, kind: PickupKind = 'heal', value = 15, spread = 1) {
+export function dropPickup(pos: THREE.Vector3, kind: PickupKind = 'heal', value = 15, spread = 1) {
   const mesh =
     kind === 'heal'
       ? new THREE.Mesh(healOrbGeometry, healOrbMaterial)
@@ -155,7 +155,7 @@ export function dropGold(pos: THREE.Vector3, total: number, spread = 1) {
   for (let i = 0; i < coinCount; i++) {
     const coinValue = i === coinCount - 1 ? goldLeft : Math.max(1, Math.round(total / coinCount));
     goldLeft -= coinValue;
-    if (coinValue > 0) dropOrb(pos, 'gold', coinValue, spread);
+    if (coinValue > 0) dropPickup(pos, 'gold', coinValue, spread);
   }
 }
 let coinTally = 0,
@@ -253,7 +253,7 @@ function collectPickup(pickup: Pickup, isGold: boolean, player: PlayerRef) {
   pickup.life = 0;
 }
 
-export function updateOrbs(dt: number) {
+export function updatePickups(dt: number) {
   const player = game.player;
   updateCoinTally(dt, player);
   _chestPos.copy(player.position).y += 1;

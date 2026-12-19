@@ -13,7 +13,7 @@ export function poseHeadAndTorso(humanoid: Humanoid, frame: AnimFrame, dt: numbe
   const walkAmount = frame.walkAmount;
   // pelvis: twist with the stride, drop on the swinging side
   const hipRoll = Math.sin(humanoid.gaitPhase * Math.PI * 4) * 0.04 * walkAmount * (1 - frame.runAmount * 0.5);
-  rig.hips.rotation.set(0, pose.hy, hipRoll);
+  rig.hips.rotation.set(0, pose.hipYaw, hipRoll);
   // head: steady gaze (counter the torso twist), glances, looking at people and things
   if (state.look !== undefined) humanoid.glanceYaw = clamp(state.look, -1.25, 1.25);
   else if ((humanoid.glanceTimer -= dt) < 0) {
@@ -25,9 +25,9 @@ export function poseHeadAndTorso(humanoid: Humanoid, frame: AnimFrame, dt: numbe
   // the chest turns a little with a big look, so the head isn't doing it all
   const chestLook = humanoid.headYaw * 0.22 * (1 - frame.actionWeight) * (1 - frame.blockAmount);
   rig.torso.rotation.set(
-    pose.tp + frame.breathe + humanoid.startStopLean,
-    pose.ty - pose.hy + chestLook,
-    pose.tr - hipRoll * 0.7,
+    pose.torsoPitch + frame.breathe + humanoid.startStopLean,
+    pose.torsoYaw - pose.hipYaw + chestLook,
+    pose.torsoRoll - hipRoll * 0.7,
   );
 
   // blinking (now and then a double blink)
@@ -48,13 +48,13 @@ export function poseHeadAndTorso(humanoid: Humanoid, frame: AnimFrame, dt: numbe
   const nod = frame.nod;
   const [fidgetYaw, fidgetPitch, fidgetRoll] = humanoid.fidgetHeadOffsets;
   rig.neck.rotation.set(
-    -pose.tp * 0.45 + nod * 0.5 + humanoid.headPitch * 0.4 - style.stoop * 0.5 + fidgetPitch * 0.4,
-    (humanoid.headYaw + fidgetYaw) * 0.32 - pose.ty * 0.45 - chestLook * 0.5,
+    -pose.torsoPitch * 0.45 + nod * 0.5 + humanoid.headPitch * 0.4 - style.stoop * 0.5 + fidgetPitch * 0.4,
+    (humanoid.headYaw + fidgetYaw) * 0.32 - pose.torsoYaw * 0.45 - chestLook * 0.5,
     fidgetRoll * 0.4,
   );
   rig.head.rotation.set(
-    -pose.tp * 0.25 + nod + humanoid.headPitch * 0.6 - style.stoop * 0.3 + fidgetPitch * 0.6,
+    -pose.torsoPitch * 0.25 + nod + humanoid.headPitch * 0.6 - style.stoop * 0.3 + fidgetPitch * 0.6,
     (humanoid.headYaw + fidgetYaw) * 0.48,
-    fidgetRoll * 0.6 - pose.tr * 0.5,
+    fidgetRoll * 0.6 - pose.torsoRoll * 0.5,
   );
 }

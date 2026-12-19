@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { sun, hemi, SUN_DIR } from '../../core/engine';
-import { horizonU } from '../horizon';
+import { horizonUniforms } from '../horizon';
 import { currentLighting } from './time-of-day';
 import { GOLDEN_SUN_COLOR, GOLDEN_HEMI_COLOR, GOLDEN_FOG_COLOR } from './palettes';
 import { waterUniforms, smokeUniforms, mistUniforms, lakeSunDirUniforms } from './light-driven-materials';
@@ -50,10 +50,10 @@ export function updateWaterMistAndSmoke(fog: THREE.Fog) {
 
 /** Distant ranges: aerial perspective toward the current horizon colour. */
 export function updateDistantRanges(fog: THREE.Fog) {
-  horizonU.uHaze.value.copy(fog.color);
-  horizonU.uHazeMul.value =
+  horizonUniforms.uHaze.value.copy(fog.color);
+  horizonUniforms.uHazeMul.value =
     THREE.MathUtils.clamp(1 + (360 / Math.max(fog.far, 1) - 1) * 0.6, 1, 1.45) * currentLighting.rangesHaze;
-  horizonU.uLightDir.value.copy(SUN_DIR);
-  horizonU.uLightC.value.copy(sun.color).multiplyScalar(sun.intensity * 0.35);
-  horizonU.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.45);
+  horizonUniforms.uLightDir.value.copy(SUN_DIR);
+  horizonUniforms.uLightC.value.copy(sun.color).multiplyScalar(sun.intensity * 0.35);
+  horizonUniforms.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.45);
 }

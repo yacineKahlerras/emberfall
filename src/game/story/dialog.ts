@@ -24,7 +24,7 @@ export function openDialog(npc: Npc) {
   dialog.talk = npc.talk();
   dialog.lineIndex = 0;
   dialog.charsShown = 0;
-  npc.talking = true;
+  npc.isTalking = true;
   game.mode = 'dialog';
   const toNpc = npc.position.clone().sub(game.player.position);
   game.player.yaw = Math.atan2(toNpc.x, toNpc.z);
@@ -33,7 +33,7 @@ export function openDialog(npc: Npc) {
 
 function closeDialog() {
   const talk = dialog.talk;
-  if (dialog.npc) dialog.npc.talking = false;
+  if (dialog.npc) dialog.npc.isTalking = false;
   dialog.npc = null;
   dialog.talk = null;
   ui.dialog(null);

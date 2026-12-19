@@ -18,35 +18,40 @@ export function updateHorse(dt: number) {
   const activeHorse = horse;
   if (!activeHorse) return;
   const player = game.player;
-  if (game.mode === 'play' && player.alive && !ride.on && !mountState.transition && input.pressed('KeyG')) whistle();
-  if (ride.on && !mountState.transition && game.mode === 'play' && input.pressed('KeyE')) {
+  if (game.mode === 'play' && player.alive && !ride.isRiding && !mountState.transition && input.pressed('KeyG'))
+    whistle();
+  if (ride.isRiding && !mountState.transition && game.mode === 'play' && input.pressed('KeyE')) {
     if (activeHorse.groundSpeed > 3.5) {
       ride.wantsToDismount = true;
     } else dismount();
   }
   if (ride.wantsToDismount && activeHorse.groundSpeed < 1.2) dismount();
-  if (ride.on && !player.alive) dismount(new THREE.Vector3(Math.cos(activeHorse.yaw), 0, -Math.sin(activeHorse.yaw)));
+  if (ride.isRiding && !player.alive)
+    dismount(new THREE.Vector3(Math.cos(activeHorse.yaw), 0, -Math.sin(activeHorse.yaw)));
 
-  if (ride.on) {
-    activeHorse.pos.copy(player.position);
+  if (ride.isRiding) {
+    activeHorse.position.copy(player.position);
     activeHorse.place();
   } else roamHorse(activeHorse, dt);
 
   // measured ground speed (teleports don't count)
-  const movedDist = Math.hypot(activeHorse.pos.x - activeHorse.prevPos.x, activeHorse.pos.z - activeHorse.prevPos.z);
+  const movedDist = Math.hypot(
+    activeHorse.position.x - activeHorse.prevPos.x,
+    activeHorse.position.z - activeHorse.prevPos.z,
+  );
   if (activeHorse.treadmillSpeed === null)
     activeHorse.groundSpeed = lerp(
       activeHorse.groundSpeed,
       movedDist > 4 ? activeHorse.groundSpeed : movedDist / Math.max(dt, 1e-4),
       damp(12, dt),
     );
-  activeHorse.prevPos.copy(activeHorse.pos);
+  activeHorse.prevPos.copy(activeHorse.position);
   // blocked: don't keep galloping on the spot
   if (activeHorse.treadmillSpeed === null)
     activeHorse.speed = Math.min(activeHorse.speed, activeHorse.groundSpeed + 2.5);
 
   // far away and nobody riding: stop drawing it
-  const isFar = !ride.on && activeHorse.pos.distanceToSquared(player.position) > 160 * 160;
+  const isFar = !ride.isRiding && activeHorse.position.distanceToSquared(player.position) > 160 * 160;
   if (isFar === activeHorse.isShown) {
     activeHorse.isShown = !isFar;
     if (isFar) activeHorse.root.removeFromParent();
@@ -54,8 +59,8 @@ export function updateHorse(dt: number) {
     for (const strap of [...activeHorse.reins, ...activeHorse.stirrups.map((stirrup) => stirrup.strap)])
       strap.mesh.visible = !isFar;
   }
-  activeHorse.interactable.pos.copy(activeHorse.pos);
-  activeHorse.interactable.enabled = !ride.on && !mountState.transition && activeHorse.groundSpeed < 1.5;
+  activeHorse.interactable.pos.copy(activeHorse.position);
+  activeHorse.interactable.enabled = !ride.isRiding && !mountState.transition && activeHorse.groundSpeed < 1.5;
   if (isFar) return;
   animateHorse(activeHorse, dt);
   placeRider(dt);

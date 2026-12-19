@@ -6,7 +6,7 @@ import { sfx, music } from '../../core/audio';
 import { angleDelta } from '../../core/math';
 import { fx, damageNumber, feel, flashLight } from '../../game/fx';
 import { game } from '../../game/state';
-import { toughness } from '../../game/gearState';
+import { damageTakenMultiplier } from '../../game/gearState';
 import { ride, knockOff } from '../horse';
 import { MOVES } from './moves';
 import type { DamageOpts, DamageResult } from './types';
@@ -14,7 +14,7 @@ import type { Player } from './player';
 
 export function takeDamage(player: Player, amount: number, from: THREE.Vector3, opts: DamageOpts = {}): DamageResult {
   if (!player.alive || player.invulnerableTime > 0 || game.mode !== 'play') return null;
-  amount = Math.max(1, Math.round(amount * toughness())); // Ember-forged Pauldrons
+  amount = Math.max(1, Math.round(amount * damageTakenMultiplier())); // Ember-forged Pauldrons
   const toAttacker = from.clone().sub(player.position).setY(0).normalize();
   const facing = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
   const isInFront = facing.dot(toAttacker) > 0.25;
@@ -38,7 +38,7 @@ export function takeDamage(player: Player, amount: number, from: THREE.Vector3, 
     }
     const blockedDamage = Math.max(1, Math.round(amount * 0.12));
     player.hp -= blockedDamage;
-    player.vel.addScaledVector(toAttacker, -3.5);
+    player.velocity.addScaledVector(toAttacker, -3.5);
     sfx.block();
     fx.sparks(chest, undefined, 16, 7);
     feel.addShake(0.15);
@@ -52,7 +52,7 @@ export function takeDamage(player: Player, amount: number, from: THREE.Vector3, 
   player.hurtDirection = angleDelta(player.yaw, Math.atan2(toAttacker.x, toAttacker.z)); // flinch away from the blow
   player.timeSinceCombat = 0;
   player.invulnerableTime = 0.45;
-  player.vel.addScaledVector(toAttacker, -7);
+  player.velocity.addScaledVector(toAttacker, -7);
   // getting hit interrupts light attacks, not heavy ones
   if (player.attackState && !MOVES[player.attackState.move].heavy && player.attackState.move !== 'whirl')
     player.attackState = null;
@@ -71,7 +71,7 @@ export function takeDamage(player: Player, amount: number, from: THREE.Vector3, 
   else rumble(0.45, 0.35, 140);
   grade.uniforms.uHurt.value = 1;
   // a heavy blow throws a rider from the saddle
-  if (ride.on && amount >= 20 && player.hp > 0) {
+  if (ride.isRiding && amount >= 20 && player.hp > 0) {
     knockOff(toAttacker.clone().negate());
     player.rollState = { progress: 0.2, direction: toAttacker.clone().negate() };
   }

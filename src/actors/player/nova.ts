@@ -46,7 +46,7 @@ function flameNova(player: Player) {
     player.position,
     player.yaw,
     { damage: isBig ? 40 : 30, reach: isBig ? 8.5 : 6.5, arc: Math.PI, knock: 16, heavy: true },
-    player.mult,
+    player.totalDamageMultiplier,
   );
   if (hits) {
     player.comboHits += hits;

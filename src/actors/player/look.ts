@@ -3,7 +3,7 @@
 import type * as THREE from 'three';
 import { angleDelta, clamp, damp, lerp } from '../../core/math';
 import { interactables } from '../../game/interact';
-import { lock } from '../../game/lockon';
+import { lockOn } from '../../game/lockon';
 import { game } from '../../game/state';
 import type { Player } from './player';
 
@@ -32,13 +32,13 @@ export function updateLook(player: Player, dt: number, isRiding: boolean) {
         player.lookTargetHeight = height;
       }
     };
-    const talking = game.npcs.find((n) => n.talking);
+    const talking = game.npcs.find((n) => n.isTalking);
     if (talking) {
       player.lookTarget = talking.position;
       player.lookTargetHeight = 1.55 * talking.model.scale;
       bestScore = -Infinity;
     } else {
-      const lockTarget = lock.target;
+      const lockTarget = lockOn.target;
       if (lockTarget) {
         player.lookTarget = lockTarget.position;
         player.lookTargetHeight = lockTarget.height * 0.75;
@@ -64,7 +64,7 @@ export function updateLook(player: Player, dt: number, isRiding: boolean) {
     if (Math.abs(targetYaw) > 2.1) targetYaw = targetPitch = 0;
   } else if (player.alive && !player.attackState && !player.rollState) {
     // nothing in particular: glance where the camera looks (only when it's roughly ahead)
-    const relativeAngle = angleDelta(player.yaw, game.camYaw);
+    const relativeAngle = angleDelta(player.yaw, game.cameraYaw);
     if (Math.abs(relativeAngle) < 1.9) targetYaw = relativeAngle * 0.7;
   }
   const turnScale = isRiding ? 0.6 : 1;

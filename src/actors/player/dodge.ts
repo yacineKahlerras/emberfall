@@ -14,7 +14,7 @@ export function startDodgeRoll(player: Player, frame: PlayerFrame) {
     wantsRoll &&
     !player.rollState &&
     !player.leapState &&
-    player.grounded &&
+    player.isGrounded &&
     (!player.attackState || player.attackState.time > MOVES[player.attackState.move].duration * 0.35)
   ) {
     const wish = frame.wishDirection;

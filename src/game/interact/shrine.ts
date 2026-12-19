@@ -18,7 +18,7 @@ import { interactHandlers } from './handlers';
 export const shrines: { pos: THREE.Vector3; name: string; found: boolean }[] = [];
 
 /** Standing stone shrine: restores health and empowers the blade for a while. */
-export function shrine(x: number, z: number, name = 'Wayshrine') {
+export function buildShrine(x: number, z: number, name = 'Wayshrine') {
   shrines.push({ pos: new THREE.Vector3(x, heightAt(x, z), z), name, found: false });
   const y = heightAt(x, z);
   const { orb, halo } = buildShrineModel(x, y, z);

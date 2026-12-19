@@ -7,7 +7,7 @@ import { interactables } from '../../game/interact';
 import { game } from '../../game/state';
 import { ui } from '../../game/ui';
 import { quest } from '../../game/story';
-import { cam, snapCamera } from '../../game/camera';
+import { cameraState, snapCamera } from '../../game/camera';
 import { CRYPT_ENTRY, CRYPT_EXIT } from './plan';
 import { refreshInside } from './darkness';
 
@@ -24,8 +24,8 @@ function fadeTravel(x: number, z: number, yaw: number, onArrive?: () => void) {
   sfx.roll();
   setTimeout(() => {
     game.player.teleport(x, z, yaw);
-    cam.yaw = yaw;
-    cam.pitch = 0.22;
+    cameraState.yaw = yaw;
+    cameraState.pitch = 0.22;
     snapCamera();
     const theDog = dog;
     if (theDog) {

@@ -1,5 +1,5 @@
 // Reads the active gamepad once per frame: button edges (with a fast tap sampler) and shaped analog sticks.
-import { BTN, BUTTON_COUNT, padSettings } from './buttons';
+import { PAD_BUTTON, BUTTON_COUNT, padSettings } from './buttons';
 import { setDevice } from './device';
 
 export interface Stick {
@@ -39,7 +39,7 @@ function isButtonDown(button: GamepadButton | undefined, i: number, wasDown: boo
   // analog triggers with hysteresis so a half-pull doesn't chatter
   return (
     !!button &&
-    (i === BTN.LT || i === BTN.RT
+    (i === PAD_BUTTON.LT || i === PAD_BUTTON.RT
       ? button.value > (wasDown ? 0.3 : 0.5) || (button.pressed && button.value === 0)
       : button.pressed || button.value > 0.5)
   );
@@ -130,4 +130,4 @@ export function readPad(): PadState {
     setDevice('pad');
   return state;
 }
-export const padState = () => state;
+export const getPadState = () => state;

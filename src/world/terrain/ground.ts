@@ -10,9 +10,9 @@ import {
   CASTLE,
   LAKE,
   WORLD_SIZE,
-  distCastle,
-  distCity,
-  distLake,
+  distanceToCastle,
+  distanceToCity,
+  distanceToLake,
   heightAt,
   roadDistance,
   edgeRadius,
@@ -98,10 +98,11 @@ function shapeAndPaintGround(geometry: THREE.PlaneGeometry, positions: THREE.Buf
         (1 - smoothstep(place.r * 0.5, place.r * 1.05, Math.hypot(x - place.x, z - place.z) + noise * 3)) *
           (place === HAMLET ? 0.35 : 0.55),
       );
-    if (distLake(x, z) < LAKE.r + 2.5) color.lerp(sand, smoothstep(LAKE.r + 2.5, LAKE.r - 1, distLake(x, z)));
+    if (distanceToLake(x, z) < LAKE.r + 2.5)
+      color.lerp(sand, smoothstep(LAKE.r + 2.5, LAKE.r - 1, distanceToLake(x, z)));
     color.lerp(dirt, 1 - smoothstep(2.2, 4, roadDistance(x, z) + noise * 0.8));
-    if (distCity(x, z) < 17) color.lerp(stone, 0.85);
-    if (distCastle(x, z) < CASTLE.half) color.lerp(stone, 0.7);
+    if (distanceToCity(x, z) < 17) color.lerp(stone, 0.85);
+    if (distanceToCastle(x, z) < CASTLE.half) color.lerp(stone, 0.7);
     color.lerp(rock, smoothstep(9, 16, height));
     color.lerp(snow, smoothstep(30, 40, height + noise * 4));
     colors.set([color.r, color.g, color.b], i * 3);

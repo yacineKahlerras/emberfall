@@ -1,6 +1,6 @@
 // The windmill in the fields south of town, and its turning sails (the town's only per-frame animation).
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { scene } from '../../core/engine';
 import { reserve } from '../nature';
 import { heightAt } from '../layout';
@@ -14,7 +14,7 @@ export function windmill(x: number, z: number) {
   batch.cyl(3.4, 3.4, 0.4, 8, STONE, x, y + 0.2, z);
   batch.cone(3.0, 3.6, 8, 0x8f3c2a, x, y + 10.8, z);
   batch.box(1.1, 1.9, 0.1, 0x5c3a22, x, y + 1.0, z + 3.0);
-  batch.box(0.7, 0.8, 0.08, hdr(0xffb653, 2.2), x, y + 5.6, z + 2.62, 0, true);
+  batch.box(0.7, 0.8, 0.08, hdrColor(0xffb653, 2.2), x, y + 5.6, z + 2.62, 0, true);
   // blades on a hub facing +Z
   const hub = new THREE.Group();
   hub.position.set(x, y + 8.6, z + 2.9);

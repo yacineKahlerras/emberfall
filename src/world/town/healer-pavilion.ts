@@ -1,7 +1,7 @@
 // The healer's pavilion on the west side of the plaza: an open-sided striped canopy on carved posts,
 // a table of glowing remedies, herb bundles, a cot and crates of supplies.
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { staticCylinder } from '../../core/physics';
 import { range, pick } from '../../core/math';
 import { reserve } from '../nature';
@@ -86,7 +86,7 @@ function buildRemedies(hx: number, hz: number) {
     const potionColor = POTIONS[i % POTIONS.length];
     batch.add(
       new THREE.SphereGeometry(0.09, 8, 6),
-      hdr(potionColor, 1.8),
+      hdrColor(potionColor, 1.8),
       { x: px, y: 0.98, z: pz },
       undefined,
       undefined,

@@ -3,7 +3,7 @@
  * enemies. `spawnProjectile` launches one; `updateProjectiles` flies, collides and lands them every
  * frame (including parries and shield blocks). `lob` and `leadTarget` help enemies aim.
  */
-export type { ProjKind, ProjOpts } from './types';
+export type { ProjectileKind as ProjKind, ProjectileOptions as ProjOpts } from './types';
 export { spawnProjectile } from './spawn';
-export { lob, leadTarget } from './aiming';
+export { lobVelocity as lob, aimAtMovingPlayer as leadTarget } from './aiming';
 export { updateProjectiles } from './update';

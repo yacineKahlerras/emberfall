@@ -63,7 +63,7 @@ export function updateAttack(player: Player, frame: PlayerFrame, dt: number) {
 function landBladeHits(player: Player, attack: AttackState, move: Move, progress: number) {
   while (attack.hitIndex < move.hitTimes.length && progress >= move.hitTimes[attack.hitIndex]) {
     attack.hitIndex++;
-    const hits = playerStrike(player.position, player.yaw + player.spinOffset, move, player.mult);
+    const hits = playerStrike(player.position, player.yaw + player.spinOffset, move, player.totalDamageMultiplier);
     if (hits) {
       sfx.hit(move.heavy);
       player.comboHits += hits;
@@ -82,7 +82,7 @@ function landBladeHits(player: Player, attack: AttackState, move: Move, progress
           player.position,
           player.yaw,
           { damage: 18, reach: 4.6, arc: Math.PI, knock: 12, heavy: true },
-          player.mult,
+          player.totalDamageMultiplier,
         );
       }
     }

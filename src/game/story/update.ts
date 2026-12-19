@@ -57,7 +57,7 @@ function showSideQuests() {
     quest.chief && !quest.cobbFree ? 'Free Cobb from the Redcap cage' : null,
     quest.elsie === 1 ? 'Find Elsie in Bramblewood' : quest.elsie === 2 ? 'Tell Wilma her daughter is safe' : null,
   ].filter(Boolean);
-  ui.side(sideQuestLines.length ? sideQuestLines.join('\n') : null);
+  ui.showSideQuest(sideQuestLines.length ? sideQuestLines.join('\n') : null);
 }
 
 /** The main quest panel (title, text, distance) and the map / compass target. */

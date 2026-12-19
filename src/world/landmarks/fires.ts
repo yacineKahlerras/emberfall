@@ -1,6 +1,6 @@
 /** Campfires, fire rings and candle clusters for the landmarks; each flickers through the animation list. */
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { cullable } from '../../core/cull';
 import { scene } from '../../core/engine';
 import { glowSprite } from '../../game/fx';
@@ -11,8 +11,8 @@ import { groundHeight, landmarkAnimations, pickRandom, random, randomRange, addR
 let fireOuterMaterial: THREE.MeshBasicMaterial | null = null,
   fireInnerMaterial: THREE.MeshBasicMaterial | null = null;
 export function addFire(x: number, y: number, z: number, size = 1) {
-  fireOuterMaterial ??= new THREE.MeshBasicMaterial({ color: hdr(0xff7a1a, 4), toneMapped: false });
-  fireInnerMaterial ??= new THREE.MeshBasicMaterial({ color: hdr(0xffe08a, 6), toneMapped: false });
+  fireOuterMaterial ??= new THREE.MeshBasicMaterial({ color: hdrColor(0xff7a1a, 4), toneMapped: false });
+  fireInnerMaterial ??= new THREE.MeshBasicMaterial({ color: hdrColor(0xffe08a, 6), toneMapped: false });
   const flame = new THREE.Group();
   const outer = new THREE.Mesh(new THREE.ConeGeometry(0.2 * size, 0.62 * size, 6), fireOuterMaterial);
   outer.position.y = 0.3 * size;
@@ -60,13 +60,13 @@ export function buildFireRing(x: number, z: number, lit: boolean) {
     );
   }
   if (lit) {
-    batch.cyl(0.32, 0.36, 0.05, 8, hdr(0xff5a1a, 1.4), x, y + 0.06, z, true);
+    batch.cyl(0.32, 0.36, 0.05, 8, hdrColor(0xff5a1a, 1.4), x, y + 0.06, z, true);
     addFire(x, y + 0.08, z, 1.05);
   }
   propCyl(x, y + 0.15, z, 0.15, 0.55);
 }
 
-const candleFlameMaterial = () => new THREE.MeshBasicMaterial({ color: hdr(0xffc070, 4), toneMapped: false });
+const candleFlameMaterial = () => new THREE.MeshBasicMaterial({ color: hdrColor(0xffc070, 4), toneMapped: false });
 /** A cluster of little flames sharing one mesh; flickers as one. */
 export function addCandleFlames(points: THREE.Vector3[]) {
   const center = points.reduce((s, p) => s.add(p), vec3(0, 0, 0)).multiplyScalar(1 / points.length);

@@ -6,8 +6,8 @@
 export { interactables, type Interactable } from './registry';
 export { everyFrame, updateInteractables } from './frame-hooks';
 export { setShrineHandler, setReadHandler, readText } from './handlers';
-export { chest } from './chest';
-export { herb } from './herb';
-export { shrines, shrine } from './shrine';
-export { signpost } from './signpost';
+export { buildChest as chest } from './chest';
+export { buildHerb as herb } from './herb';
+export { shrines, buildShrine as shrine } from './shrine';
+export { buildSignpost as signpost } from './signpost';
 export { rewards } from './rewards';

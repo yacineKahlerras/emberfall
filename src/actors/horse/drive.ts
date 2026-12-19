@@ -24,7 +24,7 @@ export function driveHorse(horse: Horse, dt: number, wantYaw: number, targetSpee
   let clearance = Infinity;
   for (const rayHeight of [0.6, 1.35]) {
     const ray = new RAPIER.Ray(
-      { x: horse.pos.x, y: horse.pos.y + rayHeight, z: horse.pos.z },
+      { x: horse.position.x, y: horse.position.y + rayHeight, z: horse.position.z },
       { x: forward.x, y: 0, z: forward.z },
     );
     const hit = world.castRayAndGetNormal(
@@ -43,7 +43,7 @@ export function driveHorse(horse: Horse, dt: number, wantYaw: number, targetSpee
     horse.speed = Math.min(horse.speed, Math.max(Math.max(0, clearance) * 4, horse.speed - 28 * dt));
   // horses wade but won't swim: pull up short of deep water (turning away is still free)
   const lookAhead = 1.6 + Math.max(horse.speed, horse.isBalking ? 3 : 0) * 0.3; // once balked, stay put until turned away
-  const depthAhead = waterDepthAt(horse.pos.x + forward.x * lookAhead, horse.pos.z + forward.z * lookAhead);
-  horse.isBalking = depthAhead > 1.45 && depthAhead > waterDepthAt(horse.pos.x, horse.pos.z);
+  const depthAhead = waterDepthAt(horse.position.x + forward.x * lookAhead, horse.position.z + forward.z * lookAhead);
+  horse.isBalking = depthAhead > 1.45 && depthAhead > waterDepthAt(horse.position.x, horse.position.z);
   if (horse.isBalking) horse.speed = Math.max(0, horse.speed - 32 * dt);
 }

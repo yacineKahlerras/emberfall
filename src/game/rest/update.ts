@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp } from '../../core/math';
 import { game } from '../state';
-import { cam, camOverride } from '../camera';
+import { cameraState, camOverride } from '../camera';
 import { daylight } from '../../world/atmosphere';
 import { orbitShot } from './camera-orbit';
 import { hideFireGlow, updateFireEffects } from './fire-effects';
@@ -48,7 +48,7 @@ function flareFire(dt: number) {
 function easeCameraBack(dt: number) {
   if (restState.cameraBlend > 0) {
     restState.cameraBlend = Math.max(0, restState.cameraBlend - dt * 0.9);
-    camOverride.w = smoothEase(restState.cameraBlend);
+    camOverride.weight = smoothEase(restState.cameraBlend);
   }
   if (restState.fireBoost < 0.01) hideFireGlow();
 }
@@ -61,7 +61,7 @@ function moveKnight(dt: number) {
     const progress = smoothEase(clamp(time / 0.55, 0, 1));
     scratch.lerpVectors(restState.from, restState.spot, progress);
     player.teleport(scratch.x, scratch.z, lerpAngle(player.yaw, restState.yaw, Math.min(1, dt * 8)));
-    player.restSit = smoothEase(clamp((time - 0.3) / 0.8, 0, 1));
+    player.restSitAmount = smoothEase(clamp((time - 0.3) / 0.8, 0, 1));
     if (time > 0.85 && !restState.isSwordDown) layDownSword(true);
     if (time > 1.3) {
       setPhase('menu');
@@ -70,14 +70,14 @@ function moveKnight(dt: number) {
   } else if (restState.phase === 'rise') {
     if (time < dt * 1.5) {
       // first frame: hand the follow camera an angle near the shot
-      cam.yaw = Math.atan2(player.position.x - camOverride.pos.x, player.position.z - camOverride.pos.z);
-      cam.pitch = 0.22;
+      cameraState.yaw = Math.atan2(player.position.x - camOverride.pos.x, player.position.z - camOverride.pos.z);
+      cameraState.pitch = 0.22;
     }
-    player.restSit = 1 - smoothEase(clamp(time / 0.7, 0, 1));
+    player.restSitAmount = 1 - smoothEase(clamp(time / 0.7, 0, 1));
     if (time > 0.45 && restState.isSwordDown) layDownSword(false);
     if (time > 0.9) finish();
   } else {
-    player.restSit = 1;
+    player.restSitAmount = 1;
     player.yaw = restState.yaw;
   }
 }
@@ -101,6 +101,6 @@ function driveCamera(fire: Fire, dt: number) {
       ? 1 - smoothEase(clamp(restState.timeInPhase / 0.9, 0, 1))
       : smoothEase(clamp(restState.cameraBlend + dt * 0.75, 0, 1));
   restState.cameraBlend = restState.phase === 'rise' ? blendIn : clamp(restState.cameraBlend + dt * 0.75, 0, 1);
-  camOverride.w = restState.phase === 'rise' ? blendIn : smoothEase(restState.cameraBlend);
+  camOverride.weight = restState.phase === 'rise' ? blendIn : smoothEase(restState.cameraBlend);
   orbitShot(fire, scratch);
 }

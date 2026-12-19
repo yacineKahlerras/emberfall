@@ -2,7 +2,7 @@
 import { range, rng } from '../../core/math';
 import { CITY } from '../layout';
 import { buildTavern, buildCottage } from '../interiors';
-import { house } from './house';
+import { buildHouse } from './house';
 import { smokeSpots } from './markers';
 import { STREET_ANGLES } from './streets';
 
@@ -33,7 +33,7 @@ export function buildPlazaHouses() {
       buildCottage(tx, tz, Math.atan2(cx - tx, cz - tz), smokeSpots);
       continue;
     }
-    house(
+    buildHouse(
       x,
       z,
       Math.atan2(cx - x, cz - z) + range(-0.06, 0.06),
@@ -52,6 +52,6 @@ export function buildPlazaHouses() {
       z = cz + Math.sin(angle) * radius;
     // outer houses face the street behind them, alternating
     const facing = i % 2 ? Math.atan2(cx - x, cz - z) : Math.atan2(x - cx, z - cz);
-    house(x, z, facing + range(-0.08, 0.08), range(4.8, 6), range(4.4, 5.2), rng() < 0.5 ? 2 : 1);
+    buildHouse(x, z, facing + range(-0.08, 0.08), range(4.8, 6), range(4.4, 5.2), rng() < 0.5 ? 2 : 1);
   }
 }

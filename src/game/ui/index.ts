@@ -24,12 +24,12 @@ export { hudWake } from './hud-wake';
 export const ui = {
   showHud,
   hideStart,
-  side: showSideQuest,
+  showSideQuest: showSideQuest,
   abilities: showAbilities,
   combo: showCombo,
   health: showHealth,
   swordName: showSwordName,
-  honed: showHonedTier,
+  showHonedTier: showHonedTier,
   quest: showQuest,
   questFlash: flashQuest,
   prompt: showPrompt,
@@ -40,12 +40,12 @@ export const ui = {
   toast: showToast,
   clearToast,
   callout: queueCallout,
-  lanes: centreLanes,
+  centreLanes: centreLanes,
   death: showDeath,
   fade: showFade,
   victory: showVictory,
   progress: showProgress,
-  potionCd: showPotionCooldown,
+  showPotionCooldown: showPotionCooldown,
   /** Per frame: roll the gold counter, then run the banner, toast and callout timers. */
   update(dt: number) {
     updateGoldCounter(dt);

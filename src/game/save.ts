@@ -110,7 +110,7 @@ export function saveGame(quiet: boolean | Event = false) {
     player: {
       maxHp: player.maxHp,
       damageMult: player.damageMult,
-      cdMult: player.cdMult,
+      cdMult: player.cooldownMultiplier,
       ember: player.swordName === 'Emberblade',
       x: player.position.x,
       z: player.position.z,
@@ -149,12 +149,12 @@ export function loadGame(): boolean {
   Object.assign(quest, saved.quest);
   Object.assign(bought, saved.bought);
   player.armorTier(bought.armor);
-  ui.honed(bought.edge);
+  ui.showHonedTier(bought.edge);
   if (saved.player.ember) player.upgradeSword();
   player.maxHp = saved.player.maxHp;
   player.hp = player.maxHp;
   player.damageMult = saved.player.damageMult;
-  player.cdMult = saved.player.cdMult;
+  player.cooldownMultiplier = saved.player.cdMult;
   for (const shrine of shrines) if (saved.shrines.includes(shrine.name)) shrine.found = true;
   for (const enemy of game.enemies) if (enemy.isBoss && saved.bosses.includes(enemy.kind)) enemy.vanish();
   player.teleport(saved.player.x, saved.player.z, saved.player.yaw);

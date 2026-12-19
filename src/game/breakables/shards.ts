@@ -100,7 +100,7 @@ function ensureShards() {
  * Throw one piece. Size (sizeX, sizeY, sizeZ): keep the thinnest side in sizeZ, so it comes to rest lying flat.
  * flutter > 0: light things (grass) that drift and see-saw instead of tumbling.
  */
-export function shard(
+export function throwShard(
   x: number,
   y: number,
   z: number,

@@ -60,7 +60,7 @@ const MILESTONES: [string, string, () => void][] = [
     () => {
       game.player.maxHp += 25;
       game.player.heal(25);
-      game.player.cdMult *= 0.85;
+      game.player.cooldownMultiplier *= 0.85;
     },
   ],
 ];

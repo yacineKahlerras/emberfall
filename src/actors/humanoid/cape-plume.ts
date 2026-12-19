@@ -28,7 +28,7 @@ export function updateCapeAndPlume(humanoid: Humanoid, frame: AnimFrame, dt: num
       runAmount * 0.35 +
       flutter +
       (state.grounded ? 0 : 0.6 - 0.75 * (state.swim ?? 0)) -
-      Math.min(0, humanoid.currentPose.tp) * 0.5 +
+      Math.min(0, humanoid.currentPose.torsoPitch) * 0.5 +
       frame.seatAmount * 0.45 +
       clamp(humanoid.acceleration * 0.018, -0.15, 0.3) +
       Math.max(0, -windFwd) * 0.22 -

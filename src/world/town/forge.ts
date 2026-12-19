@@ -1,6 +1,6 @@
 // The blacksmith's forge on the east side of the plaza: stone forge with glowing coals, anvil, chimney.
 import * as THREE from 'three';
-import { batch, hdr } from '../../core/batch';
+import { batch, hdrColor } from '../../core/batch';
 import { flame } from '../structures';
 import { CITY } from '../layout';
 import { smokeSpots } from './markers';
@@ -12,7 +12,7 @@ export function buildForge() {
   const fx = cx + 18,
     fz = cz - 4;
   batch.solidBox(3, 2.2, 2.4, 0x6e655c, fx + 1.5, 1.1, fz);
-  batch.box(1.4, 0.9, 0.1, hdr(0xff6a1a, 3.2), fx + 1.5, 0.9, fz - 1.22, 0, true);
+  batch.box(1.4, 0.9, 0.1, hdrColor(0xff6a1a, 3.2), fx + 1.5, 0.9, fz - 1.22, 0, true);
   batch.box(1.2, 3, 1.2, STONE_DARK, fx + 2.2, 3.4, fz + 0.4);
   smokeSpots.push(new THREE.Vector3(fx + 2.2, 5, fz + 0.4));
   batch.box(0.9, 0.35, 0.4, 0x3a3a3f, fx - 1.2, 0.85, fz + 1);

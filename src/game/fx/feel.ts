@@ -1,6 +1,6 @@
 // Game feel: screen shake, hit-stop, slow motion, camera kicks, and the accessibility scales for them.
 import * as THREE from 'three';
-import { GLINT, GLINT_RED } from './palettes';
+import { GLINT_PARRY_COLOR, GLINT_DANGER_COLOR } from './palettes';
 
 // ---------- Screen shake & hit-stop ----------
 export const feel = {
@@ -28,8 +28,8 @@ export const feel = {
     this.kickVel.addScaledVector(dir, amount * 3.2 * this.shakeScale);
   },
   /** Enemy attack cues (see setGlintPalette): a blow you can block or parry, and one you must dodge. */
-  glintParry: GLINT.clone(),
-  glintDanger: GLINT_RED.clone(),
+  glintParry: GLINT_PARRY_COLOR.clone(),
+  glintDanger: GLINT_DANGER_COLOR.clone(),
 };
 /** Underdamped spring back to rest: punches out along the hit, settles in ~0.25 s. */
 export function updateKick(dt: number) {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Batcher, stoneMaterial } from '../../core/batch';
 import { mulberry32 } from '../../core/math';
-import { camIgnore } from '../../core/physics';
+import { cameraIgnoredColliders } from '../../core/physics';
 import { MARSH_WATER, heightAt } from '../layout';
 
 /** Shared bits for the Gloamfen builders. */
@@ -28,7 +28,7 @@ export const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export const yawQuaternion = (yaw: number) => new THREE.Quaternion().setFromAxisAngle(UP_AXIS, yaw);
 /** Lets the camera pass through a collider (small props it should not snap in front of). */
 export const ignoreCam = (collider: { handle: number }) => {
-  camIgnore.add(collider.handle);
+  cameraIgnoredColliders.add(collider.handle);
   return collider;
 };
 

@@ -8,7 +8,7 @@ export function blowHair(horse: Horse, gait: GaitFrame, shake: number) {
   const { gaitSpeed, movingBlend, gallopWeight, trotWeight } = gait;
   // mane and tail: the world's wind (and its gusts) pushes the hair downwind, the run streams it back and makes it flutter
   const windDir = worldWind.dir,
-    gust = worldWind.strength * (0.35 + gustAt(horse.pos.x, horse.pos.z) * 1.2);
+    gust = worldWind.strength * (0.35 + gustAt(horse.position.x, horse.position.z) * 1.2);
   const windSide = (windDir.x * Math.cos(horse.yaw) - windDir.y * Math.sin(horse.yaw)) * gust;
   horse.mane.rotation.z =
     Math.sin(horse.animTime * 11) * 0.05 * (trotWeight + gallopWeight) -

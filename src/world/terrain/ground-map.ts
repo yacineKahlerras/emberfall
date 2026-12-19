@@ -8,9 +8,9 @@ import {
   CITY,
   LAKE,
   WORLD_SIZE,
-  distCastle,
-  distCity,
-  distLake,
+  distanceToCastle,
+  distanceToCity,
+  distanceToLake,
   heightAt,
   roadDistance,
   MARSH,
@@ -61,10 +61,10 @@ export function bakeGroundMap(size: number) {
       density = Math.min(density, smoothstep(2.6, 4.6, roadDistance(x, z)));
       density = Math.min(
         density,
-        smoothstep(CITY.r - 7, CITY.r - 2, distCity(x, z)) * 0.85 + (distCity(x, z) > CITY.r ? 0.15 : 0),
+        smoothstep(CITY.r - 7, CITY.r - 2, distanceToCity(x, z)) * 0.85 + (distanceToCity(x, z) > CITY.r ? 0.15 : 0),
       );
-      density = Math.min(density, smoothstep(CASTLE.half + 1, CASTLE.half + 5, distCastle(x, z)));
-      density = Math.min(density, smoothstep(LAKE.r + 1, LAKE.r + 3.5, distLake(x, z)));
+      density = Math.min(density, smoothstep(CASTLE.half + 1, CASTLE.half + 5, distanceToCastle(x, z)));
+      density = Math.min(density, smoothstep(LAKE.r + 1, LAKE.r + 3.5, distanceToLake(x, z)));
       density = Math.min(density, 1 - smoothstep(8, 13, height));
       if (Math.hypot(x - MARSH.x, z - MARSH.z) < MARSH.r * 1.3)
         density = Math.min(density, smoothstep(MARSH_WATER + 0.15, MARSH_WATER + 0.5, height));

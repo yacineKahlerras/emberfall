@@ -20,10 +20,10 @@ export function updateNpc(npc: Npc, dt: number) {
   }
   tickLife(dt);
   if (npc.routine) followRoutineClock(npc);
-  if (npc.away) return; // indoors for the night
+  if (npc.isAway) return; // indoors for the night
   // villagers out of range sleep, detached from the scene graph
   if (
-    !npc.talking &&
+    !npc.isTalking &&
     (Math.abs(npc.position.x - player.position.x) > 100 || Math.abs(npc.position.z - player.position.z) > 100)
   ) {
     if (npc.model.root.parent) {
@@ -55,7 +55,7 @@ export function updateNpc(npc: Npc, dt: number) {
   // distant villagers animate at a lower rate (staggered so they don't all update on one frame)
   npc.animTimeAccumulated += dt;
   const updateEvery = dist > 50 ? 4 : dist > 28 ? 2 : 1;
-  if ((frameNumber + npc.lodSlot) % updateEvery === 0 || npc.talking) {
+  if ((frameNumber + npc.lodSlot) % updateEvery === 0 || npc.isTalking) {
     npc.model.update(npc.animTimeAccumulated, npc.animState);
     npc.animTimeAccumulated = 0;
   }

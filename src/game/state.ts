@@ -34,5 +34,5 @@ export const game = {
   enemies: [] as Enemy[],
   npcs: [] as Npc[],
   targets: [] as Hittable[],
-  camYaw: Math.PI,
+  cameraYaw: Math.PI,
 };

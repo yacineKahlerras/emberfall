@@ -8,7 +8,7 @@ export function speak(npc: Npc, dt: number, dist: number) {
     bark(npc.model.head, npc.pendingBark, 0.55 * npc.model.scale + 0.35);
     npc.pendingBark = null;
   }
-  if (npc.plan === 'patrol' && !npc.talking && (npc.watchCallTimer -= dt) <= 0) {
+  if (npc.plan === 'patrol' && !npc.isTalking && (npc.watchCallTimer -= dt) <= 0) {
     npc.watchCallTimer = 22 + npc.random() * 20;
     if (dist < 26 && mayBark(5)) bark(npc.model.head, WATCH_LINES[Math.floor(npc.random() * WATCH_LINES.length)], 0.9);
   }

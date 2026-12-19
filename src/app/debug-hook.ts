@@ -13,7 +13,7 @@ import { shards } from '../game/shards';
 import { propsDebug } from '../game/breakables';
 import { game } from '../game/state';
 import { quest } from '../game/story';
-import { snapCamera, cam } from '../game/camera';
+import { snapCamera, cameraState } from '../game/camera';
 import { progress } from '../game/progress';
 import { saveGame } from '../game/save';
 import { debugView } from './debug-view';
@@ -31,7 +31,7 @@ export function installDebugHook() {
     },
     game,
     quest,
-    cam,
+    cam: cameraState,
     engine: { bloom, scene, renderer, sun, grade, camera, composer },
     get dog() {
       return dog;
@@ -75,7 +75,7 @@ export function installDebugHook() {
       })),
     teleport(x: number, z: number, yaw = Math.PI) {
       game.player.teleport(x, z, yaw);
-      cam.yaw = yaw;
+      cameraState.yaw = yaw;
       snapCamera();
     },
     setQuest(stage: number) {

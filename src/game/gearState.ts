@@ -17,6 +17,6 @@ export const gearHooks = {
 };
 
 /** Damage taken is multiplied by this. */
-export const toughness = () => (bought.pauldrons ? 0.9 : 1);
+export const damageTakenMultiplier = () => (bought.pauldrons ? 0.9 : 1);
 /** Out-of-combat regeneration speed. */
-export const mending = () => (bought.cloak ? 2 : 1);
+export const regenMultiplier = () => (bought.cloak ? 2 : 1);

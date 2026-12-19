@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { sfx3d } from '../../core/audio';
 import { fx } from '../fx';
 import type { HitInfo } from '../state';
-import { dropGold, dropOrb } from '../combat';
+import { dropGold, dropPickup } from '../combat';
 import { setPropPlaced } from './props';
-import { shard, setShardLandingSound } from './shards';
+import { throwShard, setShardLandingSound } from './shards';
 import { effectRandom, randomBetween } from './random';
 import type { Prop } from './types';
 
@@ -44,7 +44,7 @@ function burstPieces(
       offsetZ = Math.sin(angle) * radius;
     const outSpeed = randomBetween(1.5, 4);
     pieceColor.copy(colors[i % colors.length]).multiplyScalar(randomBetween(0.8, 1.15));
-    shard(
+    throwShard(
       prop.x + offsetX,
       prop.y + randomBetween(0.1, maxHeight) * prop.scale,
       prop.z + offsetZ,
@@ -94,6 +94,6 @@ export function smash(prop: Prop, info: HitInfo) {
   const roll = effectRandom();
   effectAt.set(prop.x, prop.y, prop.z);
   if (roll < 0.3) dropGold(effectAt, 2 + Math.floor(effectRandom() * (prop.kind === 'pot' ? 6 : 10)));
-  else if (roll < 0.45) dropOrb(effectAt, 'heal', 15);
-  else if (roll < (prop.kind === 'pot' ? 0.52 : 0.48)) dropOrb(effectAt, 'potion', 1);
+  else if (roll < 0.45) dropPickup(effectAt, 'heal', 15);
+  else if (roll < (prop.kind === 'pot' ? 0.52 : 0.48)) dropPickup(effectAt, 'potion', 1);
 }

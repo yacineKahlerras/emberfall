@@ -10,7 +10,7 @@ import { tempVector, tempVector2 } from './scratch';
 export function updateTack() {
   const activeHorse = horse!,
     player = game.player;
-  const seatedBlend = ride.k;
+  const seatedBlend = ride.seatedBlend;
   if (seatedBlend > 0) player.model.root.updateMatrixWorld(true);
   activeHorse.root.updateMatrixWorld(true);
   const feet = [player.model.rig.footL, player.model.rig.footR];

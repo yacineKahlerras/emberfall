@@ -1,9 +1,9 @@
 /** The distance fog (thick in the fen, cool under the pines, grey in the rain) and the ground fog of misty mornings. */
 import * as THREE from 'three';
 import { scene, sun, hemi } from '../../core/engine';
-import { groundFogU } from '../groundfog';
+import { groundFogUniforms } from '../groundfog';
 import { currentLighting } from './time-of-day';
-import { atmosWeather } from './weather-input';
+import { atmosphereWeatherInput } from './weather-input';
 import { STORM_LOOK, LIGHTNING_COLOR, MIST_LIFT_TINT, RAIN_LOOK, overcastOf } from './weather-looks';
 import { HAUNTED_MOOD, PINES_MOOD } from './palettes';
 import { luminance } from './color-utils';
@@ -16,7 +16,7 @@ const tempColorA = new THREE.Color(),
 /** Fog: low, thick and grey-green in the fen; cooler under the pines; grey in the rain. Returns the scene fog. */
 export function updateFog(frame: FrameLight) {
   const { haunt, pines, storm, flash, mistAmount, cloudCover, brightness } = frame;
-  const weatherInput = atmosWeather;
+  const weatherInput = atmosphereWeatherInput;
   const fog = scene.fog as THREE.Fog;
   const fogLuminance = luminance(currentLighting.fogColor);
   fog.color
@@ -51,7 +51,7 @@ export function updateFog(frame: FrameLight) {
 /** Ground fog pooling in the low ground: lit by the low sun, tinted by the sky. */
 export function updateGroundFog(frame: FrameLight, fog: THREE.Fog, dt: number) {
   const { mistAmount } = frame;
-  const groundFog = groundFogU;
+  const groundFog = groundFogUniforms;
   groundFog.fog.x = mistAmount > 0.001 ? mistAmount * 0.03 : 0;
   groundFog.fog.y = -0.6;
   groundFog.fog.z = 1 / 3.4;

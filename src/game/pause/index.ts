@@ -9,7 +9,7 @@ import { listenToPauseMenu } from './events';
 import { applySettings } from './apply';
 import { startFirstRunProbe } from './first-run-probe';
 
-export { openPause, closePause, pauseOpen } from './open-close';
+export { openPause, closePause, isPauseOpen as pauseOpen } from './open-close';
 export { updatePause } from './update';
 
 listenToPauseMenu();

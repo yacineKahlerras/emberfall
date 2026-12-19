@@ -5,7 +5,7 @@ import { clamp } from '../../core/math';
 import { heightAt } from '../../world/layout';
 import { damageNumber, fx } from '../fx';
 import { game } from '../state';
-import { fishing } from './catch-log';
+import { fishingRecord } from './catch-log';
 import { WATER_LEVEL, session, bobberPosition, scratchPoint, sidewaysDir } from './state';
 import { bobber, fishingLine } from './line';
 import { spawnRipple } from './ripples';
@@ -204,7 +204,9 @@ function stepReel(dt: number, ePress: boolean): number {
 function stepReady(clicked: boolean, ePress: boolean) {
   showReel(false);
   hudText(
-    fishing.catch.count ? `Basket: ${fishing.catch.count} fish · ${fishing.catch.value} gold` : 'Fishing',
+    fishingRecord.catch.count
+      ? `Basket: ${fishingRecord.catch.count} fish · ${fishingRecord.catch.value} gold`
+      : 'Fishing',
     '<kbd>LMB</kbd> Cast again · <kbd>E</kbd> Put the rod away',
   );
   if (ePress) stopFishing();

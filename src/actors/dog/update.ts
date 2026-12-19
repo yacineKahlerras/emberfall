@@ -19,7 +19,7 @@ export function stepDog(dog: Dog, dt: number) {
 
   // lost? reappear just behind the player, out of sight of the camera
   if (dist > 45) {
-    const cameraForward = new THREE.Vector3(Math.sin(game.camYaw), 0, Math.cos(game.camYaw));
+    const cameraForward = new THREE.Vector3(Math.sin(game.cameraYaw), 0, Math.cos(game.cameraYaw));
     dog.teleport(playerPos.x - cameraForward.x * 8 + range(-1, 1), playerPos.z - cameraForward.z * 8 + range(-1, 1));
     dog.setState('follow');
   }

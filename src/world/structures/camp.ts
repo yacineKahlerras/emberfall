@@ -4,7 +4,7 @@ import { batch } from '../../core/batch';
 import { staticCylinder } from '../../core/physics';
 import { reserve } from '../nature';
 import { CAMP } from '../layout';
-import { flame } from './flames';
+import { addFlame } from './flames';
 
 // ---------- Captain's camp on the north road ----------
 export function buildCamp() {
@@ -23,7 +23,7 @@ export function buildCamp() {
   }
   batch.box(1.2, 0.15, 0.15, 0x4a3426, x, 0.12, z + 3, 0.6);
   batch.box(1.2, 0.15, 0.15, 0x4a3426, x, 0.15, z + 3, -0.6);
-  flame(x, 0.15, z + 3, true, 1.8);
+  addFlame(x, 0.15, z + 3, true, 1.8);
   // log benches
   batch.box(2, 0.35, 0.45, 0x6b4a32, x - 2.2, 0.2, z + 3, Math.PI / 2);
   // weapon rack and banner

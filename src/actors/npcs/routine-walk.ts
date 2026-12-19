@@ -20,7 +20,7 @@ export function moveOnRoutine(npc: Npc, dt: number, toYaw: number): boolean {
       }
       return false;
     }
-    if (npc.talking) {
+    if (npc.isTalking) {
       npc.yaw += angleDelta(npc.yaw, toYaw) * damp(6, dt);
       return false;
     }
@@ -44,18 +44,18 @@ export function moveOnRoutine(npc: Npc, dt: number, toYaw: number): boolean {
   }
   // at the spot
   if (dest.arrival === 'sit' && npc.seat) {
-    if (npc.talking) return false;
+    if (npc.isTalking) return false;
     npc.yaw += angleDelta(npc.yaw, npc.seat.yaw) * damp(6, dt);
     if (Math.abs(angleDelta(npc.yaw, npc.seat.yaw)) < 0.3) npc.sitBlend = Math.min(1, npc.sitBlend + dt * 1.6);
     slideOntoSeat(npc, npc.seat);
     return false;
   }
-  const wantYaw = npc.talking
+  const wantYaw = npc.isTalking
     ? toYaw
     : dest.faceTarget
       ? Math.atan2(dest.faceTarget.x - npc.position.x, dest.faceTarget.z - npc.position.z)
       : dest.yaw;
-  npc.yaw += angleDelta(npc.yaw, wantYaw) * damp(npc.talking ? 6 : 3, dt);
+  npc.yaw += angleDelta(npc.yaw, wantYaw) * damp(npc.isTalking ? 6 : 3, dt);
   return false;
 }
 

@@ -2,11 +2,11 @@
 import type * as THREE from 'three';
 import type { Hittable } from '../state';
 
-export type ProjKind = 'fire' | 'bolt' | 'arrow' | 'bone' | 'rock' | 'web' | 'seed' | 'arcane' | 'frost';
+export type ProjectileKind = 'fire' | 'bolt' | 'arrow' | 'bone' | 'rock' | 'web' | 'seed' | 'arcane' | 'frost';
 
 /** A projectile in flight (or an arrow stuck in the ground). */
 export interface Projectile {
-  kind: ProjKind;
+  kind: ProjectileKind;
   owner: 'player' | 'enemy';
   pos: THREE.Vector3;
   vel: THREE.Vector3;
@@ -24,8 +24,8 @@ export interface Projectile {
   restingRotation: THREE.Quaternion | null; // resting orientation of a stuck arrow (it shivers around it)
 }
 
-export interface ProjOpts {
-  kind: ProjKind;
+export interface ProjectileOptions {
+  kind: ProjectileKind;
   owner: 'player' | 'enemy';
   from: THREE.Vector3;
   vel: THREE.Vector3;

@@ -17,7 +17,7 @@ import { driveCamera } from './camera-flight';
 let onExit: (() => void) | null = null;
 
 // ---------------------------------------------------------------- enter / leave
-export const photoActive = () => photo.isActive;
+export const isPhotoModeActive = () => photo.isActive;
 
 /** Open photo mode; `exit` runs after everything is restored (reopen the pause card, or resume). */
 export function enterPhoto(exit: () => void) {
@@ -61,7 +61,7 @@ export function enterPhoto(exit: () => void) {
   pointerInput.dragDeltaX = pointerInput.dragDeltaY = pointerInput.wheelSteps = 0;
   input.consumeMouse();
 
-  camTakeover.fn = driveCamera;
+  camTakeover.drive = driveCamera;
   document.body.classList.add('photo-mode');
   renderPanel();
   panelEl.classList.remove('hidden');
@@ -71,7 +71,7 @@ export function enterPhoto(exit: () => void) {
 export function exitPhoto() {
   if (!photo.isActive) return;
   photo.isActive = false;
-  camTakeover.fn = null;
+  camTakeover.drive = null;
   setDepthOfField(false);
   camera.position.copy(beforePhoto.cameraPosition);
   camera.quaternion.copy(beforePhoto.cameraQuaternion);

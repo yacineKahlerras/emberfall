@@ -10,7 +10,7 @@ import type { Enemy } from '../actors/enemies';
  * Lock-on: middle mouse (or T) pins the camera to the enemy nearest the
  * middle of the screen. Flick the mouse sideways to switch targets.
  */
-export const lock = { target: null as Enemy | null, flick: 0 };
+export const lockOn = { target: null as Enemy | null, flickAccumulator: 0 };
 
 const PICK_RANGE = 24,
   KEEP_RANGE = 32;
@@ -42,11 +42,11 @@ function pickTarget(exclude: Enemy | null = null, side = 0) {
   for (const enemy of lockCandidates()) {
     if (enemy === exclude) continue;
     const bearing = Math.atan2(enemy.position.x - playerPos.x, enemy.position.z - playerPos.z);
-    const bearingOffset = angleDelta(game.camYaw, bearing);
+    const bearingOffset = angleDelta(game.cameraYaw, bearing);
     if (side !== 0) {
       // switching: only enemies on the flicked side of the current target
       const currentOffset = exclude
-        ? angleDelta(game.camYaw, Math.atan2(exclude.position.x - playerPos.x, exclude.position.z - playerPos.z))
+        ? angleDelta(game.cameraYaw, Math.atan2(exclude.position.x - playerPos.x, exclude.position.z - playerPos.z))
         : 0;
       if (Math.sign(-(bearingOffset - currentOffset)) !== side) continue;
       const score = Math.abs(bearingOffset - currentOffset) * 10 + enemy.position.distanceTo(playerPos) * 0.1;
@@ -68,7 +68,7 @@ function pickTarget(exclude: Enemy | null = null, side = 0) {
 
 export function updateLock(mouseDX: number) {
   const player = game.player;
-  const current = lock.target;
+  const current = lockOn.target;
   if (
     current &&
     (!current.alive ||
@@ -78,30 +78,30 @@ export function updateLock(mouseDX: number) {
   )
     releaseLock();
   if (game.mode === 'play' && (input.pressed('Mouse1') || input.pressed('KeyT'))) {
-    if (lock.target) releaseLock();
+    if (lockOn.target) releaseLock();
     else {
-      lock.target = pickTarget();
-      if (lock.target) {
+      lockOn.target = pickTarget();
+      if (lockOn.target) {
         sfx.pick();
         playReticleAnimation('acquire');
       }
     }
   }
   // flick to switch
-  if (lock.target && game.mode === 'play') {
-    lock.flick = lock.flick * 0.8 + mouseDX;
-    if (Math.abs(lock.flick) > 90) {
-      const next = pickTarget(lock.target, lock.flick > 0 ? -1 : 1);
+  if (lockOn.target && game.mode === 'play') {
+    lockOn.flickAccumulator = lockOn.flickAccumulator * 0.8 + mouseDX;
+    if (Math.abs(lockOn.flickAccumulator) > 90) {
+      const next = pickTarget(lockOn.target, lockOn.flickAccumulator > 0 ? -1 : 1);
       if (next) {
-        lock.target = next;
+        lockOn.target = next;
         sfx.pick();
         playReticleAnimation('switch');
       }
-      lock.flick = 0;
+      lockOn.flickAccumulator = 0;
     }
   }
   // reticle on the target's chest
-  const target = lock.target;
+  const target = lockOn.target;
   const now = performance.now();
   reticle.classList.toggle('hidden', !target);
   if (target) {
@@ -136,6 +136,6 @@ export function updateLock(mouseDX: number) {
 }
 
 function releaseLock() {
-  lock.target = null;
-  lock.flick = 0;
+  lockOn.target = null;
+  lockOn.flickAccumulator = 0;
 }

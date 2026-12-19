@@ -20,7 +20,7 @@ export const wind = {
  */
 export const windWeather = { windy: 0, storm: 0 };
 
-export const windU = {
+export const windUniforms = {
   uWind: { value: new THREE.Vector4(wind.dir.x, wind.dir.y, wind.strength, 0) },
   uWindT: { value: 0 },
   uBenders: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -1e4, 0, 0)) },

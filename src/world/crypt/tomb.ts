@@ -1,6 +1,6 @@
 /** Sir Aldric's tomb: dais, broken sarcophagus, rune circle, banners, his coffer and the spirit wisps over the circle. */
 import * as THREE from 'three';
-import { hdr } from '../../core/batch';
+import { hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { glowPointsMaterial } from '../../core/engine';
 import { chest, rewards, type Interactable } from '../../game/interact';
@@ -65,7 +65,7 @@ function buildSarcophagus() {
     for (let k = 0; k < 3; k++)
       masonryBatch.box(0.04, 0.5, 0.62, 0x6e685e, side * 0.71, DAIS_TOP_Y + 0.5, SARCOPHAGUS_Z - 0.8 + k * 0.8);
   propBatch.box(1.08, 0.04, 2.28, DARK, 0, DAIS_TOP_Y + 1.0, SARCOPHAGUS_Z);
-  propBatch.box(1.0, 0.02, 2.2, hdr(0x3a8cff, 0.7), 0, DAIS_TOP_Y + 0.92, SARCOPHAGUS_Z, 0, true);
+  propBatch.box(1.0, 0.02, 2.2, hdrColor(0x3a8cff, 0.7), 0, DAIS_TOP_Y + 0.92, SARCOPHAGUS_Z, 0, true);
   const lidYaw = 0.28;
   masonryBatch.add(
     new THREE.BoxGeometry(1.5, 0.2, 2.75),
@@ -216,7 +216,7 @@ function hangBanners() {
       propBatch.box(0.035, 0.5, 0.5, 0x9a7a3a, x - side * 0.06, 5.5, z, Math.PI / 4);
       propBatch.add(
         new THREE.BoxGeometry(0.04, 0.3, 0.3),
-        hdr(0xff8a3a, 0.9),
+        hdrColor(0xff8a3a, 0.9),
         { x: x - side * 0.08, y: 5.5, z },
         [Math.PI / 4, 0, 0],
         undefined,
@@ -309,7 +309,7 @@ export function updateTombGlow(dt: number, time: number) {
   // runes breathe while he walks; dim once he is laid to rest
   const isAtRest = aldric && !aldric.alive;
   const pulse = isAtRest ? 0.35 : 0.8 + Math.sin(time * 1.4) * 0.2 + (aldric.engaged ? 0.35 : 0);
-  runeMaterial.color.copy(hdr(0x4ab8ff, 2.2 * pulse));
+  runeMaterial.color.copy(hdrColor(0x4ab8ff, 2.2 * pulse));
   // spirit motes circling the rune circle
   const positions = wispPoints.geometry.attributes.position as THREE.BufferAttribute;
   spiritWisps.forEach((wisp, i) => {

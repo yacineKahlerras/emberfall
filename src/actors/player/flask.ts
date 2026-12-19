@@ -10,7 +10,7 @@ import type { Player } from './player';
 
 export function updateFlask(player: Player, frame: PlayerFrame, dt: number) {
   // --- Healing flask ---
-  if (frame.canFight && (input.pressed('Digit4') || input.pressed('KeyH')) && !frame.isBusy && player.grounded) {
+  if (frame.canFight && (input.pressed('Digit4') || input.pressed('KeyH')) && !frame.isBusy && player.isGrounded) {
     if (player.hp >= player.maxHp)
       damageNumber(player.position.clone().add(new THREE.Vector3(0, 2.3, 0)), 'Already healthy', 'info');
     else if (!usePotion())

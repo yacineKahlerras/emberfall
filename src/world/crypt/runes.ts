@@ -1,8 +1,8 @@
 /** The glowing blue rune strokes of the tomb, gathered from every room and merged into one mesh. */
 import * as THREE from 'three';
-import { hdr } from '../../core/batch';
+import { hdrColor } from '../../core/batch';
 
-export const runeMaterial = new THREE.MeshBasicMaterial({ color: hdr(0x4ab8ff, 2.2), toneMapped: false });
+export const runeMaterial = new THREE.MeshBasicMaterial({ color: hdrColor(0x4ab8ff, 2.2), toneMapped: false });
 export const runeGeometries: THREE.BufferGeometry[] = [];
 export const addRuneBox = (
   w: number,

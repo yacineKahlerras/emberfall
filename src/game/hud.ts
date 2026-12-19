@@ -55,8 +55,8 @@ function updateCalm(realDt: number) {
         shouldWake = true;
         break;
       }
-  if (hudWake.t !== lastWakeStamp) {
-    lastWakeStamp = hudWake.t;
+  if (hudWake.lastPingTime !== lastWakeStamp) {
+    lastWakeStamp = hudWake.lastPingTime;
     shouldWake = true;
   }
   if (!shouldWake && isFighting()) shouldWake = true;
@@ -81,7 +81,7 @@ let areSlotsLocked: boolean | null = null;
 
 function updateCooldowns() {
   const player = game.player;
-  const shouldLock = !player.alive || player.held || ride.on;
+  const shouldLock = !player.alive || player.isHandsBusy || ride.isRiding;
   if (shouldLock !== areSlotsLocked) {
     areSlotsLocked = shouldLock;
     for (const slot of abilitySlots)
@@ -124,7 +124,7 @@ function updatePrompt(realDt: number) {
         viewH = innerHeight;
       const targetX = Math.min(viewW - 140, Math.max(140, (_screenPos.x * 0.5 + 0.5) * viewW));
       // stay out of the banner's lane: the prompt (anchored by its bottom edge) sits below it
-      const lanes = ui.lanes();
+      const lanes = ui.centreLanes();
       const minY = Math.max(110, lanes.banner != null ? lanes.banner + 52 : 0);
       const targetY = Math.min(viewH - 150, Math.max(minY, (-_screenPos.y * 0.5 + 0.5) * viewH));
       // ease toward the target so a bobbing head or a walking villager doesn't make it jitter
@@ -135,7 +135,7 @@ function updatePrompt(realDt: number) {
     }
   }
   // a callout ("Emberblade acquired!") briefly owns the middle: the prompt steps back for it
-  promptEl.classList.toggle('yield', ui.lanes().callout);
+  promptEl.classList.toggle('yield', ui.centreLanes().callout);
   if (isOnScreen !== isAnchored) {
     isAnchored = isOnScreen;
     promptEl.classList.toggle('world', isOnScreen);
@@ -152,5 +152,5 @@ export function updateHud(realDt: number) {
   updateCooldowns();
   updatePrompt(realDt);
   // the riding hint means nothing once you're back on your feet
-  if (!ride.on) ui.clearToast('Shift: gallop');
+  if (!ride.isRiding) ui.clearToast('Shift: gallop');
 }

@@ -30,11 +30,11 @@ export function poseArms(humanoid: Humanoid, frame: AnimFrame, dt: number) {
 
   humanoid.breathPhase += dt * (2.1 + humanoid.exertion * 3.2 + frame.limp * 1.2);
   const breathe = Math.sin(humanoid.breathPhase) * (0.018 + humanoid.exertion * 0.03 + frame.limp * 0.015);
-  rig.armR.rotation.set(pose.sx, pose.sy, pose.sz - breathe * 0.4);
-  rig.elbowR.rotation.x = pose.el;
+  rig.armR.rotation.set(pose.rightShoulderX, pose.rightShoulderY, pose.rightShoulderZ - breathe * 0.4);
+  rig.elbowR.rotation.x = pose.rightElbow;
   // a staff is held upright at rest, and swung like a weapon in actions
   const staffBias = humanoid.look.sword === 'staff' ? -1.3 * (1 - actionWeight) : 0;
-  rig.handR.rotation.set(pose.wr + staffBias, pose.wt, 0);
+  rig.handR.rotation.set(pose.rightWristPitch + staffBias, pose.rightWristTwist, 0);
   // the hips' bob makes a carried blade and shield bounce a little and settle
   const hipVelocity = (humanoid.hipHeight - humanoid.previousHipHeight) / Math.max(dt, 1e-4);
   humanoid.previousHipHeight = humanoid.hipHeight;
@@ -50,8 +50,8 @@ export function poseArms(humanoid: Humanoid, frame: AnimFrame, dt: number) {
     humanoid.shield.rotation.z = humanoid.carrySway * 0.5 * (1 - humanoid.shieldBlockBlend);
     humanoid.shieldHolder.rotation.z = (Math.PI / 2) * (1 - humanoid.shieldBlockBlend);
   }
-  rig.armL.rotation.set(pose.lx + breathe * 0.5, pose.ly, pose.lz + breathe * 0.4);
-  rig.elbowL.rotation.x = pose.lel;
+  rig.armL.rotation.set(pose.leftShoulderX + breathe * 0.5, pose.leftShoulderY, pose.leftShoulderZ + breathe * 0.4);
+  rig.elbowL.rotation.x = pose.leftElbow;
   rig.handL.rotation.set(0.2, 0, 0);
   frame.breathe = breathe;
   frame.hipVelocity = hipVelocity;

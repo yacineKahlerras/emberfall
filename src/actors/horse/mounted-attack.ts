@@ -16,15 +16,16 @@ let trailTimeLeft = 0;
 export function updateMountedAttack(dt: number) {
   const activeHorse = horse!,
     player = game.player;
-  const canSlash = ride.on && !mountState.transition && ride.k >= 1 && game.mode === 'play' && player.alive;
+  const canSlash =
+    ride.isRiding && !mountState.transition && ride.seatedBlend >= 1 && game.mode === 'play' && player.alive;
   if (canSlash && !mountedSlash && (input.pressed('Mouse0') || input.pressed('KeyF'))) {
     // cut toward the side the nearest foe is on (backhand across to the left)
     let isBackhand = false,
       nearestDist = 7;
     for (const e of game.enemies) {
       if (!e.canBeHit()) continue;
-      const dx = e.position.x - activeHorse.pos.x,
-        dz = e.position.z - activeHorse.pos.z,
+      const dx = e.position.x - activeHorse.position.x,
+        dz = e.position.z - activeHorse.position.z,
         dist = Math.hypot(dx, dz);
       if (dist < nearestDist) {
         nearestDist = dist;
@@ -45,7 +46,7 @@ export function updateMountedAttack(dt: number) {
       mountedSlash.hasHit = true;
       const isFast = activeHorse.groundSpeed > 9;
       const hits = playerStrike(
-        activeHorse.pos,
+        activeHorse.position,
         activeHorse.yaw + (mountedSlash.isBackhand ? 0.75 : -0.75),
         {
           damage: Math.round(15 + activeHorse.groundSpeed * 0.9),
@@ -54,14 +55,14 @@ export function updateMountedAttack(dt: number) {
           knock: 6 + activeHorse.groundSpeed * 0.4,
           heavy: isFast,
         },
-        player.mult,
+        player.totalDamageMultiplier,
       );
       if (hits) sfx.hit(isFast);
     }
     isTrailActive = progress > 0.2 && progress < 0.62;
-    if (progress >= 1 || !ride.on) mountedSlash = null;
+    if (progress >= 1 || !ride.isRiding) mountedSlash = null;
   }
-  if (ride.k > 0 || mountedSlash) trailTimeLeft = 0.3;
+  if (ride.seatedBlend > 0 || mountedSlash) trailTimeLeft = 0.3;
   if ((trailTimeLeft -= dt) <= 0) return;
   player.model.root.updateMatrixWorld(true);
   swordTrail.update(

@@ -1,7 +1,7 @@
 /** Post-processing and glow: sun shafts, colour grade, bloom, exposure and the lit windows, lamps and flames. */
 import * as THREE from 'three';
 import { grade, sunShafts, bloom, renderer } from '../../core/engine';
-import { groundFogU } from '../groundfog';
+import { groundFogUniforms } from '../groundfog';
 import { currentLighting } from './time-of-day';
 import { STORM_LOOK, RAIN_LOOK } from './weather-looks';
 import { HAUNTED_MOOD, PINES_MOOD, SUN_SHAFT_COLOR, MOON_SHAFT_COLOR } from './palettes';
@@ -21,7 +21,7 @@ export function applyCryptLook() {
   renderer.toneMappingExposure = 0.9;
   for (const material of glowMaterials) material.color.setScalar(1);
   if (fireflies) fireflies.visible = false;
-  groundFogU.fog.x = 0;
+  groundFogUniforms.fog.x = 0;
 }
 
 /** Post: shafts, grade, bloom, exposure. */

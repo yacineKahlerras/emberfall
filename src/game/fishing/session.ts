@@ -1,7 +1,7 @@
 // Starting and ending a fishing session: take out the rod at a spot, put it away again.
 import { scene } from '../../core/engine';
 import { sfx } from '../../core/audio';
-import { cam } from '../camera';
+import { cameraState } from '../camera';
 import { game } from '../state';
 import { ui } from '../ui';
 import { session, spots, type Spot } from './state';
@@ -30,9 +30,9 @@ export function beginFishing(spot: Spot) {
   session.startPosition.copy(player.position);
   session.facingYaw = Math.atan2(spot.dir.x, spot.dir.z);
   session.lastHp = player.hp;
-  session.cameraZoomBefore = cam.zoom;
+  session.cameraZoomBefore = cameraState.zoom;
   session.isFirstCast = true;
-  player.held = true;
+  player.isHandsBusy = true;
   for (const s of spots) s.interactable.enabled = false;
   player.model.rig.handR.add(rod);
   rod.visible = true;
@@ -62,7 +62,7 @@ export function stopFishing(now = false) {
 export function endFishing() {
   const player = game.player;
   session.phase = 'off';
-  player.held = false;
+  player.isHandsBusy = false;
   rod.visible = false;
   rod.removeFromParent();
   if (player.model.sword) player.model.sword.visible = true;
@@ -71,7 +71,7 @@ export function endFishing() {
   for (const r of ripples) r.mesh.visible = false;
   fishHud.classList.add('hidden');
   for (const s of spots) s.interactable.enabled = true;
-  cam.zoom = session.cameraZoomBefore || cam.zoom;
+  cameraState.zoom = session.cameraZoomBefore || cameraState.zoom;
 }
 
 /** True while the knight has his rod out (other systems may want to stay quiet). */

@@ -11,21 +11,22 @@ export function updateJumpAndGravity(player: Player, frame: PlayerFrame, dt: num
   // --- Jump & gravity ---
   if (
     frame.canActOnFoot &&
-    !player.swimming &&
+    !player.isSwimming &&
     input.pressed('Space') &&
-    player.grounded &&
+    player.isGrounded &&
     !player.attackState &&
     !player.rollState &&
     !player.leapState
   ) {
-    player.vy = JUMP_SPEED;
-    player.grounded = false;
+    player.verticalVelocity = JUMP_SPEED;
+    player.isGrounded = false;
     sfx.jump();
     fx.dust(player.position, 6);
   }
-  if (player.swimming) {
+  if (player.isSwimming) {
     // float: a damped spring to the surface (a dive in plunges deep, then bobs back up), a gentle swell
     const bob = Math.sin(performance.now() * 0.0021) * 0.035;
-    player.vy += ((MARSH_WATER - SWIM_FLOAT_DEPTH + bob - player.position.y) * 26 - player.vy * 9) * dt;
-  } else player.vy -= GRAVITY * dt;
+    player.verticalVelocity +=
+      ((MARSH_WATER - SWIM_FLOAT_DEPTH + bob - player.position.y) * 26 - player.verticalVelocity * 9) * dt;
+  } else player.verticalVelocity -= GRAVITY * dt;
 }

@@ -21,9 +21,9 @@ export const progress = {
 };
 
 export const MAX_LEVEL = 15;
-export const xpToNext = (level: number) => Math.round(50 * Math.pow(level, 1.5));
+export const xpForNextLevel = (level: number) => Math.round(50 * Math.pow(level, 1.5));
 /** +5% damage per level. */
-export const levelDamage = () => 1 + (progress.level - 1) * 0.05;
+export const levelDamageMultiplier = () => 1 + (progress.level - 1) * 0.05;
 export const HP_PER_LEVEL = 10;
 
 const notifyChanged = () => progress.onChange?.();
@@ -31,8 +31,8 @@ const notifyChanged = () => progress.onChange?.();
 export function gainXp(amount: number) {
   if (progress.level >= MAX_LEVEL) return;
   progress.xp += amount;
-  while (progress.level < MAX_LEVEL && progress.xp >= xpToNext(progress.level)) {
-    progress.xp -= xpToNext(progress.level);
+  while (progress.level < MAX_LEVEL && progress.xp >= xpForNextLevel(progress.level)) {
+    progress.xp -= xpForNextLevel(progress.level);
     progress.level++;
     applyLevelUp();
   }
@@ -109,7 +109,7 @@ export function upgradeFlask() {
 }
 
 /** Experience and gold each kind of enemy is worth. */
-export const BOUNTY: Record<string, [xp: number, gold: [number, number]]> = {
+export const ENEMY_REWARDS: Record<string, [xp: number, gold: [number, number]]> = {
   slime: [8, [1, 3]],
   skeleton: [16, [3, 6]],
   shieldSkel: [20, [4, 7]],

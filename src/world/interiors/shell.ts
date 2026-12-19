@@ -1,7 +1,7 @@
 // The shell of a walk-in building: floor, walls with a door gap and windows, and a roof group that
 // fades away while the player is inside. Registers the building in the interiors list.
 import * as THREE from 'three';
-import { hdr } from '../../core/batch';
+import { hdrColor } from '../../core/batch';
 import { scene } from '../../core/engine';
 import { staticBox } from '../../core/physics';
 import { mergeByMaterial } from '../../actors/merge';
@@ -95,7 +95,7 @@ function buildWindowsAndWainscot(frame: LocalFrame, w: number, d: number) {
   // windows: deep frames, glowing panes, shutters outside
   const addWindow = (lx: number, lz: number, alongX: boolean) => {
     const ry = alongX ? 0 : Math.PI / 2;
-    box(1.0, 1.1, WALL_THICKNESS + 0.06, hdr(0xffc070, 1.3), lx, 1.75, lz, true, ry);
+    box(1.0, 1.1, WALL_THICKNESS + 0.06, hdrColor(0xffc070, 1.3), lx, 1.75, lz, true, ry);
     box(1.2, 0.12, WALL_THICKNESS + 0.2, TIMBER, lx, 1.15, lz, false, ry);
     box(1.2, 0.12, WALL_THICKNESS + 0.14, TIMBER, lx, 2.35, lz, false, ry);
     box(0.08, 1.1, WALL_THICKNESS + 0.1, TIMBER, lx, 1.75, lz, false, ry);

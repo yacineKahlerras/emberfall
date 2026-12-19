@@ -42,8 +42,8 @@ function pickInteraction(): [Npc | null, Interactable | null] {
     pos = player.position;
   const facingX = Math.sin(player.yaw),
     facingZ = Math.cos(player.yaw);
-  const cameraX = Math.sin(game.camYaw),
-    cameraZ = Math.cos(game.camYaw);
+  const cameraX = Math.sin(game.cameraYaw),
+    cameraZ = Math.cos(game.cameraYaw);
   const scoreOf = (x: number, z: number, distance: number) => {
     const dx = x - pos.x,
       dz = z - pos.z,
@@ -58,7 +58,7 @@ function pickInteraction(): [Npc | null, Interactable | null] {
     bestScore = Infinity,
     heldScore = Infinity;
   for (const n of game.npcs) {
-    if (n.away) continue; // indoors for the night
+    if (n.isAway) continue; // indoors for the night
     const distance = n.position.distanceTo(pos);
     if (distance >= TALK_RADIUS) continue;
     const score = scoreOf(n.position.x, n.position.z, distance) - (n.markerKind !== 'none' ? 1.5 : 0);

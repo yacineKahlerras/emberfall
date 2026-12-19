@@ -33,7 +33,7 @@ interface OpeningChest {
 }
 
 /** Treasure chest: the lid swings open, coins and light spill out, a reward drops. */
-export function chest(x: number, z: number, rotY: number, reward: () => void, label = 'Open chest') {
+export function buildChest(x: number, z: number, rotY: number, reward: () => void, label = 'Open chest') {
   const y = heightAt(x, z);
   const { group, lid, glow } = buildChestModel(x, y, z, rotY);
   const opening: OpeningChest = {
