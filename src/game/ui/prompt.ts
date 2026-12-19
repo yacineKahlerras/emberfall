@@ -1,5 +1,5 @@
 // The "E  Talk to Maren" interact prompt: its text, its icon and where in the world it floats.
-import { hudElements } from './elements';
+import { hudElements, replayAnimation } from './elements';
 import { PROMPT_ICONS, iconKindForLabel } from './prompt-icons';
 
 /** Interact prompt: its text, icon and (optional) world anchor; hud.ts places it on screen. */
@@ -39,8 +39,6 @@ export function showPrompt(text: string | null, worldPos?: { x: number; y: numbe
   }
   promptText.innerHTML = text;
   if (!previousText) {
-    promptBox.classList.remove('in');
-    void promptBox.offsetWidth;
-    promptBox.classList.add('in');
+    replayAnimation(promptBox, 'in');
   }
 }

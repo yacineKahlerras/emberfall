@@ -4,7 +4,7 @@ import { sfx } from '../../core/audio';
 import { game } from '../state';
 import { damageNumber } from '../fx';
 import { progress, spendGold } from '../progress';
-import { byId } from '../ui';
+import { byId, replayAnimation } from '../ui';
 import { WARES } from './shop-wares';
 
 // ======================================================================
@@ -25,9 +25,7 @@ export function openShop(name: string) {
   shopState.justOpened = true;
   game.mode = 'menu';
   shopEl.classList.remove('hidden');
-  shopEl.classList.remove('opening');
-  void shopEl.offsetWidth;
-  shopEl.classList.add('opening');
+  replayAnimation(shopEl, 'opening');
   document.exitPointerLock?.();
   drawShop();
   sfx.open();
@@ -62,9 +60,7 @@ export function buy(i: number) {
   }
   if (!spendGold(ware.price())) {
     sfx.error();
-    shopEl.classList.remove('shake');
-    void shopEl.offsetWidth;
-    shopEl.classList.add('shake');
+    replayAnimation(shopEl, 'shake');
     return;
   }
   ware.buy();

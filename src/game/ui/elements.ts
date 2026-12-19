@@ -2,6 +2,13 @@
 /** An element of index.html by id (the menus look theirs up with it too). */
 export const byId = (id: string) => document.getElementById(id)!;
 
+/** Restart a CSS animation: take the class off, force a reflow, put it back. */
+export function replayAnimation(element: HTMLElement, className: string) {
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+}
+
 export const hudElements = {
   hpFill: byId('hp-fill'),
   hpGhost: byId('hp-ghost'),

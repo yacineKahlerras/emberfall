@@ -1,5 +1,5 @@
 // The combat readouts on the ability bar: cooldown sweeps, the charge meter, the shield slot and the combo counter.
-import { hudElements } from './elements';
+import { hudElements, replayAnimation } from './elements';
 
 const shownCooldowns: number[] = [];
 
@@ -25,8 +25,6 @@ export function showCombo(n: number) {
   hudElements.combo.classList.toggle('show', n >= 2);
   if (n >= 2 && hudElements.comboN.textContent !== String(n)) {
     hudElements.comboN.textContent = String(n);
-    hudElements.combo.classList.remove('pop');
-    void hudElements.combo.offsetWidth;
-    hudElements.combo.classList.add('pop');
+    replayAnimation(hudElements.combo, 'pop');
   }
 }

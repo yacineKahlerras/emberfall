@@ -4,7 +4,7 @@ import { input } from '../core/input';
 import { sfx } from '../core/audio';
 import { game } from './state';
 import { ride } from '../actors/horse';
-import { hudElements, hudWake, promptState, ui } from './ui';
+import { hudElements, hudWake, promptState, replayAnimation, ui } from './ui';
 
 /**
  * The HUD's quiet life, ticked once a frame from updateMenus:
@@ -96,9 +96,7 @@ function updateCooldowns() {
     // only a cooldown that ran out on its own rings (not a respawn reset)
     if (previousCooldowns[i] > 0 && previousCooldowns[i] < 0.3 && cooldown <= 0 && game.mode === 'play') {
       const slot = abilitySlots[i + 1];
-      slot.classList.remove('ding');
-      void slot.offsetWidth;
-      slot.classList.add('ding');
+      replayAnimation(slot, 'ding');
       sfx.ready(i);
     }
     previousCooldowns[i] = cooldown;
