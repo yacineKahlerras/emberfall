@@ -2,7 +2,7 @@
 // shield, and the per-frame update that runs the animation steps in the other files of this folder in order.
 import * as THREE from 'three';
 import { buildBody, type Rig } from '../body';
-import { IRON, type SwordPalette } from '../forge';
+import { IRON_PALETTE, type SwordPalette } from '../forge';
 import type { Look } from './appearance';
 import { IDLE_POSE, type Pose } from './pose';
 import type { FidgetKeyframe } from './fidget-poses';
@@ -39,7 +39,7 @@ export class Humanoid {
   /** The longsword's merged parts (grip, gold trim, blade, gems, ember edge), when it has one. */
   swordParts: Record<'grip' | 'trim' | 'blade' | 'gem' | 'edge', THREE.Mesh> | null = null;
   /** internal: the sword's metal colours, for re-forging (weapons.ts) */
-  swordPalette: SwordPalette = IRON;
+  swordPalette: SwordPalette = IRON_PALETTE;
   bladeTip = new THREE.Object3D();
   bladeBase = new THREE.Object3D();
   materials: THREE.MeshStandardMaterial[] = [];

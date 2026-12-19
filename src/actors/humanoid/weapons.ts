@@ -1,7 +1,7 @@
 // The weapons a character holds: the knight's longsword (re-forged as it is honed), a mage's staff, an archer's bow.
 import * as THREE from 'three';
 import { addRim } from '../body';
-import { forgeSword, emptyGeometry, IRON, RUSTY } from '../forge';
+import { forgeSword, emptyGeometry, IRON_PALETTE, RUSTY_PALETTE } from '../forge';
 import { mergeByMaterial } from '../merge';
 import { swapGeometry } from './geometry';
 import type { Humanoid } from './humanoid';
@@ -54,7 +54,7 @@ export function buildSword(humanoid: Humanoid, rusty: boolean) {
   humanoid.swordParts.edge.castShadow = false;
   humanoid.swordParts.gem.castShadow = false;
   humanoid.blade = humanoid.swordParts.blade;
-  humanoid.swordPalette = rusty ? RUSTY : IRON;
+  humanoid.swordPalette = rusty ? RUSTY_PALETTE : IRON_PALETTE;
   swordGroup.add(humanoid.bladeBase, humanoid.bladeTip);
   swordGroup.position.set(0, -0.055, 0.02);
   humanoid.rig.handR.add(swordGroup);
