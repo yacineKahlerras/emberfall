@@ -1,10 +1,11 @@
 // The head: skull, muzzle, eyes, ears, the white blaze and the forelock.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import { HEAD_REST_PITCH } from '../constants';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
 import { HAIR_DARK, HAIR_TIP } from '../palette';
-import { addPart, hairLock, loft, sphere } from '../shapes';
+import { hairLock, loft, sphere } from '../shapes';
 import { BoneGroupTag } from '../types';
 
 export function buildHead(horse: Horse, neck: THREE.Group, groupTags: Map<THREE.Object3D, BoneGroupTag>) {

@@ -1,8 +1,9 @@
 // The neck with its arched crest. Returns the crest line the mane hangs from.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
-import { LoftPoint, addPart, loft } from '../shapes';
+import { LoftPoint, loft } from '../shapes';
 import { BoneGroupTag } from '../types';
 
 export function buildNeck(horse: Horse, body: THREE.Group, groupTags: Map<THREE.Object3D, BoneGroupTag>) {

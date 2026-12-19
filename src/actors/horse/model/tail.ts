@@ -1,9 +1,10 @@
 // The tail: a dock of coat, then hanging locks of hair in segments that swing with a lag.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
 import { HAIR_DARK, HAIR_TIP } from '../palette';
-import { addPart, hairLock, loft } from '../shapes';
+import { hairLock, loft } from '../shapes';
 import { BoneGroupTag } from '../types';
 
 export function buildTail(horse: Horse, body: THREE.Group, groupTags: Map<THREE.Object3D, BoneGroupTag>) {

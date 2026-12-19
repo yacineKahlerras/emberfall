@@ -1,5 +1,6 @@
 // The Critter class: one animal's rig and state. It moves with behaviour.ts and animates with animation.ts.
 import * as THREE from 'three';
+import { addPart } from '../add-part';
 import { scene } from '../../core/engine';
 import { range, rng } from '../../core/math';
 import { RAPIER, world } from '../../core/physics';
@@ -8,7 +9,7 @@ import { skinMerge } from '../merge';
 import { animateCritter } from './animation';
 import { moveCritter } from './behaviour';
 import { SPECIES_BODY_BUILDERS } from './bodies/builders';
-import { addPart, capsule, sphere } from './shapes';
+import { capsule, sphere } from './shapes';
 import { SOLID_BODY_HALF_EXTENTS, Species, SPECIES_TRAITS, SpeciesTraits } from './species';
 
 /** One animal. Most fields are internal state shared with behaviour.ts, animation.ts and bodies/. */

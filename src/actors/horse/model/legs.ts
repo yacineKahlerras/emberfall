@@ -1,9 +1,10 @@
 // The four legs: shoulder or hip, knee or hock, cannon, fetlock, pastern and hoof.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import { PASTERN_PLANTED_ANGLE } from '../constants';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
-import { addPart, loft, sphere } from '../shapes';
+import { loft, sphere } from '../shapes';
 import { BoneGroupTag } from '../types';
 
 export function buildLegs(horse: Horse, body: THREE.Group, groupTags: Map<THREE.Object3D, BoneGroupTag>) {

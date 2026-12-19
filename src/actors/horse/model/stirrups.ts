@@ -1,8 +1,8 @@
 // The stirrups, which hang free or sit under the rider's feet.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
-import { addPart } from '../shapes';
 import { Strap } from '../strap';
 import { BoneGroupTag } from '../types';
 

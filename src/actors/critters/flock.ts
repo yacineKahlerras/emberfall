@@ -1,12 +1,13 @@
 // Birds circling overhead in a flock, flapping in bursts.
 import * as THREE from 'three';
+import { addPart } from '../add-part';
 import { scene } from '../../core/engine';
 import { range, rng } from '../../core/math';
 import { game } from '../../game/state';
 import { heightAt } from '../../world/layout';
 import { skinMerge } from '../merge';
 import { critterMaterials } from './materials';
-import { addPart, capsule, sphere } from './shapes';
+import { capsule, sphere } from './shapes';
 
 // ---------- Birds circling overhead ----------
 export class Flock {

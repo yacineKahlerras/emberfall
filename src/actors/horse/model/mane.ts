@@ -1,9 +1,10 @@
 // The mane: layered locks of hair along the crest of the neck.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
 import { HAIR_DARK, HAIR_TIP } from '../palette';
-import { addPart, hairLock } from '../shapes';
+import { hairLock } from '../shapes';
 import { BoneGroupTag } from '../types';
 
 export function buildMane(

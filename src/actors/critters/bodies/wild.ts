@@ -1,9 +1,10 @@
 // Wild animal bodies: deer, squirrel, fox, rabbit, duck and pigeon.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import { rng } from '../../../core/math';
 import type { Critter } from '../critter';
 import { critterMaterials } from '../materials';
-import { addPart, capsule, sphere } from '../shapes';
+import { capsule, sphere } from '../shapes';
 
 export function buildDeer(critter: Critter) {
   const body = critter.body,

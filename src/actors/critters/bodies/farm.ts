@@ -1,9 +1,10 @@
 // Farm animal bodies: chicken, sheep, cow, pig, goat and horse.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import { rng } from '../../../core/math';
 import type { Critter } from '../critter';
 import { critterMaterials } from '../materials';
-import { addPart, capsule, sphere } from '../shapes';
+import { capsule, sphere } from '../shapes';
 
 export function buildChicken(critter: Critter) {
   const body = critter.body,

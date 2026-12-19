@@ -1,8 +1,9 @@
 // The bridle on the head, and the bit rings the reins hang from.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
-import { addPart, loft, sphere } from '../shapes';
+import { loft, sphere } from '../shapes';
 
 export function buildBridle(horse: Horse) {
   const head = horse.head;

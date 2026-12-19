@@ -1,7 +1,8 @@
 // The barrel: a deep chest and brisket, shoulders, withers and hindquarters.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import { horsePaints } from '../paints';
-import { addPart, loft, sphere } from '../shapes';
+import { loft, sphere } from '../shapes';
 
 export function buildBarrel(body: THREE.Group) {
   // --- barrel, a deep chest and brisket, shoulders, withers, hindquarters ---

@@ -1,4 +1,4 @@
-// Geometry helpers the horse is modelled with: spheres, hair locks, curved pads, lofted tubes, and placing a part.
+// Geometry helpers the horse is modelled with: spheres, hair locks, curved pads and lofted tubes.
 import * as THREE from 'three';
 import { lerp } from '../../core/math';
 
@@ -98,29 +98,6 @@ export function arcSlab(innerRadius: number, outerRadius: number, length: number
     bevelSegments: 1,
     curveSegments: 22,
   }).translate(0, 0, -(length - bevel * 2) / 2);
-}
-
-export function addPart(
-  parent: THREE.Object3D,
-  geometry: THREE.BufferGeometry,
-  material: THREE.Material,
-  x = 0,
-  y = 0,
-  z = 0,
-  scaleX = 1,
-  scaleY = 1,
-  scaleZ = 1,
-  rotationX = 0,
-  rotationY = 0,
-  rotationZ = 0,
-) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.scale.set(scaleX, scaleY, scaleZ);
-  mesh.rotation.set(rotationX, rotationY, rotationZ);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
 }
 
 /** Point along a lofted tube: centre x, y, z, half-width (along X), half-depth (in the YZ plane). */

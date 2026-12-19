@@ -1,8 +1,9 @@
 // The saddle, blanket, girth, breastcollar, bedroll and saddlebags, and the seat and pommel anchors.
 import * as THREE from 'three';
+import { addPart } from '../../add-part';
 import type { Horse } from '../horse';
 import { horsePaints } from '../paints';
-import { addPart, arcSlab, sphere } from '../shapes';
+import { arcSlab, sphere } from '../shapes';
 
 export function buildSaddle(horse: Horse, body: THREE.Group) {
   // --- saddle: bordered wool blanket, padded seat with high pommel and cantle, flaps, girth, breastcollar ---

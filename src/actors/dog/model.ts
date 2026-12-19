@@ -1,10 +1,11 @@
 // Builds the dog's body: torso, neck and collar, head, legs and tail, merged into one skinned mesh.
 import * as THREE from 'three';
+import { addPart } from '../add-part';
 import { skinMerge } from '../merge';
 import { HIP_HEIGHT, LOWER_LEG_LENGTH, UPPER_LEG_LENGTH } from './constants';
 import type { Dog } from './dog';
 import { dogMaterials } from './materials';
-import { addPart, capsule, sphere } from './shapes';
+import { capsule, sphere } from './shapes';
 
 export function buildDogModel(dog: Dog) {
   const body = dog.body;
