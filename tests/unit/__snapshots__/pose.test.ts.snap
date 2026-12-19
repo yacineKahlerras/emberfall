@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`photo-mode victory pose > raises the sword (snapshot of the sampled pose) 1`] = `
+{
+  "crouch": 0,
+  "hipYaw": 0.1,
+  "leftElbow": -1.7,
+  "leftShoulderX": 0.15,
+  "leftShoulderY": 0,
+  "leftShoulderZ": 0.55,
+  "rightElbow": -0.3,
+  "rightShoulderX": -2.95,
+  "rightShoulderY": 0.1,
+  "rightShoulderZ": 0,
+  "rightWristPitch": 0.85,
+  "rightWristTwist": 0,
+  "stance": 0.35,
+  "torsoPitch": -0.12,
+  "torsoRoll": 0,
+  "torsoYaw": 0.1,
+}
+`;

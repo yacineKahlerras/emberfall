@@ -244,6 +244,22 @@ Add `?win=anyname` to the URL to get a separate save slot, which is useful for t
 
 ---
 
+## Testing
+
+```bash
+npm test             # unit tests (Vitest): seeded rng, math, poses, save file, debug hook, progression; about 1 s
+npm run test:e2e     # end-to-end smoke tests (Playwright): boot, combat, save and reload, scene fingerprint,
+                     # horse, swimming and the map; about 2 minutes in a headless, muted Chrome
+```
+
+- Unit tests live in `tests/unit/` and cover pure logic only (no WebGL, no physics).
+- End-to-end tests live in `e2e/`. They build the game, serve it on port 5186 and drive it through the `window.game`
+  debug hook. They use the Chrome already installed on your machine (no browser download) and never grab the mouse.
+- The scene fingerprint (`e2e/scene-fingerprint.json`) records what the world is made of after boot. If you changed
+  the world on purpose, refresh it with `UPDATE_FINGERPRINT=1 npx playwright test fingerprint`.
+
+---
+
 ## Roadmap
 
 The polish backlog and known issues are tracked in **[CHANGELOG.md](CHANGELOG.md)**.

@@ -8,14 +8,15 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm run unused && npm run dupes && npm run test && npm run build",
-    "format": "prettier --write \"src/**/*.{ts,css}\" \"scripts/**/*.{js,mjs}\" vite.config.ts index.html",
-    "format:check": "prettier --check \"src/**/*.{ts,css}\" \"scripts/**/*.{js,mjs}\" vite.config.ts index.html || node scripts/explain-failure.mjs format",
-    "typecheck": "tsc --noEmit -p . || node scripts/explain-failure.mjs typecheck",
+    "format": "prettier --write \"src/**/*.{ts,css}\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.ts\" \"e2e/**/*.ts\" vite.config.ts index.html",
+    "format:check": "prettier --check \"src/**/*.{ts,css}\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.ts\" \"e2e/**/*.ts\" vite.config.ts index.html || node scripts/explain-failure.mjs format",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.tests.json || node scripts/explain-failure.mjs typecheck",
     "lint": "node scripts/lint.mjs && npm run layers",
     "layers": "depcruise src --ignore-known --output-type err-long || node scripts/explain-failure.mjs layers",
     "unused": "knip || node scripts/explain-failure.mjs unused",
     "dupes": "jscpd src --threshold 0.45 --baseline .jscpd-baseline.json --fail-on-new-clones=0 --new-only --reporters console || node scripts/explain-failure.mjs dupes",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@swc/core": "^1.16.31",
+    "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
     "dependency-cruiser": "^16.10.4",
     "jscpd": "^5.4.4",

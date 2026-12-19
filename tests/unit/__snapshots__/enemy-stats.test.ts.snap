@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ENEMY_STATS > health of every kind stays the same (balance changes should be deliberate) 1`] = `
+{
+  "archer": 44,
+  "bandit": 70,
+  "banditArcher": 48,
+  "brood": 640,
+  "chief": 600,
+  "ghoul": 54,
+  "golem": 700,
+  "lich": 920,
+  "mage": 58,
+  "shieldSkel": 80,
+  "skeleton": 62,
+  "slime": 34,
+  "spider": 52,
+  "spiderling": 16,
+  "treant": 820,
+  "wolf": 46,
+  "wraith": 64,
+}
+`;
