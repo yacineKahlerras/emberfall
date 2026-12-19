@@ -54,7 +54,6 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        car: resolve(__dirname, 'car.html'),
       },
     },
   },
