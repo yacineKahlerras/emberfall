@@ -1,7 +1,7 @@
 /** Builds the marsh plants: scatters them, then draws each plant shape as one InstancedMesh. */
 
 import * as THREE from 'three';
-import { nearGroup } from '../common';
+import { instancedMeshOf, nearGroup } from '../common';
 import { swayingMaterial } from '../materials';
 import { reedClump } from './reeds';
 import { scatterPlants } from './scatter';
@@ -14,12 +14,7 @@ function addInstancedMesh(
   tints?: THREE.Color[],
 ) {
   if (!matrices.length) return;
-  const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
-  matrices.forEach((matrix, i) => {
-    mesh.setMatrixAt(i, matrix);
-    if (tints) mesh.setColorAt(i, tints[i]);
-  });
-  mesh.computeBoundingSphere();
+  const mesh = instancedMeshOf(geometry, material, matrices, tints);
   mesh.receiveShadow = true;
   nearGroup.add(mesh);
 }

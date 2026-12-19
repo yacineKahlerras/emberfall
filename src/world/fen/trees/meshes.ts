@@ -1,7 +1,7 @@
 /** Turns the planted trees into one InstancedMesh per tree shape. */
 
 import * as THREE from 'three';
-import { farGroup } from '../common';
+import { farGroup, instancedMeshOf } from '../common';
 import { swayingMaterial } from '../materials';
 import { gnarledGeometry } from './gnarled';
 import { instancesByKind, type FenTreeKind } from './planting';
@@ -23,12 +23,7 @@ export function buildTreeMeshes() {
   for (const kind of Object.keys(instancesByKind) as FenTreeKind[]) {
     const instances = instancesByKind[kind];
     if (!instances.matrices.length) continue;
-    const mesh = new THREE.InstancedMesh(GEOMETRY_BY_KIND[kind](), wood, instances.matrices.length);
-    instances.matrices.forEach((matrix, i) => {
-      mesh.setMatrixAt(i, matrix);
-      mesh.setColorAt(i, instances.colors[i]);
-    });
-    mesh.computeBoundingSphere();
+    const mesh = instancedMeshOf(GEOMETRY_BY_KIND[kind](), wood, instances.matrices, instances.colors);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     farGroup.add(mesh);

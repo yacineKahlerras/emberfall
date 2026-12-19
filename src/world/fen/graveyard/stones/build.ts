@@ -1,7 +1,6 @@
 /** Draws every placed marker: one weathered InstancedMesh per kind. */
 
-import * as THREE from 'three';
-import { nearGroup } from '../../common';
+import { instancedMeshOf, nearGroup } from '../../common';
 import { weatheredMaterial } from './material';
 import { instancesByKind } from './placement';
 import { weathered } from './weathering';
@@ -13,12 +12,7 @@ export function buildStones() {
   const material = weatheredMaterial();
   let seed = 3;
   for (const [kind, instances] of instancesByKind) {
-    const mesh = new THREE.InstancedMesh(weathered(kind, seed++ * 17.3), material, instances.matrices.length);
-    instances.matrices.forEach((matrix, i) => {
-      mesh.setMatrixAt(i, matrix);
-      mesh.setColorAt(i, instances.colors[i]);
-    });
-    mesh.computeBoundingSphere();
+    const mesh = instancedMeshOf(weathered(kind, seed++ * 17.3), material, instances.matrices, instances.colors);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.name = `grave-${kind}`;
     nearGroup.add(mesh);

@@ -55,3 +55,19 @@ type KeepOutTest = (x: number, z: number, pad: number) => boolean;
 const keepOutTests: KeepOutTest[] = [];
 export const addKeepOut = (isInside: KeepOutTest) => keepOutTests.push(isInside);
 export const isBlocked = (x: number, z: number, pad = 0) => keepOutTests.some((isInside) => isInside(x, z, pad));
+
+/** An InstancedMesh with one instance per matrix (and per-instance colours, if given), its bounds computed. */
+export function instancedMeshOf(
+  geometry: THREE.BufferGeometry,
+  material: THREE.Material,
+  matrices: THREE.Matrix4[],
+  colors?: THREE.Color[],
+) {
+  const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
+  matrices.forEach((matrix, i) => {
+    mesh.setMatrixAt(i, matrix);
+    if (colors) mesh.setColorAt(i, colors[i]);
+  });
+  mesh.computeBoundingSphere();
+  return mesh;
+}
