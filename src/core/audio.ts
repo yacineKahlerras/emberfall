@@ -5,7 +5,7 @@
 //   ambience.ts     biome beds and incidental sounds
 //   surface.ts      what is underfoot, for footsteps
 // This file is the public face: sfx, music, ambience, volume, plus footsteps, dialogue voices and 3D helpers.
-import * as D from './audioDsp';
+import * as D from './audio/dsp';
 import {
   E,
   buildEngine,

@@ -2,7 +2,7 @@
 // generator states, varies and answers the motifs with rests between, so it never loops audibly. Themes
 // crossfade on region change. A combat layer (drums + ostinato, plus a boss layer) fades in over the
 // region theme and ends on a resolving cadence. Stingers mark discoveries, rewards, victory and death.
-import * as D from './audioDsp';
+import * as D from './audio/dsp';
 import { E, buf, listener, now, playBuf, voice, type Engine, type Voice } from './audioEngine';
 import { inCrypt, zoneAt, type Zone } from '../world/layout';
 

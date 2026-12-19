@@ -1,5 +1,5 @@
 // What is underfoot at a point of the world, for footstep sounds.
-import type { Surface } from './audioDsp';
+import type { Surface } from './audio/dsp';
 import {
   CASTLE,
   CITY,

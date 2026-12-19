@@ -1,7 +1,7 @@
 // Ambience beds and incidental sounds per biome. Continuous layers (wind, leaves, crowd murmur, crickets,
 // marsh insects, lapping water, crypt room tone, rain) crossfade smoothly; incidental events (birds,
 // woodpecker, anvil, dog, frogs, bubbles, crows, drips, thunder...) are placed around the listener in 3D.
-import * as D from './audioDsp';
+import * as D from './audio/dsp';
 import { E, buf, listener, now, playBuf, voice, rand, pick, envAD, type Engine, type Vec } from './audioEngine';
 import { CITY, HAMLET, LAKE, inCrypt } from '../world/layout';
 

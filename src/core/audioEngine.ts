@@ -6,7 +6,7 @@
 //   voices -(send)-> reverbIn -> convolver -> wet -> mix
 //   music/amb -> duck gains -> mix ;  sfx/ui/voice -> mix
 //   mix -> glue compressor -> limiter -> soft clip -> volume -> destination
-import { impulseResponse, normalize, type Mono, type Stereo } from './audioDsp';
+import { impulseResponse, normalize, type Mono, type Stereo } from './audio/dsp';
 
 export type Cat = 'sfx' | 'ui' | 'voice' | 'music' | 'stinger' | 'amb';
 export interface Vec {
