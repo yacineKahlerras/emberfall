@@ -1,4 +1,4 @@
-// Placement helpers: ground height under a prop, local-to-world frames and facing yaws.
+// Placement helpers: ground height under a prop, yaw quaternions and facing yaws.
 import * as THREE from 'three';
 import { heightAt } from '../../layout';
 
