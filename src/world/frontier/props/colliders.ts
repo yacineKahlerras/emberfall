@@ -13,12 +13,12 @@ export function propBox(
   hz: number,
   rot: THREE.Quaternion | number = 0,
 ) {
-  const c = staticBox(x, y, z, hx, hy, hz, typeof rot === 'number' ? yawQuaternion(rot) : rot);
-  camIgnore.add(c.handle);
-  return c;
+  const collider = staticBox(x, y, z, hx, hy, hz, typeof rot === 'number' ? yawQuaternion(rot) : rot);
+  camIgnore.add(collider.handle);
+  return collider;
 }
-export function propCyl(x: number, y: number, z: number, hh: number, r: number) {
-  const c = staticCylinder(x, y, z, hh, r);
-  camIgnore.add(c.handle);
-  return c;
+export function propCyl(x: number, y: number, z: number, halfHeight: number, radius: number) {
+  const collider = staticCylinder(x, y, z, halfHeight, radius);
+  camIgnore.add(collider.handle);
+  return collider;
 }

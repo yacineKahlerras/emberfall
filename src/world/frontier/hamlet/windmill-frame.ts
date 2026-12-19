@@ -5,14 +5,14 @@ export interface MillFrame {
   x: number;
   z: number;
   rot: number;
-  y0: number;
-  P: (lx: number, lz: number) => [number, number];
+  plinthY: number;
+  toWorld: (lx: number, lz: number) => [number, number];
   PLASTER: number;
   ROOF: number;
-  H: number;
-  rB: number;
-  rT: number;
-  base: number;
-  rAt: (h: number) => number;
-  top: number;
+  towerHeight: number;
+  baseRadius: number;
+  topRadius: number;
+  towerBaseY: number;
+  radiusAt: (heightUpTower: number) => number;
+  towerTopY: number;
 }

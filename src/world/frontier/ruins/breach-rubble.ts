@@ -4,24 +4,24 @@ import { stoneBatch } from '../../../core/batch';
 import { range, rng } from '../../../core/math';
 import { reserve } from '../../nature';
 import { groundHeight, rubble } from '../props';
-import { ST, st } from './palette';
+import { STONE_COLORS, pickStoneColor } from './palette';
 import type { RuinsSite } from './site';
 
 export function spillBreachRubble(site: RuinsSite) {
-  const { Ro, ring, breach } = site;
-  const [cx, cz] = ring(breach, Ro + 3.2);
-  rubble(stoneBatch, cx, cz, 3.6, 34, ST);
+  const { outerRadius, ringPoint, breachAngle } = site;
+  const [pileX, pileZ] = ringPoint(breachAngle, outerRadius + 3.2);
+  rubble(stoneBatch, pileX, pileZ, 3.6, 34, STONE_COLORS);
   for (let i = 0; i < 7; i++) {
-    const [px, pz] = ring(breach + range(-0.5, 0.5), Ro + range(1.2, 6.5));
-    const s = range(0.6, 1.1);
+    const [px, pz] = ringPoint(breachAngle + range(-0.5, 0.5), outerRadius + range(1.2, 6.5));
+    const scale = range(0.6, 1.1);
     stoneBatch.add(
-      new THREE.BoxGeometry(1.15 * s, 0.58 * s, 0.9 * s),
-      st(),
-      { x: px, y: groundHeight(px, pz) + 0.2 * s, z: pz },
+      new THREE.BoxGeometry(1.15 * scale, 0.58 * scale, 0.9 * scale),
+      pickStoneColor(),
+      { x: px, y: groundHeight(px, pz) + 0.2 * scale, z: pz },
       [range(-0.4, 0.4), rng() * 6, range(-0.4, 0.4)],
     );
   }
-  reserve(cx, cz, 4);
-  const [p2x, p2z] = ring(breach - 2.0, Ro + 2.2);
-  rubble(stoneBatch, p2x, p2z, 2.2, 16, ST);
+  reserve(pileX, pileZ, 4);
+  const [secondPileX, secondPileZ] = ringPoint(breachAngle - 2.0, outerRadius + 2.2);
+  rubble(stoneBatch, secondPileX, secondPileZ, 2.2, 16, STONE_COLORS);
 }

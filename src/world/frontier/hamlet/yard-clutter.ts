@@ -5,68 +5,68 @@ import { lampPost } from '../../structures';
 import { bench } from '../../town';
 import { groundHeight, local, hayBale, roundBale, cart, barrel, crate, woodpile } from '../props';
 import { LAMPS, YARD_HAY_BALES, STACKED_BALES, ROUND_BALES, BARREL_SPOTS } from './layout';
-import { at, yard } from './frame';
+import { yardPoint, yawToYard } from './frame';
 
 export function placeLamps() {
   for (const [deg, lit] of LAMPS) {
-    const [lx, lz] = at(deg, 13.2);
-    lampPost(lx, lz, lit);
-    reserve(lx, lz, 0.6);
+    const [lampX, lampZ] = yardPoint(deg, 13.2);
+    lampPost(lampX, lampZ, lit);
+    reserve(lampX, lampZ, 0.6);
   }
 }
 
 export function placeBenches() {
   for (const deg of [110, -20]) {
-    const [bx, bz] = at(deg, 8.4);
-    bench(bx, bz, yard(bx, bz) + Math.PI);
-    reserve(bx, bz, 1.2);
+    const [benchX, benchZ] = yardPoint(deg, 8.4);
+    bench(benchX, benchZ, yawToYard(benchX, benchZ) + Math.PI);
+    reserve(benchX, benchZ, 1.2);
   }
 }
 
 export function placeCarts() {
-  let [kx, kz] = at(-25, 12.8);
-  cart(kx, kz, yard(kx, kz) + 1.7, 'produce');
-  reserve(kx, kz, 2.5);
-  [kx, kz] = at(140, 11.2);
-  cart(kx, kz, yard(kx, kz) - 1.9, 'hay');
-  reserve(kx, kz, 2.5);
+  let [cartX, cartZ] = yardPoint(-25, 12.8);
+  cart(cartX, cartZ, yawToYard(cartX, cartZ) + 1.7, 'produce');
+  reserve(cartX, cartZ, 2.5);
+  [cartX, cartZ] = yardPoint(140, 11.2);
+  cart(cartX, cartZ, yawToYard(cartX, cartZ) - 1.9, 'hay');
+  reserve(cartX, cartZ, 2.5);
 }
 
 export function placeHayBales() {
-  for (const [deg, r, rot] of YARD_HAY_BALES) {
-    const [hx, hz] = at(deg, r);
-    hayBale(hx, hz, rot);
-    reserve(hx, hz, 0.9);
+  for (const [deg, distance, rot] of YARD_HAY_BALES) {
+    const [stackX, stackZ] = yardPoint(deg, distance);
+    hayBale(stackX, stackZ, rot);
+    reserve(stackX, stackZ, 0.9);
   }
   // stacked bales against the big farmhouse's side, round bales by the fields
   {
-    const [hx, hz] = at(55, 21.5);
-    const ry = yard(hx, hz) + Math.PI / 2;
-    const P = local(hx, hz, ry);
-    for (const [lx, lz, l] of STACKED_BALES) {
-      const [bx, bz] = P(lx, lz);
-      hayBale(bx, bz, ry, groundHeight(bx, bz) - 0.03 + l * 0.76, l === 0);
+    const [stackX, stackZ] = yardPoint(55, 21.5);
+    const stackYaw = yawToYard(stackX, stackZ) + Math.PI / 2;
+    const toWorld = local(stackX, stackZ, stackYaw);
+    for (const [lx, lz, layer] of STACKED_BALES) {
+      const [baleX, baleZ] = toWorld(lx, lz);
+      hayBale(baleX, baleZ, stackYaw, groundHeight(baleX, baleZ) - 0.03 + layer * 0.76, layer === 0);
     }
-    reserve(hx, hz, 2);
+    reserve(stackX, stackZ, 2);
   }
-  for (const [bx, bz] of ROUND_BALES) {
-    roundBale(bx, bz, rng() * 3);
-    reserve(bx, bz, 1);
+  for (const [baleX, baleZ] of ROUND_BALES) {
+    roundBale(baleX, baleZ, rng() * 3);
+    reserve(baleX, baleZ, 1);
   }
 }
 
 export function placeBarrelsAndWoodpiles() {
   // barrels, crates, woodpiles beside houses
-  for (const [deg, r] of BARREL_SPOTS) {
-    const [bx, bz] = at(deg, r);
-    barrel(bx, bz);
-    const [b2x, b2z] = at(deg + 2.6, r + 0.4);
-    if (rng() < 0.7) crate(b2x, b2z, rng() * 3, 0.7);
-    reserve(bx, bz, 1);
+  for (const [deg, distance] of BARREL_SPOTS) {
+    const [barrelX, barrelZ] = yardPoint(deg, distance);
+    barrel(barrelX, barrelZ);
+    const [crateX, crateZ] = yardPoint(deg + 2.6, distance + 0.4);
+    if (rng() < 0.7) crate(crateX, crateZ, rng() * 3, 0.7);
+    reserve(barrelX, barrelZ, 1);
   }
   for (const deg of [-57, 18, 124]) {
-    const [wpx, wpz] = at(deg, 19.8);
-    woodpile(wpx, wpz, yard(wpx, wpz) + Math.PI / 2, 5);
-    reserve(wpx, wpz, 1.2);
+    const [woodpileX, woodpileZ] = yardPoint(deg, 19.8);
+    woodpile(woodpileX, woodpileZ, yawToYard(woodpileX, woodpileZ) + Math.PI / 2, 5);
+    reserve(woodpileX, woodpileZ, 1.2);
   }
 }

@@ -9,67 +9,103 @@ import { TRIM, DARK } from './palette';
 import type { RuinsSite } from './site';
 
 export function buildFloorAndStair(site: RuinsSite) {
-  const { TX, TZ, Ri, y0, floorY, ring, tang, STEPS, RISE, DA, A0 } = site;
+  const {
+    towerX,
+    towerZ,
+    innerRadius,
+    foundationY,
+    floorY,
+    ringPoint,
+    tangentYaw,
+    stairSteps,
+    stepRise,
+    stepAngle,
+    stairStartAngle,
+  } = site;
   // interior floor of flagstones
-  stoneBatch.cyl(Ri + 0.05, Ri + 0.05, floorY - y0 + 0.4, 20, 0x857f76, TX, (floorY + y0 - 0.4) / 2, TZ);
-  staticCylinder(TX, (floorY + y0 - 0.4) / 2, TZ, (floorY - y0 + 0.4) / 2, Ri + 0.05);
+  stoneBatch.cyl(
+    innerRadius + 0.05,
+    innerRadius + 0.05,
+    floorY - foundationY + 0.4,
+    20,
+    0x857f76,
+    towerX,
+    (floorY + foundationY - 0.4) / 2,
+    towerZ,
+  );
+  staticCylinder(
+    towerX,
+    (floorY + foundationY - 0.4) / 2,
+    towerZ,
+    (floorY - foundationY + 0.4) / 2,
+    innerRadius + 0.05,
+  );
   // the stair, hugging the inner wall
-  for (let k = 0; k < STEPS; k++) {
-    const a = A0 + (k + 0.5) * DA;
-    const [px, pz] = ring(a, Ri - 0.72);
-    const h = (k + 1) * RISE;
-    const wdt = (Ri - 0.72) * DA + 0.12;
-    stoneBatch.box(wdt, h, 1.45, k % 2 ? TRIM : 0x908a80, px, floorY + h / 2, pz, tang(a));
-    staticBox(px, floorY + h / 2, pz, wdt / 2, h / 2, 0.72, yawQuaternion(tang(a)));
+  for (let step = 0; step < stairSteps; step++) {
+    const angle = stairStartAngle + (step + 0.5) * stepAngle;
+    const [px, pz] = ringPoint(angle, innerRadius - 0.72);
+    const stepHeight = (step + 1) * stepRise;
+    const stepWidth = (innerRadius - 0.72) * stepAngle + 0.12;
+    stoneBatch.box(
+      stepWidth,
+      stepHeight,
+      1.45,
+      step % 2 ? TRIM : 0x908a80,
+      px,
+      floorY + stepHeight / 2,
+      pz,
+      tangentYaw(angle),
+    );
+    staticBox(px, floorY + stepHeight / 2, pz, stepWidth / 2, stepHeight / 2, 0.72, yawQuaternion(tangentYaw(angle)));
   }
 }
 
 export function buildLedge(site: RuinsSite) {
-  const { Ri, ring, tang, ledgeY, L0, L1, breach } = site;
+  const { innerRadius, ringPoint, tangentYaw, ledgeY, ledgeStartAngle, ledgeEndAngle, breachAngle } = site;
   // the ledge: a broad stone walk on corbels, looking out through the breach
-  const LS = 6;
-  for (let k = 0; k < LS; k++) {
-    const a = L0 + ((k + 0.5) / LS) * (L1 - L0);
-    const [px, pz] = ring(a, Ri - 0.8);
-    const wdt = (Ri - 0.8) * ((L1 - L0) / LS) + 0.14;
-    stoneBatch.box(wdt, 0.45, 1.6, 0x908a80, px, ledgeY - 0.225, pz, tang(a));
-    staticBox(px, ledgeY - 0.225, pz, wdt / 2, 0.225, 0.8, yawQuaternion(tang(a)));
+  const ledgeSegments = 6;
+  for (let segment = 0; segment < ledgeSegments; segment++) {
+    const angle = ledgeStartAngle + ((segment + 0.5) / ledgeSegments) * (ledgeEndAngle - ledgeStartAngle);
+    const [px, pz] = ringPoint(angle, innerRadius - 0.8);
+    const segmentWidth = (innerRadius - 0.8) * ((ledgeEndAngle - ledgeStartAngle) / ledgeSegments) + 0.14;
+    stoneBatch.box(segmentWidth, 0.45, 1.6, 0x908a80, px, ledgeY - 0.225, pz, tangentYaw(angle));
+    staticBox(px, ledgeY - 0.225, pz, segmentWidth / 2, 0.225, 0.8, yawQuaternion(tangentYaw(angle)));
     // low lip along the inner edge so nothing tumbles off
-    const [ix, iz] = ring(a, Ri - 1.5);
-    const lw = (Ri - 1.5) * ((L1 - L0) / LS) + 0.06;
-    stoneBatch.box(lw, 0.5, 0.25, TRIM, ix, ledgeY + 0.25, iz, tang(a));
-    staticBox(ix, ledgeY + 0.25, iz, lw / 2, 0.25, 0.13, yawQuaternion(tang(a)));
-    const [cx, cz] = ring(a, Ri - 0.35);
-    stoneBatch.box(0.4, 0.7, 0.7, TRIM, cx, ledgeY - 0.75, cz, tang(a));
+    const [lipX, lipZ] = ringPoint(angle, innerRadius - 1.5);
+    const lipWidth = (innerRadius - 1.5) * ((ledgeEndAngle - ledgeStartAngle) / ledgeSegments) + 0.06;
+    stoneBatch.box(lipWidth, 0.5, 0.25, TRIM, lipX, ledgeY + 0.25, lipZ, tangentYaw(angle));
+    staticBox(lipX, ledgeY + 0.25, lipZ, lipWidth / 2, 0.25, 0.13, yawQuaternion(tangentYaw(angle)));
+    const [corbelX, corbelZ] = ringPoint(angle, innerRadius - 0.35);
+    stoneBatch.box(0.4, 0.7, 0.7, TRIM, corbelX, ledgeY - 0.75, corbelZ, tangentYaw(angle));
   }
   {
-    const [lx, lz] = ring(breach, Ri - 0.8);
-    frontierSpots.ruinsLedge = new THREE.Vector3(lx, ledgeY, lz);
+    const [lookoutX, lookoutZ] = ringPoint(breachAngle, innerRadius - 0.8);
+    frontierSpots.ruinsLedge = new THREE.Vector3(lookoutX, ledgeY, lookoutZ);
   }
 }
 
 export function buildJoistsAndBeam(site: RuinsSite) {
-  const { Ri, floorY, angD, ring, tang, breach } = site;
+  const { innerRadius, floorY, angleBetween, ringPoint, tangentYaw, breachAngle } = site;
   // old joist sockets and a broken beam high inside
   for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + 0.2;
-    if (angD(a, breach) < 0.7) continue;
-    const [sx, sz] = ring(a, Ri - 0.01);
-    batch.box(0.3, 0.3, 0.08, DARK, sx, floorY + 9.0, sz, tang(a));
+    const angle = (i / 10) * Math.PI * 2 + 0.2;
+    if (angleBetween(angle, breachAngle) < 0.7) continue;
+    const [socketX, socketZ] = ringPoint(angle, innerRadius - 0.01);
+    batch.box(0.3, 0.3, 0.08, DARK, socketX, floorY + 9.0, socketZ, tangentYaw(angle));
   }
   {
-    const a = breach + Math.PI;
-    const [ax, az] = ring(a, Ri - 0.1),
-      [bx, bz] = ring(a + 0.25, Ri - 2.6);
+    const angle = breachAngle + Math.PI;
+    const [ax, az] = ringPoint(angle, innerRadius - 0.1),
+      [bx, bz] = ringPoint(angle + 0.25, innerRadius - 2.6);
     cylinderBetween(vec3(ax, floorY + 9.0, az), vec3(bx, floorY + 8.3, bz), 0.14, 0x4a3a2a, 4);
   }
 }
 
 export function lightHearth(site: RuinsSite) {
-  const { Ri, floorY, ring, A0 } = site;
+  const { innerRadius, floorY, ringPoint, stairStartAngle } = site;
   // a cold hearth brazier inside, normal fire
-  const a = A0 - 1.35;
-  const [bx, bz] = ring(a, Ri - 1.0);
-  const fy = brazier(bx, bz, 0.95, floorY);
-  flame(bx, fy, bz, true, 1.1);
+  const angle = stairStartAngle - 1.35;
+  const [brazierX, brazierZ] = ringPoint(angle, innerRadius - 1.0);
+  const coalsY = brazier(brazierX, brazierZ, 0.95, floorY);
+  flame(brazierX, coalsY, brazierZ, true, 1.1);
 }

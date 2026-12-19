@@ -14,7 +14,7 @@ import { placeGhostBraziers, scatterBones, dropShieldAndSword, placeGhostLight }
 
 export function buildRuins() {
   const site = measureRuinsSite();
-  const { TX, TZ, Ro } = site;
+  const { towerX, towerZ, outerRadius } = site;
   // --- the tower wall: segments with a jagged, broken top ---
   const crown = buildTowerWall(site);
   // doorway: jambs, a broken arch, threshold
@@ -25,7 +25,7 @@ export function buildRuins() {
   lightHearth(site);
   // tattered standard still flying from the highest stretch
   raiseStandard(site, crown);
-  reserve(TX, TZ, Ro + 1.5);
+  reserve(towerX, towerZ, outerRadius + 1.5);
 
   // --- rubble spilling out of the breach ---
   spillBreachRubble(site);
@@ -49,16 +49,16 @@ export function buildRuins() {
 }
 
 function recordGarrisonSpots(site: RuinsSite) {
-  const { TX, TZ, Ro, floorY, D, ring } = site;
-  const spot = (a: number, r: number) => {
-    const [x, z] = ring(a, r);
+  const { towerX, towerZ, outerRadius, floorY, doorAngle, ringPoint } = site;
+  const spot = (angle: number, radius: number) => {
+    const [x, z] = ringPoint(angle, radius);
     return new THREE.Vector3(x, groundHeight(x, z), z);
   };
   frontierSpots.ruinsPosts.push(
-    spot(D, Ro + 5.5),
-    spot(D + 1.1, Ro + 6),
-    spot(D - 1.0, Ro + 5),
-    spot(D + 2.6, Ro + 5),
-    new THREE.Vector3(TX, floorY, TZ),
+    spot(doorAngle, outerRadius + 5.5),
+    spot(doorAngle + 1.1, outerRadius + 6),
+    spot(doorAngle - 1.0, outerRadius + 5),
+    spot(doorAngle + 2.6, outerRadius + 5),
+    new THREE.Vector3(towerX, floorY, towerZ),
   );
 }

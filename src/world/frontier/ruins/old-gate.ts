@@ -4,37 +4,55 @@ import { stoneBatch } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { reserve } from '../../nature';
 import { groundHeight, minY, yawQuaternion, rubble, propBox } from '../props';
-import { ST, st, TRIM } from './palette';
+import { STONE_COLORS, pickStoneColor, TRIM } from './palette';
 import { ivy } from './ivy';
 import type { RuinsSite } from './site';
 
 export function buildOldGate(site: RuinsSite) {
-  const { D, ring, tang } = site;
-  const [gx, gz] = ring(D, 14);
-  const r2 = tang(D);
-  const lx = Math.cos(r2),
-    lz = -Math.sin(r2),
-    rx = Math.sin(r2),
-    rz = Math.cos(r2);
-  const hs = [4.6, 3.1];
-  [-1, 1].forEach((o, i) => {
-    const px = gx + lx * o * 2.3,
-      pz = gz + lz * o * 2.3;
-    const by = minY(px, pz, 0.8) - 0.4;
-    stoneBatch.box(1.3, hs[i] + 0.4, 1.3, st(), px, by + (hs[i] + 0.4) / 2, pz, r2);
-    stoneBatch.box(1.6, 0.6, 1.6, TRIM, px, by + 0.6, pz, r2);
-    staticBox(px, by + (hs[i] + 0.4) / 2, pz, 0.65, (hs[i] + 0.4) / 2, 0.65, yawQuaternion(r2));
-    if (i === 0) stoneBatch.box(1.5, 0.4, 1.5, TRIM, px, by + hs[i] + 0.55, pz, r2);
-    if (i === 0) ivy(px + rx * 0.7, by + 0.4, pz + rz * 0.7, r2, 3.2, 1.2);
+  const { doorAngle, ringPoint, tangentYaw } = site;
+  const [gateX, gateZ] = ringPoint(doorAngle, 14);
+  const gateYaw = tangentYaw(doorAngle);
+  const acrossX = Math.cos(gateYaw),
+    acrossZ = -Math.sin(gateYaw),
+    outX = Math.sin(gateYaw),
+    outZ = Math.cos(gateYaw);
+  const pillarHeights = [4.6, 3.1];
+  [-1, 1].forEach((side, i) => {
+    const px = gateX + acrossX * side * 2.3,
+      pz = gateZ + acrossZ * side * 2.3;
+    const baseY = minY(px, pz, 0.8) - 0.4;
+    stoneBatch.box(
+      1.3,
+      pillarHeights[i] + 0.4,
+      1.3,
+      pickStoneColor(),
+      px,
+      baseY + (pillarHeights[i] + 0.4) / 2,
+      pz,
+      gateYaw,
+    );
+    stoneBatch.box(1.6, 0.6, 1.6, TRIM, px, baseY + 0.6, pz, gateYaw);
+    staticBox(
+      px,
+      baseY + (pillarHeights[i] + 0.4) / 2,
+      pz,
+      0.65,
+      (pillarHeights[i] + 0.4) / 2,
+      0.65,
+      yawQuaternion(gateYaw),
+    );
+    if (i === 0) stoneBatch.box(1.5, 0.4, 1.5, TRIM, px, baseY + pillarHeights[i] + 0.55, pz, gateYaw);
+    if (i === 0) ivy(px + outX * 0.7, baseY + 0.4, pz + outZ * 0.7, gateYaw, 3.2, 1.2);
   });
-  const fx = gx + lx * 3.6 + rx * 1.2,
-    fz = gz + lz * 3.6 + rz * 1.2;
-  stoneBatch.add(new THREE.BoxGeometry(4.6, 0.6, 0.9), TRIM, { x: fx, y: groundHeight(fx, fz) + 0.18, z: fz }, [
-    0.08,
-    r2 + 1.2,
-    0.1,
-  ]);
-  propBox(fx, groundHeight(fx, fz) + 0.3, fz, 2.3, 0.3, 0.45, r2 + 1.2);
-  rubble(stoneBatch, gx + lx * 2.3, gz + lz * 2.3, 1.6, 8, ST);
-  reserve(gx, gz, 4);
+  const lintelX = gateX + acrossX * 3.6 + outX * 1.2,
+    lintelZ = gateZ + acrossZ * 3.6 + outZ * 1.2;
+  stoneBatch.add(
+    new THREE.BoxGeometry(4.6, 0.6, 0.9),
+    TRIM,
+    { x: lintelX, y: groundHeight(lintelX, lintelZ) + 0.18, z: lintelZ },
+    [0.08, gateYaw + 1.2, 0.1],
+  );
+  propBox(lintelX, groundHeight(lintelX, lintelZ) + 0.3, lintelZ, 2.3, 0.3, 0.45, gateYaw + 1.2);
+  rubble(stoneBatch, gateX + acrossX * 2.3, gateZ + acrossZ * 2.3, 1.6, 8, STONE_COLORS);
+  reserve(gateX, gateZ, 4);
 }

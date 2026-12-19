@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { frontierSpots } from '../spots';
 import { groundHeight } from '../props';
-import { SX, SZ } from './site';
+import { CIRCLE_X, CIRCLE_Z } from './site';
 import { raiseStoneRing } from './standing-stones';
 import { buildAltar } from './altar';
 import { buildCairns } from './cairns';
 
 export function buildStones() {
-  const center = new THREE.Vector3(SX, groundHeight(SX, SZ), SZ);
+  const center = new THREE.Vector3(CIRCLE_X, groundHeight(CIRCLE_X, CIRCLE_Z), CIRCLE_Z);
 
   raiseStoneRing();
 
@@ -18,5 +18,5 @@ export function buildStones() {
   // little cairns between the stones
   buildCairns();
   frontierSpots.stonesCenter.copy(center);
-  frontierSpots.stonesAltar.set(SX, top, SZ);
+  frontierSpots.stonesAltar.set(CIRCLE_X, top, CIRCLE_Z);
 }

@@ -1,6 +1,6 @@
 // Millbrook layout tables: houses, paths, lamps, bales, barrels and villager spots.
 // Yard positions are [angle in degrees (0 = east, 90 = south), distance from the yard centre].
-import { cx, cz } from './frame';
+import { YARD_X, YARD_Z } from './frame';
 
 /** [angle, distance, width, depth, floors, has a shop sign] */
 export const HOUSES: [number, number, number, number, 1 | 2, boolean][] = [
@@ -14,9 +14,9 @@ export const HOUSES: [number, number, number, number, 1 | 2, boolean][] = [
 
 /** Flagstone paths from the roads into the yard: [from x, from z, to x, to z]. */
 export const PATHS: [number, number, number, number][] = [
-  [4, 166, cx, cz],
-  [-12, 192, cx, cz],
-  [24, 190, cx, cz],
+  [4, 166, YARD_X, YARD_Z],
+  [-12, 192, YARD_X, YARD_Z],
+  [24, 190, YARD_X, YARD_Z],
 ];
 
 /** [angle, lit] */

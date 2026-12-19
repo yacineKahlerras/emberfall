@@ -6,27 +6,53 @@ import { TRIM } from './palette';
 import type { RuinsSite } from './site';
 
 export function buildDoorway(site: RuinsSite) {
-  const { Ro, T, Rm, y0, floorY, D, ring, tang } = site;
-  for (const s of [-1, 1]) {
-    const a = D + s * 0.27;
-    const [jx, jz] = ring(a, Ro + 0.15);
-    stoneBatch.box(0.6, 3.6, 1.0, TRIM, jx, floorY + 1.6, jz, tang(a));
+  const { outerRadius, wallThickness, midRadius, foundationY, floorY, doorAngle, ringPoint, tangentYaw } = site;
+  for (const side of [-1, 1]) {
+    const angle = doorAngle + side * 0.27;
+    const [jambX, jambZ] = ringPoint(angle, outerRadius + 0.15);
+    stoneBatch.box(0.6, 3.6, 1.0, TRIM, jambX, floorY + 1.6, jambZ, tangentYaw(angle));
   }
   {
-    const [lx, lz] = ring(D, Ro + 0.2);
-    stoneBatch.box(2.9, 0.55, 0.9, TRIM, lx, floorY + 3.55, lz, tang(D));
-    const [kx, kz] = ring(D, Ro + 0.35);
-    stoneBatch.box(0.5, 0.75, 0.5, TRIM, kx, floorY + 3.75, kz, tang(D));
-    const [hx, hz] = ring(D, Rm);
-    stoneBatch.box(2.4, floorY - y0 + 0.4, T + 0.3, TRIM, hx, (floorY + y0 - 0.4) / 2 + 0.01, hz, tang(D));
+    const [lintelX, lintelZ] = ringPoint(doorAngle, outerRadius + 0.2);
+    stoneBatch.box(2.9, 0.55, 0.9, TRIM, lintelX, floorY + 3.55, lintelZ, tangentYaw(doorAngle));
+    const [keystoneX, keystoneZ] = ringPoint(doorAngle, outerRadius + 0.35);
+    stoneBatch.box(0.5, 0.75, 0.5, TRIM, keystoneX, floorY + 3.75, keystoneZ, tangentYaw(doorAngle));
+    const [thresholdX, thresholdZ] = ringPoint(doorAngle, midRadius);
+    stoneBatch.box(
+      2.4,
+      floorY - foundationY + 0.4,
+      wallThickness + 0.3,
+      TRIM,
+      thresholdX,
+      (floorY + foundationY - 0.4) / 2 + 0.01,
+      thresholdZ,
+      tangentYaw(doorAngle),
+    );
   }
 }
 
 export function buildThresholdStep(site: RuinsSite) {
-  const { Ro, floorY, D, ring, tang } = site;
-  const [sx, sz] = ring(D, Ro + 0.95);
-  const g = groundHeight(sx, sz);
-  const top = Math.max(g + 0.05, (floorY + g) / 2);
-  stoneBatch.box(2.4, top - g + 0.5, 0.9, TRIM, sx, (top + g - 0.5) / 2, sz, tang(D));
-  staticBox(sx, (top + g - 0.5) / 2, sz, 1.2, (top - g + 0.5) / 2, 0.45, yawQuaternion(tang(D)));
+  const { outerRadius, floorY, doorAngle, ringPoint, tangentYaw } = site;
+  const [stepX, stepZ] = ringPoint(doorAngle, outerRadius + 0.95);
+  const stepGroundY = groundHeight(stepX, stepZ);
+  const stepTop = Math.max(stepGroundY + 0.05, (floorY + stepGroundY) / 2);
+  stoneBatch.box(
+    2.4,
+    stepTop - stepGroundY + 0.5,
+    0.9,
+    TRIM,
+    stepX,
+    (stepTop + stepGroundY - 0.5) / 2,
+    stepZ,
+    tangentYaw(doorAngle),
+  );
+  staticBox(
+    stepX,
+    (stepTop + stepGroundY - 0.5) / 2,
+    stepZ,
+    1.2,
+    (stepTop - stepGroundY + 0.5) / 2,
+    0.45,
+    yawQuaternion(tangentYaw(doorAngle)),
+  );
 }

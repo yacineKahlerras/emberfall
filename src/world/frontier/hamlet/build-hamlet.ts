@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { frontierSpots } from '../spots';
 import { groundHeight } from '../props';
 import { VILLAGER_SPOTS } from './layout';
-import { at, cx, cz } from './frame';
+import { yardPoint, YARD_X, YARD_Z } from './frame';
 import { placeHouses } from './houses';
 import { layShrineRing, layPaths } from './paving';
 import { placeWell } from './well';
@@ -48,10 +48,10 @@ export function buildHamlet() {
 function recordSpots() {
   // villagers wander between these points in the yard
   frontierSpots.villagers.push(
-    ...VILLAGER_SPOTS.map(([deg, r]) => {
-      const [x, z] = at(deg, r);
+    ...VILLAGER_SPOTS.map(([deg, distance]) => {
+      const [x, z] = yardPoint(deg, distance);
       return new THREE.Vector3(x, groundHeight(x, z), z);
     }),
   );
-  frontierSpots.hamletShrine.set(cx, groundHeight(cx, cz), cz);
+  frontierSpots.hamletShrine.set(YARD_X, groundHeight(YARD_X, YARD_Z), YARD_Z);
 }

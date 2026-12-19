@@ -4,7 +4,7 @@ import { reserve } from '../../nature';
 import { frontierSpots } from '../spots';
 import { groundHeight } from '../props';
 import { STAND_SPOTS } from './layout';
-import { BX, BZ, RP, G, pos } from './camp-frame';
+import { CAMP_X, CAMP_Z, PALISADE_RADIUS, GATE_ANGLE, campPoint } from './camp-frame';
 import { buildPalisade } from './palisade';
 import { buildGate } from './gate';
 import { placeWatchPlatforms } from './watch-platform';
@@ -21,7 +21,7 @@ export function buildBandits() {
   buildPalisade();
   // --- gate: two big posts, a crossbeam with skulls, leaves swung open inward ---
   buildGate();
-  reserve(BX, BZ, RP + 3);
+  reserve(CAMP_X, CAMP_Z, PALISADE_RADIUS + 3);
 
   // --- watch platforms flanking the gate inside ---
   placeWatchPlatforms();
@@ -51,8 +51,8 @@ export function buildBandits() {
 }
 
 function recordStandSpots() {
-  for (const [da, r] of STAND_SPOTS) {
-    const [px, pz] = pos(G + da, r);
+  for (const [angleOffset, distance] of STAND_SPOTS) {
+    const [px, pz] = campPoint(GATE_ANGLE + angleOffset, distance);
     frontierSpots.banditPosts.push(new THREE.Vector3(px, groundHeight(px, pz), pz));
   }
 }

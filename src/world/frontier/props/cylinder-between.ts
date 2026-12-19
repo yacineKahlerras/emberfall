@@ -5,16 +5,16 @@ import { UP } from './ground-frame';
 
 /** A cylinder (rope, pole, log) from a to b. */
 export function cylinderBetween(
-  a: THREE.Vector3,
-  b: THREE.Vector3,
-  r: number,
+  start: THREE.Vector3,
+  end: THREE.Vector3,
+  radius: number,
   color: THREE.ColorRepresentation,
-  seg = 5,
-  rEnd = r,
+  segments = 5,
+  endRadius = radius,
 ) {
-  const len = a.distanceTo(b);
-  const g = new THREE.CylinderGeometry(rEnd, r, len, seg);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize()));
-  batch.add(g, color, a.clone().add(b).multiplyScalar(0.5));
+  const length = start.distanceTo(end);
+  const geometry = new THREE.CylinderGeometry(endRadius, radius, length, segments);
+  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, end.clone().sub(start).normalize()));
+  batch.add(geometry, color, start.clone().add(end).multiplyScalar(0.5));
 }
 export const vec3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
