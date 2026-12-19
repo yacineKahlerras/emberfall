@@ -79,9 +79,7 @@ export function playTone(
   attackDecayEnvelope(gainNode.gain, time, peak, attack, duration);
   oscillator.connect(gainNode).connect(voice.out);
   voice.addNode(gainNode);
-  oscillator.start(time);
-  oscillator.stop(time + attack + duration + 0.05);
-  voice.trackSource(oscillator, time + attack + duration + 0.05);
+  voice.playSource(oscillator, time, time + attack + duration + 0.05);
   return oscillator;
 }
 /** Filtered noise burst with a swept filter. */
@@ -112,7 +110,5 @@ export function playNoise(
   source.connect(filter).connect(gainNode).connect(voice.out);
   voice.addNode(filter);
   voice.addNode(gainNode);
-  source.start(time, Math.random() * (buffer.duration - 0.1));
-  source.stop(time + attack + duration + 0.05);
-  voice.trackSource(source, time + attack + duration + 0.05);
+  voice.playSource(source, time, time + attack + duration + 0.05, Math.random() * (buffer.duration - 0.1));
 }

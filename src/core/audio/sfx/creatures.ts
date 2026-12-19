@@ -129,9 +129,7 @@ export const creatureSounds = {
     gain.gain.linearRampToValueAtTime(0.3, time + 0.22);
     gain.gain.linearRampToValueAtTime(0, time + 0.52);
     osc.connect(gain).connect(voice.out);
-    osc.start(time);
-    osc.stop(time + 0.55);
-    voice.trackSource(osc, time + 0.55);
+    voice.playSource(osc, time, time + 0.55);
     playNoise(voice, whiteNoiseLoop(), 'bandpass', 2000, 1800, 0.45, 0.04, 2, 0, 0.03);
   },
   snort: () =>

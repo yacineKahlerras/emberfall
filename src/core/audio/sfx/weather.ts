@@ -65,9 +65,7 @@ export const weatherSounds = {
     }
     gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
     source.connect(lowpass).connect(gain).connect(rumbleVoice.out);
-    source.start(time, Math.random() * 4);
-    source.stop(time + duration + 0.1);
-    rumbleVoice.trackSource(source, time + duration + 0.1);
+    rumbleVoice.playSource(source, time, time + duration + 0.1, Math.random() * 4);
     if (near > 0.5 && !muffled) duck(0.3 * near * loudnessLevel, 0.8);
   },
 };

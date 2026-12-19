@@ -72,9 +72,7 @@ export function voice(seed: number | string, intensity = 0.5) {
     osc.connect(bandpass).connect(formantGain).connect(gain);
   }
   gain.connect(lowpass).connect(voice.out);
-  osc.start(time);
-  osc.stop(time + duration + 0.02);
-  voice.trackSource(osc, time + duration + 0.02);
+  voice.playSource(osc, time, time + duration + 0.02);
   if (Math.random() < 0.35)
     playNoise(
       voice,

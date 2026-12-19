@@ -69,9 +69,7 @@ export function playBubbles() {
     const gain = voice.addNode(ctx.createGain());
     attackDecayEnvelope(gain.gain, startTime, 0.3, 0.003, 0.05);
     osc.connect(gain).connect(voice.out);
-    osc.start(startTime);
-    osc.stop(startTime + 0.08);
-    voice.trackSource(osc, startTime + 0.08);
+    voice.playSource(osc, startTime, startTime + 0.08);
   }
 }
 export function playToll() {
@@ -101,9 +99,7 @@ export function playDrip() {
   const gain = voice.addNode(ctx.createGain());
   attackDecayEnvelope(gain.gain, startTime, 0.5, 0.002, 0.06);
   osc.connect(gain).connect(voice.out);
-  osc.start(startTime);
-  osc.stop(startTime + 0.1);
-  voice.trackSource(osc, startTime + 0.1);
+  voice.playSource(osc, startTime, startTime + 0.1);
 }
 export function playGrind() {
   const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(20, 40, 0), send: 1, gain: 0.25 });
@@ -136,7 +132,5 @@ export function playDistantThunder(time: number, muffled: boolean) {
   gain.gain.exponentialRampToValueAtTime(peak * 0.7, time + 2.2);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + 5.5);
   source.connect(filter).connect(gain).connect(voice.out);
-  source.start(time, Math.random() * 3);
-  source.stop(time + 5.6);
-  voice.trackSource(source, time + 5.6);
+  voice.playSource(source, time, time + 5.6, Math.random() * 3);
 }

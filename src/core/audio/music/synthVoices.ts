@@ -53,9 +53,7 @@ export function playFlute(voice: Voice, time: number, midi: number, gain: number
   breath.connect(bandpass).connect(breathGain).connect(voice.out);
   const stop = endTime + 0.6;
   for (const source of [osc, lfo, breath]) {
-    source.start(time, source === breath ? Math.random() : 0);
-    source.stop(stop);
-    voice.trackSource(source, stop);
+    voice.playSource(source, time, stop, source === breath ? Math.random() : 0);
   }
 }
 
@@ -86,9 +84,7 @@ export function playBrass(voice: Voice, time: number, midi: number, gain: number
     const oscGain = voice.addNode(ctx.createGain());
     oscGain.gain.value = detune === 0 ? 0.25 : 0.5;
     osc.connect(oscGain).connect(lowpass);
-    osc.start(time);
-    osc.stop(stop);
-    voice.trackSource(osc, stop);
+    voice.playSource(osc, time, stop);
   }
 }
 
@@ -117,9 +113,7 @@ export function playBass(voice: Voice, time: number, midi: number, gain: number,
     const oscGain = voice.addNode(ctx.createGain());
     oscGain.gain.value = lvl;
     osc.connect(oscGain).connect(lowpass);
-    osc.start(time);
-    osc.stop(stop);
-    voice.trackSource(osc, stop);
+    voice.playSource(osc, time, stop);
   }
 }
 
@@ -175,9 +169,7 @@ export function playPad(
       const oscGain = voice.addNode(ctx.createGain());
       oscGain.gain.value = 1 / dets.length;
       osc.connect(oscGain).connect(lowpass);
-      osc.start(time + Math.random() * 0.01);
-      osc.stop(stop);
-      voice.trackSource(osc, stop);
+      voice.playSource(osc, time + Math.random() * 0.01, stop);
     }
   if (kind === 'drone') {
     const source = ctx.createOscillator();
@@ -186,8 +178,6 @@ export function playPad(
     const subGain = voice.addNode(ctx.createGain());
     subGain.gain.value = 1.2;
     source.connect(subGain).connect(ampEnvelope);
-    source.start(time);
-    source.stop(stop);
-    voice.trackSource(source, stop);
+    voice.playSource(source, time, stop);
   }
 }
