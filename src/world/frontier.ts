@@ -3,7 +3,7 @@ import { buildHamlet, updateHamlet } from './frontier/hamlet';
 import { buildBandits } from './frontier/bandits';
 import { buildRuins } from './frontier/ruins';
 import { buildStones } from './frontier/stones';
-import { updateProps } from './frontier/props';
+import { updateGreenFlames } from './frontier/props';
 
 /**
  * The wider world beyond the valley:
@@ -29,7 +29,7 @@ let clock = 0;
 export function updateFrontier(dt: number): void {
   clock += dt;
   updateHamlet(dt);
-  updateProps(dt, clock);
+  updateGreenFlames(dt, clock);
 }
 
 export { frontierSpots } from './frontier/spots';

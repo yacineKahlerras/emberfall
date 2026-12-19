@@ -32,9 +32,9 @@ export const MARSH_WATER = -0.55;
 export const WORLD_SIZE = 720;
 /** Radius where the walkable land ends, by direction: the valley narrows to the north around the keep. */
 export function edgeRadius(x: number, z: number) {
-  const r = Math.hypot(x, z) || 1;
-  const north = Math.max(0, -z / r);
-  return 318 - 128 * north * north;
+  const distanceFromCentre = Math.hypot(x, z) || 1;
+  const northness = Math.max(0, -z / distanceFromCentre);
+  return 318 - 128 * northness * northness;
 }
 export const BOUNDARY = 300; // legacy: the widest the walkable land gets
 export const SPAWN = { x: 0, z: 68 };
@@ -72,9 +72,9 @@ export const ROADS: [number, number, number, number][] = [
 ];
 
 export function roadDistance(x: number, z: number) {
-  let d = Infinity;
-  for (const [ax, az, bx, bz] of ROADS) d = Math.min(d, distToSegment(x, z, ax, az, bx, bz));
-  return d;
+  let nearest = Infinity;
+  for (const [ax, az, bx, bz] of ROADS) nearest = Math.min(nearest, distToSegment(x, z, ax, az, bx, bz));
+  return nearest;
 }
 
 export const distCity = (x: number, z: number) => Math.hypot(x - CITY.x, z - CITY.z);
@@ -84,47 +84,50 @@ export const distLake = (x: number, z: number) => Math.hypot(x - LAKE.x, z - LAK
 /** Terrain height. Towns, roads and the castle are flattened; mountains ring the edge. */
 export function heightAt(x: number, z: number) {
   if (inCrypt(x, z)) return CRYPT.floor;
-  let h = fbm(x * 0.011 + 3.1, z * 0.011 - 1.7) * 9 + fbm(x * 0.06, z * 0.06, 2) * 0.5;
-  const flat = Math.min(
+  let height = fbm(x * 0.011 + 3.1, z * 0.011 - 1.7) * 9 + fbm(x * 0.06, z * 0.06, 2) * 0.5;
+  const flatness = Math.min(
     smoothstep(CITY.r, CITY.r + 20, distCity(x, z)),
     smoothstep(CASTLE.half + 4, CASTLE.half + 24, distCastle(x, z)),
     smoothstep(3, 14, roadDistance(x, z)),
     smoothstep(6, 18, Math.hypot(x - CAMP.x, z - CAMP.z)),
   );
   // flatten the hamlet, the stockade, the ruins and the stone circle
-  h *= Math.min(
+  height *= Math.min(
     smoothstep(HAMLET.r, HAMLET.r + 18, Math.hypot(x - HAMLET.x, z - HAMLET.z)),
     smoothstep(BANDITS.r - 4, BANDITS.r + 14, Math.hypot(x - BANDITS.x, z - BANDITS.z)) * 0.8 + 0.2,
     smoothstep(RUINS.r, RUINS.r + 14, Math.hypot(x - RUINS.x, z - RUINS.z)) * 0.7 + 0.3,
     smoothstep(GRAVEYARD.r, GRAVEYARD.r + 10, Math.hypot(x - GRAVEYARD.x, z - GRAVEYARD.z)),
   );
-  h *= flat;
+  height *= flatness;
   // rolling heath to the east, raised moor around the old watch
-  h +=
+  height +=
     smoothstep(150, 230, x) *
     fbm(x * 0.02 - 4, z * 0.02 + 2) *
     6 *
     smoothstep(STONES.r, STONES.r + 30, Math.hypot(x - STONES.x, z - STONES.z));
   // Gloamfen: low, waterlogged ground broken into shallow black pools (the graveyard stays dry)
-  const dm = Math.hypot(x - MARSH.x, z - MARSH.z);
-  const fen =
-    (1 - smoothstep(MARSH.r * 0.55, MARSH.r * 1.15, dm)) *
+  const marshDistance = Math.hypot(x - MARSH.x, z - MARSH.z);
+  const fenAmount =
+    (1 - smoothstep(MARSH.r * 0.55, MARSH.r * 1.15, marshDistance)) *
     smoothstep(GRAVEYARD.r, GRAVEYARD.r + 8, Math.hypot(x - GRAVEYARD.x, z - GRAVEYARD.z));
-  if (fen > 0) {
+  if (fenAmount > 0) {
     const pools = fbm(x * 0.045 + 21, z * 0.045 - 8, 3);
-    const chapel = smoothstep(CHAPEL.r, CHAPEL.r + 8, Math.hypot(x - CHAPEL.x, z - CHAPEL.z));
-    h = h * (1 - fen) + fen * (MARSH_WATER + 0.25 - smoothstep(-0.1, 0.35, pools) * 0.75 * chapel);
+    const chapelClearance = smoothstep(CHAPEL.r, CHAPEL.r + 8, Math.hypot(x - CHAPEL.x, z - CHAPEL.z));
+    height =
+      height * (1 - fenAmount) +
+      fenAmount * (MARSH_WATER + 0.25 - smoothstep(-0.1, 0.35, pools) * 0.75 * chapelClearance);
   }
-  const r = Math.hypot(x, z);
-  const R = edgeRadius(x, z);
+  const distanceFromCentre = Math.hypot(x, z);
+  const edge = edgeRadius(x, z);
   // mountains ring the map, but open into a valley around the castle
-  h +=
-    smoothstep(R - 62, R, r) *
+  height +=
+    smoothstep(edge - 62, edge, distanceFromCentre) *
     (30 + fbm(x * 0.03, z * 0.03) * 22) *
     smoothstep(CASTLE.half + 6, CASTLE.half + 34, distCastle(x, z));
   // behind the keep the cliffs rise straight up, so its back wall stands against rock, not in it
-  h += smoothstep(CASTLE.z - CASTLE.half - 8, CASTLE.z - CASTLE.half - 40, z) * smoothstep(60, 20, Math.abs(x)) * 20;
-  return lakeShore(x, z, h);
+  height +=
+    smoothstep(CASTLE.z - CASTLE.half - 8, CASTLE.z - CASTLE.half - 40, z) * smoothstep(60, 20, Math.abs(x)) * 20;
+  return lakeShore(x, z, height);
 }
 
 /**
@@ -133,22 +136,24 @@ export function heightAt(x: number, z: number) {
  * just above the waterline, so the low ground south and west of the lake no longer drops below the water,
  * then eases back into the natural terrain over a few dozen metres.
  */
-function lakeShore(x: number, z: number, h0: number) {
-  const d = distLake(x, z);
-  if (d > LAKE.r + 58) return h0;
-  const W = MARSH_WATER;
-  const s = d - (LAKE.r + fbm(x * 0.06 + 40, z * 0.06 - 12, 2) * 3); // signed distance to the shoreline
+function lakeShore(x: number, z: number, naturalHeight: number) {
+  const lakeDistance = distLake(x, z);
+  if (lakeDistance > LAKE.r + 58) return naturalHeight;
+  const waterLevel = MARSH_WATER;
+  const shoreDistance = lakeDistance - (LAKE.r + fbm(x * 0.06 + 40, z * 0.06 - 12, 2) * 3); // signed distance to the shoreline
   // the lake bed, relative to the water
-  let bed = -1.45 + 0.35 * smoothstep(-10, -3, s); // the shelf: deeper towards the middle
-  bed += smoothstep(-3, 1, s) * 1.35; // the beach rising out of the water
-  bed -= 3.2 * (1 - smoothstep(-17, -9, s)); // the deep bowl
-  bed += fbm(x * 0.15 + 7, z * 0.15, 2) * 0.3 * (1 - smoothstep(-2, 0, s)); // ripples and sandbars
+  let bedHeight = -1.45 + 0.35 * smoothstep(-10, -3, shoreDistance); // the shelf: deeper towards the middle
+  bedHeight += smoothstep(-3, 1, shoreDistance) * 1.35; // the beach rising out of the water
+  bedHeight -= 3.2 * (1 - smoothstep(-17, -9, shoreDistance)); // the deep bowl
+  bedHeight += fbm(x * 0.15 + 7, z * 0.15, 2) * 0.3 * (1 - smoothstep(-2, 0, shoreDistance)); // ripples and sandbars
   // the land around it: never below a gentle bank just above the water, fading back to the natural ground
-  const bank = W + 0.3 + 0.05 * Math.max(0, s);
-  const k = 1.2; // soft max, so the bank meets higher ground without a crease
-  const soft = Math.max(h0, bank) + Math.max(0, k - Math.abs(h0 - bank)) ** 2 / (4 * k);
-  const land = soft + (h0 - soft) * smoothstep(LAKE.r + 12, LAKE.r + 55, d);
-  return W + bed + (land - (W + bed)) * smoothstep(-1, 2.5, s);
+  const bankHeight = waterLevel + 0.3 + 0.05 * Math.max(0, shoreDistance);
+  const SOFTNESS = 1.2; // soft max, so the bank meets higher ground without a crease
+  const softBank =
+    Math.max(naturalHeight, bankHeight) +
+    Math.max(0, SOFTNESS - Math.abs(naturalHeight - bankHeight)) ** 2 / (4 * SOFTNESS);
+  const landHeight = softBank + (naturalHeight - softBank) * smoothstep(LAKE.r + 12, LAKE.r + 55, lakeDistance);
+  return waterLevel + bedHeight + (landHeight - (waterLevel + bedHeight)) * smoothstep(-1, 2.5, shoreDistance);
 }
 
 export type Zone =
@@ -186,12 +191,13 @@ export function zoneAt(x: number, z: number): Zone {
   if (Math.hypot(x - FOREST_W.x, z - FOREST_W.z) < FOREST_W.r) return 'forestW';
   if (Math.hypot(x - FOREST_E.x, z - FOREST_E.z) < FOREST_E.r) return 'forestE';
   if (distLake(x, z) < LAKE.r + 6) return 'lake';
-  const near = (p: { x: number; z: number; r: number }, pad = 6) => Math.hypot(x - p.x, z - p.z) < p.r + pad;
-  if (near(HAMLET, 10)) return 'hamlet';
-  if (near(BANDITS, 8)) return 'bandits';
-  if (near(GRAVEYARD, 4)) return 'graveyard';
-  if (near(MARSH, 0)) return 'marsh';
-  if (near(RUINS, 10)) return 'ruins';
-  if (near(STONES, 10)) return 'stones';
+  const isNear = (place: { x: number; z: number; r: number }, padding = 6) =>
+    Math.hypot(x - place.x, z - place.z) < place.r + padding;
+  if (isNear(HAMLET, 10)) return 'hamlet';
+  if (isNear(BANDITS, 8)) return 'bandits';
+  if (isNear(GRAVEYARD, 4)) return 'graveyard';
+  if (isNear(MARSH, 0)) return 'marsh';
+  if (isNear(RUINS, 10)) return 'ruins';
+  if (isNear(STONES, 10)) return 'stones';
   return 'fields';
 }

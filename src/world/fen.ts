@@ -7,7 +7,7 @@ import { registerGraveyardKeepOut, buildGraveyard, updateGraveyard } from './fen
 import { registerWalkKeepOut, buildBoardwalks } from './fen/boardwalk';
 import { scatterFenTrees, buildTreeMeshes } from './fen/trees';
 import { buildPlants } from './fen/plants';
-import { WATER_R, buildMist, buildWater, buildWisps, setWispPlayer } from './fen/atmos';
+import { WATER_RADIUS, buildMist, buildWater, buildWisps, setWispPlayer } from './fen/atmos';
 
 /**
  * Gloamfen: the black-water swamp south-east of Millbrook.
@@ -23,10 +23,10 @@ import { WATER_R, buildMist, buildWater, buildWisps, setWispPlayer } from './fen
 export { graveSpots } from './fen/graveyard';
 export { chapelAltar, chapelEntrance } from './fen/chapel';
 
-let built = false;
+let isBuilt = false;
 export function buildFen() {
-  if (built) return;
-  built = true;
+  if (isBuilt) return;
+  isBuilt = true;
   // claim the ground first so plants and trees keep off paths, graves and the chapel
   registerChapelKeepOut();
   registerGraveyardKeepOut();
@@ -45,12 +45,13 @@ export function buildFen() {
 }
 
 let time = 0;
-const NEAR = WATER_R + 150;
+/** Within this distance of the fen's centre the small props, plants and particles are shown and animated. */
+const NEAR_DISTANCE = WATER_RADIUS + 150;
 export function updateFen(dt: number, player: THREE.Vector3) {
   time += dt;
-  const near = Math.hypot(player.x - MARSH.x, player.z - MARSH.z) < NEAR;
-  nearGroup.visible = near;
-  if (!near) return;
+  const isNear = Math.hypot(player.x - MARSH.x, player.z - MARSH.z) < NEAR_DISTANCE;
+  nearGroup.visible = isNear;
+  if (!isNear) return;
   setWispPlayer(player);
   updateChapel(time);
   updateGraveyard(time, dt, player);
