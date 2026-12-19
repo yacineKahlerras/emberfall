@@ -48,6 +48,15 @@ export function moveBody(enemy: Enemy, dt: number, velocity: THREE.Vector3) {
   enemy.currentSpeed = Math.hypot(movement.x, movement.z) / Math.max(dt, 1e-4);
 }
 
+/** Teleport: stand the enemy's feet at `to`, moving its physics body along. */
+export function placeBodyAt(enemy: Enemy, to: THREE.Vector3) {
+  enemy.position.copy(to);
+  enemy.physicsBody.setTranslation(
+    { x: to.x, y: to.y + enemy.def.capsuleHalfHeight + enemy.def.radius, z: to.z },
+    true,
+  );
+}
+
 /** Mages: vanish in a puff and reappear 9 m further from the player (if the spot is in sight). */
 export function blinkAway(enemy: Enemy) {
   enemy.attackCooldowns.set('blink', 7);
@@ -58,11 +67,7 @@ export function blinkAway(enemy: Enemy) {
   const to = new THREE.Vector3(enemy.position.x + Math.sin(angle) * 9, 0, enemy.position.z + Math.cos(angle) * 9);
   to.y = heightAt(to.x, to.z);
   if (!lineOfSight(from.clone().setY(from.y + 1), to.clone().setY(to.y + 1))) return;
-  enemy.position.copy(to);
-  enemy.physicsBody.setTranslation(
-    { x: to.x, y: to.y + enemy.def.capsuleHalfHeight + enemy.def.radius, z: to.z },
-    true,
-  );
+  placeBodyAt(enemy, to);
   fx.burst(to.clone().setY(to.y + 1), ARCANE[0], 30, 4, 0.14);
   sfx.fire();
 }
@@ -79,11 +84,7 @@ export function blinkBehind(enemy: Enemy) {
   )
     return;
   to.y = heightAt(to.x, to.z);
-  enemy.position.copy(to);
-  enemy.physicsBody.setTranslation(
-    { x: to.x, y: to.y + enemy.def.capsuleHalfHeight + enemy.def.radius, z: to.z },
-    true,
-  );
+  placeBodyAt(enemy, to);
   enemy.yaw = Math.atan2(player.position.x - to.x, player.position.z - to.z);
   fx.burst(to.clone().setY(to.y + 1.5), FROST[2], 40, 5, 0.14);
   sfx.fire();

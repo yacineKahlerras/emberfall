@@ -6,6 +6,7 @@ import { fx } from '../../game/fx';
 import { game } from '../../game/state';
 import { leaveSeat } from './camp/activities';
 import type { Enemy } from './enemy';
+import { placeBodyAt } from './movement';
 
 /** Fallen enemies come back after this long, and only while the player is far from their post. */
 const RESPAWN_AFTER = 600;
@@ -25,15 +26,11 @@ export function respawn(enemy: Enemy) {
     enemy.patrolIndex = 0;
   }
   enemy.hp = enemy.maxHp;
-  enemy.position.copy(enemy.home);
   enemy.collider = world.createCollider(
     RAPIER.ColliderDesc.capsule(enemy.def.capsuleHalfHeight, enemy.def.radius),
     enemy.physicsBody,
   );
-  enemy.physicsBody.setTranslation(
-    { x: enemy.home.x, y: enemy.home.y + enemy.def.capsuleHalfHeight + enemy.def.radius, z: enemy.home.z },
-    true,
-  );
+  placeBodyAt(enemy, enemy.home);
   enemy.root.visible = true;
   enemy.root.rotation.set(0, 0, 0);
   enemy.root.scale.set(1, 1, 1);
