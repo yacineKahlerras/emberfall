@@ -4,7 +4,7 @@ import { input } from '../core/input';
 import { sfx } from '../core/audio';
 import { game } from './state';
 import { ride } from '../actors/horse';
-import { hudWake, promptState, ui } from './ui';
+import { hudElements, hudWake, promptState, ui } from './ui';
 
 /**
  * The HUD's quiet life, ticked once a frame from updateMenus:
@@ -13,10 +13,9 @@ import { hudWake, promptState, ui } from './ui';
  * - ability slots count down their last seconds and ring when ready;
  * - the interact prompt floats over whatever it is about.
  */
-const byId = (id: string) => document.getElementById(id)!;
-const hudEl = byId('hud');
-const promptEl = byId('prompt');
-const abilitySlots = [...byId('abilities').children] as HTMLElement[];
+const hudEl = hudElements.hud;
+const promptEl = hudElements.prompt;
+const abilitySlots = [...hudElements.abilities.children] as HTMLElement[];
 
 /** Seconds of calm before the HUD fades. Pause menu can set 0 to keep it always on. */
 export const hudFade = { after: 6, enabled: true };

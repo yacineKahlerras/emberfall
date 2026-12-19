@@ -1,5 +1,5 @@
 // The world map's page elements (looked up once).
-import { byId } from './dom';
+import { byId } from '../ui';
 
 // ======================================================================
 // World map (M): painted from the terrain, with fast travel between shrines

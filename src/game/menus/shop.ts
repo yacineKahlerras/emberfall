@@ -4,7 +4,7 @@ import { sfx } from '../../core/audio';
 import { game } from '../state';
 import { damageNumber } from '../fx';
 import { progress, spendGold } from '../progress';
-import { byId } from './dom';
+import { byId } from '../ui';
 import { WARES } from './shop-wares';
 
 // ======================================================================

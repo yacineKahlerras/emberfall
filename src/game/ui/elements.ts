@@ -1,5 +1,6 @@
 // The HUD's DOM elements, looked up once from index.html by id.
-const byId = (id: string) => document.getElementById(id)!;
+/** An element of index.html by id (the menus look theirs up with it too). */
+export const byId = (id: string) => document.getElementById(id)!;
 
 export const hudElements = {
   hpFill: byId('hp-fill'),

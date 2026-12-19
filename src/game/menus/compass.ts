@@ -5,7 +5,7 @@ import { game } from '../state';
 import { pursePos } from '../purse';
 import { horse, ride, HORSE_NAME } from '../../actors/horse';
 import { shrines } from '../interact';
-import { byId } from './dom';
+import { byId } from '../ui';
 import { places, lairs, questTarget, navOrigin } from './places';
 
 // ======================================================================
