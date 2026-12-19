@@ -33,7 +33,7 @@ import {
   type Voice,
 } from './audio/engine';
 import { MusicDirector, playNote, playChord, prewarmNote, drumPrewarmJobs, type StingerKind, type Region } from './audio/music';
-import { Ambience, type Biome } from './ambience';
+import { Ambience, type Biome } from './audio/ambience';
 import { surfaceAt, addSurface, waterDepthAt, type Surface } from './surface';
 import { windWeather } from '../world/wind'; // read-only: the weather's windy/storm levels
 
