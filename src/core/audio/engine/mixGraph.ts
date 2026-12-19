@@ -1,12 +1,11 @@
-import type { Engine, MixCategory } from './types';
-import { impulseResponse } from '../dsp';
-
 // Builds an engine: the mix buses, compression, limiter, soft clip and the shared hall reverb.
 // Mix graph
 //   voices -> [lowpass+panner if positioned] -> bus (sfx | ui | voice | music | stinger | amb)
 //   voices -(send)-> reverbIn -> convolver -> wet -> mix
 //   music/amb -> duck gains -> mix ;  sfx/ui/voice -> mix
 //   mix -> glue compressor -> limiter -> soft clip -> volume -> destination
+import type { Engine, MixCategory } from './types';
+import { impulseResponse } from '../dsp';
 
 export function buildEngine(ctx: BaseAudioContext): Engine {
   const makeGain = (value = 1) => {

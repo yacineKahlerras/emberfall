@@ -1,8 +1,8 @@
+// Building blocks that add sound into a buffer: modal resonators, crackles, pitched thumps, noise bursts, bubbles.
+// ---------- resonators ----------
 import { TAU } from './util';
 import { Biquad } from './biquad';
 
-// Building blocks that add sound into a buffer: modal resonators, crackles, pitched thumps, noise bursts, bubbles.
-// ---------- resonators ----------
 export interface Mode {
   f: number;
   a: number;

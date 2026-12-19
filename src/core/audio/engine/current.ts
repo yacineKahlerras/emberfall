@@ -1,6 +1,6 @@
+// Which engine is current (the live one, or an offline one while rendering a test) and its clock.
 import type { Engine } from './types';
 
-// Which engine is current (the live one, or an offline one while rendering a test) and its clock.
 export let currentEngine: Engine | null = null;
 export const now = () => (currentEngine ? (currentEngine.clock ?? currentEngine.ctx.currentTime) : 0);
 

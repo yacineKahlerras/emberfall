@@ -1,6 +1,6 @@
+// Shared audio engine types: mix categories, world positions and the engine record (context plus buses).
 import { Voice } from './voice';
 
-// Shared audio engine types: mix categories, world positions and the engine record (context plus buses).
 export type MixCategory = 'sfx' | 'ui' | 'voice' | 'music' | 'stinger' | 'amb';
 export interface Vec {
   x: number;

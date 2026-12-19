@@ -3,13 +3,13 @@
 // woodpecker, anvil, dog, frogs, bubbles, crows, drips, thunder...) are placed around the listener in 3D.
 import * as D from './audio/dsp';
 import {
-  E,
+  currentEngine,
   cachedBuffer,
   listener,
   now,
   playBuffer,
   createVoice,
-  rand,
+  randomBetween,
   pickVariant,
   attackDecayEnvelope,
   type Engine,
@@ -33,7 +33,7 @@ interface Layer {
 /** Where an incidental sound happens: around the listener at some distance. */
 function around(dmin: number, dmax: number, y = 2): Vec {
   const a = Math.random() * Math.PI * 2,
-    d = rand(dmin, dmax);
+    d = randomBetween(dmin, dmax);
   return { x: listener.x + Math.cos(a) * d, y: listener.y + y, z: listener.z + Math.sin(a) * d };
 }
 
@@ -246,7 +246,7 @@ export class Ambience {
   // ---------- incidentals ----------
   /** Songbirds of three kinds: a repeating thrush phrase, a two-note "fee-bee", a fast warbling trill. */
   bird(sub: Sub) {
-    const v = createVoice({ cat: 'amb', pos: around(10, 35, 6), send: 0.35, gain: rand(0.5, 1) });
+    const v = createVoice({ cat: 'amb', pos: around(10, 35, 6), send: 0.35, gain: randomBetween(0.5, 1) });
     if (!v) return;
     const ctx = v.engine.ctx,
       t0 = now() + 0.02;
@@ -268,25 +268,25 @@ export class Ambience {
     if (kind === 0) {
       // thrush: a short phrase, sung twice
       const n = 3 + Math.floor(Math.random() * 3),
-        ph = Array.from({ length: n }, () => [rand(2200, 4200), rand(0.06, 0.12)] as const);
+        ph = Array.from({ length: n }, () => [randomBetween(2200, 4200), randomBetween(0.06, 0.12)] as const);
       for (let rep = 0; rep < 2; rep++) {
         for (const [f, len] of ph) {
-          sing(f, f * rand(0.8, 1.3), len, 0.05);
+          sing(f, f * randomBetween(0.8, 1.3), len, 0.05);
           t += 0.025;
         }
-        t += rand(0.2, 0.4);
+        t += randomBetween(0.2, 0.4);
       }
     } else if (kind === 1) {
       // fee-bee
-      const f = rand(3600, 4200);
+      const f = randomBetween(3600, 4200);
       sing(f, f * 0.98, 0.28, 0.04);
       t += 0.06;
       sing(f * 0.86, f * 0.84, 0.32, 0.035);
     } else {
       // warbler trill
       const n = 10 + Math.floor(Math.random() * 12),
-        base = rand(3000, 5000);
-      for (let i = 0; i < n; i++) sing(base * rand(0.85, 1.2), base * rand(0.85, 1.2), 0.05, 0.03);
+        base = randomBetween(3000, 5000);
+      for (let i = 0; i < n; i++) sing(base * randomBetween(0.85, 1.2), base * randomBetween(0.85, 1.2), 0.05, 0.03);
     }
     o.start(t0);
     o.stop(t + 0.05);
@@ -297,8 +297,8 @@ export class Ambience {
     if (!v) return;
     const b = cachedBuffer('amb:knock', (sr) => D.impact(sr, 'wood', 77, false));
     const n = 10 + Math.floor(Math.random() * 10),
-      rate = rand(14, 19),
-      p = rand(1.6, 2.2);
+      rate = randomBetween(14, 19),
+      p = randomBetween(1.6, 2.2);
     for (let i = 0; i < n; i++)
       playBuffer(v, b, { t: now() + i / rate, rate: p, gain: 0.32 * (1 - (i / n) * 0.5), dur: 0.05 });
   }
@@ -310,24 +310,24 @@ export class Ambience {
         cachedBuffer(`amb:creak:${pickVariant('creak', 3)}`, (sr) =>
           D.creak(sr, 40 + pickVariant('creakS', 3), 1.1, 0.7),
         ),
-        { rate: rand(0.7, 1) },
+        { rate: randomBetween(0.7, 1) },
       );
   }
   anvil() {
     const v = createVoice({
       cat: 'amb',
-      pos: { x: CITY.x + rand(-20, 20), y: 2, z: CITY.z + rand(-20, 20) },
+      pos: { x: CITY.x + randomBetween(-20, 20), y: 2, z: CITY.z + randomBetween(-20, 20) },
       send: 0.5,
       gain: 0.32,
     });
     if (!v) return;
     const n = 2 + Math.floor(Math.random() * 3),
-      p = rand(1.4, 1.6);
+      p = randomBetween(1.4, 1.6);
     for (let i = 0; i < n; i++)
       playBuffer(
         v,
         cachedBuffer(`sfx:metal:${i % 3}:0`, (sr) => D.impact(sr, 'metal', i % 3, false)),
-        { t: now() + i * rand(0.55, 0.7), rate: p * rand(0.99, 1.01), gain: i === n - 1 ? 0.7 : 1 },
+        { t: now() + i * randomBetween(0.55, 0.7), rate: p * randomBetween(0.99, 1.01), gain: i === n - 1 ? 0.7 : 1 },
       );
   }
   dog() {
@@ -338,7 +338,7 @@ export class Ambience {
       playBuffer(
         v,
         cachedBuffer(`sfx:bark:${i % 3}`, (sr) => D.bark(sr, (i % 3) + 1), 24000),
-        { t: now() + i * rand(0.25, 0.4), rate: rand(0.95, 1.05) },
+        { t: now() + i * randomBetween(0.25, 0.4), rate: randomBetween(0.95, 1.05) },
       );
   }
   hawk() {
@@ -362,14 +362,14 @@ export class Ambience {
     v.trackSource(o, t + 1.3);
   }
   lap() {
-    const v = createVoice({ cat: 'amb', pos: around(4, 14, 0), send: 0.2, gain: rand(0.08, 0.18) });
+    const v = createVoice({ cat: 'amb', pos: around(4, 14, 0), send: 0.2, gain: randomBetween(0.08, 0.18) });
     if (v)
       playBuffer(
         v,
         cachedBuffer(`amb:lap:${pickVariant('lap', 4)}`, (sr) =>
           D.footstep(sr, 'water', 50 + (sr % 7) + Math.floor(Math.random() * 99)),
         ),
-        { rate: rand(0.5, 0.75), filter: { type: 'lowpass', f: 1500 } },
+        { rate: randomBetween(0.5, 0.75), filter: { type: 'lowpass', f: 1500 } },
       );
   }
   fishJump() {
@@ -378,25 +378,25 @@ export class Ambience {
       playBuffer(
         v,
         cachedBuffer('amb:fish', (sr) => D.footstep(sr, 'water', 9)),
-        { rate: rand(0.85, 1.1) },
+        { rate: randomBetween(0.85, 1.1) },
       );
   }
   frog() {
-    const v = createVoice({ cat: 'amb', pos: around(5, 25, 0), send: 0.25, gain: rand(0.25, 0.5) });
+    const v = createVoice({ cat: 'amb', pos: around(5, 25, 0), send: 0.25, gain: randomBetween(0.25, 0.5) });
     if (!v) return;
     const ctx = v.engine.ctx,
       t = now() + 0.02,
-      f = rand(85, 160),
+      f = randomBetween(85, 160),
       pulses = 2 + Math.floor(Math.random() * 4);
     for (let i = 0; i < pulses; i++) {
-      const s = t + i * rand(0.09, 0.12);
+      const s = t + i * randomBetween(0.09, 0.12);
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
       o.frequency.setValueAtTime(f * 1.2, s);
       o.frequency.exponentialRampToValueAtTime(f, s + 0.07);
       const bp = v.addNode(ctx.createBiquadFilter());
       bp.type = 'bandpass';
-      bp.frequency.value = rand(450, 650);
+      bp.frequency.value = randomBetween(450, 650);
       bp.Q.value = 3;
       const g = v.addNode(ctx.createGain());
       attackDecayEnvelope(g.gain, s, 0.25, 0.01, 0.07);
@@ -412,8 +412,8 @@ export class Ambience {
     const ctx = v.engine.ctx,
       n = 1 + Math.floor(Math.random() * 4);
     for (let i = 0; i < n; i++) {
-      const s = now() + i * rand(0.05, 0.25),
-        f = rand(180, 420);
+      const s = now() + i * randomBetween(0.05, 0.25),
+        f = randomBetween(180, 420);
       const o = ctx.createOscillator();
       o.type = 'sine';
       o.frequency.setValueAtTime(f, s);
@@ -434,7 +434,7 @@ export class Ambience {
       playBuffer(
         v,
         cachedBuffer(`amb:caw:${i % 3}`, (sr) => D.caw(sr, (i % 3) + 1), 24000),
-        { t: now() + i * rand(0.4, 0.55), rate: rand(0.93, 1.05) },
+        { t: now() + i * randomBetween(0.4, 0.55), rate: randomBetween(0.93, 1.05) },
       );
   }
   toll() {
@@ -443,15 +443,15 @@ export class Ambience {
       playBuffer(
         v,
         cachedBuffer('bell:42', (sr) => D.bell(sr, D.mtof(42), 15, 5), 32000),
-        { rate: rand(0.98, 1.02) },
+        { rate: randomBetween(0.98, 1.02) },
       );
   }
   drip() {
-    const v = createVoice({ cat: 'amb', pos: around(3, 18, 3), send: 1.1, gain: rand(0.12, 0.25) });
+    const v = createVoice({ cat: 'amb', pos: around(3, 18, 3), send: 1.1, gain: randomBetween(0.12, 0.25) });
     if (!v) return;
     const ctx = v.engine.ctx,
       s = now() + 0.02,
-      f = rand(900, 1800);
+      f = randomBetween(900, 1800);
     const o = ctx.createOscillator();
     o.type = 'sine';
     o.frequency.setValueAtTime(f, s);
@@ -469,7 +469,7 @@ export class Ambience {
       playBuffer(
         v,
         cachedBuffer('amb:grind', (sr) => D.creak(sr, 91, 2.2, 0.25)),
-        { rate: rand(0.5, 0.65), filter: { type: 'lowpass', f: 900 } },
+        { rate: randomBetween(0.5, 0.65), filter: { type: 'lowpass', f: 900 } },
       );
   }
   /** Distant thunder: a slow-swelling low rumble with softer after-rolls. */
@@ -500,4 +500,4 @@ export class Ambience {
   }
 }
 
-export { E };
+export { currentEngine };

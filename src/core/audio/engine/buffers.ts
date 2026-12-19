@@ -1,8 +1,8 @@
+// Rendered sample buffers: render once, cache forever, and pre-render in idle time.
+// ---------- buffers ----------
 import type { Mono, Stereo } from '../dsp';
 import { currentEngine } from './current';
 
-// Rendered sample buffers: render once, cache forever, and pre-render in idle time.
-// ---------- buffers ----------
 const bufferCache = new Map<string, AudioBuffer>();
 export function toBuffer(data: Mono | Stereo, sampleRate: number): AudioBuffer {
   const isStereo = !(data instanceof Float32Array);

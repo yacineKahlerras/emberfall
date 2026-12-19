@@ -7,7 +7,7 @@
 // This file is the public face: sfx, music, ambience, volume, plus footsteps, dialogue voices and 3D helpers.
 import * as D from './audio/dsp';
 import {
-  E,
+  currentEngine,
   buildEngine,
   cachedBuffer,
   duck,
@@ -19,7 +19,7 @@ import {
   pickVariant,
   playBuffer,
   prewarmBuffers,
-  rand,
+  randomBetween,
   setEngine,
   spatialize,
   playTone,
@@ -27,21 +27,21 @@ import {
   createVoice as mkVoice,
   withEngine,
   withPosition,
-  type Cat,
+  type MixCategory,
   type Engine,
   type Vec,
   type Voice,
 } from './audio/engine';
-import { Music, note, chord, warmNote, drumWarmJobs, type Stinger, type Region } from './music';
+import { MusicDirector, playNote, playChord, prewarmNote, drumPrewarmJobs, type StingerKind, type Region } from './audio/music';
 import { Ambience, type Biome } from './ambience';
 import { surfaceAt, addSurface, waterDepthAt, type Surface } from './surface';
 import { windWeather } from '../world/wind'; // read-only: the weather's windy/storm levels
 
-export type { Biome, Surface, Stinger, Region, Vec };
+export type { Biome, Surface, StingerKind, Region, Vec };
 export { surfaceAt, addSurface, waterDepthAt };
 
 let ctx: AudioContext | null = null;
-let musicDir: Music | null = null;
+let musicDir: MusicDirector | null = null;
 let amb: Ambience | null = null;
 let musicOn = true;
 
@@ -56,15 +56,15 @@ export const volume = {
   },
 };
 function applyVolume(tau: number) {
-  if (!E) return;
+  if (!currentEngine) return;
   const t = now();
-  E.out.gain.setTargetAtTime(volume.master * volume.master, t, tau);
-  E.bus.music.gain.setTargetAtTime(
+  currentEngine.out.gain.setTargetAtTime(volume.master * volume.master, t, tau);
+  currentEngine.bus.music.gain.setTargetAtTime(
     musicOn ? Math.max(0.0001, 0.8 * volume.music * volume.music) : 0.0001,
     t,
     musicOn ? tau * 3 : 0.4,
   );
-  E.bus.stinger.gain.setTargetAtTime(Math.max(0.0001, 0.85 * volume.music * volume.music), t, tau);
+  currentEngine.bus.stinger.gain.setTargetAtTime(Math.max(0.0001, 0.85 * volume.music * volume.music), t, tau);
 }
 
 export function initAudio() {
@@ -80,7 +80,7 @@ export function initAudio() {
   e.bus.music.gain.setValueAtTime(0.0001, ctx.currentTime);
   e.bus.music.gain.linearRampToValueAtTime(Math.max(0.0001, 0.8 * volume.music * volume.music), ctx.currentTime + 4);
   e.bus.stinger.gain.value = 0.85 * volume.music * volume.music;
-  musicDir = new Music(e);
+  musicDir = new MusicDirector(e);
   amb = new Ambience(e);
   warm();
 }
@@ -106,13 +106,13 @@ function warm() {
       () => impactBuf('shield', i, false),
       () => gruntBuf('hurt', i),
     );
-  for (const m of [36, 48, 57, 60, 63, 66, 69, 72, 75, 78, 84]) jobs.push(() => warmNote('piano', m));
+  for (const m of [36, 48, 57, 60, 63, 66, 69, 72, 75, 78, 84]) jobs.push(() => prewarmNote('piano', m));
   for (const m of [36, 48, 60, 72, 84])
     jobs.push(
-      () => warmNote('harp', m),
-      () => warmNote('lute', m),
+      () => prewarmNote('harp', m),
+      () => prewarmNote('lute', m),
     );
-  jobs.push(...drumWarmJobs());
+  jobs.push(...drumPrewarmJobs());
   for (let i = 0; i < 3; i++)
     jobs.push(
       () => cachedBuffer(`sfx:ring:${i}`, (sr) => D.ring(sr, i + 1)),
@@ -228,7 +228,7 @@ interface PlayOpts {
   gain?: number;
   rate?: number;
   send?: number;
-  cat?: Cat;
+  cat?: MixCategory;
   delay?: number;
   filter?: { type: BiquadFilterType; f: number; q?: number };
   dur?: number;
@@ -251,7 +251,7 @@ function variant(
   return play(get(i), { ...o, rate: (o.rate ?? 1) * jitter(o.pj ?? 0.05), gain: (o.gain ?? 1) * jitter(o.gj ?? 0.12) });
 }
 /** A short live voice for oscillator/noise one-offs. */
-const V = (gain = 1, send = 0.12, cat: Cat = 'sfx') => mkVoice({ cat, gain, send });
+const V = (gain = 1, send = 0.12, cat: MixCategory = 'sfx') => mkVoice({ cat, gain, send });
 
 let coinStreak = 0,
   coinT = 0,
@@ -268,8 +268,8 @@ const recent = (t: number, last: number, gap: number) => t >= last && t - last <
 const sinceStart = () => now();
 
 /** A note on the stinger bus (sfx that are little bits of music). */
-const mnote = (inst: Parameters<typeof note>[0], delay: number, midi: number, vel: number, dur = 1) => {
-  if (E) note(inst, now() + delay, midi, vel, dur, E.bus.stinger);
+const mnote = (inst: Parameters<typeof playNote>[0], delay: number, midi: number, vel: number, dur = 1) => {
+  if (currentEngine) playNote(inst, now() + delay, midi, vel, dur, currentEngine.bus.stinger);
 };
 
 export const sfx = {
@@ -438,8 +438,8 @@ export const sfx = {
     for (let i = 0; i < Math.max(1, n); i++)
       variant('caw', 3, cawBuf, {
         gain: 0.3 * (i ? 0.85 : 1),
-        delay: i * rand(0.38, 0.52),
-        rate: rand(0.94, 1.04),
+        delay: i * randomBetween(0.38, 0.52),
+        rate: randomBetween(0.94, 1.04),
         pj: 0,
         send: 0.35,
       });
@@ -450,7 +450,7 @@ export const sfx = {
     for (let i = 0; i < n; i++)
       variant('flaps', 3, flapBuf, {
         gain: 0.15 * (i ? 0.7 : 1),
-        delay: i ? rand(0.05, 0.35) : 0,
+        delay: i ? randomBetween(0.05, 0.35) : 0,
         pj: 0.08,
         gj: 0.15,
         send: 0.12,
@@ -460,8 +460,8 @@ export const sfx = {
     for (let i = 0; i < c; i++)
       variant('caw', 3, cawBuf, {
         gain: 0.2 * (i ? 0.8 : 1),
-        delay: rand(0.12, 0.25) + i * rand(0.35, 0.5),
-        rate: rand(1.0, 1.1),
+        delay: randomBetween(0.12, 0.25) + i * randomBetween(0.35, 0.5),
+        rate: randomBetween(1.0, 1.1),
         pj: 0,
         send: 0.3,
       });
@@ -486,12 +486,12 @@ export const sfx = {
    * heavy rumble; far: a low, slow, long roll. Heard dull and far underground (ambience.rainMuffled).
    */
   thunder: (distance = 800, loudness = 0.7) => {
-    if (!E || !Number.isFinite(distance) || !Number.isFinite(loudness)) return;
+    if (!currentEngine || !Number.isFinite(distance) || !Number.isFinite(loudness)) return;
     const k = Math.min(1, Math.max(0, loudness)),
       near = Math.min(1, Math.max(0, 1 - (distance - 150) / 900));
     const muffled = ambience.rainMuffled,
       t = now() + 0.02,
-      pan = rand(-0.6, 0.6);
+      pan = randomBetween(-0.6, 0.6);
     // the crack, for strikes close enough to hear the channel tear
     if (near > 0.2) {
       const v = mkVoice({ cat: 'amb', gain: (muffled ? 0.2 : 0.5) * k * near, pan, send: 0.5, pos: null });
@@ -510,8 +510,8 @@ export const sfx = {
     s.buffer = brownLoop();
     s.loop = true;
     s.playbackRate.value = 0.55 + 0.15 * near;
-    const len = 4 + 4.5 * (1 - near) + rand(0, 1.5),
-      att = 0.08 + 0.9 * (1 - near) + rand(0, 0.3);
+    const len = 4 + 4.5 * (1 - near) + randomBetween(0, 1.5),
+      att = 0.08 + 0.9 * (1 - near) + randomBetween(0, 0.3);
     const lp = v.addNode(c.createBiquadFilter());
     lp.type = 'lowpass';
     lp.Q.value = 0.8;
@@ -526,10 +526,10 @@ export const sfx = {
       lvl = peak;
     const rolls = 2 + Math.floor(Math.random() * 3 + (1 - near) * 1.5);
     for (let i = 0; i < rolls && at < t + len - 1; i++) {
-      const dip = at + rand(0.3, 0.8),
-        up = dip + rand(0.3, 0.9);
-      lvl *= rand(0.6, 0.85);
-      g.gain.exponentialRampToValueAtTime(lvl * rand(0.3, 0.5), dip);
+      const dip = at + randomBetween(0.3, 0.8),
+        up = dip + randomBetween(0.3, 0.9);
+      lvl *= randomBetween(0.6, 0.85);
+      g.gain.exponentialRampToValueAtTime(lvl * randomBetween(0.3, 0.5), dip);
       g.gain.exponentialRampToValueAtTime(lvl, Math.min(up, t + len - 0.6));
       at = up;
     }
@@ -588,7 +588,7 @@ export const sfx = {
         delay: 0.3 + i * 0.08 + Math.random() * 0.05,
         send: 0.5,
       });
-    if (E) chord('warm', now(), [60, 67, 76], 0.3, 1, E.bus.stinger, 0.3);
+    if (currentEngine) playChord('warm', now(), [60, 67, 76], 0.3, 1, currentEngine.bus.stinger, 0.3);
   },
   fire: () =>
     variant('fire', 3, (i) => cachedBuffer(`sfx:fire:${i}`, (sr) => D.fireWhoosh(sr, i + 1)), {
@@ -656,7 +656,7 @@ export const sfx = {
   hiss: () => {
     const v = V(0.35, 0.15);
     if (!v) return;
-    playNoise(v, noiseW(), 'highpass', rand(2600, 3400), rand(4500, 6000), 0.4, 0.7, 0.6, 0, 0.04);
+    playNoise(v, noiseW(), 'highpass', randomBetween(2600, 3400), randomBetween(4500, 6000), 0.4, 0.7, 0.6, 0, 0.04);
     playNoise(v, noiseW(), 'bandpass', 2000, 1200, 0.3, 0.3, 2, 0.02, 0.02);
   },
   /** Opening a chest: the lid creaks, the latch knocks, then the treasure jingle. */
@@ -795,7 +795,7 @@ export const sfx = {
   reel: (k = 1) => {
     const v = V(0.35 * k, 0);
     if (!v) return;
-    const f = rand(3000, 3500);
+    const f = randomBetween(3000, 3500);
     playTone(v, 'square', f, f * 0.85, 0.012, 0.25, 0, 0.001);
     playNoise(v, noiseW(), 'highpass', 5000, 6000, 0.015, 0.4, 1.5, 0, 0.001);
   },
@@ -907,7 +907,7 @@ export const sfx = {
   hover: () => {
     const v = V(0.12, 0, 'ui');
     if (v) {
-      playTone(v, 'sine', rand(2300, 2500), 2000, 0.03, 0.6, 0, 0.002);
+      playTone(v, 'sine', randomBetween(2300, 2500), 2000, 0.03, 0.6, 0, 0.002);
     }
   },
   /** Button press: a soft wooden "tock" with a touch of chime. */
@@ -991,7 +991,7 @@ let rush: { v: Voice; g: GainNode; lp: BiquadFilterNode; s: AudioBufferSourceNod
  * one looping voice that swells, brightens and fades with k, and is released after a moment of silence.
  */
 export function bowWave(k: number) {
-  if (!E) return;
+  if (!currentEngine) return;
   const t = now();
   if (rush && rush.v.isDead) {
     rush = null;
@@ -1058,7 +1058,7 @@ const VOWELS: [number, number][] = [
  * intensity 0..1: calm to excited/shouting (higher, louder, brighter). Call every few revealed characters.
  */
 export function voice(seed: number | string, intensity = 0.5) {
-  if (!E) return;
+  if (!currentEngine) return;
   const h = hash(seed),
     r1 = (h & 0xff) / 255,
     r2 = ((h >> 8) & 0xff) / 255,
@@ -1070,7 +1070,7 @@ export function voice(seed: number | string, intensity = 0.5) {
   if (!v) return;
   const c = v.engine.ctx,
     t = now(),
-    len = rand(0.06, 0.11);
+    len = randomBetween(0.06, 0.11);
   const o = c.createOscillator();
   o.type = 'sawtooth';
   const contour = Math.random() < 0.5 ? 1.06 : 0.94;
@@ -1129,7 +1129,7 @@ export const music = {
   },
   /** Call every frame. `combat`: enemies are fighting you; `dark`: haunted places (used if no listener is set). */
   update(dt: number, combat: boolean, dark: boolean) {
-    if (!E || !musicDir) return;
+    if (!currentEngine || !musicDir) return;
     updateDuck();
     musicDir.update(dt, combat, dark);
   },
@@ -1142,11 +1142,11 @@ export const music = {
     if (musicDir) musicDir.regionOverride = r;
   },
   /** Short musical cue: discovery, shrine, levelUp, quest, chest, victory, death, secret, rest (waking by a campfire). */
-  stinger(kind: Stinger) {
+  stinger(kind: StingerKind) {
     musicDir?.stinger(kind);
   },
   /** Plays the discovery stinger the first time a place is entered this session. */
-  discover(place: string, kind: Stinger = 'discovery') {
+  discover(place: string, kind: StingerKind = 'discovery') {
     return musicDir?.discover(place, kind) ?? false;
   },
 };
@@ -1161,7 +1161,7 @@ export const ambience = {
   indoors: 0,
   update(dt: number, biome: Biome, altitude: number) {
     if (
-      !E ||
+      !currentEngine ||
       !amb ||
       !Number.isFinite(dt) ||
       !Number.isFinite(altitude) ||
@@ -1189,7 +1189,7 @@ export function setCampfires(spots: Vec[]) {
 }
 /** The nearest campfire's burning, as one looping voice that follows the listener; plus now and then a pop. */
 function updateCampfire(indoors: number) {
-  if (!E || !listener.set) return;
+  if (!currentEngine || !listener.set) return;
   const t = now();
   if (fireV && fireV.v.isDead) fireV = null;
   let best: Vec | null = null,
@@ -1244,7 +1244,7 @@ function updateCampfire(indoors: number) {
   fireV.pan.pan.setTargetAtTime(sp.pan, t, 0.15);
   if (bd < 12 && t > popT) {
     if (popT > 0 && t - popT < 10) withPosition(best, () => sfx.crackle(Math.random() < 0.15));
-    popT = t + rand(2.5, 7);
+    popT = t + randomBetween(2.5, 7);
   }
 }
 
@@ -1304,7 +1304,7 @@ export async function renderOffline(
   e.bus.stinger.gain.value = 0.85;
   const api: OfflineApi = withEngine(e, () => ({
     e,
-    music: new Music(e),
+    music: new MusicDirector(e),
     amb: new Ambience(e),
     sfx,
     footstep,
@@ -1372,7 +1372,7 @@ export async function renderOffline(
 }
 export interface OfflineApi {
   e: Engine;
-  music: Music;
+  music: MusicDirector;
   amb: Ambience;
   sfx: typeof sfx;
   footstep: typeof footstep;

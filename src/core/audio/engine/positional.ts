@@ -1,7 +1,7 @@
-import type { Vec } from './types';
-
 // The listener (camera) and positional sound: distance gain, stereo pan and air absorption.
 // ---------- listener and positional sound ----------
+import type { Vec } from './types';
+
 export const listener = { x: 0, y: 0, z: 0, yaw: Math.PI, set: false };
 /** Pending position for the next voices (set by sfx3d around a call). */
 export let pendingPosition: Vec | null = null;

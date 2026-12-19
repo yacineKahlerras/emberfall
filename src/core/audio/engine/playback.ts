@@ -1,8 +1,8 @@
+// The building blocks every sound is made from: play a buffer, an oscillator tone, a filtered noise burst.
+// ---------- building blocks ----------
 import { Voice } from './voice';
 import { now } from './current';
 
-// The building blocks every sound is made from: play a buffer, an oscillator tone, a filtered noise burst.
-// ---------- building blocks ----------
 /** Play a buffer through a voice. Returns the source. */
 export function playBuffer(
   voice: Voice,
