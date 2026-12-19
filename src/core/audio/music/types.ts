@@ -12,7 +12,6 @@ export interface Theme {
   scale: number[];
   bpm: number;
   beatsPerBar: number;
-  isMinor: boolean;
   progression: number[];
   barsPerChord: number;
   lead: Instrument;

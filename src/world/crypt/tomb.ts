@@ -18,7 +18,7 @@ import { aldric } from './spawns';
 /** Sir Aldric's tomb: dais, broken sarcophagus, rune circle, banners, his coffer. */
 let cofferInteractable: Interactable;
 let isCofferOpened = false;
-const spiritWisps: { position: THREE.Vector3; angle: number; radius: number; height: number; speed: number }[] = [];
+const spiritWisps: { angle: number; radius: number; height: number; speed: number }[] = [];
 let wispPoints: THREE.Points;
 
 /** The dais under the sarcophagus: its top, and the sarcophagus's Z. */
@@ -285,7 +285,6 @@ function buildWisps() {
   // blue spirit motes drifting over the circle
   for (let i = 0; i < 14; i++)
     spiritWisps.push({
-      position: new THREE.Vector3(),
       angle: random() * 6.3,
       radius: randomRange(0.6, 3.4),
       height: randomRange(0.3, 2.6),

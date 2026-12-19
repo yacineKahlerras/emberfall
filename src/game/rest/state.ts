@@ -10,7 +10,6 @@ export interface Fire {
   it: Interactable;
 }
 export const fires: Fire[] = [];
-export const restFires = fires; // debug / tests
 
 type Phase = 'off' | 'settle' | 'menu' | 'pass' | 'wake' | 'rise';
 export const restState = {

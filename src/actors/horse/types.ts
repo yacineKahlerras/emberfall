@@ -9,7 +9,6 @@ export interface BoneGroupTag {
 
 export interface HorseLeg {
   isFront: boolean;
-  side: number;
   pivot: THREE.Group;
   lower: THREE.Group;
   pastern: THREE.Group;

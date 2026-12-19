@@ -42,7 +42,6 @@ export class Npc {
   sitBlend = 0;
   sitTimeLeft = 0;
   sitCooldown = 0;
-  lookYaw = 0;
   distToPlayer = 999;
   // --- daily routine (town folk only; quest givers and shopkeepers have none) ---
   routine: Routine | null = null;

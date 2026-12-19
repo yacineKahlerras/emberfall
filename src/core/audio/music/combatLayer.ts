@@ -14,11 +14,9 @@ export class CombatLayer {
   isEnding = false;
   nextStepTime = 0;
   stepIndex = 0;
-  bar = 0;
   root = 45;
   scale = AEOLIAN;
   bpm = 128;
-  idleTime = 0;
   constructor(engine: Engine) {
     this.levelGain = engine.ctx.createGain();
     this.levelGain.gain.value = 0.0001;
@@ -38,7 +36,6 @@ export class CombatLayer {
     if (!Number.isFinite(this.nextStepTime) || this.nextStepTime < time) {
       this.nextStepTime = time + 0.05;
       this.stepIndex = 0;
-      this.bar = 0;
       playDrum('taiko', this.nextStepTime, 1, this.levelGain);
       playDrum('cymbal', this.nextStepTime, 0.6, this.levelGain);
     }

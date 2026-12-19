@@ -19,24 +19,23 @@ export interface SpeciesTraits {
   walkSpeed: number;
   runSpeed: number;
   fleeDistance: number;
-  legLength: number;
   canGraze: boolean;
 }
 export const SPECIES_TRAITS: Record<Species, SpeciesTraits> = {
-  chicken: { walkSpeed: 0.9, runSpeed: 4.5, fleeDistance: 3, legLength: 0.18, canGraze: true },
-  sheep: { walkSpeed: 0.8, runSpeed: 3.5, fleeDistance: 3.5, legLength: 0.3, canGraze: true },
-  cow: { walkSpeed: 0.7, runSpeed: 2.5, fleeDistance: 0, legLength: 0.45, canGraze: true },
-  dog: { walkSpeed: 2.2, runSpeed: 6.5, fleeDistance: 0, legLength: 0.25, canGraze: false },
-  deer: { walkSpeed: 1.2, runSpeed: 9, fleeDistance: 13, legLength: 0.55, canGraze: true },
-  cat: { walkSpeed: 0.8, runSpeed: 4.5, fleeDistance: 2.2, legLength: 0.15, canGraze: false },
-  pig: { walkSpeed: 0.6, runSpeed: 2.6, fleeDistance: 0, legLength: 0.2, canGraze: true },
-  goat: { walkSpeed: 0.8, runSpeed: 3.5, fleeDistance: 3, legLength: 0.35, canGraze: true },
-  horse: { walkSpeed: 1.1, runSpeed: 5, fleeDistance: 0, legLength: 0.8, canGraze: true },
-  rabbit: { walkSpeed: 1.2, runSpeed: 7, fleeDistance: 7, legLength: 0.1, canGraze: true },
-  duck: { walkSpeed: 0.5, runSpeed: 1.8, fleeDistance: 4, legLength: 0.1, canGraze: false },
-  pigeon: { walkSpeed: 0.5, runSpeed: 7, fleeDistance: 3.5, legLength: 0.08, canGraze: true },
-  squirrel: { walkSpeed: 3.2, runSpeed: 7.5, fleeDistance: 5, legLength: 0.06, canGraze: true },
-  fox: { walkSpeed: 1.6, runSpeed: 8.5, fleeDistance: 9, legLength: 0.22, canGraze: false },
+  chicken: { walkSpeed: 0.9, runSpeed: 4.5, fleeDistance: 3, canGraze: true },
+  sheep: { walkSpeed: 0.8, runSpeed: 3.5, fleeDistance: 3.5, canGraze: true },
+  cow: { walkSpeed: 0.7, runSpeed: 2.5, fleeDistance: 0, canGraze: true },
+  dog: { walkSpeed: 2.2, runSpeed: 6.5, fleeDistance: 0, canGraze: false },
+  deer: { walkSpeed: 1.2, runSpeed: 9, fleeDistance: 13, canGraze: true },
+  cat: { walkSpeed: 0.8, runSpeed: 4.5, fleeDistance: 2.2, canGraze: false },
+  pig: { walkSpeed: 0.6, runSpeed: 2.6, fleeDistance: 0, canGraze: true },
+  goat: { walkSpeed: 0.8, runSpeed: 3.5, fleeDistance: 3, canGraze: true },
+  horse: { walkSpeed: 1.1, runSpeed: 5, fleeDistance: 0, canGraze: true },
+  rabbit: { walkSpeed: 1.2, runSpeed: 7, fleeDistance: 7, canGraze: true },
+  duck: { walkSpeed: 0.5, runSpeed: 1.8, fleeDistance: 4, canGraze: false },
+  pigeon: { walkSpeed: 0.5, runSpeed: 7, fleeDistance: 3.5, canGraze: true },
+  squirrel: { walkSpeed: 3.2, runSpeed: 7.5, fleeDistance: 5, canGraze: true },
+  fox: { walkSpeed: 1.6, runSpeed: 8.5, fleeDistance: 9, canGraze: false },
 };
 
 /** Solid body (half extents x, y, z) for animals big enough to bump into. */

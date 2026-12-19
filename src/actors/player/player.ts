@@ -115,9 +115,6 @@ export class Player {
   /** Hauling up onto a ledge. */
   mantleState: MantleState | null = null;
   ledgePushTime = 0; // seconds spent pushing into a ledge on foot
-  get mantling() {
-    return this.mantleState !== null;
-  }
 
   constructor() {
     scene.add(this.model.root);
@@ -245,7 +242,7 @@ export class Player {
   }
 
   startMove(move: MoveName, direction: THREE.Vector3) {
-    this.attackState = { move, time: 0, hitIndex: 0, isNextQueued: false, hasWhooshed: false, spinStart: 0 };
+    this.attackState = { move, time: 0, hitIndex: 0, isNextQueued: false, hasWhooshed: false };
     this.faceSoftTarget(direction);
   }
 

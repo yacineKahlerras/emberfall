@@ -11,14 +11,12 @@ import { playStingerNotes } from './stingers';
 
 export class MusicDirector {
   engine: Engine;
-  isOn = true;
   theme: ThemePlayer | null = null;
   fadingThemes: ThemePlayer[] = [];
   combatLayer: CombatLayer;
   combatMix = 0;
   combatHold = 0;
   boss = false;
-  region: Region | null = null;
   regionOverride: Region | null = null;
   candidateRegion: Region | null = null;
   candidateTime = 0;
@@ -47,7 +45,6 @@ export class MusicDirector {
     this.candidateTime += dt;
     const themeId = REGION_THEME[region];
     if ((!this.theme || (this.candidateTime > 1 && themeId !== this.theme.theme.id)) && time >= this.silentUntil) {
-      this.region = region;
       const first = !this.theme;
       if (this.theme) {
         this.theme.fadeOut(time, 4);

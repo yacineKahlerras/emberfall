@@ -20,7 +20,7 @@ export function startAbilities(player: Player, frame: PlayerFrame) {
       const destination = target ? target.position.clone() : player.position.clone().addScaledVector(aim, 7);
       const flat = destination.clone().sub(player.position).setY(0);
       if (flat.length() > 0.1) player.yaw = Math.atan2(flat.x, flat.z);
-      player.leapState = { time: 0, landedAt: -1, target: destination };
+      player.leapState = { time: 0, landedAt: -1 };
       player.verticalVelocity = 12;
       player.isGrounded = false;
       player.velocity.copy(flat.divideScalar(0.86));

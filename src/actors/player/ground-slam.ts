@@ -25,7 +25,6 @@ export function landPlungeAttack(player: Player) {
       hitIndex: 1,
       isNextQueued: false,
       hasWhooshed: true,
-      spinStart: 0,
     };
     groundSlam(player, 3.8, 22, false);
   }

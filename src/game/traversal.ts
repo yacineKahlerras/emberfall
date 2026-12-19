@@ -12,7 +12,6 @@ import { heightAt, MARSH_WATER } from '../world/layout';
 export interface MantlePlan {
   to: THREE.Vector3; // where the feet end up, on top
   dir: THREE.Vector3; // flat unit direction into the ledge
-  ledgeHeight: number; // ledge height above the feet when it started
   duration: number; // seconds
   fromWater: boolean;
 }
@@ -135,7 +134,6 @@ export function findMantle(
   return {
     to: new THREE.Vector3(topX, topY, topZ),
     dir: new THREE.Vector3(intoX, 0, intoZ),
-    ledgeHeight: ledgeHeight,
     duration: clamp(0.27 + 0.065 * Math.max(0, ledgeHeight), 0.3, 0.42),
     fromWater: mode === 'swim',
   };

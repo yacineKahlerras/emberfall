@@ -48,7 +48,6 @@ function buildSecret(i: number, kind: SecretKind, x: number, z: number, random: 
   const secret: Secret = {
     kind,
     pos,
-    root,
     movingPart,
     glint,
     found: false,

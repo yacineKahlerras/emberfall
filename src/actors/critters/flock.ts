@@ -24,8 +24,8 @@ export class Flock {
     private centerX: number,
     private centerZ: number,
     count: number,
-    private radius: number,
-    private height: number,
+    radius: number,
+    height: number,
     private speed: number,
   ) {
     const bodyGeometry = capsule(0.06, 0.2);
