@@ -7,6 +7,7 @@ import { fx } from '../game/fx';
 import { game } from '../game/state';
 
 let emberTimer = 0;
+const splashPosition = new THREE.Vector3(); // fx.splash copies it
 
 // embers rising from every fire
 export function emitFireAndFountainParticles(realDt: number) {
@@ -21,7 +22,7 @@ export function emitFireAndFountainParticles(realDt: number) {
         for (let i = 0; i < 3; i++) {
           const angle = rng() * Math.PI * 2;
           fx.splash(
-            new THREE.Vector3(
+            splashPosition.set(
               splashX + Math.sin(angle) * splashRadius,
               splashY,
               splashZ + Math.cos(angle) * splashRadius,

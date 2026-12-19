@@ -95,6 +95,10 @@ export function buildTraps() {
     addFire(sconce(propBatch, side * (bounds.x1 - 0.02), 2.4, side < 0 ? -452.4 : -460.2, -side, 0), 0.5, 7, 10);
 }
 
+/** The plate glyphs' glow while a band is armed, and at rest. */
+const ARMED_GLYPH = hdrColor(0xff5a20, 2.5),
+  RESTING_GLYPH = hdrColor(0xff5a20, 0.35);
+
 export function updateTraps(dt: number) {
   const playerPosition = game.player.position;
   const isOnPlate = (x: number, z: number, y: number, plate: THREE.Mesh) =>
@@ -122,7 +126,7 @@ export function updateTraps(dt: number) {
           telegraph(new THREE.Vector3(x, 0, band.z), 1.08, 0.85, new THREE.Color(2.4, 0.4, 0.15));
           fx.dust(new THREE.Vector3(x, 0.05, band.z), 4);
         }
-        plateGlyphMaterial.color.copy(hdrColor(0xff5a20, 2.5));
+        plateGlyphMaterial.color.copy(ARMED_GLYPH);
       }
     } else if (band.state === 'armed') {
       band.timer -= dt;
@@ -170,5 +174,5 @@ export function updateTraps(dt: number) {
     }
   }
   const isAnyArmed = spikeBands.some((band) => band.state === 'armed');
-  plateGlyphMaterial.color.lerp(hdrColor(0xff5a20, isAnyArmed ? 2.5 : 0.35), Math.min(1, dt * 3));
+  plateGlyphMaterial.color.lerp(isAnyArmed ? ARMED_GLYPH : RESTING_GLYPH, Math.min(1, dt * 3));
 }

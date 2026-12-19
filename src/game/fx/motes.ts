@@ -27,7 +27,9 @@ export function updateMotes(dt: number) {
     if (z - cameraPos.z < -20) z += 40;
     if (y - cameraPos.y > 8) y -= 12;
     if (y - cameraPos.y < -4) y += 12;
-    motePositions.set([x, y, z], i * 3);
+    motePositions[i * 3] = x;
+    motePositions[i * 3 + 1] = y;
+    motePositions[i * 3 + 2] = z;
   }
   moteGeometry.attributes.position.needsUpdate = true;
 }

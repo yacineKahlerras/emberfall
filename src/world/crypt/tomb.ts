@@ -309,7 +309,7 @@ export function updateTombGlow(dt: number, time: number) {
   // runes breathe while he walks; dim once he is laid to rest
   const isAtRest = aldric && !aldric.alive;
   const pulse = isAtRest ? 0.35 : 0.8 + Math.sin(time * 1.4) * 0.2 + (aldric.engaged ? 0.35 : 0);
-  runeMaterial.color.copy(hdrColor(0x4ab8ff, 2.2 * pulse));
+  runeMaterial.color.setHex(0x4ab8ff).multiplyScalar(2.2 * pulse); // as hdrColor, without a new Color a frame
   // spirit motes circling the rune circle
   const positions = wispPoints.geometry.attributes.position as THREE.BufferAttribute;
   spiritWisps.forEach((wisp, i) => {

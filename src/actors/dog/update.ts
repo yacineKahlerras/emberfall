@@ -7,6 +7,8 @@ import { chooseIntent } from './brain';
 import type { Dog } from './dog';
 import { moveDog } from './locomotion';
 
+const toPlayer = new THREE.Vector3();
+
 export function stepDog(dog: Dog, dt: number) {
   dog.animTime += dt;
   dog.timeInState += dt;
@@ -14,7 +16,7 @@ export function stepDog(dog: Dog, dt: number) {
   dog.biteCooldown -= dt;
   const player = game.player;
   const playerPos = player.position;
-  const toPlayer = new THREE.Vector3(playerPos.x - dog.pos.x, 0, playerPos.z - dog.pos.z);
+  toPlayer.set(playerPos.x - dog.pos.x, 0, playerPos.z - dog.pos.z);
   const dist = toPlayer.length();
 
   // lost? reappear just behind the player, out of sight of the camera
