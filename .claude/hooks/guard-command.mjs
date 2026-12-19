@@ -1,4 +1,4 @@
-// PreToolUse hook (Bash|PowerShell): blocks the three commands that have hurt this repo before.
+// PreToolUse hook (Bash|PowerShell): blocks the commands that have hurt this repo before.
 // Exit code 2 blocks the command; the message on stderr tells the agent what to do instead.
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -17,6 +17,13 @@ function findProblem(command, cwd) {
         'Blocked: never delete a worktree recursively. Its node_modules is a junction to the main checkout, so this ' +
         'can wipe main\'s packages. Unlink the junction first (MSYS2_ARG_CONV_EXCL=\'*\' cmd /c rmdir <worktree>\\node_modules), ' +
         'then run: git worktree remove <worktree>'
+      );
+    }
+    const isPackageInstall = /^(npm|pnpm|yarn)\s+(install|i|ci|add)\b/i.test(words);
+    if (isPackageInstall && /[\\/]\.claude[\\/]worktrees[\\/]/i.test(cwd.replace(/\\/g, '/') + '/')) {
+      return (
+        'Blocked: installing packages inside a worktree replaces its node_modules junction with a 300 MB copy. ' +
+        'Ask the coordinator to install the package on main; it then appears here through the junction.'
       );
     }
     if (/^git\b.*\spush\b/.test(words) && /\s(--force|-f|--force-with-lease)(=|\s|$)/.test(words + ' ')) {
