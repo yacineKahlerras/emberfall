@@ -1,7 +1,7 @@
 // Moving an enemy's body: walking with the character controller, teleports, and placing the model.
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
-import { range } from '../../core/math';
+import { easeInOut, range } from '../../core/math';
 import { characterController } from '../../core/physics';
 import { waterDepthAt } from '../../core/surface';
 import { ARCANE, FROST, fx } from '../../game/fx';
@@ -102,7 +102,7 @@ export function syncModelToBody(enemy: Enemy) {
   // seated at camp: the body slides back from where it stands onto the log
   if (enemy.campSeat && enemy.sitAmount > 0) {
     const seat = enemy.campSeat,
-      slide = enemy.sitAmount * enemy.sitAmount * (3 - 2 * enemy.sitAmount); // smoothstep
+      slide = easeInOut(enemy.sitAmount);
     enemy.root.position.x += (seat.x + Math.sin(seat.yaw) * 0.06 - enemy.position.x) * slide;
     enemy.root.position.z += (seat.z + Math.cos(seat.yaw) * 0.06 - enemy.position.z) * slide;
   }

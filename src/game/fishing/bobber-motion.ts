@@ -1,5 +1,5 @@
 // Where the bobber (or the landed fish) is each frame, and the line drawn to it from the rod tip.
-import { clamp, lerp } from '../../core/math';
+import { clamp, easeInOut, lerp } from '../../core/math';
 import { game } from '../state';
 import { WATER_LEVEL, session, rodTipPosition, anchorPoint, bobberPosition, scratchPoint, sidewaysDir } from './state';
 import { rodTip } from './rod';
@@ -65,7 +65,7 @@ export function updateLineAndBobber(dt: number, tension: number) {
     anchorPoint.copy(rodTipPosition);
     anchorPoint.y -= 0.85;
     scratchPoint.copy(session.hookPosition).lerp(anchorPoint, 0.8).setY(WATER_LEVEL);
-    bobberPosition.lerpVectors(scratchPoint, anchorPoint, blendAmount * blendAmount * (3 - 2 * blendAmount));
+    bobberPosition.lerpVectors(scratchPoint, anchorPoint, easeInOut(blendAmount));
     bobberPosition.y += Math.sin(blendAmount * Math.PI) * 0.6;
     fishHolder.visible = true;
     bobber.visible = false;

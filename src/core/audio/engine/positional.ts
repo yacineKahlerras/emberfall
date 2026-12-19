@@ -1,5 +1,6 @@
 // The listener (camera) and positional sound: distance gain, stereo pan and air absorption.
 // ---------- listener and positional sound ----------
+import { smoothstep } from '../../math';
 import type { Vec } from './types';
 
 export const listener = { x: 0, y: 0, z: 0, yaw: Math.PI, set: false };
@@ -36,8 +37,4 @@ export function spatialize(position: Vec) {
   const behind = front < 0 ? -front : 0;
   const cutoff = Math.max(1200, 19000 * Math.exp(-distance / 32) * (1 - behind * 0.35));
   return { d: distance, gain, pan, cutoff };
-}
-function smoothstep(a: number, buffer: number, x: number) {
-  const t = Math.max(0, Math.min(1, (x - a) / (buffer - a)));
-  return t * t * (3 - 2 * t);
 }

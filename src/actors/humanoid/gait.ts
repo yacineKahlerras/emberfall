@@ -1,6 +1,6 @@
 // The walk and run cycle: how fast the body moves, the stride timing (so planted feet never slide),
 // where each foot is in its step, the lean into turns, and which feet just planted.
-import { angleDelta, clamp, damp, lerp } from '../../core/math';
+import { angleDelta, clamp, damp, easeInOut, lerp } from '../../core/math';
 import { ZERO_POSE } from './pose';
 import type { AnimFrame, AnimState, FootPhase } from './types';
 import type { Humanoid } from './humanoid';
@@ -89,7 +89,7 @@ export function updateGait(humanoid: Humanoid, frame: AnimFrame, dt: number) {
       return { z: reach * (1 - 2 * stanceProgress), lift: toe * 0.1, pitch: toe, planted: true };
     }
     const swingProgress = (cyclePos - stanceFraction) / (1 - stanceFraction);
-    const eased = swingProgress * swingProgress * (3 - 2 * swingProgress);
+    const eased = easeInOut(swingProgress);
     const liftHeight = (0.1 + runAmount * 0.32) * Math.min(1, speed / 0.9);
     // running: the heel kicks up early, then the knee drives forward
     const liftProgress = Math.pow(swingProgress, lerp(1, 0.65, runAmount));

@@ -19,6 +19,8 @@ export const smoothstep = (a: number, b: number, x: number) => {
   const progress = clamp((x - a) / (b - a), 0, 1);
   return progress * progress * (3 - 2 * progress);
 };
+/** Smoothstep's ease in and out, for t already in 0..1 (no clamp). */
+export const easeInOut = (t: number) => t * t * (3 - 2 * t);
 /** Frame-rate independent smoothing factor. */
 export const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
