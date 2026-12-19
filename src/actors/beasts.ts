@@ -127,13 +127,13 @@ export class WolfModel {
         [1, 1 + (i < 4 ? 0.4 : 0), 1],
       );
       if (i < 5)
-        for (const sx of [-1, 1])
+        for (const side of [-1, 1])
           parts.add(
             this.body,
             new THREE.ConeGeometry(0.06, 0.18, 4),
             fur,
-            [sx * 0.2, 0.0, 0.42 - i * 0.05],
-            [-0.9, 0, sx * 1.1],
+            [side * 0.2, 0.0, 0.42 - i * 0.05],
+            [-0.9, 0, side * 1.1],
           );
     }
     this.chest.position.set(0, 0, 0.3);
@@ -155,28 +155,28 @@ export class WolfModel {
     );
     parts.add(this.head, sphere(0.04), darkFur, [0, 0.02, 0.33]);
     parts.add(this.head, sphere(0.09), bellyFur, [0, -0.06, 0.08], [0, 0, 0], [1.2, 0.6, 1.2]);
-    for (const sx of [-1, 1]) {
+    for (const side of [-1, 1]) {
       parts.add(
         this.head,
         new THREE.ConeGeometry(0.055, 0.15, 4),
         fur,
-        [sx * 0.08, 0.15, -0.04],
-        [-0.2, 0, -sx * 0.25],
+        [side * 0.08, 0.15, -0.04],
+        [-0.2, 0, -side * 0.25],
       );
-      parts.add(this.head, sphere(0.024, 8, 6), eyeMaterial, [sx * 0.07, 0.05, 0.12]);
+      parts.add(this.head, sphere(0.024, 8, 6), eyeMaterial, [side * 0.07, 0.05, 0.12]);
       parts.add(
         this.head,
         new THREE.BoxGeometry(0.06, 0.012, 0.03),
         darkFur,
-        [sx * 0.07, 0.085, 0.12],
-        [0, 0, sx * 0.4],
+        [side * 0.07, 0.085, 0.12],
+        [0, 0, side * 0.4],
       ); // angry brow
       for (let k = 0; k < 3; k++)
         parts.add(
           this.head,
           new THREE.ConeGeometry(0.012, 0.045, 4),
           toothMaterial,
-          [sx * 0.045, -0.06, 0.16 + k * 0.05],
+          [side * 0.045, -0.06, 0.16 + k * 0.05],
           [Math.PI, 0, 0],
         );
     }
@@ -190,9 +190,13 @@ export class WolfModel {
       [Math.PI / 2, 0, 0],
       [1, 1, 0.55],
     );
-    for (const sx of [-1, 1])
+    for (const side of [-1, 1])
       for (let k = 0; k < 2; k++)
-        parts.add(this.jaw, new THREE.ConeGeometry(0.011, 0.04, 4), toothMaterial, [sx * 0.035, 0.02, 0.12 + k * 0.07]);
+        parts.add(this.jaw, new THREE.ConeGeometry(0.011, 0.04, 4), toothMaterial, [
+          side * 0.035,
+          0.02,
+          0.12 + k * 0.07,
+        ]);
     // legs: front shoulder/forearm, hind thigh/hock
     for (const [front, z] of [
       [true, 0.32],
@@ -404,17 +408,17 @@ export class SpiderModel {
     ];
     for (const [x, y, z, r] of eyes) parts.add(this.body, sphere(r, 8, 6), this.glowMaterial, [x, y, z]);
     // fangs
-    for (const sx of [-1, 1]) {
+    for (const side of [-1, 1]) {
       const fang = new THREE.Group();
-      fang.position.set(sx * 0.06, -0.04, 0.33);
+      fang.position.set(side * 0.06, -0.04, 0.33);
       this.body.add(fang);
       parts.add(fang, capsule(0.035, 0.06, 6), jointMaterial, [0, -0.03, 0]);
       parts.add(
         fang,
         new THREE.ConeGeometry(0.022, 0.12, 5),
         chitinMaterial,
-        [sx * -0.01, -0.11, 0.02],
-        [Math.PI - 0.3, 0, sx * 0.2],
+        [side * -0.01, -0.11, 0.02],
+        [Math.PI - 0.3, 0, side * 0.2],
       );
       this.fangs.push(fang);
     }
@@ -423,12 +427,12 @@ export class SpiderModel {
     this.body.add(this.abdomen);
     parts.add(this.abdomen, sphere(0.36, 16, 12), chitinMaterial, [0, 0.08, -0.32], [0, 0, 0], [1, 0.85, 1.2]);
     parts.add(this.abdomen, sphere(0.1, 8, 6), this.glowMaterial, [0, 0.33, -0.3], [0, 0, 0], [0.6, 0.25, 1.6]);
-    for (const sx of [-1, 1]) {
+    for (const side of [-1, 1]) {
       parts.add(
         this.abdomen,
         sphere(0.07, 8, 6),
         this.glowMaterial,
-        [sx * 0.15, 0.3, -0.48],
+        [side * 0.15, 0.3, -0.48],
         [0, 0, 0],
         [0.5, 0.25, 1.2],
       );
@@ -436,7 +440,7 @@ export class SpiderModel {
         this.abdomen,
         sphere(0.06, 8, 6),
         this.glowMaterial,
-        [sx * 0.2, 0.28, -0.18],
+        [side * 0.2, 0.28, -0.18],
         [0, 0, 0],
         [0.45, 0.22, 1],
       );
@@ -584,8 +588,8 @@ export class SpiderModel {
     this.abdomen.scale.setScalar(
       1 + Math.sin(this.clock * (abdomenPump > 0 ? 18 : 2)) * (abdomenPump > 0 ? 0.05 : 0.015),
     );
-    for (const [i, f] of this.fangs.entries())
-      f.rotation.y = (i ? -1 : 1) * (fang + Math.sin(this.clock * 9) * 0.05 * fang);
+    for (const [i, fangGroup] of this.fangs.entries())
+      fangGroup.rotation.y = (i ? -1 : 1) * (fang + Math.sin(this.clock * 9) * 0.05 * fang);
     if (input.flash) this.flash(input.flashColor ?? 0xffffff, input.flash);
     else this.flash(0, 0);
   }
