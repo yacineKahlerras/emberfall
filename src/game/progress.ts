@@ -21,84 +21,91 @@ export const progress = {
 };
 
 export const MAX_LEVEL = 15;
-export const xpToNext = (lv: number) => Math.round(50 * Math.pow(lv, 1.5));
+export const xpToNext = (level: number) => Math.round(50 * Math.pow(level, 1.5));
 /** +5% damage per level. */
 export const levelDamage = () => 1 + (progress.level - 1) * 0.05;
 export const HP_PER_LEVEL = 10;
 
-const changed = () => progress.onChange?.();
+const notifyChanged = () => progress.onChange?.();
 
-export function gainXp(n: number) {
+export function gainXp(amount: number) {
   if (progress.level >= MAX_LEVEL) return;
-  progress.xp += n;
+  progress.xp += amount;
   while (progress.level < MAX_LEVEL && progress.xp >= xpToNext(progress.level)) {
     progress.xp -= xpToNext(progress.level);
     progress.level++;
-    levelUp();
+    applyLevelUp();
   }
   if (progress.level >= MAX_LEVEL) progress.xp = 0;
-  changed();
+  notifyChanged();
 }
 
-function levelUp() {
-  const p = game.player;
-  p.maxHp += HP_PER_LEVEL;
-  p.hp = p.maxHp;
-  const at = p.position.clone();
-  const gold = new THREE.Color(4, 2.6, 0.8);
-  shockwave(at, 7, gold.clone());
-  fx.burst(at.clone().setY(at.y + 1.2), gold, 60, 6, 0.12, -2);
+function applyLevelUp() {
+  const player = game.player;
+  player.maxHp += HP_PER_LEVEL;
+  player.hp = player.maxHp;
+  const position = player.position.clone();
+  const goldColor = new THREE.Color(4, 2.6, 0.8);
+  shockwave(position, 7, goldColor.clone());
+  fx.burst(position.clone().setY(position.y + 1.2), goldColor, 60, 6, 0.12, -2);
   for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    fx.burst(at.clone().add(new THREE.Vector3(Math.cos(a) * 1.2, 0.2, Math.sin(a) * 1.2)), gold, 1, 2, 0.1, -6);
+    const angle = (i / 24) * Math.PI * 2;
+    fx.burst(
+      position.clone().add(new THREE.Vector3(Math.cos(angle) * 1.2, 0.2, Math.sin(angle) * 1.2)),
+      goldColor,
+      1,
+      2,
+      0.1,
+      -6,
+    );
   }
-  flashLight(at.clone().setY(at.y + 2), new THREE.Color(1, 0.8, 0.4), 18, 0.8);
-  damageNumber(at.clone().setY(at.y + 2.6), 'LEVEL UP', 'crit');
+  flashLight(position.clone().setY(position.y + 2), new THREE.Color(1, 0.8, 0.4), 18, 0.8);
+  damageNumber(position.clone().setY(position.y + 2.6), 'LEVEL UP', 'crit');
   // the ceremony: a pillar of light, a breath of slow motion, the HUD coin rings out
-  pillarOfLight(at);
+  pillarOfLight(position);
   feel.slowmo(0.45);
   ui.levelUp();
   sfx.levelUp();
   progress.onLevel?.(progress.level);
 }
 
-export function addGold(n: number) {
-  progress.gold += n;
-  changed();
+export function addGold(amount: number) {
+  progress.gold += amount;
+  notifyChanged();
 }
 
-export function spendGold(n: number) {
-  if (progress.gold < n) return false;
-  progress.gold -= n;
-  changed();
+export function spendGold(amount: number) {
+  if (progress.gold < amount) return false;
+  progress.gold -= amount;
+  notifyChanged();
   return true;
 }
 
 /** Add flask charges; returns how many fit. */
-export function addPotion(n = 1) {
+export function addPotion(count = 1) {
   const room = progress.maxPotions - progress.potions;
-  const k = Math.min(room, n);
-  progress.potions += k;
-  changed();
-  return k;
+  const added = Math.min(room, count);
+  progress.potions += added;
+  notifyChanged();
+  return added;
 }
 
 export function refillPotions() {
   progress.potions = progress.maxPotions;
-  changed();
+  notifyChanged();
 }
 
 export function usePotion() {
   if (progress.potions <= 0) return false;
   progress.potions--;
-  changed();
+  notifyChanged();
   return true;
 }
 
 export function upgradeFlask() {
   progress.maxPotions++;
   progress.potions = progress.maxPotions;
-  changed();
+  notifyChanged();
 }
 
 /** Experience and gold each kind of enemy is worth. */

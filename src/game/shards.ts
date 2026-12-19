@@ -15,7 +15,7 @@ import {
   edgeRadius,
   heightAt,
 } from '../world/layout';
-import { frontierSpots as FS } from '../world/frontier';
+import { frontierSpots } from '../world/frontier';
 import { chapelAltar } from '../world/fen';
 import { fx, shockwave } from './fx';
 import { upgradeFlask } from './progress';
@@ -30,7 +30,7 @@ import { saveGame } from './save';
  * permanently stronger. Their light carries a long way, so you can spot them
  * from a distance and work out how to reach them.
  */
-const TOTAL = 12;
+const SHARD_COUNT = 12;
 interface Shard {
   pos: THREE.Vector3;
   mesh: THREE.Group;
@@ -66,40 +66,44 @@ const MILESTONES: [string, string, () => void][] = [
 ];
 
 /** A high, reachable lookout on the mountain flank in direction `a` (radians). */
-function lookout(a: number) {
-  const dx = Math.sin(a),
-    dz = Math.cos(a);
-  const R = edgeRadius(dx * 200, dz * 200);
-  for (let r = R - 80; r < R; r += 1) {
-    const x = dx * r,
-      z = dz * r;
+function findLookout(angle: number) {
+  const dirX = Math.sin(angle),
+    dirZ = Math.cos(angle);
+  const edgeDist = edgeRadius(dirX * 200, dirZ * 200);
+  for (let dist = edgeDist - 80; dist < edgeDist; dist += 1) {
+    const x = dirX * dist,
+      z = dirZ * dist;
     if (heightAt(x, z) > 7) return new THREE.Vector3(x, heightAt(x, z), z);
   }
-  return new THREE.Vector3(dx * (R - 60), heightAt(dx * (R - 60), dz * (R - 60)), dz * (R - 60));
+  return new THREE.Vector3(
+    dirX * (edgeDist - 60),
+    heightAt(dirX * (edgeDist - 60), dirZ * (edgeDist - 60)),
+    dirZ * (edgeDist - 60),
+  );
 }
-const ground = (x: number, z: number) => new THREE.Vector3(x, heightAt(x, z), z);
+const groundPoint = (x: number, z: number) => new THREE.Vector3(x, heightAt(x, z), z);
 
-function spots(): THREE.Vector3[] {
+function shardSpots(): THREE.Vector3[] {
   return [
-    FS.ruinsLedge ? FS.ruinsLedge.clone() : ground(-236, -46), // up the Old Watch stair
-    ground(STONES.x, STONES.z + 13.5), // at the foot of the northernmost stone... of nine
+    frontierSpots.ruinsLedge ? frontierSpots.ruinsLedge.clone() : groundPoint(-236, -46), // up the Old Watch stair
+    groundPoint(STONES.x, STONES.z + 13.5), // at the foot of the northernmost stone... of nine
     chapelAltar.clone().add(new THREE.Vector3(-1.2, 0, -3.6)), // beside the Hollow King's altar
     new THREE.Vector3(8.5, 0, -438.5), // among the bones of the barrow's ossuary
-    ground(POI.glade.x + 7, POI.glade.z + 5), // by the Whispering Woods glade
-    ground(POI.thornShrine.x - 9, POI.thornShrine.z + 6), // near Thornwood's altar
-    ground(FOREST_S.x + 14, FOREST_S.z - 12), // Bramblewood
-    ground(PINES_W.x - 14, PINES_W.z + 10), // the Dark Pines
-    ground(HAMLET.x + 20, HAMLET.z - 14), // behind Millbrook's windmill
-    ground(LAKE.x + LAKE.r * 1.12, LAKE.z + 6), // on Mirrormere's far shore
-    ground(BANDITS.x - 34, BANDITS.z + 8), // behind the Redcap stockade
-    lookout(Math.PI * 0.82), // a mountain lookout above the castle cliffs
+    groundPoint(POI.glade.x + 7, POI.glade.z + 5), // by the Whispering Woods glade
+    groundPoint(POI.thornShrine.x - 9, POI.thornShrine.z + 6), // near Thornwood's altar
+    groundPoint(FOREST_S.x + 14, FOREST_S.z - 12), // Bramblewood
+    groundPoint(PINES_W.x - 14, PINES_W.z + 10), // the Dark Pines
+    groundPoint(HAMLET.x + 20, HAMLET.z - 14), // behind Millbrook's windmill
+    groundPoint(LAKE.x + LAKE.r * 1.12, LAKE.z + 6), // on Mirrormere's far shore
+    groundPoint(BANDITS.x - 34, BANDITS.z + 8), // behind the Redcap stockade
+    findLookout(Math.PI * 0.82), // a mountain lookout above the castle cliffs
   ]
-    .slice(0, TOTAL)
-    .map((p) => (p.y < -5 ? ground(CASTLE.x, CASTLE.z + 60) : p));
+    .slice(0, SHARD_COUNT)
+    .map((spot) => (spot.y < -5 ? groundPoint(CASTLE.x, CASTLE.z + 60) : spot));
 }
 
-function shardMesh() {
-  const g = new THREE.Group();
+function buildShardMesh() {
+  const group = new THREE.Group();
   const core = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.22, 0).scale(1, 1.9, 1),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.2, 0.6), toneMapped: false }),
@@ -126,59 +130,61 @@ function shardMesh() {
     }),
   );
   halo.position.y = -0.95;
-  g.add(core, shell, halo);
-  return g;
+  group.add(core, shell, halo);
+  return group;
 }
 
 export function buildShards() {
-  spots().forEach((p) => {
-    const mesh = shardMesh();
-    mesh.position.copy(p).setY(p.y + 1.2);
+  shardSpots().forEach((spot) => {
+    const mesh = buildShardMesh();
+    mesh.position.copy(spot).setY(spot.y + 1.2);
     scene.add(mesh);
     cullable(mesh, 160);
-    shards.push({ pos: p, mesh, taken: false });
+    shards.push({ pos: spot, mesh, taken: false });
   });
 }
 
 /** Mark already-found shards after loading a save (no rewards re-applied: stats were saved). */
 export function restoreShards() {
-  shards.forEach((s, i) => {
+  shards.forEach((shard, i) => {
     if (quest.shards & (1 << i)) {
-      s.taken = true;
-      s.mesh.visible = false;
+      shard.taken = true;
+      shard.mesh.visible = false;
     }
   });
 }
 
-let t = 0;
+let elapsed = 0;
 export function updateShards(dt: number) {
-  t += dt;
-  const p = game.player;
-  if (!p?.alive) return;
-  shards.forEach((s, i) => {
-    if (s.taken) return;
-    s.mesh.rotation.y += dt * 1.4;
-    s.mesh.children[0].position.y = s.mesh.children[1].position.y = Math.sin(t * 2 + i) * 0.12;
-    const d = s.pos.distanceTo(p.position);
-    if (d < 30 && Math.random() < dt * 3)
+  elapsed += dt;
+  const player = game.player;
+  if (!player?.alive) return;
+  shards.forEach((shard, i) => {
+    if (shard.taken) return;
+    shard.mesh.rotation.y += dt * 1.4;
+    shard.mesh.children[0].position.y = shard.mesh.children[1].position.y = Math.sin(elapsed * 2 + i) * 0.12;
+    const distance = shard.pos.distanceTo(player.position);
+    if (distance < 30 && Math.random() < dt * 3)
       fx.ember(
-        s.mesh.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, -0.3, (Math.random() - 0.5) * 0.6)),
+        shard.mesh.position
+          .clone()
+          .add(new THREE.Vector3((Math.random() - 0.5) * 0.6, -0.3, (Math.random() - 0.5) * 0.6)),
       );
-    if (d < 1.7) {
-      s.taken = true;
-      s.mesh.visible = false;
+    if (distance < 1.7) {
+      shard.taken = true;
+      shard.mesh.visible = false;
       quest.shards |= 1 << i;
-      const n = shards.filter((x) => x.taken).length;
-      shockwave(s.pos, 4, new THREE.Color(4, 1.8, 0.5));
-      fx.burst(s.mesh.position.clone(), new THREE.Color(5, 2.2, 0.6), 40, 5, 0.16);
+      const foundCount = shards.filter((other) => other.taken).length;
+      shockwave(shard.pos, 4, new THREE.Color(4, 1.8, 0.5));
+      fx.burst(shard.mesh.position.clone(), new THREE.Color(5, 2.2, 0.6), 40, 5, 0.16);
       music.stinger('shrine');
       sfx.shard();
-      if (n % 3 === 0) {
-        const [title, sub, apply] = MILESTONES[n / 3 - 1];
+      if (foundCount % 3 === 0) {
+        const [title, sub, apply] = MILESTONES[foundCount / 3 - 1];
         apply();
-        ui.banner(title, `${n} of ${TOTAL} Ember Shards · ${sub}`);
+        ui.banner(title, `${foundCount} of ${SHARD_COUNT} Ember Shards · ${sub}`);
       } else {
-        ui.toast(`Ember Shard ${n} of ${TOTAL}. ${3 - (n % 3)} more for a blessing`);
+        ui.toast(`Ember Shard ${foundCount} of ${SHARD_COUNT}. ${3 - (foundCount % 3)} more for a blessing`);
       }
       saveGame();
     }

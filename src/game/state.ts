@@ -3,6 +3,11 @@ import type { Player } from '../actors/player';
 import type { Enemy } from '../actors/enemies';
 import type { Npc } from '../actors/npcs';
 
+/**
+ * Shared game state every system reads: the current mode, game time, the player, enemies, NPCs and
+ * everything the sword can hit. Also the hit types used by combat.
+ */
+
 export interface HitInfo {
   damage: number;
   dir: THREE.Vector3;

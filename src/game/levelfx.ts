@@ -5,11 +5,11 @@ import { scene } from '../core/engine';
  * Level-up pillar: a column of warm light drops onto the knight, swells, then thins away
  * while a ring of light spreads over the ground. Additive, ~1.8 s, self-animating.
  */
-const H = 46;
-const beamGeo = new THREE.CylinderGeometry(1, 1, H, 32, 1, true).translate(0, H / 2, 0);
+const BEAM_HEIGHT = 46;
+const beamGeo = new THREE.CylinderGeometry(1, 1, BEAM_HEIGHT, 32, 1, true).translate(0, BEAM_HEIGHT / 2, 0);
 const ringGeo = new THREE.RingGeometry(0.82, 1, 64).rotateX(-Math.PI / 2);
 
-const beamMat = () =>
+const makeBeamMaterial = () =>
   new THREE.ShaderMaterial({
     uniforms: { uA: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(1.5, 1.0, 0.38) } },
     vertexShader: /* glsl */ `
@@ -37,12 +37,12 @@ const beamMat = () =>
     toneMapped: false,
   });
 
-let active = 0;
+let activePillars = 0;
 export function pillarOfLight(at: THREE.Vector3) {
-  const g = new THREE.Group();
-  g.position.copy(at);
-  const outer = new THREE.Mesh(beamGeo, beamMat());
-  const inner = new THREE.Mesh(beamGeo, beamMat());
+  const group = new THREE.Group();
+  group.position.copy(at);
+  const outer = new THREE.Mesh(beamGeo, makeBeamMaterial());
+  const inner = new THREE.Mesh(beamGeo, makeBeamMaterial());
   (inner.material as THREE.ShaderMaterial).uniforms.uC.value.setRGB(1.8, 1.5, 0.95);
   const ringMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(1.4, 0.95, 0.4),
@@ -53,45 +53,45 @@ export function pillarOfLight(at: THREE.Vector3) {
   });
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.position.y = 0.08;
-  for (const m of [outer, inner, ring]) {
-    m.frustumCulled = false;
-    m.renderOrder = 5;
+  for (const mesh of [outer, inner, ring]) {
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 5;
   }
-  g.add(outer, inner, ring);
-  scene.add(g);
-  active++;
-  const t0 = performance.now();
-  const LIFE = 1.8;
-  const step = () => {
-    const t = (performance.now() - t0) / 1000;
-    const k = t / LIFE;
-    if (k >= 1) {
-      scene.remove(g);
-      for (const m of [outer, inner]) (m.material as THREE.Material).dispose();
+  group.add(outer, inner, ring);
+  scene.add(group);
+  activePillars++;
+  const startTime = performance.now();
+  const LIFETIME = 1.8;
+  const animate = () => {
+    const elapsed = (performance.now() - startTime) / 1000;
+    const progress = elapsed / LIFETIME;
+    if (progress >= 1) {
+      scene.remove(group);
+      for (const mesh of [outer, inner]) (mesh.material as THREE.Material).dispose();
       ringMat.dispose();
-      active--;
+      activePillars--;
       return;
     }
     // slam in fast, hold, then thin to a thread and fade
-    const inK = Math.min(1, t / 0.12);
-    const outK = THREE.MathUtils.smoothstep(k, 0.45, 1);
-    const r = (0.3 + 0.8 * (1 - Math.pow(1 - inK, 3))) * (1 - outK * 0.85);
-    outer.scale.set(r * 1.1, 0.15 + 0.85 * (1 - Math.pow(1 - inK, 2)), r * 1.1);
-    inner.scale.set(r * 0.4, outer.scale.y, r * 0.4);
-    const a = inK * (1 - outK);
-    for (const [m, s] of [
+    const slamIn = Math.min(1, elapsed / 0.12);
+    const fadeOut = THREE.MathUtils.smoothstep(progress, 0.45, 1);
+    const radius = (0.3 + 0.8 * (1 - Math.pow(1 - slamIn, 3))) * (1 - fadeOut * 0.85);
+    outer.scale.set(radius * 1.1, 0.15 + 0.85 * (1 - Math.pow(1 - slamIn, 2)), radius * 1.1);
+    inner.scale.set(radius * 0.4, outer.scale.y, radius * 0.4);
+    const alpha = slamIn * (1 - fadeOut);
+    for (const [mesh, strength] of [
       [outer, 0.22],
       [inner, 0.7],
     ] as const) {
-      const u = (m.material as THREE.ShaderMaterial).uniforms;
-      u.uA.value = a * s;
-      u.uT.value = t;
+      const uniforms = (mesh.material as THREE.ShaderMaterial).uniforms;
+      uniforms.uA.value = alpha * strength;
+      uniforms.uT.value = elapsed;
     }
-    const rk = Math.min(1, t / 1.1);
-    ring.scale.setScalar(0.5 + 5 * (1 - Math.pow(1 - rk, 3)));
-    ringMat.opacity = (1 - rk) * 0.55;
-    requestAnimationFrame(step);
+    const ringProgress = Math.min(1, elapsed / 1.1);
+    ring.scale.setScalar(0.5 + 5 * (1 - Math.pow(1 - ringProgress, 3)));
+    ringMat.opacity = (1 - ringProgress) * 0.55;
+    requestAnimationFrame(animate);
   };
-  requestAnimationFrame(step);
+  requestAnimationFrame(animate);
 }
-export const pillarsActive = () => active;
+export const pillarsActive = () => activePillars;
