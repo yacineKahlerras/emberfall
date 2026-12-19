@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { setCampfires } from '../../core/audio';
 import { interactables, everyFrame } from '../interact';
 import { fireSpots } from '../../world/structures';
+import { closest } from '../../core/math';
 import { heightAt } from '../../world/layout';
 import { FRIENDLY_FIRES } from './fire-data';
 import { tryRest } from './sit-down';
@@ -11,17 +12,9 @@ import { fires, type Fire } from './state';
 
 export function buildRest() {
   for (const anchor of FRIENDLY_FIRES) {
-    let best: THREE.Vector3 | null = null,
-      bestDistance = anchor.snap;
-    for (const spot of fireSpots) {
-      const ground = heightAt(spot.x, spot.z);
-      if (spot.y - ground > 1.0) continue; // torches and lamps, not campfires
-      const distance = Math.hypot(spot.x - anchor.x, spot.z - anchor.z);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = spot;
-      }
-    }
+    const best = closest(fireSpots, anchor.snap, (spot) =>
+      spot.y - heightAt(spot.x, spot.z) > 1.0 ? Infinity : Math.hypot(spot.x - anchor.x, spot.z - anchor.z),
+    ); // (torches and lamps are not campfires)
     if (!best) continue;
     const ground = heightAt(best.x, best.z);
     const fire: Fire = {

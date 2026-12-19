@@ -1,7 +1,7 @@
 // The Npc class: a villager's body, state, and small helpers (walking, standing up, hiding indoors).
 import * as THREE from 'three';
 import { scene } from '../../core/engine';
-import { angleDelta, damp, mulberry32 } from '../../core/math';
+import { angleDelta, closest, damp, mulberry32 } from '../../core/math';
 import { RAPIER, world } from '../../core/physics';
 import { Lantern, floorAt, type Plan, type Routine } from '../../game/schedule';
 import { game } from '../../game/state';
@@ -138,15 +138,9 @@ export class Npc {
   findPartner() {
     this.partner = null;
     if (!this.isChatter) return;
-    let bestDist = 2.6;
-    for (const other of game.npcs) {
-      if (other === this || !other.isChatter) continue;
-      const dist = other.position.distanceTo(this.position);
-      if (dist < bestDist) {
-        bestDist = dist;
-        this.partner = other;
-      }
-    }
+    this.partner = closest(game.npcs, 2.6, (other) =>
+      other === this || !other.isChatter ? Infinity : other.position.distanceTo(this.position),
+    );
   }
 
   /** Walk toward (x, z) at speed want; returns the remaining distance. */

@@ -1,7 +1,7 @@
 // Finding the campfire a bandit belongs to, or laying out a new camp (seats, logs, a fire).
 import * as THREE from 'three';
 import { scene } from '../../../core/engine';
-import { range, rng } from '../../../core/math';
+import { closest, range, rng } from '../../../core/math';
 import { game } from '../../../game/state';
 import { BANDITS, heightAt } from '../../../world/layout';
 import { fireSpots, addFlame } from '../../../world/structures';
@@ -17,16 +17,9 @@ const campStoneMaterial = new THREE.MeshStandardMaterial({ color: 0x77706a, roug
 export function findCampFor(enemy: Enemy): Camp | null {
   const home = enemy.home;
   for (const camp of allCamps) if (Math.hypot(camp.fire.x - home.x, camp.fire.z - home.z) < 20) return camp;
-  let nearestFire: THREE.Vector3 | null = null,
-    nearestDistance = 20;
-  for (const fire of fireSpots) {
-    if (fire.y - heightAt(fire.x, fire.z) > 1.0) continue; // torches and lamps, not campfires
-    const distance = Math.hypot(fire.x - home.x, fire.z - home.z);
-    if (distance < nearestDistance) {
-      nearestDistance = distance;
-      nearestFire = fire;
-    }
-  }
+  const nearestFire = closest(fireSpots, 20, (fire) =>
+    fire.y - heightAt(fire.x, fire.z) > 1.0 ? Infinity : Math.hypot(fire.x - home.x, fire.z - home.z),
+  ); // (torches and lamps are not campfires)
   if (nearestFire) return makeCamp(nearestFire.clone().setY(heightAt(nearestFire.x, nearestFire.z)), false);
   // a band camped by the road with no fire: they've built one in their midst
   const band = game.enemies.filter((other) => other.isCampable && other.home.distanceTo(home) < 12);

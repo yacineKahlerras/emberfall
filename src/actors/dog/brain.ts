@@ -1,4 +1,5 @@
 // The dog's brain: picks up a fight when a foe threatens the player, else runs the current behaviour state.
+import { closest } from '../../core/math';
 import { game } from '../../game/state';
 import type { Enemy } from '../enemies';
 import type { Player } from '../player';
@@ -6,21 +7,12 @@ import type { Dog } from './dog';
 import { bowStep, exploreStep, fightStep, followStep, idleStep, zoomStep } from './states';
 import { DogIntent } from './types';
 
+const threatDistance = (enemy: Enemy) =>
+  !enemy.alive || !enemy.engaged || enemy.state === 'intro'
+    ? Infinity
+    : enemy.position.distanceTo(game.player.position);
 /** The closest engaged foe within 15 m of the player, if any. */
-function nearestThreat(): Enemy | null {
-  const playerPos = game.player.position;
-  let best: Enemy | null = null,
-    bestDist = 15;
-  for (const enemy of game.enemies) {
-    if (!enemy.alive || !enemy.engaged || enemy.state === 'intro') continue;
-    const dist = enemy.position.distanceTo(playerPos);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = enemy;
-    }
-  }
-  return best;
-}
+const nearestThreat = () => closest(game.enemies, 15, threatDistance);
 
 export function chooseIntent(dog: Dog, dt: number, player: Player, dist: number): DogIntent {
   const playerPos = player.position;

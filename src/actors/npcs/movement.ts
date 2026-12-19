@@ -1,9 +1,8 @@
 // Where a villager walks this frame: their routine, a bench to sit on, their waypoints, or turning to face someone.
-import { angleDelta, damp } from '../../core/math';
+import { angleDelta, closest, damp } from '../../core/math';
 import type { Npc } from './npc';
 import { moveOnRoutine, slideOntoSeat } from './routine-walk';
 import { seats } from './seats';
-import { Seat } from './types';
 
 export function moveNpc(npc: Npc, dt: number, yawToPlayer: number, isNear: boolean): boolean {
   let isMoving = false;
@@ -49,16 +48,9 @@ export function moveNpc(npc: Npc, dt: number, yawToPlayer: number, isNear: boole
       !npc.cannotSit
     ) {
       npc.sitCooldown = 6;
-      let best: Seat | null = null,
-        bestDist = 7;
-      for (const s of seats) {
-        if (s.taken) continue;
-        const dist = Math.hypot(s.x - npc.position.x, s.z - npc.position.z);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = s;
-        }
-      }
+      const best = closest(seats, 7, (seat) =>
+        seat.taken ? Infinity : Math.hypot(seat.x - npc.position.x, seat.z - npc.position.z),
+      );
       if (best && npc.random() < 0.6) {
         best.taken = npc;
         npc.seat = best;

@@ -22,6 +22,22 @@ export const smoothstep = (a: number, b: number, x: number) => {
 /** Frame-rate independent smoothing factor. */
 export const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
+/**
+ * The item with the smallest distanceOf, if it is under maxDistance (ties keep the first). distanceOf returns
+ * Infinity to skip an item.
+ */
+export function closest<T>(items: Iterable<T>, maxDistance: number, distanceOf: (item: T) => number): T | null {
+  let best: T | null = null;
+  for (const item of items) {
+    const distance = distanceOf(item);
+    if (distance < maxDistance) {
+      maxDistance = distance;
+      best = item;
+    }
+  }
+  return best;
+}
+
 /** Shortest signed angle from a to b. */
 export function angleDelta(a: number, b: number) {
   let delta = (b - a) % (Math.PI * 2);
