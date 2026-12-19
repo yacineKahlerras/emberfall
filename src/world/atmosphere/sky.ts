@@ -1,5 +1,6 @@
 /** The sky: sun and moon directions, the sky dome and its clouds, re-baking the sky light, the sun and moon discs. */
 import * as THREE from 'three';
+import { smoothstep } from '../../core/math';
 import {
   skyUniforms,
   envSky,
@@ -18,7 +19,6 @@ import { luminance } from './color-utils';
 import type { FrameLight } from './frame-light';
 
 type Uniform<T = number> = { value: T };
-const smoothstep = THREE.MathUtils.smoothstep;
 const tempColorA = new THREE.Color(),
   tempColorB = new THREE.Color(),
   tempColorC = new THREE.Color();
@@ -97,13 +97,13 @@ export function rebakeSkyLightIfSunMoved(frame: FrameLight) {
 /** The sun disc reddens as it sets; the moon shows once the sun is down; both fade behind cloud. */
 export function updateSunAndMoonDiscs(frame: FrameLight) {
   const { sunElevation, overcast } = frame;
-  const sunRedness = 1 - smoothstep(sunElevation, 2, 16);
-  const sunVisibility = smoothstep(sunElevation, -2.5, 0.5) * (1 - overcast);
+  const sunRedness = 1 - smoothstep(2, 16, sunElevation);
+  const sunVisibility = smoothstep(-2.5, 0.5, sunElevation) * (1 - overcast);
   sunSprites.disc.color.lerpColors(SUN_DISC_COLOR, SUN_DISC_RED, sunRedness).multiplyScalar(sunVisibility);
   sunSprites.corona.color
     .lerpColors(SUN_CORONA_COLOR, SUN_CORONA_RED, sunRedness)
-    .multiplyScalar(smoothstep(sunElevation, -4, 0.5) * (1 - overcast * 0.95));
-  const moonVisibility = (1 - smoothstep(sunElevation, -8, 2)) * (1 - overcast * 0.85);
+    .multiplyScalar(smoothstep(-4, 0.5, sunElevation) * (1 - overcast * 0.95));
+  const moonVisibility = (1 - smoothstep(-8, 2, sunElevation)) * (1 - overcast * 0.85);
   moonSprites.disc.visible = moonSprites.halo.visible = moonVisibility > 0.01;
   (moonSprites.disc.material as THREE.SpriteMaterial).color.setRGB(1.15, 1.2, 1.35).multiplyScalar(moonVisibility);
   (moonSprites.halo.material as THREE.SpriteMaterial).color.setRGB(0.07, 0.09, 0.16).multiplyScalar(moonVisibility);

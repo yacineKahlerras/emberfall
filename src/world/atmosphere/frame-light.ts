@@ -3,14 +3,13 @@
  * and read the weather, giving the amounts every later lighting step blends with.
  */
 import * as THREE from 'three';
+import { smoothstep } from '../../core/math';
 import { daylight, advanceClock, sunAnglesAt } from './clock';
 import { currentLighting, sampleLightingAt } from './time-of-day';
 import { hauntedMoodAt, pinesMoodAt } from './region-mood';
 import { atmosphereWeatherInput } from './weather-input';
 import { GOLDEN_FOG_LUMINANCE } from './palettes';
 import { luminance } from './color-utils';
-
-const smoothstep = THREE.MathUtils.smoothstep;
 
 /** What this frame's light is made of: the sun's place, the moods and the weather amounts (0..1 unless noted). */
 export interface FrameLight {
@@ -42,7 +41,7 @@ export function computeFrameLight(dt: number, playerPos: THREE.Vector3, rain: nu
   const [sunElevation, sunAzimuth] = sunAnglesAt(daylight.time);
   daylight.elevation = sunElevation;
   sampleLightingAt(sunElevation);
-  const night = 1 - smoothstep(sunElevation, -9, -1.5);
+  const night = 1 - smoothstep(-9, -1.5, sunElevation);
   daylight.night = night;
 
   // mood weights ease toward the target so teleports and galloping never pop

@@ -1,20 +1,20 @@
 /** The scene's lights: the key light (sun or moon) and the ambient light (hemisphere and environment). */
 import * as THREE from 'three';
+import { smoothstep } from '../../core/math';
 import { scene, sun, hemisphereLight, KEY_LIGHT_DIR, SKY_SUN_DIR, MOON_DIR } from '../../core/engine';
 import { currentLighting } from './time-of-day';
 import { STORM_LOOK, LIGHTNING_COLOR, RAIN_LOOK, overcastOf } from './weather-looks';
 import { HAUNTED_MOOD, PINES_MOOD, MOONLIGHT_COLOR } from './palettes';
 import type { FrameLight } from './frame-light';
 
-const smoothstep = THREE.MathUtils.smoothstep;
 const tempColorA = new THREE.Color(),
   tempColorB = new THREE.Color();
 
 /** Key light: the sun, or the moon once the sun is well down. */
 export function updateKeyLight(frame: FrameLight) {
   const { sunElevation, haunt, pines, storm, cloudCover, useMoon } = frame;
-  const sunPart = currentLighting.sunIntensity * smoothstep(sunElevation, -1.5, 2.0);
-  const moonPart = 0.6 * (1 - smoothstep(sunElevation, -7, -1.5));
+  const sunPart = currentLighting.sunIntensity * smoothstep(-1.5, 2.0, sunElevation);
+  const moonPart = 0.6 * (1 - smoothstep(-7, -1.5, sunElevation));
   KEY_LIGHT_DIR.copy(useMoon ? MOON_DIR : SKY_SUN_DIR);
   sun.color.copy(useMoon ? MOONLIGHT_COLOR : currentLighting.sunColor).lerp(HAUNTED_MOOD.sunColor, 0.6 * haunt);
   sun.color.lerp(overcastOf(tempColorA, sun.color, RAIN_LOOK.keepSun, RAIN_LOOK.litSun), cloudCover);
