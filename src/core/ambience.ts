@@ -2,7 +2,19 @@
 // marsh insects, lapping water, crypt room tone, rain) crossfade smoothly; incidental events (birds,
 // woodpecker, anvil, dog, frogs, bubbles, crows, drips, thunder...) are placed around the listener in 3D.
 import * as D from './audio/dsp';
-import { E, buf, listener, now, playBuf, voice, rand, pick, envAD, type Engine, type Vec } from './audioEngine';
+import {
+  E,
+  cachedBuffer,
+  listener,
+  now,
+  playBuffer,
+  createVoice,
+  rand,
+  pickVariant,
+  attackDecayEnvelope,
+  type Engine,
+  type Vec,
+} from './audio/engine';
 import { CITY, HAMLET, LAKE, inCrypt } from '../world/layout';
 
 export type Biome = 'town' | 'field' | 'forest' | 'marsh' | 'haunt' | 'heath';
@@ -10,7 +22,7 @@ type Sub = Biome | 'crypt' | 'lake';
 
 const AMB_SR = 32000;
 const noiseB = (kind: 'white' | 'pink' | 'brown') =>
-  buf(`amb:${kind}`, (sr) => D.noiseLoop(sr, kind.length * 7, kind, 5), AMB_SR);
+  cachedBuffer(`amb:${kind}`, (sr) => D.noiseLoop(sr, kind.length * 7, kind, 5), AMB_SR);
 
 interface Layer {
   g: GainNode;
@@ -56,9 +68,9 @@ export class Ambience {
     this.layers.wind = loop(noiseB('pink'), ['bandpass', 420, 0.7]);
     this.layers.windHi = loop(noiseB('white'), ['highpass', 2600, 0.5], 0.97); // leaves, grass tops
     this.layers.rumble = loop(noiseB('brown'), ['lowpass', 220, 0.5]); // the open moor's low wind / room tone
-    this.layers.murmur = loop(buf('amb:murmur', (sr) => D.murmur(sr, 21), 22050));
-    this.layers.crickets = loop(buf('amb:crickets', (sr) => D.crickets(sr, 22, 7, 6), AMB_SR));
-    this.layers.insects = loop(buf('amb:insects', (sr) => D.crickets(sr, 23, 7, 4, true), AMB_SR));
+    this.layers.murmur = loop(cachedBuffer('amb:murmur', (sr) => D.murmur(sr, 21), 22050));
+    this.layers.crickets = loop(cachedBuffer('amb:crickets', (sr) => D.crickets(sr, 22, 7, 6), AMB_SR));
+    this.layers.insects = loop(cachedBuffer('amb:insects', (sr) => D.crickets(sr, 23, 7, 4, true), AMB_SR));
     this.layers.water = loop(noiseB('pink'), ['lowpass', 650, 0.6], 0.9);
     this.layers.moan = loop(noiseB('white'), ['bandpass', 400, 14], 0.8); // a hollow whistle of wind through stones
     // rain: a fine hiss and a soft patter, under one lowpass that muffles it underground
@@ -234,14 +246,14 @@ export class Ambience {
   // ---------- incidentals ----------
   /** Songbirds of three kinds: a repeating thrush phrase, a two-note "fee-bee", a fast warbling trill. */
   bird(sub: Sub) {
-    const v = voice({ cat: 'amb', pos: around(10, 35, 6), send: 0.35, gain: rand(0.5, 1) });
+    const v = createVoice({ cat: 'amb', pos: around(10, 35, 6), send: 0.35, gain: rand(0.5, 1) });
     if (!v) return;
-    const ctx = v.e.ctx,
+    const ctx = v.engine.ctx,
       t0 = now() + 0.02;
-    const kind = pick('birdkind', sub === 'forest' ? 3 : 2);
+    const kind = pickVariant('birdkind', sub === 'forest' ? 3 : 2);
     const o = ctx.createOscillator();
     o.type = 'sine';
-    const g = v.add(ctx.createGain());
+    const g = v.addNode(ctx.createGain());
     g.gain.value = 0;
     o.connect(g).connect(v.out);
     let t = t0;
@@ -278,29 +290,31 @@ export class Ambience {
     }
     o.start(t0);
     o.stop(t + 0.05);
-    v.track(o, t + 0.05);
+    v.trackSource(o, t + 0.05);
   }
   woodpecker() {
-    const v = voice({ cat: 'amb', pos: around(15, 40, 5), send: 0.45 });
+    const v = createVoice({ cat: 'amb', pos: around(15, 40, 5), send: 0.45 });
     if (!v) return;
-    const b = buf('amb:knock', (sr) => D.impact(sr, 'wood', 77, false));
+    const b = cachedBuffer('amb:knock', (sr) => D.impact(sr, 'wood', 77, false));
     const n = 10 + Math.floor(Math.random() * 10),
       rate = rand(14, 19),
       p = rand(1.6, 2.2);
     for (let i = 0; i < n; i++)
-      playBuf(v, b, { t: now() + i / rate, rate: p, gain: 0.32 * (1 - (i / n) * 0.5), dur: 0.05 });
+      playBuffer(v, b, { t: now() + i / rate, rate: p, gain: 0.32 * (1 - (i / n) * 0.5), dur: 0.05 });
   }
   creak() {
-    const v = voice({ cat: 'amb', pos: around(8, 25, 6), send: 0.4, gain: 0.22 });
+    const v = createVoice({ cat: 'amb', pos: around(8, 25, 6), send: 0.4, gain: 0.22 });
     if (v)
-      playBuf(
+      playBuffer(
         v,
-        buf(`amb:creak:${pick('creak', 3)}`, (sr) => D.creak(sr, 40 + pick('creakS', 3), 1.1, 0.7)),
+        cachedBuffer(`amb:creak:${pickVariant('creak', 3)}`, (sr) =>
+          D.creak(sr, 40 + pickVariant('creakS', 3), 1.1, 0.7),
+        ),
         { rate: rand(0.7, 1) },
       );
   }
   anvil() {
-    const v = voice({
+    const v = createVoice({
       cat: 'amb',
       pos: { x: CITY.x + rand(-20, 20), y: 2, z: CITY.z + rand(-20, 20) },
       send: 0.5,
@@ -310,67 +324,67 @@ export class Ambience {
     const n = 2 + Math.floor(Math.random() * 3),
       p = rand(1.4, 1.6);
     for (let i = 0; i < n; i++)
-      playBuf(
+      playBuffer(
         v,
-        buf(`sfx:metal:${i % 3}:0`, (sr) => D.impact(sr, 'metal', i % 3, false)),
+        cachedBuffer(`sfx:metal:${i % 3}:0`, (sr) => D.impact(sr, 'metal', i % 3, false)),
         { t: now() + i * rand(0.55, 0.7), rate: p * rand(0.99, 1.01), gain: i === n - 1 ? 0.7 : 1 },
       );
   }
   dog() {
-    const v = voice({ cat: 'amb', pos: around(25, 50, 1), send: 0.4, gain: 0.35 });
+    const v = createVoice({ cat: 'amb', pos: around(25, 50, 1), send: 0.4, gain: 0.35 });
     if (!v) return;
     const n = 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++)
-      playBuf(
+      playBuffer(
         v,
-        buf(`sfx:bark:${i % 3}`, (sr) => D.bark(sr, (i % 3) + 1), 24000),
+        cachedBuffer(`sfx:bark:${i % 3}`, (sr) => D.bark(sr, (i % 3) + 1), 24000),
         { t: now() + i * rand(0.25, 0.4), rate: rand(0.95, 1.05) },
       );
   }
   hawk() {
-    const v = voice({ cat: 'amb', pos: around(30, 55, 25), send: 0.6, gain: 0.5 });
+    const v = createVoice({ cat: 'amb', pos: around(30, 55, 25), send: 0.6, gain: 0.5 });
     if (!v) return;
-    const ctx = v.e.ctx,
+    const ctx = v.engine.ctx,
       t = now() + 0.02,
       o = ctx.createOscillator(),
-      g = v.add(ctx.createGain());
+      g = v.addNode(ctx.createGain());
     o.type = 'sawtooth';
-    const lp = v.add(ctx.createBiquadFilter());
+    const lp = v.addNode(ctx.createBiquadFilter());
     lp.type = 'bandpass';
     lp.frequency.value = 2600;
     lp.Q.value = 3;
     o.frequency.setValueAtTime(2900, t);
     o.frequency.exponentialRampToValueAtTime(1700, t + 1.1);
-    envAD(g.gain, t, 0.08, 0.08, 1.1);
+    attackDecayEnvelope(g.gain, t, 0.08, 0.08, 1.1);
     o.connect(lp).connect(g).connect(v.out);
     o.start(t);
     o.stop(t + 1.3);
-    v.track(o, t + 1.3);
+    v.trackSource(o, t + 1.3);
   }
   lap() {
-    const v = voice({ cat: 'amb', pos: around(4, 14, 0), send: 0.2, gain: rand(0.08, 0.18) });
+    const v = createVoice({ cat: 'amb', pos: around(4, 14, 0), send: 0.2, gain: rand(0.08, 0.18) });
     if (v)
-      playBuf(
+      playBuffer(
         v,
-        buf(`amb:lap:${pick('lap', 4)}`, (sr) =>
+        cachedBuffer(`amb:lap:${pickVariant('lap', 4)}`, (sr) =>
           D.footstep(sr, 'water', 50 + (sr % 7) + Math.floor(Math.random() * 99)),
         ),
         { rate: rand(0.5, 0.75), filter: { type: 'lowpass', f: 1500 } },
       );
   }
   fishJump() {
-    const v = voice({ cat: 'amb', pos: around(10, 25, 0), send: 0.35, gain: 0.3 });
+    const v = createVoice({ cat: 'amb', pos: around(10, 25, 0), send: 0.35, gain: 0.3 });
     if (v)
-      playBuf(
+      playBuffer(
         v,
-        buf('amb:fish', (sr) => D.footstep(sr, 'water', 9)),
+        cachedBuffer('amb:fish', (sr) => D.footstep(sr, 'water', 9)),
         { rate: rand(0.85, 1.1) },
       );
   }
   frog() {
-    const v = voice({ cat: 'amb', pos: around(5, 25, 0), send: 0.25, gain: rand(0.25, 0.5) });
+    const v = createVoice({ cat: 'amb', pos: around(5, 25, 0), send: 0.25, gain: rand(0.25, 0.5) });
     if (!v) return;
-    const ctx = v.e.ctx,
+    const ctx = v.engine.ctx,
       t = now() + 0.02,
       f = rand(85, 160),
       pulses = 2 + Math.floor(Math.random() * 4);
@@ -380,22 +394,22 @@ export class Ambience {
       o.type = 'sawtooth';
       o.frequency.setValueAtTime(f * 1.2, s);
       o.frequency.exponentialRampToValueAtTime(f, s + 0.07);
-      const bp = v.add(ctx.createBiquadFilter());
+      const bp = v.addNode(ctx.createBiquadFilter());
       bp.type = 'bandpass';
       bp.frequency.value = rand(450, 650);
       bp.Q.value = 3;
-      const g = v.add(ctx.createGain());
-      envAD(g.gain, s, 0.25, 0.01, 0.07);
+      const g = v.addNode(ctx.createGain());
+      attackDecayEnvelope(g.gain, s, 0.25, 0.01, 0.07);
       o.connect(bp).connect(g).connect(v.out);
       o.start(s);
       o.stop(s + 0.12);
-      v.track(o, s + 0.12);
+      v.trackSource(o, s + 0.12);
     }
   }
   bubbles() {
-    const v = voice({ cat: 'amb', pos: around(3, 15, 0), send: 0.2, gain: 0.2 });
+    const v = createVoice({ cat: 'amb', pos: around(3, 15, 0), send: 0.2, gain: 0.2 });
     if (!v) return;
-    const ctx = v.e.ctx,
+    const ctx = v.engine.ctx,
       n = 1 + Math.floor(Math.random() * 4);
     for (let i = 0; i < n; i++) {
       const s = now() + i * rand(0.05, 0.25),
@@ -404,75 +418,75 @@ export class Ambience {
       o.type = 'sine';
       o.frequency.setValueAtTime(f, s);
       o.frequency.exponentialRampToValueAtTime(f * 1.8, s + 0.05);
-      const g = v.add(ctx.createGain());
-      envAD(g.gain, s, 0.3, 0.003, 0.05);
+      const g = v.addNode(ctx.createGain());
+      attackDecayEnvelope(g.gain, s, 0.3, 0.003, 0.05);
       o.connect(g).connect(v.out);
       o.start(s);
       o.stop(s + 0.08);
-      v.track(o, s + 0.08);
+      v.trackSource(o, s + 0.08);
     }
   }
   crow() {
-    const v = voice({ cat: 'amb', pos: around(20, 45, 12), send: 0.5, gain: 0.3 });
+    const v = createVoice({ cat: 'amb', pos: around(20, 45, 12), send: 0.5, gain: 0.3 });
     if (!v) return;
     const n = 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++)
-      playBuf(
+      playBuffer(
         v,
-        buf(`amb:caw:${i % 3}`, (sr) => D.caw(sr, (i % 3) + 1), 24000),
+        cachedBuffer(`amb:caw:${i % 3}`, (sr) => D.caw(sr, (i % 3) + 1), 24000),
         { t: now() + i * rand(0.4, 0.55), rate: rand(0.93, 1.05) },
       );
   }
   toll() {
-    const v = voice({ cat: 'amb', pos: around(50, 65, 10), send: 1.2, gain: 0.5 });
+    const v = createVoice({ cat: 'amb', pos: around(50, 65, 10), send: 1.2, gain: 0.5 });
     if (v)
-      playBuf(
+      playBuffer(
         v,
-        buf('bell:42', (sr) => D.bell(sr, D.mtof(42), 15, 5), 32000),
+        cachedBuffer('bell:42', (sr) => D.bell(sr, D.mtof(42), 15, 5), 32000),
         { rate: rand(0.98, 1.02) },
       );
   }
   drip() {
-    const v = voice({ cat: 'amb', pos: around(3, 18, 3), send: 1.1, gain: rand(0.12, 0.25) });
+    const v = createVoice({ cat: 'amb', pos: around(3, 18, 3), send: 1.1, gain: rand(0.12, 0.25) });
     if (!v) return;
-    const ctx = v.e.ctx,
+    const ctx = v.engine.ctx,
       s = now() + 0.02,
       f = rand(900, 1800);
     const o = ctx.createOscillator();
     o.type = 'sine';
     o.frequency.setValueAtTime(f, s);
     o.frequency.exponentialRampToValueAtTime(f * 2.1, s + 0.04);
-    const g = v.add(ctx.createGain());
-    envAD(g.gain, s, 0.5, 0.002, 0.06);
+    const g = v.addNode(ctx.createGain());
+    attackDecayEnvelope(g.gain, s, 0.5, 0.002, 0.06);
     o.connect(g).connect(v.out);
     o.start(s);
     o.stop(s + 0.1);
-    v.track(o, s + 0.1);
+    v.trackSource(o, s + 0.1);
   }
   grind() {
-    const v = voice({ cat: 'amb', pos: around(20, 40, 0), send: 1, gain: 0.25 });
+    const v = createVoice({ cat: 'amb', pos: around(20, 40, 0), send: 1, gain: 0.25 });
     if (v)
-      playBuf(
+      playBuffer(
         v,
-        buf('amb:grind', (sr) => D.creak(sr, 91, 2.2, 0.25)),
+        cachedBuffer('amb:grind', (sr) => D.creak(sr, 91, 2.2, 0.25)),
         { rate: rand(0.5, 0.65), filter: { type: 'lowpass', f: 900 } },
       );
   }
   /** Distant thunder: a slow-swelling low rumble with softer after-rolls. */
   thunder(t: number, muffled: boolean) {
-    const v = voice({ cat: 'amb', pan: Math.random() * 1.2 - 0.6, send: 0.6 });
+    const v = createVoice({ cat: 'amb', pan: Math.random() * 1.2 - 0.6, send: 0.6 });
     if (!v) return;
-    const ctx = v.e.ctx,
+    const ctx = v.engine.ctx,
       s = ctx.createBufferSource();
     s.buffer = noiseB('brown');
     s.loop = true;
     s.playbackRate.value = 0.6;
-    const lp = v.add(ctx.createBiquadFilter());
+    const lp = v.addNode(ctx.createBiquadFilter());
     lp.type = 'lowpass';
     lp.frequency.setValueAtTime(muffled ? 120 : 260, t);
     lp.frequency.exponentialRampToValueAtTime(70, t + 5);
     lp.Q.value = 0.8;
-    const g = v.add(ctx.createGain());
+    const g = v.addNode(ctx.createGain());
     const peak = (muffled ? 0.25 : 0.6) * (0.7 + Math.random() * 0.3);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + 0.6);
@@ -482,7 +496,7 @@ export class Ambience {
     s.connect(lp).connect(g).connect(v.out);
     s.start(t, Math.random() * 3);
     s.stop(t + 5.6);
-    v.track(s, t + 5.6);
+    v.trackSource(s, t + 5.6);
   }
 }
 

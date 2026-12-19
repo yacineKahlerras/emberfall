@@ -60,12 +60,12 @@ export function ledgeGrab(sampleRate: number, seed: number, stone: boolean): Mon
   slap(0.018 + random() * 0.02, 0.7);
   // the scrape: grit under the fingers dragging a little
   const startSample = Math.floor(sampleRate * 0.05),
-    len = Math.floor(sampleRate * (0.12 + random() * 0.05));
+    length = Math.floor(sampleRate * (0.12 + random() * 0.05));
   const bandpass = new Biquad(sampleRate, 'bp', stone ? 3200 : 1900, 0.9),
-    grit = new Float32Array(len);
+    grit = new Float32Array(length);
   crackle(grit, sampleRate, random, stone ? 1600 : 900, 0.08, 0.6);
-  for (let i = 0; i < len && startSample + i < output.length; i++) {
-    const x = i / len,
+  for (let i = 0; i < length && startSample + i < output.length; i++) {
+    const x = i / length,
       envelope = Math.sin(Math.PI * Math.min(1, x * 1.6)) * Math.pow(1 - x, 0.6);
     output[startSample + i] += (bandpass.run(random() * 2 - 1) * 0.22 + grit[i] * 0.5) * envelope;
   }

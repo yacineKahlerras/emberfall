@@ -66,9 +66,9 @@ export function crackle(
   decay: number,
   amplitude: number,
   start = 0,
-  len?: number,
+  length?: number,
 ) {
-  const n = len ?? output.length - start;
+  const n = length ?? output.length - start;
   for (let i = 0; i < n; i++) {
     const time = i / sampleRate,
       envelope = Math.exp(-time / decay);

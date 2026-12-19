@@ -29,10 +29,10 @@ export function rmsOf(buffer: Float32Array) {
   return Math.sqrt(s / Math.max(1, buffer.length));
 }
 export function normalize(buffer: Float32Array, peak = 0.89) {
-  const p = peakOf(buffer);
-  if (p > 1e-9) {
-    const k = peak / p;
-    for (let i = 0; i < buffer.length; i++) buffer[i] *= k;
+  const currentPeak = peakOf(buffer);
+  if (currentPeak > 1e-9) {
+    const scale = peak / currentPeak;
+    for (let i = 0; i < buffer.length; i++) buffer[i] *= scale;
   }
   return buffer;
 }

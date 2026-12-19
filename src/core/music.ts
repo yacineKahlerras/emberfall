@@ -3,7 +3,7 @@
 // crossfade on region change. A combat layer (drums + ostinato, plus a boss layer) fades in over the
 // region theme and ends on a resolving cadence. Stingers mark discoveries, rewards, victory and death.
 import * as D from './audio/dsp';
-import { E, buf, listener, now, playBuf, voice, type Engine, type Voice } from './audioEngine';
+import { E, cachedBuffer, listener, now, playBuffer, createVoice, type Engine, type Voice } from './audio/engine';
 import { inCrypt, zoneAt, type Zone } from '../world/layout';
 
 const MSR = 32000; // instrument sample rate
@@ -18,7 +18,7 @@ const ROOT_STEP: Record<Sampled, number> = { piano: 3, lute: 3, harp: 3, bell: 6
 function sample(kind: Sampled, midi: number) {
   const st = ROOT_STEP[kind],
     root = Math.round(midi / st) * st;
-  const b = buf(
+  const b = cachedBuffer(
     `${kind}:${root}`,
     (sr) => {
       switch (kind) {
@@ -82,7 +82,7 @@ function fluteWave(ctx: BaseAudioContext) {
   }
   return w;
 }
-const whiteBuf = () => buf('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2));
+const whiteBuf = () => cachedBuffer('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2));
 
 /** Play one note. dur is the held length in seconds (sampled instruments ring past it naturally). */
 export function note(
@@ -95,7 +95,7 @@ export function note(
   sendMul = 1,
 ): void {
   if (!E) return;
-  const v = voice({ cat: dest === E.bus.stinger ? 'stinger' : 'music', dest, send: SEND[inst] * sendMul, t });
+  const v = createVoice({ cat: dest === E.bus.stinger ? 'stinger' : 'music', dest, send: SEND[inst] * sendMul, t });
   if (!v) return;
   const g = vel * TRIM[inst];
   switch (inst) {
@@ -106,7 +106,7 @@ export function note(
     case 'pizz': {
       const { b, rate } = sample(inst, midi);
       const len = inst === 'piano' && dur < 1.2 ? Math.min(b.duration / rate, dur + 1.4) : undefined;
-      playBuf(v, b, { t, rate: rate * (1 + (Math.random() - 0.5) * 0.002), gain: g, dur: len });
+      playBuffer(v, b, { t, rate: rate * (1 + (Math.random() - 0.5) * 0.002), gain: g, dur: len });
       return;
     }
     case 'flute':
@@ -130,12 +130,12 @@ export function chord(
   attack?: number,
 ) {
   if (!E) return;
-  const v = voice({ cat: dest === E.bus.stinger ? 'stinger' : 'music', dest, send: SEND[inst], t });
+  const v = createVoice({ cat: dest === E.bus.stinger ? 'stinger' : 'music', dest, send: SEND[inst], t });
   if (v) pad(v, t, midis, vel * TRIM[inst], dur, inst, attack);
 }
 
 function flute(v: Voice, t: number, midi: number, g: number, dur: number) {
-  const ctx = v.e.ctx,
+  const ctx = v.engine.ctx,
     f = mtof(midi),
     end = t + dur;
   const o = ctx.createOscillator();
@@ -143,12 +143,12 @@ function flute(v: Voice, t: number, midi: number, g: number, dur: number) {
   o.frequency.setValueAtTime(f * 0.985, t);
   o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
   const lfo = ctx.createOscillator(),
-    lg = v.add(ctx.createGain());
+    lg = v.addNode(ctx.createGain());
   lfo.frequency.value = 4.6 + Math.random() * 0.9;
   lg.gain.setValueAtTime(0, t);
   lg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(dur, 0.7) + 0.01);
   lfo.connect(lg).connect(o.frequency);
-  const amp = v.add(ctx.createGain());
+  const amp = v.addNode(ctx.createGain());
   amp.gain.setValueAtTime(0, t);
   amp.gain.linearRampToValueAtTime(g, t + 0.08);
   amp.gain.setTargetAtTime(g * 0.82, t + 0.08, 0.25);
@@ -158,11 +158,11 @@ function flute(v: Voice, t: number, midi: number, g: number, dur: number) {
   const n = ctx.createBufferSource();
   n.buffer = whiteBuf();
   n.loop = true;
-  const bp = v.add(ctx.createBiquadFilter());
+  const bp = v.addNode(ctx.createBiquadFilter());
   bp.type = 'bandpass';
   bp.frequency.value = f * 2;
   bp.Q.value = 1.5;
-  const ng = v.add(ctx.createGain());
+  const ng = v.addNode(ctx.createGain());
   ng.gain.setValueAtTime(0, t);
   ng.gain.linearRampToValueAtTime(g * 0.5, t + 0.02);
   ng.gain.setTargetAtTime(g * 0.08, t + 0.03, 0.05);
@@ -172,22 +172,22 @@ function flute(v: Voice, t: number, midi: number, g: number, dur: number) {
   for (const s of [o, lfo, n]) {
     s.start(t, s === n ? Math.random() : 0);
     s.stop(stop);
-    v.track(s, stop);
+    v.trackSource(s, stop);
   }
 }
 
 function brass(v: Voice, t: number, midi: number, g: number, dur: number) {
-  const ctx = v.e.ctx,
+  const ctx = v.engine.ctx,
     f = mtof(midi),
     end = t + dur;
-  const lp = v.add(ctx.createBiquadFilter());
+  const lp = v.addNode(ctx.createBiquadFilter());
   lp.type = 'lowpass';
   lp.Q.value = 1.1;
   lp.frequency.setValueAtTime(f * 1.2, t);
   lp.frequency.linearRampToValueAtTime(Math.min(9000, f * (3 + g * 25)), t + 0.07);
   lp.frequency.setTargetAtTime(Math.min(6000, f * 3), t + 0.08, 0.3);
   lp.frequency.setTargetAtTime(f, end, 0.1);
-  const amp = v.add(ctx.createGain());
+  const amp = v.addNode(ctx.createGain());
   amp.gain.setValueAtTime(0, t);
   amp.gain.linearRampToValueAtTime(g, t + 0.05);
   amp.gain.setTargetAtTime(g * 0.75, t + 0.05, 0.3);
@@ -200,24 +200,24 @@ function brass(v: Voice, t: number, midi: number, g: number, dur: number) {
     o.frequency.setValueAtTime(det === 0 ? f / 2 : f, t);
     o.detune.setValueAtTime(det - 35, t);
     o.detune.linearRampToValueAtTime(det, t + 0.06);
-    const og = v.add(ctx.createGain());
+    const og = v.addNode(ctx.createGain());
     og.gain.value = det === 0 ? 0.25 : 0.5;
     o.connect(og).connect(lp);
     o.start(t);
     o.stop(stop);
-    v.track(o, stop);
+    v.trackSource(o, stop);
   }
 }
 
 function bass(v: Voice, t: number, midi: number, g: number, dur: number) {
-  const ctx = v.e.ctx,
+  const ctx = v.engine.ctx,
     f = mtof(midi);
-  const lp = v.add(ctx.createBiquadFilter());
+  const lp = v.addNode(ctx.createBiquadFilter());
   lp.type = 'lowpass';
   lp.Q.value = 2;
   lp.frequency.setValueAtTime(f * 9, t);
   lp.frequency.exponentialRampToValueAtTime(f * 2, t + 0.18);
-  const amp = v.add(ctx.createGain());
+  const amp = v.addNode(ctx.createGain());
   amp.gain.setValueAtTime(0, t);
   amp.gain.linearRampToValueAtTime(g, t + 0.006);
   amp.gain.setTargetAtTime(g * 0.5, t + 0.01, 0.12);
@@ -231,42 +231,42 @@ function bass(v: Voice, t: number, midi: number, g: number, dur: number) {
     const o = ctx.createOscillator();
     o.type = type;
     o.frequency.value = f * mul;
-    const og = v.add(ctx.createGain());
+    const og = v.addNode(ctx.createGain());
     og.gain.value = lvl;
     o.connect(og).connect(lp);
     o.start(t);
     o.stop(stop);
-    v.track(o, stop);
+    v.trackSource(o, stop);
   }
 }
 
 function pad(v: Voice, t: number, midis: number[], g: number, dur: number, kind: Inst, attackIn?: number) {
-  const ctx = v.e.ctx,
+  const ctx = v.engine.ctx,
     end = t + dur;
   const attack = attackIn ?? Math.min(dur * 0.4, kind === 'drone' ? 3 : 1.6),
     release = kind === 'drone' ? 2.5 : 1.4;
-  const lp = v.add(ctx.createBiquadFilter());
+  const lp = v.addNode(ctx.createBiquadFilter());
   lp.type = 'lowpass';
   lp.Q.value = 0.4;
   lp.frequency.value = kind === 'warm' ? 850 : kind === 'strings' ? 1900 : kind === 'drone' ? 420 : 2600;
-  const amp = v.add(ctx.createGain());
+  const amp = v.addNode(ctx.createGain());
   amp.gain.setValueAtTime(0.0001, t);
   amp.gain.linearRampToValueAtTime(g, t + attack);
   amp.gain.setValueAtTime(g, Math.max(t + attack, end));
   amp.gain.linearRampToValueAtTime(0.0001, Math.max(t + attack, end) + release);
   if (kind === 'choir') {
     // "aah": two vowel formants in parallel
-    const sum = v.add(ctx.createGain());
+    const sum = v.addNode(ctx.createGain());
     for (const [f, q, lvl] of [
       [700, 4, 1],
       [1150, 5, 0.6],
       [2600, 6, 0.15],
     ]) {
-      const bp = v.add(ctx.createBiquadFilter());
+      const bp = v.addNode(ctx.createBiquadFilter());
       bp.type = 'bandpass';
       bp.frequency.value = f;
       bp.Q.value = q;
-      const bg = v.add(ctx.createGain());
+      const bg = v.addNode(ctx.createGain());
       bg.gain.value = lvl * 2.2;
       lp.connect(bp).connect(bg).connect(sum);
     }
@@ -281,23 +281,23 @@ function pad(v: Voice, t: number, midis: number[], g: number, dur: number, kind:
       o.type = 'sawtooth';
       o.frequency.value = mtof(m);
       o.detune.value = det + (Math.random() - 0.5) * 3;
-      const og = v.add(ctx.createGain());
+      const og = v.addNode(ctx.createGain());
       og.gain.value = 1 / dets.length;
       o.connect(og).connect(lp);
       o.start(t + Math.random() * 0.01);
       o.stop(stop);
-      v.track(o, stop);
+      v.trackSource(o, stop);
     }
   if (kind === 'drone') {
     const s = ctx.createOscillator();
     s.type = 'sine';
     s.frequency.value = mtof(midis[0]) / 2;
-    const sg = v.add(ctx.createGain());
+    const sg = v.addNode(ctx.createGain());
     sg.gain.value = 1.2;
     s.connect(sg).connect(amp);
     s.start(t);
     s.stop(stop);
-    v.track(s, stop);
+    v.trackSource(s, stop);
   }
 }
 
@@ -315,7 +315,7 @@ const DRUM_TRIM: Record<Drum, number> = {
 };
 export function hit(kind: Drum, t: number, vel: number, dest: AudioNode, midi = 38) {
   if (!E) return;
-  const v = voice({
+  const v = createVoice({
     cat: dest === E.bus.stinger ? 'stinger' : 'music',
     dest,
     send: kind === 'shaker' || kind === 'rim' ? 0.15 : 0.35,
@@ -323,31 +323,32 @@ export function hit(kind: Drum, t: number, vel: number, dest: AudioNode, midi = 
   });
   if (!v) return;
   if (kind === 'swell') {
-    const b = buf('drum:swell', (sr) => D.drum(sr, 'cymbal', 4).reverse());
+    const b = cachedBuffer('drum:swell', (sr) => D.drum(sr, 'cymbal', 4).reverse());
     const st = t - b.duration,
       cur = now() + 0.01;
-    playBuf(v, b, { t: Math.max(st, cur), offset: Math.max(0, cur - st), gain: vel * DRUM_TRIM.swell });
+    playBuffer(v, b, { t: Math.max(st, cur), offset: Math.max(0, cur - st), gain: vel * DRUM_TRIM.swell });
     return;
   }
   const pitched = kind === 'timpani' || kind === 'gong';
   const base = pitched ? Math.round(midi / 5) * 5 : 0;
   const vi = pitched ? 0 : Math.floor(Math.random() * 3);
-  const b = buf(
+  const b = cachedBuffer(
     `drum:${kind}:${pitched ? base : vi}`,
     (sr) => D.drum(sr, kind, vi + 1, base),
     kind === 'gong' ? MSR : undefined,
   );
   const rate = pitched ? Math.pow(2, (midi - base) / 12) : 1 + (Math.random() - 0.5) * 0.04;
-  playBuf(v, b, { t, rate, gain: vel * DRUM_TRIM[kind] * (0.9 + Math.random() * 0.2) });
+  playBuffer(v, b, { t, rate, gain: vel * DRUM_TRIM[kind] * (0.9 + Math.random() * 0.2) });
 }
 
 /** Idle prewarm jobs for the percussion kit (combat starts must not hitch). */
 export function drumWarmJobs(): (() => void)[] {
   const jobs: (() => void)[] = [];
   for (const k of ['taiko', 'tom', 'snare', 'shaker', 'rim', 'cymbal'] as const)
-    for (let vi = 0; vi < 3; vi++) jobs.push(() => buf(`drum:${k}:${vi}`, (sr) => D.drum(sr, k, vi + 1, 0)));
-  for (const m of [25, 30, 35, 40, 45]) jobs.push(() => buf(`drum:timpani:${m}`, (sr) => D.drum(sr, 'timpani', 1, m)));
-  jobs.push(() => buf('drum:swell', (sr) => D.drum(sr, 'cymbal', 4).reverse()));
+    for (let vi = 0; vi < 3; vi++) jobs.push(() => cachedBuffer(`drum:${k}:${vi}`, (sr) => D.drum(sr, k, vi + 1, 0)));
+  for (const m of [25, 30, 35, 40, 45])
+    jobs.push(() => cachedBuffer(`drum:timpani:${m}`, (sr) => D.drum(sr, 'timpani', 1, m)));
+  jobs.push(() => cachedBuffer('drum:swell', (sr) => D.drum(sr, 'cymbal', 4).reverse()));
   for (const m of [48, 52, 56, 60, 64, 68, 72]) jobs.push(() => warmNote('pizz', m));
   return jobs;
 }

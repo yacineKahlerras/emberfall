@@ -9,29 +9,29 @@ import * as D from './audio/dsp';
 import {
   E,
   buildEngine,
-  buf,
+  cachedBuffer,
   duck,
-  envAD,
+  attackDecayEnvelope,
   jitter,
   listener,
-  noise,
+  playNoise,
   now,
-  pick,
-  playBuf,
-  prewarm,
+  pickVariant,
+  playBuffer,
+  prewarmBuffers,
   rand,
   setEngine,
-  spatial,
-  tone,
+  spatialize,
+  playTone,
   updateDuck,
-  voice as mkVoice,
+  createVoice as mkVoice,
   withEngine,
-  withPos,
+  withPosition,
   type Cat,
   type Engine,
   type Vec,
   type Voice,
-} from './audioEngine';
+} from './audio/engine';
 import { Music, note, chord, warmNote, drumWarmJobs, type Stinger, type Region } from './music';
 import { Ambience, type Biome } from './ambience';
 import { surfaceAt, addSurface, waterDepthAt, type Surface } from './surface';
@@ -115,24 +115,24 @@ function warm() {
   jobs.push(...drumWarmJobs());
   for (let i = 0; i < 3; i++)
     jobs.push(
-      () => buf(`sfx:ring:${i}`, (sr) => D.ring(sr, i + 1)),
-      () => buf(`sfx:glint:${i}`, (sr) => D.ring(sr, i + 11, 2900)),
-      () => buf(`sfx:glintR:${i}`, (sr) => D.ring(sr, i + 21, 830)),
-      () => buf(`sfx:ash:${i}`, (sr) => D.ash(sr, i + 1)),
-      () => buf(`sfx:gulp:${i}`, (sr) => D.gulp(sr, i + 1)),
-      () => buf(`sfx:creak:${i}`, (sr) => D.creak(sr, i + 1, 0.55, 1)),
+      () => cachedBuffer(`sfx:ring:${i}`, (sr) => D.ring(sr, i + 1)),
+      () => cachedBuffer(`sfx:glint:${i}`, (sr) => D.ring(sr, i + 11, 2900)),
+      () => cachedBuffer(`sfx:glintR:${i}`, (sr) => D.ring(sr, i + 21, 830)),
+      () => cachedBuffer(`sfx:ash:${i}`, (sr) => D.ash(sr, i + 1)),
+      () => cachedBuffer(`sfx:gulp:${i}`, (sr) => D.gulp(sr, i + 1)),
+      () => cachedBuffer(`sfx:creak:${i}`, (sr) => D.creak(sr, i + 1, 0.55, 1)),
       () => impactBuf('wood', i, false),
       () => impactBuf('wood', i, true),
-      () => buf(`sfx:fire:${i}`, (sr) => D.fireWhoosh(sr, i + 1)),
-      () => buf(`sfx:bark:${i}`, (sr) => D.bark(sr, i + 1), 24000),
+      () => cachedBuffer(`sfx:fire:${i}`, (sr) => D.fireWhoosh(sr, i + 1)),
+      () => cachedBuffer(`sfx:bark:${i}`, (sr) => D.bark(sr, i + 1), 24000),
     );
   for (let i = 0; i < 2; i++)
     jobs.push(
-      () => buf(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)),
-      () => buf(`sfx:boom:${i}`, (sr) => D.boom(sr, i + 1)),
+      () => cachedBuffer(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)),
+      () => cachedBuffer(`sfx:boom:${i}`, (sr) => D.boom(sr, i + 1)),
       () => gruntBuf('death', i),
-      () => buf(`sfx:roar:${i}`, (sr) => D.roar(sr, i + 1), 24000),
-      () => buf(`sfx:howl:${i}`, (sr) => D.howl(sr, i + 1), 24000),
+      () => cachedBuffer(`sfx:roar:${i}`, (sr) => D.roar(sr, i + 1), 24000),
+      () => cachedBuffer(`sfx:howl:${i}`, (sr) => D.howl(sr, i + 1), 24000),
     );
   for (let i = 0; i < 4; i++)
     jobs.push(
@@ -172,7 +172,7 @@ function warm() {
     () => crackBuf(0),
     () => crackBuf(1),
   );
-  prewarm(jobs);
+  prewarmBuffers(jobs);
 }
 
 // ---------- 3D ----------
@@ -186,42 +186,42 @@ export function setListener(pos: Vec, yaw: number) {
 }
 /** Play any sfx at a world position: distance attenuation, air absorption, pan relative to the camera. */
 export function sfx3d<K extends keyof typeof sfx>(name: K, pos: Vec, ...args: Parameters<(typeof sfx)[K]>) {
-  withPos(pos, () => (sfx[name] as (...a: unknown[]) => void)(...args));
+  withPosition(pos, () => (sfx[name] as (...a: unknown[]) => void)(...args));
 }
 
 // ---------- cached sample banks ----------
-const stepBuf = (s: Surface, i: number) => buf(`sfx:step:${s}:${i}`, (sr) => D.footstep(sr, s, i + 1));
+const stepBuf = (s: Surface, i: number) => cachedBuffer(`sfx:step:${s}:${i}`, (sr) => D.footstep(sr, s, i + 1));
 const whooshBuf = (k: 'blade' | 'cloth' | 'heavy' | 'arrow', i: number) =>
-  buf(`sfx:whoosh:${k}:${i}`, (sr) => D.whoosh(sr, k, i + 1));
+  cachedBuffer(`sfx:whoosh:${k}:${i}`, (sr) => D.whoosh(sr, k, i + 1));
 const impactBuf = (m: D.Material, i: number, heavy: boolean) =>
-  buf(`sfx:${m}:${i}:${heavy ? 1 : 0}`, (sr) => D.impact(sr, m, i, heavy));
-const coinBuf = (i: number) => buf(`sfx:coin:${i}`, (sr) => D.coin(sr, i + 1));
-const gruntBuf = (k: 'hurt' | 'death', i: number) => buf(`sfx:${k}:${i}`, (sr) => D.grunt(sr, i + 1, k));
-const tinkBuf = () => buf('sfx:tink', (sr) => D.tink(sr, 2093, 1)); // C7, pitched by rate
-const potBuf = (i: number) => buf(`sfx:pot:${i}`, (sr) => D.pottery(sr, i + 1));
+  cachedBuffer(`sfx:${m}:${i}:${heavy ? 1 : 0}`, (sr) => D.impact(sr, m, i, heavy));
+const coinBuf = (i: number) => cachedBuffer(`sfx:coin:${i}`, (sr) => D.coin(sr, i + 1));
+const gruntBuf = (k: 'hurt' | 'death', i: number) => cachedBuffer(`sfx:${k}:${i}`, (sr) => D.grunt(sr, i + 1, k));
+const tinkBuf = () => cachedBuffer('sfx:tink', (sr) => D.tink(sr, 2093, 1)); // C7, pitched by rate
+const potBuf = (i: number) => cachedBuffer(`sfx:pot:${i}`, (sr) => D.pottery(sr, i + 1));
 const splBuf = (barrel: boolean, i: number) =>
-  buf(`sfx:spl:${barrel ? 'b' : 'c'}:${i}`, (sr) => D.splinter(sr, i + 1, barrel));
+  cachedBuffer(`sfx:spl:${barrel ? 'b' : 'c'}:${i}`, (sr) => D.splinter(sr, i + 1, barrel));
 const debBuf = (clay: boolean, i: number) =>
-  buf(`sfx:deb:${clay ? 'c' : 'w'}:${i}`, (sr) => D.debrisTick(sr, i + 1, clay));
-const grassBuf = (i: number) => buf(`sfx:grass:${i}`, (sr) => D.grassSwish(sr, i + 1));
-const wadeBuf = (i: number) => buf(`sfx:wade:${i}`, (sr) => D.wade(sr, i + 1));
-const rushBuf = () => buf('sfx:rush', (sr) => D.rushLoop(sr, 1, 3));
+  cachedBuffer(`sfx:deb:${clay ? 'c' : 'w'}:${i}`, (sr) => D.debrisTick(sr, i + 1, clay));
+const grassBuf = (i: number) => cachedBuffer(`sfx:grass:${i}`, (sr) => D.grassSwish(sr, i + 1));
+const wadeBuf = (i: number) => cachedBuffer(`sfx:wade:${i}`, (sr) => D.wade(sr, i + 1));
+const rushBuf = () => cachedBuffer('sfx:rush', (sr) => D.rushLoop(sr, 1, 3));
 const strokeBuf = (kick: boolean, i: number) =>
-  buf(`sfx:stroke:${kick ? 'k' : 'p'}:${i}`, (sr) => D.swimStroke(sr, i + 1, kick));
-const plungeBuf = (i: number) => buf(`sfx:plunge:${i}`, (sr) => D.plunge(sr, i + 1));
+  cachedBuffer(`sfx:stroke:${kick ? 'k' : 'p'}:${i}`, (sr) => D.swimStroke(sr, i + 1, kick));
+const plungeBuf = (i: number) => cachedBuffer(`sfx:plunge:${i}`, (sr) => D.plunge(sr, i + 1));
 const ledgeBuf = (stone: boolean, i: number) =>
-  buf(`sfx:ledge:${stone ? 's' : 'w'}:${i}`, (sr) => D.ledgeGrab(sr, i + 1, stone));
-const effortBuf = (i: number) => buf(`sfx:effort:${i}`, (sr) => D.effort(sr, i + 1), 24000);
-const cawBuf = (i: number) => buf(`amb:caw:${i}`, (sr) => D.caw(sr, i + 1), 24000); // shared with the ambience crows
-const flapBuf = (i: number) => buf(`sfx:flaps:${i}`, (sr) => D.wingFlaps(sr, i + 1, 6 + i));
-const whinnyBuf = (i: number) => buf(`sfx:whinny:${i}`, (sr) => D.whinny(sr, i + 1), 24000);
-const snortBuf = (i: number) => buf(`sfx:snort:${i}`, (sr) => D.snort(sr, i + 1));
+  cachedBuffer(`sfx:ledge:${stone ? 's' : 'w'}:${i}`, (sr) => D.ledgeGrab(sr, i + 1, stone));
+const effortBuf = (i: number) => cachedBuffer(`sfx:effort:${i}`, (sr) => D.effort(sr, i + 1), 24000);
+const cawBuf = (i: number) => cachedBuffer(`amb:caw:${i}`, (sr) => D.caw(sr, i + 1), 24000); // shared with the ambience crows
+const flapBuf = (i: number) => cachedBuffer(`sfx:flaps:${i}`, (sr) => D.wingFlaps(sr, i + 1, 6 + i));
+const whinnyBuf = (i: number) => cachedBuffer(`sfx:whinny:${i}`, (sr) => D.whinny(sr, i + 1), 24000);
+const snortBuf = (i: number) => cachedBuffer(`sfx:snort:${i}`, (sr) => D.snort(sr, i + 1));
 const crackleBuf = (big: boolean, i: number) =>
-  buf(`sfx:crackle:${big ? 'b' : 's'}:${i}`, (sr) => D.fireCrackle(sr, i + 1, big));
-const crackBuf = (i: number) => buf(`sfx:tcrack:${i}`, (sr) => D.thunderCrack(sr, i + 1));
-const brownLoop = () => buf('amb:brown', (sr) => D.noiseLoop(sr, 'brown'.length * 7, 'brown', 5), 32000); // the ambience's own brown bed
-const fireLoopBuf = () => buf('amb:fireLoop', (sr) => D.fireLoop(sr, 1, 6), 32000);
-const noiseW = () => buf('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2));
+  cachedBuffer(`sfx:crackle:${big ? 'b' : 's'}:${i}`, (sr) => D.fireCrackle(sr, i + 1, big));
+const crackBuf = (i: number) => cachedBuffer(`sfx:tcrack:${i}`, (sr) => D.thunderCrack(sr, i + 1));
+const brownLoop = () => cachedBuffer('amb:brown', (sr) => D.noiseLoop(sr, 'brown'.length * 7, 'brown', 5), 32000); // the ambience's own brown bed
+const fireLoopBuf = () => cachedBuffer('amb:fireLoop', (sr) => D.fireLoop(sr, 1, 6), 32000);
+const noiseW = () => cachedBuffer('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2));
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
 interface PlayOpts {
@@ -237,7 +237,7 @@ interface PlayOpts {
 /** One-shot of a cached buffer, with its own voice. */
 function play(b: AudioBuffer, o: PlayOpts = {}) {
   const v = mkVoice({ cat: o.cat ?? 'sfx', gain: o.gain ?? 1, send: o.send ?? 0.12, pan: o.pan });
-  if (v) playBuf(v, b, { t: now() + (o.delay ?? 0), rate: o.rate ?? 1, filter: o.filter, dur: o.dur });
+  if (v) playBuffer(v, b, { t: now() + (o.delay ?? 0), rate: o.rate ?? 1, filter: o.filter, dur: o.dur });
   return v;
 }
 /** A fresh variant each call (never the same twice in a row), with pitch and level jitter. */
@@ -247,7 +247,7 @@ function variant(
   get: (i: number) => AudioBuffer,
   o: PlayOpts & { pj?: number; gj?: number } = {},
 ) {
-  const i = pick(name, n);
+  const i = pickVariant(name, n);
   return play(get(i), { ...o, rate: (o.rate ?? 1) * jitter(o.pj ?? 0.05), gain: (o.gain ?? 1) * jitter(o.gj ?? 0.12) });
 }
 /** A short live voice for oscillator/noise one-offs. */
@@ -297,7 +297,7 @@ export const sfx = {
     // weight under the strike for flesh and wood
     if (heavy && (mat === 'flesh' || mat === 'wood')) {
       const v = V(0.5, 0);
-      if (v) tone(v, 'sine', 90, 38, 0.18, 0.7);
+      if (v) playTone(v, 'sine', 90, 38, 0.18, 0.7);
     }
     if (heavy) duck(0.25, 0.25);
   },
@@ -308,7 +308,11 @@ export const sfx = {
   },
   squish: () => sfx.impact('slime'),
   slam: () => {
-    variant('slam', 2, (i) => buf(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)), { gain: 1, send: 0.3, pj: 0.06 });
+    variant('slam', 2, (i) => cachedBuffer(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)), {
+      gain: 1,
+      send: 0.3,
+      pj: 0.06,
+    });
     duck(0.5, 0.6);
   },
   /** Dodge roll: a cloth whoosh, then the body meeting the ground. */
@@ -318,20 +322,20 @@ export const sfx = {
   },
   break: () => {
     sfx.impact('wood', true);
-    variant('breakDeb', 2, (i) => buf(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)), { gain: 0.25, rate: 1.8 });
+    variant('breakDeb', 2, (i) => cachedBuffer(`sfx:slam:${i}`, (sr) => D.slam(sr, i + 1)), { gain: 0.25, rate: 1.8 });
   },
   /** A crate (or a barrel) smashed: the crunch of the box, fibres splintering, planks or staves clattering down. */
   splinter: (barrel = false) => {
     variant(`spl:${barrel}`, 4, (i) => splBuf(barrel, i), { gain: barrel ? 0.75 : 0.7, send: 0.14, pj: 0.06, gj: 0.1 });
     const v = V(0.4, 0);
-    if (v) tone(v, 'sine', barrel ? 85 : 105, 42, 0.14, 0.6);
+    if (v) playTone(v, 'sine', barrel ? 85 : 105, 42, 0.14, 0.6);
     duck(0.2, 0.25);
   },
   /** A clay pot shattering: a hollow knock, bright ceramic clinks and a scatter of shards. */
   shatter: () => {
     variant('pot', 4, potBuf, { gain: 0.55, send: 0.16, pj: 0.05, gj: 0.1 });
     const v = V(0.25, 0);
-    if (v) tone(v, 'sine', 150, 75, 0.06, 0.5);
+    if (v) playTone(v, 'sine', 150, 75, 0.06, 0.5);
   },
   /** One piece of debris landing (clay: a potsherd). Meant to be rare and quiet; rate-limited. */
   debris: (clay = false) => {
@@ -404,7 +408,7 @@ export const sfx = {
     });
     if (w > 0.45) {
       const v = V(0.3 * w, 0);
-      if (v) tone(v, 'sine', 95, 42, 0.2, 0.6);
+      if (v) playTone(v, 'sine', 95, 42, 0.2, 0.6);
     }
     if (w > 0.6) duck(0.2 * w, 0.4);
   },
@@ -492,7 +496,7 @@ export const sfx = {
     if (near > 0.2) {
       const v = mkVoice({ cat: 'amb', gain: (muffled ? 0.2 : 0.5) * k * near, pan, send: 0.5, pos: null });
       if (v)
-        playBuf(v, crackBuf(pick('tcrack', 2)), {
+        playBuffer(v, crackBuf(pickVariant('tcrack', 2)), {
           t,
           rate: jitter(0.06) * (0.85 + 0.15 * near),
           filter: { type: 'lowpass', f: muffled ? 500 : 1500 + 9000 * near * near },
@@ -501,19 +505,19 @@ export const sfx = {
     // the rumble: brown noise under a closing lowpass, rolling in a few swells
     const v = mkVoice({ cat: 'amb', pan: pan * 0.6, send: 0.6, pos: null });
     if (!v) return;
-    const c = v.e.ctx,
+    const c = v.engine.ctx,
       s = c.createBufferSource();
     s.buffer = brownLoop();
     s.loop = true;
     s.playbackRate.value = 0.55 + 0.15 * near;
     const len = 4 + 4.5 * (1 - near) + rand(0, 1.5),
       att = 0.08 + 0.9 * (1 - near) + rand(0, 0.3);
-    const lp = v.add(c.createBiquadFilter());
+    const lp = v.addNode(c.createBiquadFilter());
     lp.type = 'lowpass';
     lp.Q.value = 0.8;
     lp.frequency.setValueAtTime(muffled ? 110 : 140 + 380 * near, t);
     lp.frequency.exponentialRampToValueAtTime(muffled ? 60 : 65 + 20 * near, t + len);
-    const g = v.add(c.createGain()),
+    const g = v.addNode(c.createGain()),
       peak = (muffled ? 0.25 : 0.42 + 0.3 * near) * (0.45 + 0.55 * k);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + att);
@@ -533,7 +537,7 @@ export const sfx = {
     s.connect(lp).connect(g).connect(v.out);
     s.start(t, Math.random() * 4);
     s.stop(t + len + 0.1);
-    v.track(s, t + len + 0.1);
+    v.trackSource(s, t + len + 0.1);
     if (near > 0.5 && !muffled) duck(0.3 * near * k, 0.8);
   },
   /** An ability ready again: a soft two-note glassy chime, a little higher for each slot. */
@@ -551,12 +555,12 @@ export const sfx = {
       send: 0.4,
     });
     const v = V(0.03, 0.3, 'ui');
-    if (v) noise(v, noiseW(), 'highpass', 5500, 9000, 0.22, 0.5, 0.7, 0, 0.05);
+    if (v) playNoise(v, noiseW(), 'highpass', 5500, 9000, 0.22, 0.5, 0.7, 0, 0.05);
   },
   /** An Ember Shard taken: an airy rising swell under the shrine stinger (play music.stinger('shrine') with it). */
   shard: () => {
     const v = V(0.16, 0.6);
-    if (v) noise(v, noiseW(), 'bandpass', 700, 5000, 0.6, 0.6, 1.2, 0, 0.3);
+    if (v) playNoise(v, noiseW(), 'bandpass', 700, 5000, 0.6, 0.6, 1.2, 0, 0.3);
     for (let i = 0; i < 4; i++)
       play(tinkBuf(), { gain: 0.07, rate: Math.pow(2, (PENTA[4 + i] - 12) / 12), delay: 0.35 + i * 0.09, send: 0.6 });
   },
@@ -587,19 +591,30 @@ export const sfx = {
     if (E) chord('warm', now(), [60, 67, 76], 0.3, 1, E.bus.stinger, 0.3);
   },
   fire: () =>
-    variant('fire', 3, (i) => buf(`sfx:fire:${i}`, (sr) => D.fireWhoosh(sr, i + 1)), { gain: 0.42, send: 0.2 }),
+    variant('fire', 3, (i) => cachedBuffer(`sfx:fire:${i}`, (sr) => D.fireWhoosh(sr, i + 1)), {
+      gain: 0.42,
+      send: 0.2,
+    }),
   boom: () => {
-    variant('boom', 2, (i) => buf(`sfx:boom:${i}`, (sr) => D.boom(sr, i + 1)), { gain: 1, send: 0.35, pj: 0.08 });
+    variant('boom', 2, (i) => cachedBuffer(`sfx:boom:${i}`, (sr) => D.boom(sr, i + 1)), {
+      gain: 1,
+      send: 0.35,
+      pj: 0.08,
+    });
     duck(0.6, 0.8);
   },
   block: () => {
     variant('block', 3, (i) => impactBuf('shield', i, false), { gain: 0.85, send: 0.15 });
   },
   parry: () => {
-    variant('parry', 3, (i) => buf(`sfx:ring:${i}`, (sr) => D.ring(sr, i + 1)), { gain: 0.6, send: 0.45, pj: 0.03 });
+    variant('parry', 3, (i) => cachedBuffer(`sfx:ring:${i}`, (sr) => D.ring(sr, i + 1)), {
+      gain: 0.6,
+      send: 0.45,
+      pj: 0.03,
+    });
     variant('parryBody', 3, (i) => impactBuf('shield', i, false), { gain: 0.5, rate: 1.2 });
     const v = V(0.14, 0.7);
-    if (v) noise(v, noiseW(), 'highpass', 5000, 9000, 0.25, 1, 0.7, 0.02, 0.005);
+    if (v) playNoise(v, noiseW(), 'highpass', 5000, 9000, 0.25, 1, 0.7, 0.02, 0.005);
     duck(0.3, 0.4);
   },
   /** Charging a heavy attack: k 0..1. A rising, tightening hum. */
@@ -607,31 +622,31 @@ export const sfx = {
     const v = V(0.5, 0.2);
     if (!v) return;
     const f = 220 * Math.pow(2, k * 1.5);
-    tone(v, 'sine', f, f * 1.02, 0.16, 0.08 + k * 0.08, 0, 0.02);
-    tone(v, 'triangle', f * 1.5, f * 1.52, 0.14, 0.03 + k * 0.05, 0.01, 0.02);
+    playTone(v, 'sine', f, f * 1.02, 0.16, 0.08 + k * 0.08, 0, 0.02);
+    playTone(v, 'triangle', f * 1.5, f * 1.52, 0.14, 0.03 + k * 0.05, 0.01, 0.02);
   },
   arrow: () => variant('arrow', 4, (i) => whooshBuf('arrow', i), { gain: 0.5, send: 0.1, pj: 0.08 }),
   bark: () => {
-    variant('bark', 3, (i) => buf(`sfx:bark:${i}`, (sr) => D.bark(sr, i + 1), 24000), {
+    variant('bark', 3, (i) => cachedBuffer(`sfx:bark:${i}`, (sr) => D.bark(sr, i + 1), 24000), {
       gain: 0.55,
       send: 0.2,
       pj: 0.06,
     });
     if (Math.random() < 0.4)
-      variant('bark', 3, (i) => buf(`sfx:bark:${i}`, (sr) => D.bark(sr, i + 1), 24000), {
+      variant('bark', 3, (i) => cachedBuffer(`sfx:bark:${i}`, (sr) => D.bark(sr, i + 1), 24000), {
         gain: 0.45,
         send: 0.2,
         delay: 0.22 + Math.random() * 0.1,
       });
   },
   howl: () =>
-    variant('howl', 2, (i) => buf(`sfx:howl:${i}`, (sr) => D.howl(sr, i + 1), 24000), {
+    variant('howl', 2, (i) => cachedBuffer(`sfx:howl:${i}`, (sr) => D.howl(sr, i + 1), 24000), {
       gain: 0.32,
       send: 0.8,
       pj: 0.05,
     }),
   roar: () => {
-    variant('roar', 2, (i) => buf(`sfx:roar:${i}`, (sr) => D.roar(sr, i + 1), 24000), {
+    variant('roar', 2, (i) => cachedBuffer(`sfx:roar:${i}`, (sr) => D.roar(sr, i + 1), 24000), {
       gain: 0.75,
       send: 0.4,
       pj: 0.06,
@@ -641,26 +656,29 @@ export const sfx = {
   hiss: () => {
     const v = V(0.35, 0.15);
     if (!v) return;
-    noise(v, noiseW(), 'highpass', rand(2600, 3400), rand(4500, 6000), 0.4, 0.7, 0.6, 0, 0.04);
-    noise(v, noiseW(), 'bandpass', 2000, 1200, 0.3, 0.3, 2, 0.02, 0.02);
+    playNoise(v, noiseW(), 'highpass', rand(2600, 3400), rand(4500, 6000), 0.4, 0.7, 0.6, 0, 0.04);
+    playNoise(v, noiseW(), 'bandpass', 2000, 1200, 0.3, 0.3, 2, 0.02, 0.02);
   },
   /** Opening a chest: the lid creaks, the latch knocks, then the treasure jingle. */
   chest: () => {
-    variant('lid', 3, (i) => buf(`sfx:creak:${i}`, (sr) => D.creak(sr, i + 1, 0.55, 1)), { gain: 0.35, send: 0.15 });
+    variant('lid', 3, (i) => cachedBuffer(`sfx:creak:${i}`, (sr) => D.creak(sr, i + 1, 0.55, 1)), {
+      gain: 0.35,
+      send: 0.15,
+    });
     variant('latch', 3, (i) => impactBuf('wood', i, false), { gain: 0.45, rate: 1.6 });
     setTimeout(() => musicDir?.stinger('chest'), 280);
   },
   /** Picking up an item, targeting: a bright little pluck. */
   pick: () => {
-    mnote('harp', 0, 84 + [0, 2, 4, 7][pick('pick', 4)], 0.45, 0.6);
+    mnote('harp', 0, 84 + [0, 2, 4, 7][pickVariant('pick', 4)], 0.45, 0.6);
     const v = V(0.2, 0.05);
-    if (v) tone(v, 'sine', 900, 1500, 0.05, 0.3, 0, 0.002);
+    if (v) playTone(v, 'sine', 900, 1500, 0.05, 0.3, 0, 0.002);
   },
   heartbeat: () => {
     const v = V(0.9, 0, 'ui');
     if (!v) return;
-    tone(v, 'sine', 62, 42, 0.13, 0.55, 0, 0.008);
-    tone(v, 'sine', 58, 40, 0.15, 0.4, 0.2, 0.008);
+    playTone(v, 'sine', 62, 42, 0.13, 0.55, 0, 0.008);
+    playTone(v, 'sine', 58, 40, 0.15, 0.4, 0.2, 0.008);
   },
   /** A coin: quick successions climb a pentatonic scale. */
   coin: () => {
@@ -673,12 +691,12 @@ export const sfx = {
   drink: () => {
     const v = V(0.4, 0.05);
     if (v) {
-      tone(v, 'sine', 600, 1400, 0.04, 0.6, 0, 0.001);
-      noise(v, noiseW(), 'highpass', 3000, 2000, 0.03, 0.4, 0.7, 0, 0.001);
+      playTone(v, 'sine', 600, 1400, 0.04, 0.6, 0, 0.001);
+      playNoise(v, noiseW(), 'highpass', 3000, 2000, 0.03, 0.4, 0.7, 0, 0.001);
     }
     const g = [0.28, 0.58, 0.9];
     g.forEach((d, i) =>
-      variant('gulp', 3, (k) => buf(`sfx:gulp:${k}`, (sr) => D.gulp(sr, k + 1)), {
+      variant('gulp', 3, (k) => cachedBuffer(`sfx:gulp:${k}`, (sr) => D.gulp(sr, k + 1)), {
         gain: 0.38 - i * 0.04,
         delay: d,
         pj: 0.08,
@@ -695,7 +713,7 @@ export const sfx = {
   levelUp: () => {
     musicDir?.stinger('levelUp');
     const v = V(0.2, 0.6);
-    if (v) noise(v, noiseW(), 'bandpass', 800, 6000, 0.6, 0.6, 1.2, 0, 0.3);
+    if (v) playNoise(v, noiseW(), 'bandpass', 800, 6000, 0.6, 0.6, 1.2, 0, 0.3);
   },
   /** Buying: coins on the counter and the shop bell. */
   shop: () => {
@@ -707,8 +725,8 @@ export const sfx = {
   warp: () => {
     const v = V(0.35, 0.7);
     if (v) {
-      noise(v, noiseW(), 'bandpass', 300, 4000, 1, 0.7, 1.4, 0, 0.5);
-      tone(v, 'sine', 200, 1200, 0.9, 0.12, 0, 0.3);
+      playNoise(v, noiseW(), 'bandpass', 300, 4000, 1, 0.7, 1.4, 0, 0.5);
+      playTone(v, 'sine', 200, 1200, 0.9, 0.12, 0, 0.3);
     }
     [60, 67, 72, 76, 79, 84, 88, 91].forEach((m, i) => mnote('harp', 0.1 + i * 0.07, m, 0.3, 1.5));
     mnote('bell', 0.7, 84, 0.35, 3);
@@ -729,10 +747,10 @@ export const sfx = {
   whistle: () => {
     const v = V(0.35, 0.3);
     if (!v) return;
-    const c = v.e.ctx,
+    const c = v.engine.ctx,
       t = now(),
       o = c.createOscillator(),
-      g = v.add(c.createGain());
+      g = v.addNode(c.createGain());
     o.type = 'sine';
     o.frequency.setValueAtTime(1500, t);
     o.frequency.exponentialRampToValueAtTime(2300, t + 0.14);
@@ -746,28 +764,29 @@ export const sfx = {
     o.connect(g).connect(v.out);
     o.start(t);
     o.stop(t + 0.55);
-    v.track(o, t + 0.55);
-    noise(v, noiseW(), 'bandpass', 2000, 1800, 0.45, 0.04, 2, 0, 0.03);
+    v.trackSource(o, t + 0.55);
+    playNoise(v, noiseW(), 'bandpass', 2000, 1800, 0.45, 0.04, 2, 0, 0.03);
   },
-  snort: () => variant('snort', 3, (i) => buf(`sfx:snort:${i}`, (sr) => D.snort(sr, i + 1)), { gain: 0.4, send: 0.1 }),
+  snort: () =>
+    variant('snort', 3, (i) => cachedBuffer(`sfx:snort:${i}`, (sr) => D.snort(sr, i + 1)), { gain: 0.4, send: 0.1 }),
   neigh: () => {
-    variant('neigh', 2, (i) => buf(`sfx:neigh:${i}`, (sr) => D.neigh(sr, i + 1), 24000), {
+    variant('neigh', 2, (i) => cachedBuffer(`sfx:neigh:${i}`, (sr) => D.neigh(sr, i + 1), 24000), {
       gain: 0.45,
       send: 0.3,
       pj: 0.05,
     });
-    variant('snort', 3, (i) => buf(`sfx:snort:${i}`, (sr) => D.snort(sr, i + 1)), { gain: 0.3, delay: 1.05 });
+    variant('snort', 3, (i) => cachedBuffer(`sfx:snort:${i}`, (sr) => D.snort(sr, i + 1)), { gain: 0.3, delay: 1.05 });
   },
   // Fishing: the rod whips, line sings off the reel, the bobber plops down; a bite, the reel's click, a snapped line
   cast: () => {
     variant('whooshB', 4, (i) => whooshBuf('blade', i), { gain: 0.4, rate: 0.85 });
     const v = V(0.06, 0.2);
-    if (v) tone(v, 'sine', 2400, 1300, 0.5, 0.5, 0.08, 0.02);
+    if (v) playTone(v, 'sine', 2400, 1300, 0.5, 0.5, 0.08, 0.02);
   },
   plop: () => {
     variant('plop', 6, (i) => stepBuf('water', i), { gain: 0.45, rate: 1.35, send: 0.2 });
     const v = V(0.25, 0.1);
-    if (v) tone(v, 'sine', 480, 900, 0.05, 0.5, 0.01, 0.002);
+    if (v) playTone(v, 'sine', 480, 900, 0.05, 0.5, 0.01, 0.002);
   },
   bite: () => {
     variant('bite', 6, (i) => stepBuf('water', i), { gain: 0.5, rate: 0.85, send: 0.2 });
@@ -777,14 +796,14 @@ export const sfx = {
     const v = V(0.35 * k, 0);
     if (!v) return;
     const f = rand(3000, 3500);
-    tone(v, 'square', f, f * 0.85, 0.012, 0.25, 0, 0.001);
-    noise(v, noiseW(), 'highpass', 5000, 6000, 0.015, 0.4, 1.5, 0, 0.001);
+    playTone(v, 'square', f, f * 0.85, 0.012, 0.25, 0, 0.001);
+    playNoise(v, noiseW(), 'highpass', 5000, 6000, 0.015, 0.4, 1.5, 0, 0.001);
   },
   snap: () => {
     mnote('pizz', 0, 96, 0.8, 0.3);
     variant('snap', 4, (i) => whooshBuf('arrow', i), { gain: 0.35, rate: 1.4 });
     const v = V(0.3, 0.05);
-    if (v) noise(v, noiseW(), 'highpass', 5000, 1500, 0.08, 0.8, 1.5, 0, 0.001);
+    if (v) playNoise(v, noiseW(), 'highpass', 5000, 1500, 0.08, 0.8, 1.5, 0, 0.001);
   },
   /** Attack telegraph: gold = a bright "shing" (blockable); red = a harsher, lower warning (unblockable). */
   glint: (red = false) => {
@@ -792,16 +811,16 @@ export const sfx = {
     if (t - glintT < 0.06) return;
     glintT = t;
     if (!red) {
-      variant('glint', 3, (i) => buf(`sfx:glint:${i}`, (sr) => D.ring(sr, i + 11, 2900)), {
+      variant('glint', 3, (i) => cachedBuffer(`sfx:glint:${i}`, (sr) => D.ring(sr, i + 11, 2900)), {
         gain: 0.45,
         send: 0.35,
         pj: 0.04,
         dur: 0.6,
       });
       const v = V(0.18, 0.2);
-      if (v) noise(v, noiseW(), 'highpass', 3500, 9000, 0.14, 0.9, 0.8, 0, 0.03);
+      if (v) playNoise(v, noiseW(), 'highpass', 3500, 9000, 0.14, 0.9, 0.8, 0, 0.03);
     } else {
-      variant('glintR', 3, (i) => buf(`sfx:glintR:${i}`, (sr) => D.ring(sr, i + 21, 830)), {
+      variant('glintR', 3, (i) => cachedBuffer(`sfx:glintR:${i}`, (sr) => D.ring(sr, i + 21, 830)), {
         gain: 0.5,
         send: 0.3,
         pj: 0.03,
@@ -810,15 +829,19 @@ export const sfx = {
       const v = V(0.22, 0.2);
       if (v) {
         // a tritone, beating against itself
-        tone(v, 'sawtooth', 370, 360, 0.4, 0.12, 0, 0.01);
-        tone(v, 'sawtooth', 523, 510, 0.4, 0.1, 0, 0.01);
-        noise(v, noiseW(), 'bandpass', 900, 2600, 0.2, 0.6, 1.5, 0, 0.02);
+        playTone(v, 'sawtooth', 370, 360, 0.4, 0.12, 0, 0.01);
+        playTone(v, 'sawtooth', 523, 510, 0.4, 0.1, 0, 0.01);
+        playNoise(v, noiseW(), 'bandpass', 900, 2600, 0.2, 0.6, 1.5, 0, 0.02);
       }
     }
   },
   /** A corpse crumbling to embers and ash. */
   dissolve: () =>
-    variant('ash', 3, (i) => buf(`sfx:ash:${i}`, (sr) => D.ash(sr, i + 1)), { gain: 0.2, send: 0.2, pj: 0.08 }),
+    variant('ash', 3, (i) => cachedBuffer(`sfx:ash:${i}`, (sr) => D.ash(sr, i + 1)), {
+      gain: 0.2,
+      send: 0.2,
+      pj: 0.08,
+    }),
   /** An enemy notices you. Rate-limited so a pack noticing at once is one cue, not a chord of them. */
   alert: () => {
     const t = now();
@@ -828,17 +851,17 @@ export const sfx = {
       [69, 74],
       [69, 75],
       [68, 73],
-    ][pick('alert', 3)];
+    ][pickVariant('alert', 3)];
     mnote('pizz', 0, up[0], 0.3, 0.2);
     mnote('pizz', 0.11, up[1], 0.34, 0.3);
     const v = V(0.2, 0.15);
-    if (v) noise(v, noiseW(), 'bandpass', 1800, 3200, 0.12, 0.5, 2, 0.11, 0.005);
+    if (v) playNoise(v, noiseW(), 'bandpass', 1800, 3200, 0.12, 0.5, 2, 0.11, 0.005);
   },
   // ----- movement -----
   jump: () => {
     variant('jump', 4, (i) => whooshBuf('cloth', i), { gain: 0.18, rate: 1.4 });
     const v = V(0.12, 0);
-    if (v) noise(v, noiseW(), 'bandpass', 1100, 700, 0.12, 0.5, 1.2, 0, 0.01); // a little exhale
+    if (v) playNoise(v, noiseW(), 'bandpass', 1100, 700, 0.12, 0.5, 1.2, 0, 0.01); // a little exhale
   },
   /** Landing from a jump or fall. weight 0..1+ (fall speed). */
   land: (weight = 0.6, surface?: Surface) => {
@@ -848,7 +871,7 @@ export const sfx = {
     variant(`land2:${s}`, 6, (i) => stepBuf(s, i), { gain: 0.25 + 0.25 * w, rate: 0.9, delay: 0.03 });
     if (w > 0.8) {
       const v = V(0.4 * w, 0);
-      if (v) tone(v, 'sine', 110, 45, 0.15, 0.6);
+      if (v) playTone(v, 'sine', 110, 45, 0.15, 0.6);
     }
   },
   /**
@@ -860,7 +883,7 @@ export const sfx = {
     if (recent(t, doorT, 1.2)) return;
     doorT = t;
     variant('latch', 3, (i) => impactBuf('wood', i, false), { gain: 0.1, rate: 2.6, dur: 0.08, send: 0.1 });
-    variant('door', 3, (i) => buf(`sfx:door:${i}`, (sr) => D.creak(sr, i + 5, 0.9, 0.8)), {
+    variant('door', 3, (i) => cachedBuffer(`sfx:door:${i}`, (sr) => D.creak(sr, i + 5, 0.9, 0.8)), {
       gain: 0.17,
       send: 0.22,
       rate: open ? 1 : 0.92,
@@ -876,7 +899,7 @@ export const sfx = {
     });
     if (!open) {
       const v = V(0.22, 0);
-      if (v) tone(v, 'sine', 95, 45, 0.14, 0.6, at);
+      if (v) playTone(v, 'sine', 95, 45, 0.14, 0.6, at);
     }
   },
   // ----- UI -----
@@ -884,7 +907,7 @@ export const sfx = {
   hover: () => {
     const v = V(0.12, 0, 'ui');
     if (v) {
-      tone(v, 'sine', rand(2300, 2500), 2000, 0.03, 0.6, 0, 0.002);
+      playTone(v, 'sine', rand(2300, 2500), 2000, 0.03, 0.6, 0, 0.002);
     }
   },
   /** Button press: a soft wooden "tock" with a touch of chime. */
@@ -895,13 +918,13 @@ export const sfx = {
   /** A panel opens (map, shop, journal): paper swish up and a rising fifth. */
   open: () => {
     const v = V(0.12, 0.05, 'ui');
-    if (v) noise(v, noiseW(), 'bandpass', 700, 2600, 0.16, 0.8, 1, 0, 0.05);
+    if (v) playNoise(v, noiseW(), 'bandpass', 700, 2600, 0.16, 0.8, 1, 0, 0.05);
     mnote('harp', 0.03, 72, 0.25, 0.8);
     mnote('harp', 0.1, 79, 0.25, 0.8);
   },
   close: () => {
     const v = V(0.1, 0.05, 'ui');
-    if (v) noise(v, noiseW(), 'bandpass', 2400, 700, 0.15, 0.8, 1, 0, 0.03);
+    if (v) playNoise(v, noiseW(), 'bandpass', 2400, 700, 0.15, 0.8, 1, 0, 0.03);
     mnote('harp', 0.02, 79, 0.2, 0.8);
     mnote('harp', 0.09, 72, 0.2, 0.8);
   },
@@ -909,8 +932,8 @@ export const sfx = {
   error: () => {
     const v = V(0.12, 0.02, 'ui');
     if (v) {
-      tone(v, 'triangle', 220, 200, 0.09, 0.6, 0, 0.004);
-      tone(v, 'triangle', 185, 170, 0.12, 0.5, 0.09, 0.004);
+      playTone(v, 'triangle', 220, 200, 0.09, 0.6, 0, 0.004);
+      playTone(v, 'triangle', 185, 170, 0.12, 0.5, 0.09, 0.004);
     }
   },
 };
@@ -930,10 +953,10 @@ export function footstep(surface: Surface, weight = 0.6, pos?: Vec) {
     gj: 0.15,
     send: surface === 'crypt' ? 0.35 : surface === 'stone' || surface === 'wood' ? 0.1 : 0.04,
   };
-  withPos(pos ?? null, () => variant(`step:${surface}`, 6, (i) => stepBuf(surface, i), o));
+  withPosition(pos ?? null, () => variant(`step:${surface}`, 6, (i) => stepBuf(surface, i), o));
   // armour and gear jingle on heavier steps, now and then
   if (w > 0.85 && Math.random() < 0.3)
-    withPos(pos ?? null, () => variant('jingle', 4, coinBuf, { gain: 0.03, rate: 0.6 }));
+    withPosition(pos ?? null, () => variant('jingle', 4, coinBuf, { gain: 0.03, rate: 0.6 }));
 }
 
 /**
@@ -947,13 +970,13 @@ export function stepSound(pos: Vec, weight: number, who: 'player' | 'npc' | 'hor
     const depth = waterDepthAt(pos.x, pos.z),
       at = who === 'player' ? null : { x: pos.x, y: pos.y, z: pos.z };
     if (who === 'player') lastSurface = s;
-    withPos(at, () => sfx.wade(depth, who === 'horse' ? 1.3 * Math.min(1, weight) + 0.3 : weight));
+    withPosition(at, () => sfx.wade(depth, who === 'horse' ? 1.3 * Math.min(1, weight) + 0.3 : weight));
     return;
   }
   if (who === 'player') footstep(s, weight);
-  else if (who === 'horse') withPos({ x: pos.x, y: pos.y, z: pos.z }, () => sfx.hoof(Math.min(1, weight), s));
+  else if (who === 'horse') withPosition({ x: pos.x, y: pos.y, z: pos.z }, () => sfx.hoof(Math.min(1, weight), s));
   else if (who === 'dog')
-    withPos({ x: pos.x, y: pos.y, z: pos.z }, () =>
+    withPosition({ x: pos.x, y: pos.y, z: pos.z }, () =>
       variant(`paw:${s}`, 6, (i) => stepBuf(s, i), { gain: 0.25 * weight, rate: 1.5, pj: 0.08 }),
     );
   else footstep(s, weight, { x: pos.x, y: pos.y, z: pos.z });
@@ -970,7 +993,7 @@ let rush: { v: Voice; g: GainNode; lp: BiquadFilterNode; s: AudioBufferSourceNod
 export function bowWave(k: number) {
   if (!E) return;
   const t = now();
-  if (rush && rush.v.dead) {
+  if (rush && rush.v.isDead) {
     rush = null;
     rushK = -1;
   }
@@ -980,9 +1003,9 @@ export function bowWave(k: number) {
     if (!rush) {
       const v = mkVoice({ cat: 'sfx', gain: 1, send: 0.05, pos: null });
       if (!v) return;
-      const c = v.e.ctx,
-        g = v.add(c.createGain()),
-        lp = v.add(c.createBiquadFilter()),
+      const c = v.engine.ctx,
+        g = v.addNode(c.createGain()),
+        lp = v.addNode(c.createBiquadFilter()),
         s = c.createBufferSource();
       g.gain.value = 0.0001;
       lp.type = 'lowpass';
@@ -992,7 +1015,7 @@ export function bowWave(k: number) {
       s.loop = true;
       s.connect(lp).connect(g).connect(v.out);
       s.start(t, Math.random() * 2.5);
-      v.track(s, t + 3600);
+      v.trackSource(s, t + 3600);
       rush = { v, g, lp, s };
     }
   } else if (rush) {
@@ -1045,7 +1068,7 @@ export function voice(seed: number | string, intensity = 0.5) {
   const fscale = (deep ? 1 : 1.15) * (0.94 + r3 * 0.12);
   const v = mkVoice({ cat: 'voice', gain: 0.32 + intensity * 0.12, send: 0.08 });
   if (!v) return;
-  const c = v.e.ctx,
+  const c = v.engine.ctx,
     t = now(),
     len = rand(0.06, 0.11);
   const o = c.createOscillator();
@@ -1053,35 +1076,35 @@ export function voice(seed: number | string, intensity = 0.5) {
   const contour = Math.random() < 0.5 ? 1.06 : 0.94;
   o.frequency.setValueAtTime(f0, t);
   o.frequency.linearRampToValueAtTime(f0 * contour, t + len);
-  const [a, b] = VOWELS[pick(`vow:${h}`, VOWELS.length)];
-  const g = v.add(c.createGain());
+  const [a, b] = VOWELS[pickVariant(`vow:${h}`, VOWELS.length)];
+  const g = v.addNode(c.createGain());
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(1, t + 0.012);
   g.gain.setValueAtTime(1, t + len - 0.03);
   g.gain.linearRampToValueAtTime(0, t + len);
-  const lp = v.add(c.createBiquadFilter());
+  const lp = v.addNode(c.createBiquadFilter());
   lp.type = 'lowpass';
   lp.frequency.value = 2400 + intensity * 1500;
   for (const [f, q, lvl] of [
     [a * fscale, 6, 1],
     [b * fscale, 9, 0.55],
   ]) {
-    const bp = v.add(c.createBiquadFilter());
+    const bp = v.addNode(c.createBiquadFilter());
     bp.type = 'bandpass';
     bp.frequency.value = f;
     bp.Q.value = q;
-    const bg = v.add(c.createGain());
+    const bg = v.addNode(c.createGain());
     bg.gain.value = lvl * 1.6;
     o.connect(bp).connect(bg).connect(g);
   }
   g.connect(lp).connect(v.out);
   o.start(t);
   o.stop(t + len + 0.02);
-  v.track(o, t + len + 0.02);
+  v.trackSource(o, t + len + 0.02);
   if (Math.random() < 0.35)
-    noise(
+    playNoise(
       v,
-      buf('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2)),
+      cachedBuffer('noise:white', (sr) => D.noiseLoop(sr, 3, 'white', 2)),
       'bandpass',
       4500,
       3500,
@@ -1168,7 +1191,7 @@ export function setCampfires(spots: Vec[]) {
 function updateCampfire(indoors: number) {
   if (!E || !listener.set) return;
   const t = now();
-  if (fireV && fireV.v.dead) fireV = null;
+  if (fireV && fireV.v.isDead) fireV = null;
   let best: Vec | null = null,
     bd = 22;
   for (const p of campfires) {
@@ -1199,10 +1222,10 @@ function updateCampfire(indoors: number) {
   if (!fireV) {
     const v = mkVoice({ cat: 'amb', gain: 1, send: 0.06, pos: null });
     if (!v) return;
-    const c = v.e.ctx,
-      g = v.add(c.createGain()),
-      lp = v.add(c.createBiquadFilter()),
-      pan = v.add(c.createStereoPanner()),
+    const c = v.engine.ctx,
+      g = v.addNode(c.createGain()),
+      lp = v.addNode(c.createBiquadFilter()),
+      pan = v.addNode(c.createStereoPanner()),
       s = c.createBufferSource();
     g.gain.value = 0.0001;
     lp.type = 'lowpass';
@@ -1212,15 +1235,15 @@ function updateCampfire(indoors: number) {
     s.loop = true;
     s.connect(lp).connect(g).connect(pan).connect(v.out);
     s.start(t, Math.random() * 5);
-    v.track(s, t + 3600);
+    v.trackSource(s, t + 3600);
     fireV = { v, g, lp, pan, s };
   }
-  const sp = spatial(best);
+  const sp = spatialize(best);
   fireV.g.gain.setTargetAtTime(0.0001 + 0.12 * sp.gain * sp.gain, t, 0.25); // falls off faster than a one-shot: a small fire
   fireV.lp.frequency.setTargetAtTime(Math.min(9000, sp.cutoff), t, 0.25);
   fireV.pan.pan.setTargetAtTime(sp.pan, t, 0.15);
   if (bd < 12 && t > popT) {
-    if (popT > 0 && t - popT < 10) withPos(best, () => sfx.crackle(Math.random() < 0.15));
+    if (popT > 0 && t - popT < 10) withPosition(best, () => sfx.crackle(Math.random() < 0.15));
     popT = t + rand(2.5, 7);
   }
 }
@@ -1358,5 +1381,5 @@ export interface OfflineApi {
 }
 
 // keep unused helper imports referenced for tree-shaking clarity
-void envAD;
+void attackDecayEnvelope;
 export type { Voice };

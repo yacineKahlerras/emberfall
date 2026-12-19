@@ -292,9 +292,9 @@ export function coin(sampleRate: number, seed: number): Mono {
       1,
       random,
     );
-  const f = 2100 + random() * 300;
-  clink(0, f, 1);
-  clink(0.045 + random() * 0.03, f * (1.08 + random() * 0.1), 0.45);
+  const clinkFreq = 2100 + random() * 300;
+  clink(0, clinkFreq, 1);
+  clink(0.045 + random() * 0.03, clinkFreq * (1.08 + random() * 0.1), 0.45);
   noiseBurst(output, sampleRate, random, 0, {
     type: 'hp',
     f0: 7000,

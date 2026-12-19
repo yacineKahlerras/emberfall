@@ -42,12 +42,12 @@ export function brown(n: number, random: () => number) {
 /** A loop-safe noise buffer: the tail is crossfaded into the head so it can loop seamlessly. */
 export function loopable(buffer: Float32Array, sampleRate: number, xfade = 0.25) {
   const n = Math.floor(sampleRate * xfade),
-    len = buffer.length - n,
-    output = new Float32Array(len);
-  for (let i = 0; i < len; i++) output[i] = buffer[i];
+    length = buffer.length - n,
+    output = new Float32Array(length);
+  for (let i = 0; i < length; i++) output[i] = buffer[i];
   for (let i = 0; i < n; i++) {
     const k = i / n;
-    output[i] = buffer[i] * Math.sqrt(k) + buffer[len + i] * Math.sqrt(1 - k);
+    output[i] = buffer[i] * Math.sqrt(k) + buffer[length + i] * Math.sqrt(1 - k);
   }
   return output;
 }
