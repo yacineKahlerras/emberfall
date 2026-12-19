@@ -3,12 +3,17 @@ import * as THREE from 'three';
 import { damp } from '../../core/math';
 import type { Critter } from './critter';
 
+/** Four-legged gait: diagonal pairs swing together. */
+const FOUR_LEG_PHASES = [0, Math.PI, Math.PI, 0];
+const UP = new THREE.Vector3(0, 1, 0),
+  bodyRotation = new THREE.Quaternion(); // scratch: Rapier reads it, does not keep it
+
 export function animateCritter(critter: Critter, dt: number, speed: number, dist: number) {
   // --- animation ---
   critter.gaitPhase += dt * (speed > 0 ? 4 + speed * 2.2 : 0);
   const swingAmplitude = speed > 0 ? Math.min(0.9, 0.35 + speed * 0.08) : 0;
   critter.legs.forEach((leg, i) => {
-    const phaseOffset = critter.legs.length === 2 ? i * Math.PI : [0, Math.PI, Math.PI, 0][i];
+    const phaseOffset = critter.legs.length === 2 ? i * Math.PI : FOUR_LEG_PHASES[i];
     leg.rotation.x = Math.sin(critter.gaitPhase + phaseOffset) * swingAmplitude;
   });
   const bob = speed > 0 ? Math.abs(Math.sin(critter.gaitPhase)) * 0.04 * (speed > 3 ? 2 : 1) : 0;
@@ -57,7 +62,6 @@ export function animateCritter(critter: Critter, dt: number, speed: number, dist
       y: critter.pos.y + critter.bodyHalfHeight,
       z: critter.pos.z,
     });
-    const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), critter.yaw);
-    critter.rigidBody.setNextKinematicRotation({ x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w });
+    critter.rigidBody.setNextKinematicRotation(bodyRotation.setFromAxisAngle(UP, critter.yaw));
   }
 }

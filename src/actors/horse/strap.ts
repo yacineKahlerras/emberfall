@@ -4,6 +4,16 @@ import { scene } from '../../core/engine';
 import { lerp } from '../../core/math';
 import { strapMaterial } from './paints';
 
+// scratch for Strap.set (straps are rebuilt one at a time)
+const point = new THREE.Vector3(),
+  ahead = new THREE.Vector3(),
+  tangent = new THREE.Vector3(),
+  side = new THREE.Vector3(),
+  binormal = new THREE.Vector3();
+/** The point `progress` of the way along a strap from `start` to `end`, sagging by `sag` in the middle. */
+const pointAt = (start: THREE.Vector3, end: THREE.Vector3, sag: number, progress: number, out: THREE.Vector3) =>
+  out.lerpVectors(start, end, progress).setY(lerp(start.y, end.y, progress) - sag * 4 * progress * (1 - progress));
+
 /** A thin leather strap hung between two points (reins, stirrup leathers), rebuilt every frame. */
 export class Strap {
   mesh: THREE.Mesh;
@@ -31,18 +41,11 @@ export class Strap {
     scene.add(this.mesh);
   }
   set(start: THREE.Vector3, end: THREE.Vector3, sag: number) {
-    const point = new THREE.Vector3(),
-      ahead = new THREE.Vector3(),
-      tangent = new THREE.Vector3(),
-      side = new THREE.Vector3(),
-      binormal = new THREE.Vector3();
-    const pointAt = (progress: number, out: THREE.Vector3) =>
-      out.lerpVectors(start, end, progress).setY(lerp(start.y, end.y, progress) - sag * 4 * progress * (1 - progress));
     for (let i = 0; i < this.pointCount; i++) {
       const progress = i / (this.pointCount - 1);
-      pointAt(progress, point);
-      pointAt(Math.min(1, progress + 0.02), ahead);
-      pointAt(Math.max(0, progress - 0.02), tangent);
+      pointAt(start, end, sag, progress, point);
+      pointAt(start, end, sag, Math.min(1, progress + 0.02), ahead);
+      pointAt(start, end, sag, Math.max(0, progress - 0.02), tangent);
       tangent.subVectors(ahead, tangent).normalize();
       side.set(0, 1, 0).cross(tangent);
       if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
