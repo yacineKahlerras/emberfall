@@ -1,5 +1,26 @@
 # Emberfall changelog
 
+## Code restructure (December 2026)
+
+This pass makes the codebase easier for a newcomer to read and change. The game plays, looks and sounds the same. Each part was checked against the code before the change: world fingerprints, the order of seeded random calls, sound graphs, body and gear geometry hashes, side-by-side screenshots and scripted play-tests.
+
+- **Small files with one job.** 102 files became 896. Files over 300 lines went from 57 to 14, and most of those 14 are data tables, such as the 1,042-line `actors/humanoid/swings.ts` of attack poses. Every big feature is now a folder with an `index.ts` front door that exports the same names as the old file, so imports didn't change. Examples: `actors/enemies/`, `core/audio/`, `world/crypt/`, `game/story/`.
+- **`main.ts` is a table of contents.** It went from 677 to 108 lines and just lists the boot steps. The per-frame loop is in `src/app/`, and placing enemies, chests and shrines is in `src/game/populate/`.
+- **Descriptive names.** Cryptic names were renamed with the TypeScript language service, so every reference moved with them. Examples:
+  - `vel` → `velocity`, `cam` → `cameraState`, `hdr` → `hdrColor`, `distCity` → `distanceToCity`
+  - pose channels: `sx`/`el`/`lel` → `rightShoulderX`/`rightElbow`/`leftElbow`
+  - flags: `ride.on` → `isRiding`
+  
+  Save-file keys and the `window.game` debug hook are unchanged, so old saves still load.
+- **Long functions are named steps.** Updates of 200–400 lines, such as the enemy AI, player update, horse animation and story update, now call short named functions in the original order.
+- **Prettier.** Formatting uses Prettier with 120-character lines. `npm run format` formats the code, `npm run format:check` checks it, and `npm run typecheck` runs the type check.
+- **Size.** The total grew from 53.6k to 67.6k lines. The growth comes from file headers, imports, longer names, and Prettier wrapping long data rows.
+- **Found, not fixed (to look at later):**
+  - Reeling with F doesn't turn the reel crank.
+  - Praying at a shrine notifies nothing, because its handler is never connected.
+  - Elites removed by a failed trial may count as "slain" for the bounty.
+  - Hoofbeats compute a loudness value they never use.
+
 ## Polish pass (December 2026)
 
 The goal was a living, Zelda-like world: small details players notice, not just more content. Work was guided by a 20-point quality rubric and a backlog of 65 items drawn from research into BotW/TotK, Ghost of Tsushima, Hollow Knight and game-feel talks.
