@@ -48,6 +48,7 @@ puffGeometry.setAttribute('aSize', new THREE.BufferAttribute(puffSizes, 1).setUs
 puffGeometry.setAttribute('aAlpha', new THREE.BufferAttribute(puffAlphas, 1).setUsage(THREE.DynamicDrawUsage));
 puffGeometry.setAttribute('aRot', new THREE.BufferAttribute(puffRotations, 1).setUsage(THREE.DynamicDrawUsage));
 puffGeometry.setAttribute('aTone', new THREE.BufferAttribute(puffTones, 1).setUsage(THREE.DynamicDrawUsage));
+const puffAttributes = Object.values(puffGeometry.attributes) as THREE.BufferAttribute[];
 
 const puffMaterial = new THREE.ShaderMaterial({
   uniforms: {
@@ -175,8 +176,13 @@ export function updateSmoke(dt: number, time: number) {
     puffTones[i] = puff.tone * (0.92 + lifeProgress * 0.12);
   }
   puffGeometry.setDrawRange(0, count);
-  for (const name of ['position', 'aSize', 'aAlpha', 'aRot', 'aTone'])
-    (puffGeometry.attributes[name] as THREE.BufferAttribute).needsUpdate = true;
+  // upload only the live puffs (nothing while there are none: nothing is drawn)
+  if (count > 0)
+    for (const attribute of puffAttributes) {
+      attribute.clearUpdateRanges();
+      attribute.addUpdateRange(0, count * attribute.itemSize);
+      attribute.needsUpdate = true;
+    }
   // sun direction in view space for the lighting
   _sunViewDir.copy(KEY_LIGHT_DIR).transformDirection(camera.matrixWorldInverse);
   puffMaterial.uniforms.uSun.value.copy(_sunViewDir);
