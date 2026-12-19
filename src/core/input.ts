@@ -196,6 +196,9 @@ const blockToggleState = { on: false, frame: -1 };
 const anyPressedThisFrame = (codes: string[]) => codes.some((c) => pressedThisFrame.has(c));
 
 // ---------------------------------------------------------------- public API
+/** Test windows (`?win=NAME`, opened by agents and e2e tests) never lock the pointer. */
+const IS_TEST_WINDOW = new URLSearchParams(location.search).has('win');
+
 export const input = {
   locked: false,
   enabled: false,
@@ -290,7 +293,8 @@ export const input = {
   },
   requestLock() {
     const canvas = document.querySelector('canvas');
-    if (canvas && !input.locked) canvas.requestPointerLock?.()?.catch?.(() => {});
+    // test windows (?win=NAME) never lock the pointer, so an agent's browser can't trap the owner's real mouse
+    if (canvas && !input.locked && !IS_TEST_WINDOW) canvas.requestPointerLock?.()?.catch?.(() => {});
   },
 };
 

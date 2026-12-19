@@ -11,7 +11,9 @@ rules) and the debugging section of `README.md` (the `window.game` debug hook) f
 ## Setup
 
 - Start a dev server only if none is running on your port: `npx vite --port <PORT> --strictPort` in the background.
-- Open your own context with `browser.newContext()`, go to `http://localhost:<PORT>/?win=<NAME>`, wait for
+- Open your own context with `browser.newContext()` and immediately stub pointer lock in it
+  (`ctx.addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.resolve(); })`): new contexts
+  don't inherit the MCP stub, and a real pointer-lock grab traps the owner's mouse. Then go to `http://localhost:<PORT>/?win=<NAME>`, wait for
   `document.body.classList.contains('booted')`, then click `#start`. Collect `pageerror` and console errors throughout.
 - Pointer lock is disabled on purpose. If the pause menu opens (`game.game.mode === 'menu'`), press Escape. To test mouse
   look, drag with a button held.
