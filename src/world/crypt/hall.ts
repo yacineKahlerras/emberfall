@@ -16,9 +16,9 @@ import {
   urn,
   coffin,
   sconce,
-  shaftTexture,
 } from './kit';
 import { HALL, STAIR, roomWidth } from './plan';
+import { shaftTexture } from './light-shaft';
 import { masonryBatch, propBatch, cryptRoot, UP_AXIS, yawRotation } from './shared';
 import { addSolidBlock, addRoomShell, addPilastersAlongZ, addCornerWebs } from './masonry';
 import { addLightAnchor, addFire } from './light-pool';

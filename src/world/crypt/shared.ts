@@ -1,7 +1,8 @@
 /** State every part of the barrow shares while it is built: the two geometry batches, the cobwebs and the root group. */
 import * as THREE from 'three';
 import { Batcher } from '../../core/batch';
-import { pickRandom, STONE, cryptStoneMaterial, Webs } from './kit';
+import { pickRandom, STONE, cryptStoneMaterial } from './kit';
+import { Webs } from './webs';
 
 export const masonryBatch = new Batcher(cryptStoneMaterial); // masonry
 export const propBatch = new Batcher(); // props, wood, iron, bones, glowing bits
