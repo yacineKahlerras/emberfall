@@ -31,12 +31,12 @@ export function playFlute(voice: Voice, time: number, midi: number, gain: number
   vibratoDepth.gain.setValueAtTime(0, time);
   vibratoDepth.gain.linearRampToValueAtTime(freq * 0.006, time + Math.min(duration, 0.7) + 0.01);
   lfo.connect(vibratoDepth).connect(osc.frequency);
-  const amplitude = voice.addNode(ctx.createGain());
-  amplitude.gain.setValueAtTime(0, time);
-  amplitude.gain.linearRampToValueAtTime(gain, time + 0.08);
-  amplitude.gain.setTargetAtTime(gain * 0.82, time + 0.08, 0.25);
-  amplitude.gain.setTargetAtTime(0, endTime, 0.09);
-  osc.connect(amplitude).connect(voice.out);
+  const ampEnvelope = voice.addNode(ctx.createGain());
+  ampEnvelope.gain.setValueAtTime(0, time);
+  ampEnvelope.gain.linearRampToValueAtTime(gain, time + 0.08);
+  ampEnvelope.gain.setTargetAtTime(gain * 0.82, time + 0.08, 0.25);
+  ampEnvelope.gain.setTargetAtTime(0, endTime, 0.09);
+  osc.connect(ampEnvelope).connect(voice.out);
   // breath: a chiff at the start, then a whisper of air around the pitch
   const breath = ctx.createBufferSource();
   breath.buffer = whiteNoiseBuffer();
@@ -70,12 +70,12 @@ export function playBrass(voice: Voice, time: number, midi: number, gain: number
   lowpass.frequency.linearRampToValueAtTime(Math.min(9000, freq * (3 + gain * 25)), time + 0.07);
   lowpass.frequency.setTargetAtTime(Math.min(6000, freq * 3), time + 0.08, 0.3);
   lowpass.frequency.setTargetAtTime(freq, endTime, 0.1);
-  const amplitude = voice.addNode(ctx.createGain());
-  amplitude.gain.setValueAtTime(0, time);
-  amplitude.gain.linearRampToValueAtTime(gain, time + 0.05);
-  amplitude.gain.setTargetAtTime(gain * 0.75, time + 0.05, 0.3);
-  amplitude.gain.setTargetAtTime(0, endTime, 0.12);
-  lowpass.connect(amplitude).connect(voice.out);
+  const ampEnvelope = voice.addNode(ctx.createGain());
+  ampEnvelope.gain.setValueAtTime(0, time);
+  ampEnvelope.gain.linearRampToValueAtTime(gain, time + 0.05);
+  ampEnvelope.gain.setTargetAtTime(gain * 0.75, time + 0.05, 0.3);
+  ampEnvelope.gain.setTargetAtTime(0, endTime, 0.12);
+  lowpass.connect(ampEnvelope).connect(voice.out);
   const stop = endTime + 0.8;
   for (const detune of [-6, 5, 0]) {
     const osc = ctx.createOscillator();
@@ -100,12 +100,12 @@ export function playBass(voice: Voice, time: number, midi: number, gain: number,
   lowpass.Q.value = 2;
   lowpass.frequency.setValueAtTime(freq * 9, time);
   lowpass.frequency.exponentialRampToValueAtTime(freq * 2, time + 0.18);
-  const amplitude = voice.addNode(ctx.createGain());
-  amplitude.gain.setValueAtTime(0, time);
-  amplitude.gain.linearRampToValueAtTime(gain, time + 0.006);
-  amplitude.gain.setTargetAtTime(gain * 0.5, time + 0.01, 0.12);
-  amplitude.gain.setTargetAtTime(0, time + duration, 0.05);
-  lowpass.connect(amplitude).connect(voice.out);
+  const ampEnvelope = voice.addNode(ctx.createGain());
+  ampEnvelope.gain.setValueAtTime(0, time);
+  ampEnvelope.gain.linearRampToValueAtTime(gain, time + 0.006);
+  ampEnvelope.gain.setTargetAtTime(gain * 0.5, time + 0.01, 0.12);
+  ampEnvelope.gain.setTargetAtTime(0, time + duration, 0.05);
+  lowpass.connect(ampEnvelope).connect(voice.out);
   const stop = time + duration + 0.4;
   for (const [type, mul, lvl] of [
     ['sawtooth', 1, 0.6],
@@ -140,11 +140,11 @@ export function playPad(
   lowpass.type = 'lowpass';
   lowpass.Q.value = 0.4;
   lowpass.frequency.value = kind === 'warm' ? 850 : kind === 'strings' ? 1900 : kind === 'drone' ? 420 : 2600;
-  const amplitude = voice.addNode(ctx.createGain());
-  amplitude.gain.setValueAtTime(0.0001, time);
-  amplitude.gain.linearRampToValueAtTime(gain, time + attack);
-  amplitude.gain.setValueAtTime(gain, Math.max(time + attack, endTime));
-  amplitude.gain.linearRampToValueAtTime(0.0001, Math.max(time + attack, endTime) + release);
+  const ampEnvelope = voice.addNode(ctx.createGain());
+  ampEnvelope.gain.setValueAtTime(0.0001, time);
+  ampEnvelope.gain.linearRampToValueAtTime(gain, time + attack);
+  ampEnvelope.gain.setValueAtTime(gain, Math.max(time + attack, endTime));
+  ampEnvelope.gain.linearRampToValueAtTime(0.0001, Math.max(time + attack, endTime) + release);
   if (kind === 'choir') {
     // "aah": two vowel formants in parallel
     const formantSum = voice.addNode(ctx.createGain());
@@ -161,9 +161,9 @@ export function playPad(
       formantGain.gain.value = lvl * 2.2;
       lowpass.connect(bandpass).connect(formantGain).connect(formantSum);
     }
-    formantSum.connect(amplitude);
-  } else lowpass.connect(amplitude);
-  amplitude.connect(voice.out);
+    formantSum.connect(ampEnvelope);
+  } else lowpass.connect(ampEnvelope);
+  ampEnvelope.connect(voice.out);
   const stop = Math.max(time + attack, endTime) + release + 0.1;
   const dets = kind === 'drone' ? [-4, 4] : kind === 'strings' ? [-9, 0, 8] : [-7, 6];
   for (const midi of midis)
@@ -185,7 +185,7 @@ export function playPad(
     source.frequency.value = mtof(midis[0]) / 2;
     const subGain = voice.addNode(ctx.createGain());
     subGain.gain.value = 1.2;
-    source.connect(subGain).connect(amplitude);
+    source.connect(subGain).connect(ampEnvelope);
     source.start(time);
     source.stop(stop);
     voice.trackSource(source, stop);

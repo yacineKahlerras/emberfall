@@ -69,7 +69,7 @@ export function buildEngine(ctx: BaseAudioContext): Engine {
   const conv = ctx.createConvolver();
   const sampleRate = ctx.sampleRate,
     impulse = impulseResponse(sampleRate, 7, { rt60: 2.6, pre: 0.014, damp0: 8500, damp1: 1400, early: 0.55 });
-  const buffer = new AudioBuffer({ length: impulse.l.length, numberOfChannels: 2, sampleRate: sampleRate });
+  const buffer = new AudioBuffer({ length: impulse.l.length, numberOfChannels: 2, sampleRate });
   buffer.copyToChannel(impulse.l as Float32Array<ArrayBuffer>, 0);
   buffer.copyToChannel(impulse.r as Float32Array<ArrayBuffer>, 1);
   conv.normalize = true;

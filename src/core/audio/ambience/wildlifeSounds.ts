@@ -9,8 +9,8 @@ import * as D from '../dsp';
 /** Songbirds of three kinds: a repeating thrush phrase, a two-note "fee-bee", a fast warbling trill. */
 export function playBird(place: AmbiencePlace) {
   const voice = createVoice({
-    cat: 'amb',
-    pos: randomSpotAroundListener(10, 35, 6),
+    category: 'amb',
+    position: randomSpotAroundListener(10, 35, 6),
     send: 0.35,
     gain: randomBetween(0.5, 1),
   });
@@ -60,7 +60,7 @@ export function playBird(place: AmbiencePlace) {
   voice.trackSource(osc, time + 0.05);
 }
 export function playWoodpecker() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(15, 40, 5), send: 0.45 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(15, 40, 5), send: 0.45 });
   if (!voice) return;
   const buffer = cachedBuffer('amb:knock', (sampleRate) => D.impact(sampleRate, 'wood', 77, false));
   const count = 10 + Math.floor(Math.random() * 10),
@@ -70,7 +70,7 @@ export function playWoodpecker() {
     playBuffer(voice, buffer, { t: now() + i / rate, rate: pitch, gain: 0.32 * (1 - (i / count) * 0.5), dur: 0.05 });
 }
 export function playDistantDog() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(25, 50, 1), send: 0.4, gain: 0.35 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(25, 50, 1), send: 0.4, gain: 0.35 });
   if (!voice) return;
   const count = 1 + Math.floor(Math.random() * 3);
   for (let i = 0; i < count; i++)
@@ -81,7 +81,7 @@ export function playDistantDog() {
     );
 }
 export function playHawk() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(30, 55, 25), send: 0.6, gain: 0.5 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(30, 55, 25), send: 0.6, gain: 0.5 });
   if (!voice) return;
   const ctx = voice.engine.ctx,
     time = now() + 0.02,
@@ -101,7 +101,7 @@ export function playHawk() {
   voice.trackSource(osc, time + 1.3);
 }
 export function playFishJump() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(10, 25, 0), send: 0.35, gain: 0.3 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(10, 25, 0), send: 0.35, gain: 0.3 });
   if (voice)
     playBuffer(
       voice,
@@ -111,8 +111,8 @@ export function playFishJump() {
 }
 export function playFrog() {
   const voice = createVoice({
-    cat: 'amb',
-    pos: randomSpotAroundListener(5, 25, 0),
+    category: 'amb',
+    position: randomSpotAroundListener(5, 25, 0),
     send: 0.25,
     gain: randomBetween(0.25, 0.5),
   });
@@ -140,7 +140,7 @@ export function playFrog() {
   }
 }
 export function playCrow() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(20, 45, 12), send: 0.5, gain: 0.3 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(20, 45, 12), send: 0.5, gain: 0.3 });
   if (!voice) return;
   const count = 1 + Math.floor(Math.random() * 3);
   for (let i = 0; i < count; i++)

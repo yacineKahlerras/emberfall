@@ -27,7 +27,7 @@ export function buildBeds(ambience: Ambience, engine: Engine) {
     } else source.connect(gain);
     gain.connect(engine.bus.amb);
     source.start(ctx.currentTime, Math.random() * buffer.duration);
-    return { gain: gain, filter: filter, level: 0 };
+    return { gain, filter, level: 0 };
   };
   ambience.layers.wind = loop(noiseBed('pink'), ['bandpass', 420, 0.7]);
   ambience.layers.windHi = loop(noiseBed('white'), ['highpass', 2600, 0.5], 0.97); // leaves, grass tops

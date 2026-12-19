@@ -19,10 +19,10 @@ const DRUM_LEVEL: Record<DrumKind, number> = {
 export function playDrum(kind: DrumKind, time: number, velocity: number, dest: AudioNode, midi = 38) {
   if (!currentEngine) return;
   const voice = createVoice({
-    cat: dest === currentEngine.bus.stinger ? 'stinger' : 'music',
-    dest,
+    category: dest === currentEngine.bus.stinger ? 'stinger' : 'music',
+    destination: dest,
     send: kind === 'shaker' || kind === 'rim' ? 0.15 : 0.35,
-    t: time,
+    startTime: time,
   });
   if (!voice) return;
   if (kind === 'swell') {

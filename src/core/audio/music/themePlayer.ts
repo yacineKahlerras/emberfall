@@ -83,7 +83,7 @@ export class ThemePlayer {
         const degree = chordDeg + [0, 2, 4][Math.floor(Math.random() * 3)] + 7;
         this.phrase.push({
           beat: 1 + Math.floor(Math.random() * 6),
-          degree: degree,
+          degree,
           duration: 3,
           velocity: 0.35,
           instrument: theme.lead,
@@ -152,7 +152,7 @@ export class ThemePlayer {
       this.phrase.push({
         beat: b,
         degree: degs[i] + theme.leadOctave * scaleLength,
-        duration: duration,
+        duration,
         velocity: 0.55 + Math.random() * 0.2 - (i === 0 ? 0 : 0.05) + (durs[i] >= 2 ? 0.05 : 0),
         instrument: inst,
       });

@@ -48,10 +48,10 @@ export function playNote(
 ): void {
   if (!currentEngine) return;
   const voice = createVoice({
-    cat: dest === currentEngine.bus.stinger ? 'stinger' : 'music',
-    dest,
+    category: dest === currentEngine.bus.stinger ? 'stinger' : 'music',
+    destination: dest,
     send: INSTRUMENT_REVERB_SEND[inst] * sendMul,
-    t: time,
+    startTime: time,
   });
   if (!voice) return;
   const gain = velocity * INSTRUMENT_LEVEL[inst];
@@ -63,7 +63,7 @@ export function playNote(
     case 'pizz': {
       const { b, rate } = sampledNote(inst, midi);
       const length = inst === 'piano' && duration < 1.2 ? Math.min(b.duration / rate, duration + 1.4) : undefined;
-      playBuffer(voice, b, { t: time, rate: rate * (1 + (Math.random() - 0.5) * 0.002), gain: gain, dur: length });
+      playBuffer(voice, b, { t: time, rate: rate * (1 + (Math.random() - 0.5) * 0.002), gain, dur: length });
       return;
     }
     case 'flute':
@@ -88,10 +88,10 @@ export function playChord(
 ) {
   if (!currentEngine) return;
   const voice = createVoice({
-    cat: dest === currentEngine.bus.stinger ? 'stinger' : 'music',
-    dest,
+    category: dest === currentEngine.bus.stinger ? 'stinger' : 'music',
+    destination: dest,
     send: INSTRUMENT_REVERB_SEND[inst],
-    t: time,
+    startTime: time,
   });
   if (voice) playPad(voice, time, midis, velocity * INSTRUMENT_LEVEL[inst], duration, inst, attack);
 }

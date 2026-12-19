@@ -7,7 +7,7 @@ import { CITY } from '../../../world/layout';
 import { noiseBed } from './noiseBeds';
 
 export function playCreak() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(8, 25, 6), send: 0.4, gain: 0.22 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(8, 25, 6), send: 0.4, gain: 0.22 });
   if (voice)
     playBuffer(
       voice,
@@ -19,8 +19,8 @@ export function playCreak() {
 }
 export function playAnvil() {
   const voice = createVoice({
-    cat: 'amb',
-    pos: { x: CITY.x + randomBetween(-20, 20), y: 2, z: CITY.z + randomBetween(-20, 20) },
+    category: 'amb',
+    position: { x: CITY.x + randomBetween(-20, 20), y: 2, z: CITY.z + randomBetween(-20, 20) },
     send: 0.5,
     gain: 0.32,
   });
@@ -40,8 +40,8 @@ export function playAnvil() {
 }
 export function playLap() {
   const voice = createVoice({
-    cat: 'amb',
-    pos: randomSpotAroundListener(4, 14, 0),
+    category: 'amb',
+    position: randomSpotAroundListener(4, 14, 0),
     send: 0.2,
     gain: randomBetween(0.08, 0.18),
   });
@@ -55,7 +55,7 @@ export function playLap() {
     );
 }
 export function playBubbles() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(3, 15, 0), send: 0.2, gain: 0.2 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(3, 15, 0), send: 0.2, gain: 0.2 });
   if (!voice) return;
   const ctx = voice.engine.ctx,
     count = 1 + Math.floor(Math.random() * 4);
@@ -75,7 +75,7 @@ export function playBubbles() {
   }
 }
 export function playToll() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(50, 65, 10), send: 1.2, gain: 0.5 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(50, 65, 10), send: 1.2, gain: 0.5 });
   if (voice)
     playBuffer(
       voice,
@@ -85,8 +85,8 @@ export function playToll() {
 }
 export function playDrip() {
   const voice = createVoice({
-    cat: 'amb',
-    pos: randomSpotAroundListener(3, 18, 3),
+    category: 'amb',
+    position: randomSpotAroundListener(3, 18, 3),
     send: 1.1,
     gain: randomBetween(0.12, 0.25),
   });
@@ -106,7 +106,7 @@ export function playDrip() {
   voice.trackSource(osc, startTime + 0.1);
 }
 export function playGrind() {
-  const voice = createVoice({ cat: 'amb', pos: randomSpotAroundListener(20, 40, 0), send: 1, gain: 0.25 });
+  const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(20, 40, 0), send: 1, gain: 0.25 });
   if (voice)
     playBuffer(
       voice,
@@ -116,7 +116,7 @@ export function playGrind() {
 }
 /** Distant thunder: a slow-swelling low rumble with softer after-rolls. */
 export function playDistantThunder(time: number, muffled: boolean) {
-  const voice = createVoice({ cat: 'amb', pan: Math.random() * 1.2 - 0.6, send: 0.6 });
+  const voice = createVoice({ category: 'amb', pan: Math.random() * 1.2 - 0.6, send: 0.6 });
   if (!voice) return;
   const ctx = voice.engine.ctx,
     source = ctx.createBufferSource();

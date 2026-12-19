@@ -49,201 +49,192 @@ export function impact(sampleRate: number, material: Material, seed: number, hea
     sampleRate,
     material === 'metal' ? (heavy ? 1.6 : 1.1) : material === 'shield' ? 0.8 : heavy ? 0.5 : 0.35,
   );
-  const k = heavy ? 1 : 0.8;
+  const strength = heavy ? 1 : 0.8;
   switch (material) {
     case 'flesh':
-      thump(output, sampleRate, 0, heavy ? 120 : 160, heavy ? 42 : 55, 0.02, heavy ? 0.09 : 0.06, 1);
-      noiseBurst(output, sampleRate, random, 0, {
-        type: 'lp',
-        f0: 2200,
-        f1: 450,
-        q: 0.7,
-        attack: 0.001,
-        decay: heavy ? 0.05 : 0.035,
-        amp: 0.8,
-      });
-      noiseBurst(output, sampleRate, random, 0, {
-        type: 'bp',
-        f0: 2800,
-        f1: 1800,
-        q: 1.2,
-        attack: 0.0005,
-        decay: 0.01,
-        amp: 0.6,
-      });
-      if (heavy)
-        crackle(
-          output,
-          sampleRate,
-          random,
-          3000,
-          0.03,
-          0.4,
-          Math.floor(sampleRate * 0.004),
-          Math.floor(sampleRate * 0.06),
-        );
+      fleshImpact(output, sampleRate, random, heavy, strength);
       break;
-    case 'bone': {
-      noiseBurst(output, sampleRate, random, 0, {
-        type: 'hp',
-        f0: 3200,
-        f1: 2000,
-        q: 0.8,
-        attack: 0.0003,
-        decay: 0.004,
-        amp: 1,
-      });
-      const b = 0.9 + random() * 0.25;
-      addModes(
-        output,
-        sampleRate,
-        0,
-        [
-          { f: 820 * b, a: 0.5, d: 0.06 },
-          { f: 1430 * b, a: 0.4, d: 0.045 },
-          { f: 2210 * b, a: 0.3, d: 0.03 },
-          { f: 3150 * b, a: 0.2, d: 0.018 },
-        ],
-        k,
-        random,
-      );
-      thump(output, sampleRate, 0, 220, 100, 0.01, 0.03, 0.4 * k);
-      crackle(
-        output,
-        sampleRate,
-        random,
-        2500,
-        0.04,
-        0.35,
-        Math.floor(sampleRate * 0.006),
-        Math.floor(sampleRate * 0.08),
-      );
+    case 'bone':
+      boneImpact(output, sampleRate, random, heavy, strength);
       break;
-    }
-    case 'metal': {
-      const frequency = (heavy ? 420 : 560) * (0.92 + random() * 0.16);
-      const ratios = [1, 2.32, 4.25, 6.63, 9.38, 12.1],
-        amps = [1, 0.75, 0.55, 0.35, 0.22, 0.12],
-        decays = [0.55, 0.42, 0.3, 0.2, 0.13, 0.08];
-      const modes: Mode[] = [];
-      ratios.forEach((resonance, i) => {
-        const d = decays[i] * (heavy ? 1.3 : 1);
-        modes.push(
-          { f: frequency * resonance, a: amps[i] * 0.5, d },
-          { f: frequency * resonance + 0.6 + random() * 1.8, a: amps[i] * 0.4, d },
-        );
-      });
-      addModes(output, sampleRate, 0, modes, 0.6, random);
-      noiseBurst(output, sampleRate, random, 0, {
-        type: 'hp',
-        f0: 4000,
-        f1: 2500,
-        q: 0.7,
-        attack: 0.0003,
-        decay: 0.006,
-        amp: 1.2,
-      });
-      thump(output, sampleRate, 0, 200, 90, 0.01, 0.03, 0.4);
+    case 'metal':
+      metalImpact(output, sampleRate, random, heavy, strength);
       break;
-    }
-    case 'slime': {
-      const bandpass = new Biquad(sampleRate),
-        n = Math.floor(sampleRate * 0.28);
-      for (let i = 0; i < n; i++) {
-        const time = i / sampleRate,
-          x = time / 0.28;
-        if ((i & 15) === 0)
-          bandpass.set('bp', 260 + 700 * Math.sin(Math.PI * Math.min(1, x * 1.3)) + 80 * Math.sin(TAU * 18 * time), 4);
-        output[i] += bandpass.run(random() * 2 - 1) * Math.sin(Math.PI * Math.min(1, x * 1.1 + 0.02)) * 1.6;
-      }
-      thump(output, sampleRate, 0, 180, 70, 0.02, 0.06, 0.5);
-      for (let b = 0; b < 3; b++)
-        bubble(
-          output,
-          sampleRate,
-          Math.floor(sampleRate * (0.03 + random() * 0.15)),
-          300 + random() * 400,
-          0.025,
-          0.35,
-        );
+    case 'slime':
+      slimeImpact(output, sampleRate, random, heavy, strength);
       break;
-    }
-    case 'wood': {
-      noiseBurst(output, sampleRate, random, 0, {
-        type: 'hp',
-        f0: 2500,
-        f1: 1200,
-        q: 0.7,
-        attack: 0.0005,
-        decay: 0.008,
-        amp: 1,
-      });
-      addModes(
-        output,
-        sampleRate,
-        0,
-        [
-          { f: 240 + random() * 60, a: 0.6, d: 0.07 },
-          { f: 590 + random() * 90, a: 0.5, d: 0.05 },
-          { f: 1100 + random() * 200, a: 0.3, d: 0.03 },
-        ],
-        1,
-        random,
-      );
-      crackle(
-        output,
-        sampleRate,
-        random,
-        4000,
-        0.09,
-        0.6,
-        Math.floor(sampleRate * 0.004),
-        Math.floor(sampleRate * 0.3),
-      );
-      thump(output, sampleRate, 0, 130, 60, 0.02, 0.08, 0.6);
+    case 'wood':
+      woodImpact(output, sampleRate, random, heavy, strength);
       break;
-    }
-    case 'shield': {
-      // a braced shield: a dull wooden thunk with an iron boss ringing underneath
-      thump(output, sampleRate, 0, 150, 70, 0.015, 0.07, 1);
-      addModes(
-        output,
-        sampleRate,
-        0,
-        [
-          { f: 190, a: 0.5, d: 0.08 },
-          { f: 470, a: 0.35, d: 0.05 },
-        ],
-        1,
-        random,
-      );
-      const frequency = 680 * (0.95 + random() * 0.1);
-      addModes(
-        output,
-        sampleRate,
-        0,
-        [
-          { f: frequency, a: 0.22, d: 0.35 },
-          { f: frequency * 2.71, a: 0.16, d: 0.22 },
-          { f: frequency * 5.1, a: 0.1, d: 0.12 },
-          { f: frequency * 2.71 + 1.3, a: 0.12, d: 0.22 },
-        ],
-        1,
-        random,
-      );
-      noiseBurst(output, sampleRate, random, 0, {
-        type: 'lp',
-        f0: 3000,
-        f1: 600,
-        q: 0.7,
-        attack: 0.0005,
-        decay: 0.03,
-        amp: 0.8,
-      });
+    case 'shield':
+      shieldImpact(output, sampleRate, random, heavy, strength);
       break;
-    }
   }
   return normalize(trim(output, sampleRate), 0.89);
+}
+
+function fleshImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+  thump(output, sampleRate, 0, heavy ? 120 : 160, heavy ? 42 : 55, 0.02, heavy ? 0.09 : 0.06, 1);
+  noiseBurst(output, sampleRate, random, 0, {
+    type: 'lp',
+    f0: 2200,
+    f1: 450,
+    q: 0.7,
+    attack: 0.001,
+    decay: heavy ? 0.05 : 0.035,
+    amp: 0.8,
+  });
+  noiseBurst(output, sampleRate, random, 0, {
+    type: 'bp',
+    f0: 2800,
+    f1: 1800,
+    q: 1.2,
+    attack: 0.0005,
+    decay: 0.01,
+    amp: 0.6,
+  });
+  if (heavy)
+    crackle(output, sampleRate, random, 3000, 0.03, 0.4, Math.floor(sampleRate * 0.004), Math.floor(sampleRate * 0.06));
+}
+
+function boneImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+  noiseBurst(output, sampleRate, random, 0, {
+    type: 'hp',
+    f0: 3200,
+    f1: 2000,
+    q: 0.8,
+    attack: 0.0003,
+    decay: 0.004,
+    amp: 1,
+  });
+  const b = 0.9 + random() * 0.25;
+  addModes(
+    output,
+    sampleRate,
+    0,
+    [
+      { f: 820 * b, a: 0.5, d: 0.06 },
+      { f: 1430 * b, a: 0.4, d: 0.045 },
+      { f: 2210 * b, a: 0.3, d: 0.03 },
+      { f: 3150 * b, a: 0.2, d: 0.018 },
+    ],
+    strength,
+    random,
+  );
+  thump(output, sampleRate, 0, 220, 100, 0.01, 0.03, 0.4 * strength);
+  crackle(output, sampleRate, random, 2500, 0.04, 0.35, Math.floor(sampleRate * 0.006), Math.floor(sampleRate * 0.08));
+}
+
+function metalImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+  const frequency = (heavy ? 420 : 560) * (0.92 + random() * 0.16);
+  const ratios = [1, 2.32, 4.25, 6.63, 9.38, 12.1],
+    amps = [1, 0.75, 0.55, 0.35, 0.22, 0.12],
+    decays = [0.55, 0.42, 0.3, 0.2, 0.13, 0.08];
+  const modes: Mode[] = [];
+  ratios.forEach((resonance, i) => {
+    const d = decays[i] * (heavy ? 1.3 : 1);
+    modes.push(
+      { f: frequency * resonance, a: amps[i] * 0.5, d },
+      { f: frequency * resonance + 0.6 + random() * 1.8, a: amps[i] * 0.4, d },
+    );
+  });
+  addModes(output, sampleRate, 0, modes, 0.6, random);
+  noiseBurst(output, sampleRate, random, 0, {
+    type: 'hp',
+    f0: 4000,
+    f1: 2500,
+    q: 0.7,
+    attack: 0.0003,
+    decay: 0.006,
+    amp: 1.2,
+  });
+  thump(output, sampleRate, 0, 200, 90, 0.01, 0.03, 0.4);
+}
+
+function slimeImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+  const bandpass = new Biquad(sampleRate),
+    n = Math.floor(sampleRate * 0.28);
+  for (let i = 0; i < n; i++) {
+    const time = i / sampleRate,
+      x = time / 0.28;
+    if ((i & 15) === 0)
+      bandpass.set('bp', 260 + 700 * Math.sin(Math.PI * Math.min(1, x * 1.3)) + 80 * Math.sin(TAU * 18 * time), 4);
+    output[i] += bandpass.run(random() * 2 - 1) * Math.sin(Math.PI * Math.min(1, x * 1.1 + 0.02)) * 1.6;
+  }
+  thump(output, sampleRate, 0, 180, 70, 0.02, 0.06, 0.5);
+  for (let b = 0; b < 3; b++)
+    bubble(output, sampleRate, Math.floor(sampleRate * (0.03 + random() * 0.15)), 300 + random() * 400, 0.025, 0.35);
+}
+
+function woodImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+  noiseBurst(output, sampleRate, random, 0, {
+    type: 'hp',
+    f0: 2500,
+    f1: 1200,
+    q: 0.7,
+    attack: 0.0005,
+    decay: 0.008,
+    amp: 1,
+  });
+  addModes(
+    output,
+    sampleRate,
+    0,
+    [
+      { f: 240 + random() * 60, a: 0.6, d: 0.07 },
+      { f: 590 + random() * 90, a: 0.5, d: 0.05 },
+      { f: 1100 + random() * 200, a: 0.3, d: 0.03 },
+    ],
+    1,
+    random,
+  );
+  crackle(output, sampleRate, random, 4000, 0.09, 0.6, Math.floor(sampleRate * 0.004), Math.floor(sampleRate * 0.3));
+  thump(output, sampleRate, 0, 130, 60, 0.02, 0.08, 0.6);
+}
+
+function shieldImpact(
+  output: Float32Array,
+  sampleRate: number,
+  random: () => number,
+  heavy: boolean,
+  strength: number,
+) {
+  // a braced shield: a dull wooden thunk with an iron boss ringing underneath
+  thump(output, sampleRate, 0, 150, 70, 0.015, 0.07, 1);
+  addModes(
+    output,
+    sampleRate,
+    0,
+    [
+      { f: 190, a: 0.5, d: 0.08 },
+      { f: 470, a: 0.35, d: 0.05 },
+    ],
+    1,
+    random,
+  );
+  const frequency = 680 * (0.95 + random() * 0.1);
+  addModes(
+    output,
+    sampleRate,
+    0,
+    [
+      { f: frequency, a: 0.22, d: 0.35 },
+      { f: frequency * 2.71, a: 0.16, d: 0.22 },
+      { f: frequency * 5.1, a: 0.1, d: 0.12 },
+      { f: frequency * 2.71 + 1.3, a: 0.12, d: 0.22 },
+    ],
+    1,
+    random,
+  );
+  noiseBurst(output, sampleRate, random, 0, {
+    type: 'lp',
+    f0: 3000,
+    f1: 600,
+    q: 0.7,
+    attack: 0.0005,
+    decay: 0.03,
+    amp: 0.8,
+  });
 }
 
 /** A struck bright metal ring (parry), long and shimmering. */

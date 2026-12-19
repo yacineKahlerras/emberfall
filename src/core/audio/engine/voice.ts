@@ -6,13 +6,13 @@ import { pendingPosition, spatialize } from './positional';
 const VOICE_LIMITS: Record<MixCategory, number> = { sfx: 34, ui: 8, voice: 4, music: 90, stinger: 40, amb: 26 };
 // ---------- voices ----------
 export interface VoiceOptions {
-  cat?: MixCategory;
+  category?: MixCategory;
   gain?: number;
-  pos?: Vec | null;
+  position?: Vec | null;
   pan?: number;
   send?: number;
-  t?: number;
-  dest?: AudioNode;
+  startTime?: number;
+  destination?: AudioNode;
 }
 export class Voice {
   out: GainNode;
@@ -25,14 +25,14 @@ export class Voice {
   engine: Engine;
   constructor(engine: Engine, options: VoiceOptions) {
     this.engine = engine;
-    this.category = options.cat ?? 'sfx';
+    this.category = options.category ?? 'sfx';
     const ctx = engine.ctx;
-    this.startTime = options.t ?? now();
+    this.startTime = options.startTime ?? now();
     this.out = ctx.createGain();
     this.out.gain.value = options.gain ?? 1;
     let tail: AudioNode = this.out;
     let send = options.send ?? 0;
-    const position = options.pos === undefined ? pendingPosition : options.pos;
+    const position = options.position === undefined ? pendingPosition : options.position;
     let pan = options.pan ?? 0;
     if (position) {
       const spatial = spatialize(position);
@@ -56,7 +56,7 @@ export class Voice {
       tail = panner;
       this.nodes.push(panner);
     }
-    tail.connect(options.dest ?? engine.bus[this.category]);
+    tail.connect(options.destination ?? engine.bus[this.category]);
     if (send > 0.001) {
       const sendGain = ctx.createGain();
       sendGain.gain.value = Math.min(1.5, send);
@@ -116,9 +116,9 @@ export class Voice {
 /** Make a voice, stealing the oldest one of its category if the category is full. Null if inaudible. */
 export function createVoice(options: VoiceOptions = {}): Voice | null {
   if (!currentEngine) return null;
-  const position = options.pos === undefined ? pendingPosition : options.pos;
+  const position = options.position === undefined ? pendingPosition : options.position;
   if (position && spatialize(position).gain < 0.015) return null;
-  const category = options.cat ?? 'sfx';
+  const category = options.category ?? 'sfx';
   let node = 0,
     oldest: Voice | null = null;
   for (const voice of currentEngine.voices)
