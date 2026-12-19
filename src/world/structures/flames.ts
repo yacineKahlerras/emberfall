@@ -10,17 +10,14 @@ import { rng } from '../../core/math';
 type Flame = { light: THREE.PointLight | null; mesh: THREE.Object3D; baseIntensity: number; seed: number };
 const flames: Flame[] = [];
 export const fireSpots: THREE.Vector3[] = []; // for ember particles
+// every flame shares these two (nothing changes them per flame)
+const outerFlameMaterial = new THREE.MeshBasicMaterial({ color: hdrColor(0xff7a1a, 4), toneMapped: false });
+const innerFlameMaterial = new THREE.MeshBasicMaterial({ color: hdrColor(0xffe08a, 6), toneMapped: false });
 
 export function addFlame(x: number, y: number, z: number, withLight: boolean, size = 1) {
   const group = new THREE.Group();
-  const outer = new THREE.Mesh(
-    new THREE.ConeGeometry(0.16 * size, 0.5 * size, 6),
-    new THREE.MeshBasicMaterial({ color: hdrColor(0xff7a1a, 4), toneMapped: false }),
-  );
-  const inner = new THREE.Mesh(
-    new THREE.ConeGeometry(0.08 * size, 0.3 * size, 6),
-    new THREE.MeshBasicMaterial({ color: hdrColor(0xffe08a, 6), toneMapped: false }),
-  );
+  const outer = new THREE.Mesh(new THREE.ConeGeometry(0.16 * size, 0.5 * size, 6), outerFlameMaterial);
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.08 * size, 0.3 * size, 6), innerFlameMaterial);
   outer.position.y = 0.25 * size;
   inner.position.y = 0.17 * size;
   group.add(outer, inner);

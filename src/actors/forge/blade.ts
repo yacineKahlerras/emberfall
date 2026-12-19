@@ -9,9 +9,9 @@ export const BLADE_TIERS = [
   { lengthScale: 1.15, baseWidth: 0.052, bellyWidth: 0.007, hasRicasso: true },
   { lengthScale: 1.22, baseWidth: 0.054, bellyWidth: 0.01, hasRicasso: true },
 ];
+const TIP_START = 0.86;
 export const BLADE_START_Z = 0.16,
-  BLADE_BASE_LENGTH = 1.18,
-  TIP_START = 0.86;
+  BLADE_BASE_LENGTH = 1.18;
 const BLADE_ROWS = [0, 0.055, 0.07, 0.2, 0.35, 0.5, 0.62, 0.74, 0.86, 0.93, 1];
 
 function bladeWidth(tier: number, progress: number) {

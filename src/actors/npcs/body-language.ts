@@ -75,7 +75,6 @@ export function applyBodyLanguage(
     }
   }
   if ((npc.partner || inGroup) && lookAngle === undefined && !npc.isTalking) lookAngle = 0;
-  npc.lookYaw = lookAngle ?? 0;
 
   anim.speed = npc.speed;
   anim.grounded = true;

@@ -49,12 +49,10 @@ export class Humanoid {
   get capePivot() {
     return this.cape;
   }
-  /** The shield's face-holder and its paint / rim / gold materials (knights). */
+  /** The shield's face-holder and its rim material (knights). */
   shieldParts: {
     holder: THREE.Group;
-    face: THREE.MeshStandardMaterial;
     rim: THREE.MeshStandardMaterial;
-    gold: THREE.MeshStandardMaterial;
   } | null = null;
   // --- internal animation state (read and written by the step files) ---
   glowMaterial: THREE.MeshBasicMaterial | null = null;
@@ -170,9 +168,6 @@ export class Humanoid {
       this.sword.position.set(0, -0.055, 0.02);
       this.sword.rotation.set(0, 0, 0);
     }
-  }
-  get swordStowed() {
-    return this.isSwordStowed;
   }
 
   /** Spectral look: translucent and softly glowing (wraiths). */

@@ -21,7 +21,7 @@ import { WATER_RADIUS, buildMist, buildWater, buildWisps, setWispPlayer } from '
  */
 
 export { graveSpots } from './fen/graveyard';
-export { chapelAltar, chapelEntrance } from './fen/chapel';
+export { chapelAltar } from './fen/chapel';
 
 let isBuilt = false;
 export function buildFen() {

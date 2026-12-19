@@ -8,7 +8,7 @@ import { ivy } from './ivy';
 import type { RuinsSite } from './site';
 
 /** The highest surviving stretch of wall (where the standard flies). */
-export type WallCrown = { angle: number; top: number };
+type WallCrown = { angle: number; top: number };
 
 export function buildTowerWall(site: RuinsSite): WallCrown {
   const {

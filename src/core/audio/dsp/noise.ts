@@ -3,7 +3,7 @@
 import type { Mono } from './types';
 import { rng, normalize } from './util';
 
-export function white(n: number, random: () => number) {
+function white(n: number, random: () => number) {
   const b = new Float32Array(n);
   for (let i = 0; i < n; i++) b[i] = random() * 2 - 1;
   return b;

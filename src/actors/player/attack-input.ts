@@ -27,7 +27,6 @@ export function updateAttackButton(player: Player, frame: PlayerFrame, dt: numbe
         hitIndex: 1,
         isNextQueued: false,
         hasWhooshed: true,
-        spinStart: 0,
       };
       sfx.swoosh(0.6);
     } else if (player.isSprinting) {

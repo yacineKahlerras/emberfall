@@ -3,7 +3,6 @@ import { daylight } from '../../world/atmosphere';
 import { game } from '../state';
 
 // ---------- clock ----------
-export const clockNow = () => daylight.time;
 /** t inside the window [a, b), which may wrap through midnight. */
 export const inWindow = (t: number, a: number, b: number) => (a <= b ? t >= a && t < b : t >= a || t < b);
 /** Evening and night: lanterns lit, braziers burning. */

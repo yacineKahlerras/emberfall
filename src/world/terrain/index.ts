@@ -4,6 +4,5 @@
  */
 export { buildTerrain } from './ground';
 export { groundMap, grassDensity } from './ground-map';
-export { cutGrass, grassCutAt, GRASS_REGROW } from './grass-cuts';
-export { grassUniforms } from './grass-material';
+export { cutGrass, grassCutAt } from './grass-cuts';
 export { buildGrass, updateGrass } from './grass';

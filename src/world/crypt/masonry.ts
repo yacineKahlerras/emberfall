@@ -27,7 +27,7 @@ export function addSolidBlock(
  * A straight wall (axis-aligned) whose face may hold an arched doorway. Along X when alongX, else along Z.
  * (cx, cz) is the wall's centre line; `open` is the doorway centre along the wall in world units.
  */
-export function addWall(
+function addWall(
   alongX: boolean,
   centerX: number,
   centerZ: number,

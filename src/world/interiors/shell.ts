@@ -29,9 +29,9 @@ export function buildShell(
     hd = d / 2;
   buildFloorAndWalls(frame, x, z, w, d, plaster);
   buildWindowsAndWainscot(frame, w, d);
-  const { roof, roofMaterials } = buildFadingRoof(x, z, rot, w, d, plaster, roofColor);
+  const roofMaterials = buildFadingRoof(x, z, rot, w, d, plaster, roofColor);
 
-  const interior: Interior = { name, x, z, rot, hw, hd, roof, roofMaterials, roofFade: 0, spots: {} };
+  const interior: Interior = { name, x, z, rot, hw, hd, roofMaterials, roofFade: 0, spots: {} };
   interiors.push(interior);
   return { frame, interior, chimneyTop: frame.worldPoint(-hw + 0.6, WALL_HEIGHT + ROOF_RISE + 1.0, -hd * 0.1) };
 }
@@ -189,5 +189,5 @@ function buildFadingRoof(x: number, z: number, rot: number, w: number, d: number
   });
   mergeByMaterial(roof); // one draw call per material (they fade as one when you step inside)
   scene.add(roof);
-  return { roof, roofMaterials };
+  return roofMaterials;
 }

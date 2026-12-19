@@ -11,7 +11,7 @@ export const focusView = { value: new THREE.Vector3(0, 0, -6) };
  * See-through cone: pixels of trees lying between the camera and the player (and anything right in
  * front of the lens) are discarded with an ordered 4x4 dither, so the hero is never swallowed by a canopy.
  */
-export function addSeeThroughCone(shader: THREE.WebGLProgramParametersWithUniforms) {
+function addSeeThroughCone(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.uniforms.uFocus = focusView;
   shader.fragmentShader = shader.fragmentShader
     .replace(
@@ -47,7 +47,7 @@ export function addSeeThroughCone(shader: THREE.WebGLProgramParametersWithUnifor
  * 'tree': rooted below 1.5 m (trunks stay still), the crown moves more the higher it is.
  * 'plant': rooted at the ground (bushes, ferns). 'stem'/'head': flowers, which also part around actors.
  */
-export type SwayKind = 'tree' | 'plant' | 'stem' | 'head';
+type SwayKind = 'tree' | 'plant' | 'stem' | 'head';
 const swayMask = (kind: SwayKind, amount: number) => {
   const amountText = amount.toFixed(3);
   return kind === 'tree'
@@ -68,7 +68,7 @@ export function swayMaterial(isFlatShaded: boolean, amount: number, kind: SwayKi
   return material;
 }
 /** Shadow-pass twin of a sway material, so the dappled canopy shadows move with the leaves. */
-export function swayDepthMaterial(amount: number, kind: SwayKind = 'tree') {
+function swayDepthMaterial(amount: number, kind: SwayKind = 'tree') {
   const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   material.onBeforeCompile = (shader) => addSway(shader, swayMask(kind, amount));
   material.customProgramCacheKey = () => `wswayDepth${amount}${kind}`;

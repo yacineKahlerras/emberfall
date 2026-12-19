@@ -7,7 +7,6 @@ export type SecretKind = 'stone' | 'cairn';
 export interface Secret {
   kind: SecretKind;
   pos: THREE.Vector3;
-  root: THREE.Group;
   movingPart: THREE.Object3D; // the stone that tips over, or the cairn's fallen capstone
   glint: THREE.Sprite | null;
   interactable: Interactable;

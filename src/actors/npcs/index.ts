@@ -8,5 +8,4 @@
  */
 
 export { Npc } from './npc';
-export { addBench, seats } from './seats';
-export type { Seat, Talk } from './types';
+export type { Talk } from './types';

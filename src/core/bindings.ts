@@ -5,7 +5,7 @@
 // that action's default (virtual) code, and an action's default key stops working once
 // the action has been moved to another key (unless that key now carries another action).
 
-export interface ActionDef {
+interface ActionDef {
   id: string;
   label: string;
   group: string;
@@ -13,7 +13,7 @@ export interface ActionDef {
 }
 
 /** Every remappable action, with the virtual code the game reads for it. */
-export const ACTIONS: readonly ActionDef[] = [
+const ACTIONS: readonly ActionDef[] = [
   { id: 'forward', label: 'Move forward', group: 'Movement', code: 'KeyW' },
   { id: 'back', label: 'Move back', group: 'Movement', code: 'KeyS' },
   { id: 'left', label: 'Move left', group: 'Movement', code: 'KeyA' },

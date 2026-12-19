@@ -12,13 +12,9 @@ import { perfFlags } from './shadowCasterCull';
 import { setGrassDensity } from './grassDensity';
 
 export { distanceCull } from './distanceCull';
-export { TINY_CASTER } from './tinyShadows';
-export { hideOutside, overworldHidden } from './overworldHiding';
-export { perfFlags } from './shadowCasterCull';
-export { prewarm } from './shaderPrewarm';
+export { hideOutside } from './overworldHiding';
 export { probeFrameTime } from './frameTimeProbe';
 export { perfHooks, setGrassDensity, grassDensitySetting } from './grassDensity';
-export { stats } from './stats';
 export { updatePerf } from './updatePerf';
 
 // Debug hook for the console.

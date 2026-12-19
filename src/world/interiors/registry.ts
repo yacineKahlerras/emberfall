@@ -9,7 +9,6 @@ export interface Interior {
   /** Half the inside width (local x) and half the inside depth (local z). */
   hw: number;
   hd: number;
-  roof: THREE.Group;
   /** Materials of the roof group, faded out together while the player is inside. */
   roofMaterials: THREE.MeshStandardMaterial[];
   /** 0 = roof fully drawn, 1 = roof hidden (player inside). */

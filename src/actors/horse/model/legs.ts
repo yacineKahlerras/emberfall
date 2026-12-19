@@ -109,7 +109,6 @@ export function buildLegs(horse: Horse, body: THREE.Group, groupTags: Map<THREE.
     legIndex++;
     horse.legs.push({
       isFront: front,
-      side: side,
       pivot,
       lower,
       pastern,

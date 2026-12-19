@@ -25,8 +25,6 @@ import {
 } from './castle-kit';
 
 // ---------- Castle ----------
-export const castleTorchSpots: THREE.Vector3[] = [];
-
 /** The keep: width (x), depth (z), height, and its centre's z offset from the castle centre. */
 const KEEP_WIDTH = 26,
   KEEP_DEPTH = 14,

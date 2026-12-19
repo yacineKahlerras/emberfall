@@ -3,5 +3,5 @@
  * and a spur that wanders north and gives out, its last planks sagging into the water.
  */
 
-export { MAIN_WALK, SPUR_WALK, registerWalkKeepOut } from './route';
+export { MAIN_WALK, registerWalkKeepOut } from './route';
 export { buildBoardwalks } from './build';

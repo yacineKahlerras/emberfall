@@ -9,7 +9,7 @@ import { CITY, CASTLE, LAKE, HAMLET, BANDITS, GRAVEYARD, RUINS, STONES } from '.
 // ======================================================================
 // Places: what the compass and the map know about
 // ======================================================================
-export interface Place {
+interface Place {
   name: string;
   zone?: Zone;
   x: number;

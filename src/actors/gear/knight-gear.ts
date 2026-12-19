@@ -52,7 +52,6 @@ export class KnightGear {
   toastDelay = 0;
   flashAmount = 0;
   time = 0;
-  lastState: GearState | null = null;
 
   /** Build before the model's x-ray silhouettes are made, so every gear mesh gets its twin. */
   constructor(/** internal */ public model: Humanoid) {
@@ -132,7 +131,6 @@ export class KnightGear {
   /** Per frame: rebuild whatever changed (with a "new gear" moment unless `silent`), animate glows and glints. */
   update(dt: number, state: GearState, silent: boolean) {
     this.time += dt;
-    this.lastState = state;
     const keys = {
       sword: String(Math.min(4, state.honeCount)),
       ember: String(state.hasEmberblade),

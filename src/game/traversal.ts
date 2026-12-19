@@ -12,22 +12,21 @@ import { heightAt, MARSH_WATER } from '../world/layout';
 export interface MantlePlan {
   to: THREE.Vector3; // where the feet end up, on top
   dir: THREE.Vector3; // flat unit direction into the ledge
-  ledgeHeight: number; // ledge height above the feet when it started
   duration: number; // seconds
   fromWater: boolean;
 }
 
-export type MantleMode = 'ground' | 'air' | 'swim';
+type MantleMode = 'ground' | 'air' | 'swim';
 /** Why the last probe found no ledge (debugging from the console). */
 export const mantleDebug = { why: '' };
 const rejectMantle = (why: string) => {
   mantleDebug.why = why;
   return null;
 };
+const MANTLE_MIN = 0.5;
 
 /** Ledge heights (top above the ground you stand on, metres). Lower than MIN is a step or a jump. */
-export const MANTLE_MIN = 0.5,
-  MANTLE_MAX = 1.7;
+const MANTLE_MAX = 1.7;
 /** Out of the water: the top may stand at most this far above the surface. */
 const MAX_TOP_ABOVE_WATER = 1.05;
 const CAPSULE_HALF_HEIGHT = 0.5,
@@ -135,7 +134,6 @@ export function findMantle(
   return {
     to: new THREE.Vector3(topX, topY, topZ),
     dir: new THREE.Vector3(intoX, 0, intoZ),
-    ledgeHeight: ledgeHeight,
     duration: clamp(0.27 + 0.065 * Math.max(0, ledgeHeight), 0.3, 0.42),
     fromWater: mode === 'swim',
   };

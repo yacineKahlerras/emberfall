@@ -108,6 +108,6 @@ export function buildShield(humanoid: Humanoid, paint: number, rimColor: number,
   humanoid.rig.elbowL.add(pivot);
   humanoid.shield = pivot;
   humanoid.shieldHolder = holder;
-  humanoid.shieldParts = { holder, face, rim, gold };
+  humanoid.shieldParts = { holder, rim };
   humanoid.materials.push(face);
 }

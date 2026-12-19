@@ -20,17 +20,8 @@ import {
 } from './gamepad';
 import { game } from '../game/state';
 
-export { rumble, lastDevice, onDeviceChange, padSettings, padFocused } from './gamepad';
-export {
-  bindings,
-  rebind,
-  resetBindings,
-  captureKey,
-  cancelCapture,
-  onBindingsChange,
-  keyLabel,
-  ACTIONS,
-} from './bindings';
+export { rumble, onDeviceChange } from './gamepad';
+export { bindings, rebind, resetBindings, captureKey, cancelCapture, onBindingsChange } from './bindings';
 
 /** virtual code -> how many keyboard keys / mouse buttons hold it */
 const keyboardHoldCount = new Map<string, number>();
@@ -65,7 +56,7 @@ function releaseVirtualKey(code: string) {
 }
 
 /** Gamepad buttons -> virtual codes during play. */
-export const PLAY_MAP: [number, string][] = [
+const PLAY_MAP: [number, string][] = [
   [PAD_BUTTON.A, 'Space'], // jump · advance dialog
   [PAD_BUTTON.B, 'KeyQ'], // dodge roll
   [PAD_BUTTON.X, 'KeyF'], // attack (hold = charge)

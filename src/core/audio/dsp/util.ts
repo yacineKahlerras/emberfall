@@ -23,11 +23,7 @@ export function peakOf(buffer: Float32Array) {
   }
   return p;
 }
-export function rmsOf(buffer: Float32Array) {
-  let s = 0;
-  for (let i = 0; i < buffer.length; i++) s += buffer[i] * buffer[i];
-  return Math.sqrt(s / Math.max(1, buffer.length));
-}
+
 export function normalize(buffer: Float32Array, peak = 0.89) {
   const currentPeak = peakOf(buffer);
   if (currentPeak > 1e-9) {

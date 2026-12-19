@@ -44,13 +44,11 @@ function measureFootprintGround() {
 const footprintGround = measureFootprintGround();
 /** The lowest ground under the plinth and steps (the foundations go below it). */
 export const LOWEST_GROUND = footprintGround.lowest;
-export const CHAPEL_FLOOR = Math.round(Math.max(WATER_LEVEL + 0.6, footprintGround.highest + 0.15) * 100) / 100;
+const CHAPEL_FLOOR = Math.round(Math.max(WATER_LEVEL + 0.6, footprintGround.highest + 0.15) * 100) / 100;
 export const FLOOR_Y = CHAPEL_FLOOR;
 
 /** Where the boss stands, in front of the altar. */
 export const chapelAltar = new THREE.Vector3(EAST_WALL_X - 6, FLOOR_Y, CENTER_Z);
-/** Just inside the doorway. */
-export const chapelEntrance = new THREE.Vector3(WEST_WALL_X + 1.6, FLOOR_Y, CENTER_Z);
 /** Where the main boardwalk must end (the foot of the chapel steps). */
 export const CHAPEL_STEPS_FOOT = new THREE.Vector3(STEPS_START_X, 0, CENTER_Z);
 

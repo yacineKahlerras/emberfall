@@ -36,7 +36,7 @@ function openness(fire: Fire, look: THREE.Vector3, angle: number) {
   return hit ? hit.timeOfImpact / (length + 0.6) : 1;
 }
 /** The point the camera looks at: between the fire and the knight, at chest height. */
-export function lookPoint(fire: Fire, out: THREE.Vector3) {
+function lookPoint(fire: Fire, out: THREE.Vector3) {
   return out.set((fire.pos.x + restState.spot.x) / 2, fire.ground + 0.75, (fire.pos.z + restState.spot.z) / 2);
 }
 /** The best centre for the camera's arc, near `want`: open ground, and never from behind the knight. */

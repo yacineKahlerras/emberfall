@@ -140,7 +140,7 @@ function goToCampSpot(enemy: Enemy, camp: Camp, dt: number, shouldSnap: boolean)
 }
 
 /** Move the body kinematically (camp idling ignores the character controller) and set the seat slide. */
-export function placeCampBody(enemy: Enemy) {
+function placeCampBody(enemy: Enemy) {
   enemy.position.y = heightAt(enemy.position.x, enemy.position.z);
   enemy.isGrounded = true;
   enemy.verticalSpeed = 0;

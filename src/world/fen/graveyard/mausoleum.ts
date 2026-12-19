@@ -16,8 +16,6 @@ const IVY_COLORS = [0x3a5230, 0x45603a, 0x34482a];
 
 /** The mausoleum's local frame: origin on the ground at its centre, front (+Z local) facing `rotation`. */
 interface MausoleumFrame {
-  centerX: number;
-  centerZ: number;
   ground: number;
   rotation: number;
   /** Local (x, z) to world (x, z). */
@@ -52,7 +50,7 @@ function createFrame(centerX: number, centerZ: number, rotation: number): Mausol
     fenStone.box(w, h, d, color, x, ground + y, z, rotation);
     if (isSolid) staticBox(x, ground + y, z, w / 2, h / 2, d / 2, yawQuaternion(rotation));
   };
-  return { centerX, centerZ, ground, rotation, toWorld: frameToWorld, box };
+  return { ground, rotation, toWorld: frameToWorld, box };
 }
 
 function buildBody({ box }: MausoleumFrame) {

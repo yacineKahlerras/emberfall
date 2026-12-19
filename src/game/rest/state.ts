@@ -10,9 +10,8 @@ export interface Fire {
   it: Interactable;
 }
 export const fires: Fire[] = [];
-export const restFires = fires; // debug / tests
 
-export type Phase = 'off' | 'settle' | 'menu' | 'pass' | 'wake' | 'rise';
+type Phase = 'off' | 'settle' | 'menu' | 'pass' | 'wake' | 'rise';
 export const restState = {
   phase: 'off' as Phase,
   timeInPhase: 0, // seconds in this phase
@@ -50,8 +49,6 @@ export function setPhase(phase: Phase) {
   restState.phase = phase;
   restState.timeInPhase = 0;
 }
-
-export const isResting = () => restState.phase !== 'off';
 
 export function lerpAngle(a: number, b: number, amount: number) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * amount;

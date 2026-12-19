@@ -17,7 +17,7 @@ const NOISE_GLSL = /* glsl */ `
   }
 `;
 
-export interface WaterSurfaceOptions {
+interface WaterSurfaceOptions {
   radius: number; // basin radius (foam forms near it)
   impact?: number; // radius of the ring where falling water lands (0 = centre)
   deep?: THREE.ColorRepresentation;

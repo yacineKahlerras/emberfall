@@ -3,7 +3,7 @@ import { IDLE_POSE, SWINGS, samplePose, type AnimState, type Pose } from '../../
 import type { PoseName } from './settings';
 
 // ---------------------------------------------------------------- poses
-export const VICTORY_POSE: Pose = {
+const VICTORY_POSE: Pose = {
   ...samplePose(SWINGS.rising, 0.62, IDLE_POSE),
   crouch: 0,
   stance: 0.35,

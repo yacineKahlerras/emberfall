@@ -4,10 +4,9 @@
 export type { MixCategory, Vec, Engine } from './types';
 export { currentEngine, now, withEngine, setEngine } from './current';
 export { buildEngine } from './mixGraph';
-export { listener, pendingPosition, withPosition, MAX_HEARING_DISTANCE, spatialize } from './positional';
-export { type VoiceOptions, Voice, createVoice } from './voice';
-export { toBuffer, cachedBuffer, hasCachedBuffer, prewarmBuffers, whiteNoiseLoop } from './buffers';
+export { listener, withPosition, spatialize } from './positional';
+export { Voice, createVoice } from './voice';
+export { cachedBuffer, prewarmBuffers, whiteNoiseLoop } from './buffers';
 export { pickVariant, jitter, randomBetween } from './random';
 export { playBuffer, attackDecayEnvelope, playTone, playNoise, formantBank } from './playback';
 export { duck, updateDuck } from './ducking';
-export { normalize } from '../dsp';

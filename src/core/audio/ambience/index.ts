@@ -4,4 +4,3 @@
 // This file is the front door: each part lives in its own file next to it.
 export type { Biome } from './types';
 export { Ambience } from './ambience';
-export { currentEngine } from '../engine';

@@ -19,7 +19,6 @@ export function hoofFall(horse: Horse, leg: HorseLeg, footZ: number, groundY: nu
     horse.position.z + cosYaw * z - sinYaw * x,
   );
   const distToPlayer = hoofPos.distanceTo(game.player.position);
-  const unusedLoudness = ride.isRiding ? 1 : clamp(1 - distToPlayer / 32, 0, 1);
   if (ride.isRiding || distToPlayer < 20) emitStep(hoofPos, 0.45 + 0.55 * clamp(speed / 12, 0, 1), 'horse');
   if (speed > 9 && !leg.isFront) fx.dust(hoofPos, speed > 12 ? 2 : 1);
   else if (speed > 6 && Math.random() < 0.25) fx.dust(hoofPos, 1);

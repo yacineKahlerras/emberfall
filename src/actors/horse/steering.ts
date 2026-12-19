@@ -17,7 +17,7 @@ export function rideSteer(
   rider: { yaw: number; velocity: THREE.Vector3 },
 ) {
   const activeHorse = horse;
-  if (!activeHorse) return 0;
+  if (!activeHorse) return;
   const canControl = ride.isRiding && !mountState.transition && game.mode === 'play' && !ride.wantsToDismount;
   let wantYaw = activeHorse.yaw,
     targetSpeed = 0;
@@ -37,5 +37,4 @@ export function rideSteer(
   }
   rider.yaw = activeHorse.yaw;
   rider.velocity.set(Math.sin(activeHorse.yaw) * activeHorse.speed, 0, Math.cos(activeHorse.yaw) * activeHorse.speed);
-  return 0;
 }

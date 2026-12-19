@@ -7,7 +7,7 @@ import { byId } from '../ui';
 import { closeMap } from './map-state';
 import { closeShop } from './shop';
 
-export { places, lairs, questTarget, navOrigin, type Place } from './places';
+export { lairs, questTarget, navOrigin } from './places';
 // what has been bought lives in gearState (the knight's model reads it to show the gear)
 export { bought } from '../gearState';
 export { openShop } from './shop';

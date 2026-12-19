@@ -8,7 +8,7 @@ import { SCARE_DISTANCE, crows, type Crow } from './crow';
 const awayFromPlayer = new THREE.Vector3();
 
 /** Sends a crow up and away from the player. */
-export function scare(crow: Crow, player: THREE.Vector3) {
+function scare(crow: Crow, player: THREE.Vector3) {
   if (crow.state === 'flee') return;
   crow.state = 'flee';
   crow.timeInState = 0;

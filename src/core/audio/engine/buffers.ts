@@ -4,7 +4,7 @@ import { noiseLoop, type Mono, type Stereo } from '../dsp';
 import { currentEngine } from './current';
 
 const bufferCache = new Map<string, AudioBuffer>();
-export function toBuffer(data: Mono | Stereo, sampleRate: number): AudioBuffer {
+function toBuffer(data: Mono | Stereo, sampleRate: number): AudioBuffer {
   const isStereo = !(data instanceof Float32Array);
   const left = isStereo ? (data as Stereo).l : (data as Mono),
     right = isStereo ? (data as Stereo).r : null;
@@ -27,7 +27,7 @@ export function cachedBuffer(
   }
   return buffer;
 }
-export const hasCachedBuffer = (key: string) => bufferCache.has(key);
+
 /** Two seconds of looping white noise, shared by every noise burst, breath and consonant. */
 export const whiteNoiseLoop = () => cachedBuffer('noise:white', (sampleRate) => noiseLoop(sampleRate, 3, 'white', 2));
 

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { scene } from '../engine';
 
 /** World-space bounding radius below which a (non-instanced) mesh stops casting shadows. */
-export const TINY_CASTER = 0.07;
+const TINY_CASTER = 0.07;
 const alreadySwept = new WeakSet<THREE.Object3D>();
 const worldScale = new THREE.Vector3();
 let tinyShadowsOff = 0;

@@ -13,7 +13,7 @@ let revealVersion = 0; // bumps when anything new is revealed, so the map knows 
 
 const cellIndexOf = (coord: number) => Math.floor((coord + MAP_SPAN) / CELL_SIZE);
 
-export function revealAround(x: number, z: number, radius = REVEAL_RADIUS) {
+function revealAround(x: number, z: number, radius = REVEAL_RADIUS) {
   const centerCol = cellIndexOf(x),
     centerRow = cellIndexOf(z);
   const radiusCells = radius === REVEAL_RADIUS ? REVEAL_RADIUS_CELLS : Math.ceil(radius / CELL_SIZE);

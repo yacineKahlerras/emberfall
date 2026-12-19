@@ -8,7 +8,6 @@ export interface Stick {
 }
 export interface PadState {
   connected: boolean;
-  id: string;
   buttons: boolean[];
   pressed: boolean[];
   released: boolean[];
@@ -21,7 +20,6 @@ export interface PadState {
 }
 const state: PadState = {
   connected: false,
-  id: '',
   buttons: Array(BUTTON_COUNT).fill(false),
   pressed: Array(BUTTON_COUNT).fill(false),
   released: Array(BUTTON_COUNT).fill(false),
@@ -58,7 +56,7 @@ function sampleTaps() {
 setInterval(sampleTaps, 8);
 
 /** Radial deadzone with an outer deadzone and a power response curve. */
-export function shape(x: number, y: number, dead: number, curve: number, out: Stick, outer = 0.07) {
+function shape(x: number, y: number, dead: number, curve: number, out: Stick, outer = 0.07) {
   const magnitude = Math.hypot(x, y);
   if (magnitude <= dead) {
     out.x = out.y = 0;
@@ -107,7 +105,6 @@ export function readPad(): PadState {
     state.lsRaw.x = state.lsRaw.y = state.rsRaw.x = state.rsRaw.y = 0;
     return state;
   }
-  state.id = gamepad.id;
   let anyPressed = false;
   for (let i = 0; i < BUTTON_COUNT; i++) {
     const button = gamepad.buttons[i];

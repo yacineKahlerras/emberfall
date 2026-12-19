@@ -19,7 +19,6 @@ export interface AttackState {
   hitIndex: number;
   isNextQueued: boolean;
   hasWhooshed: boolean;
-  spinStart: number;
 }
 /** A dodge roll in progress. */
 export interface RollState {
@@ -30,7 +29,6 @@ export interface RollState {
 export interface LeapState {
   time: number;
   landedAt: number;
-  target: THREE.Vector3;
 }
 /** A drink from the flask in progress. */
 export interface DrinkState {
@@ -43,7 +41,6 @@ export type MantleState = MantlePlan & { time: number; from: THREE.Vector3; hasP
 /** What the controls ask for this frame, and what the knight is allowed to do; filled in step by step. */
 export interface PlayerFrame {
   cameraForward: THREE.Vector3;
-  cameraRight: THREE.Vector3;
   /** Playing, alive, and hands free. */
   canAct: boolean;
   isRiding: boolean;

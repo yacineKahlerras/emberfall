@@ -7,9 +7,9 @@ import { objectBounds } from './objectBounds';
 
 /** Top-level objects hidden with the overworld although they are not frustum-culled or have moving bounds. */
 const OVERWORLD_NAMES = new Set(['terrain', 'horizon-ranges', 'fen-near', 'fen-far', 'grass']);
+const FAR_SMALL = 200;
 /** Small things (actors, props: bounding radius below SMALL_R) are not drawn past FAR_SMALL metres. */
-export const SMALL_R = 3,
-  FAR_SMALL = 200;
+export const SMALL_R = 3;
 
 const boundsSphere = new THREE.Sphere(),
   boundsCenter = new THREE.Vector3();

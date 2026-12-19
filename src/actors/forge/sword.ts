@@ -6,17 +6,16 @@ import { BLADE_TIERS, BLADE_START_Z, BLADE_BASE_LENGTH, bladeSolidGeometry, embe
 // ======================================================================
 // Swords
 // ======================================================================
-export type SwordMaterialKind = 'grip' | 'trim' | 'blade' | 'gem' | 'edge';
-export const SWORD_TIER_COUNT = 5;
+type SwordMaterialKind = 'grip' | 'trim' | 'blade' | 'gem' | 'edge';
+const SWORD_TIER_COUNT = 5;
 
 export interface SwordPalette {
-  metal: number;
   dark: number;
   gold: number;
   grip: number;
 }
-export const IRON_PALETTE: SwordPalette = { metal: 0xdfe6ee, dark: 0x9aa4b0, gold: 0xd4af37, grip: 0x4a2f1f };
-export const RUSTY_PALETTE: SwordPalette = { metal: 0x8a7a6a, dark: 0x5a4a3a, gold: 0x6a5a40, grip: 0x4a2f1f };
+export const IRON_PALETTE: SwordPalette = { dark: 0x9aa4b0, gold: 0xd4af37, grip: 0x4a2f1f };
+export const RUSTY_PALETTE: SwordPalette = { dark: 0x5a4a3a, gold: 0x6a5a40, grip: 0x4a2f1f };
 
 /**
  * A longsword by hone tier (0 plain .. 4 masterwork): the blade lengthens and grows a leaf belly,

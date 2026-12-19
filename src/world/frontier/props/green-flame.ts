@@ -37,8 +37,7 @@ export function greenFlame(x: number, y: number, z: number, withLight: boolean, 
   greenFlames.push({ mesh: group, light, seed: rng() * 100, base: 9 * size });
 }
 
-export function updateGreenFlames(dt: number, time: number) {
-  void dt;
+export function updateGreenFlames(time: number) {
   for (const flame of greenFlames) {
     const flicker = 0.8 + Math.sin(time * 11 + flame.seed) * 0.12 + Math.sin(time * 6.1 + flame.seed * 2) * 0.1;
     flame.mesh.scale.set(1 + Math.sin(time * 5 + flame.seed) * 0.08, flicker * 1.1, 1);

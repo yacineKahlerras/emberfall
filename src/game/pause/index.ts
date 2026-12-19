@@ -8,8 +8,6 @@
 import { listenToPauseMenu } from './events';
 import { applySettings } from './apply';
 import { startFirstRunProbe } from './first-run-probe';
-
-export { openPause, closePause, isPauseOpen } from './open-close';
 export { updatePause } from './update';
 
 listenToPauseMenu();

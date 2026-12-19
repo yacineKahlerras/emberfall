@@ -28,7 +28,6 @@ export function readControls(player: Player): PlayerFrame {
   const aimDirection = wishDirection.lengthSq() ? wishDirection.clone() : cameraForward.clone();
   return {
     cameraForward,
-    cameraRight,
     canAct,
     isRiding,
     canActOnFoot,

@@ -77,8 +77,9 @@ export function updateFacing(player: Player, frame: PlayerFrame, dt: number) {
 /** Ease the horizontal velocity toward the target (sluggish while reeling from a blow; the horse steers when mounted). */
 export function applySteering(player: Player, frame: PlayerFrame, dt: number) {
   if (player.hurtAmount > 0.6 && !player.isSwimming) frame.acceleration = 2;
-  if (frame.isRiding) frame.acceleration = rideSteer(dt, frame.wishDirection, frame.isRunHeld, player);
-  if (frame.acceleration > 0) {
+  // mounted, the horse sets the velocity
+  if (frame.isRiding) rideSteer(dt, frame.wishDirection, frame.isRunHeld, player);
+  else if (frame.acceleration > 0) {
     player.velocity.x = lerp(player.velocity.x, frame.targetVelocity.x, damp(frame.acceleration, dt));
     player.velocity.z = lerp(player.velocity.z, frame.targetVelocity.z, damp(frame.acceleration, dt));
   }

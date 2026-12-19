@@ -11,7 +11,7 @@ import { WATER_Y, random, randomRange, clamp01 } from './shared';
 /** Movers: who leaves prints and wakes. Follows each walker's steps and turns them into splashes, rings and prints. */
 
 /** What we remember about one walker between frames. */
-export interface Track {
+interface Track {
   /** last seen feet position */
   x: number;
   z: number;
@@ -46,7 +46,7 @@ const HOOVES_A = [
 const splashPosition = new THREE.Vector3();
 
 /** Who is moving: 0 the player, 1 the horse, 2 any other walker. */
-export type MoverKind = 0 | 1 | 2;
+type MoverKind = 0 | 1 | 2;
 
 /**
  * kind: 0 player, 1 horse, 2 other walker. pos = feet. steps: play a wading sound per stride (only for walkers

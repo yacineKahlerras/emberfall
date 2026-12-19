@@ -33,7 +33,7 @@ export const daylight = {
   haunt: 0,
   pines: 0,
 };
-export const timeOfDay = () => daylight.time;
+
 /** Jump to a time of day (0..1, solar: 0.25 sunrise, 0.75 sunset). */
 export function setTimeOfDay(solarTime: number) {
   daylight.time = ((solarTime % 1) + 1) % 1;
@@ -44,7 +44,7 @@ export function atmosphereLoad(saved: unknown) {
   if (typeof saved === 'number' && isFinite(saved)) setTimeOfDay(saved);
 }
 
-export function clockRateAt(solarTime: number) {
+function clockRateAt(solarTime: number) {
   for (const [start, end, seconds] of CLOCK_PACE)
     if (solarTime >= start && solarTime < end) return (end - start) / seconds;
   return 0.001;

@@ -73,6 +73,3 @@ export function defaultFocus(list: HTMLElement[]) {
     null
   );
 }
-
-/** The element the pad currently has focused in a menu (for custom panels). */
-export const padFocused = () => menuFocus.element;

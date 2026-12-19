@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { KEY_LIGHT_DIR, timeUniform } from '../../../core/engine';
 import { NOISE } from './noise';
 
-export interface MarshWaterOptions {
+interface MarshWaterOptions {
   center: THREE.Vector2;
   radius: number;
   depthTex: THREE.Texture; // R = water depth (m), baked over a square of half-size `half`
