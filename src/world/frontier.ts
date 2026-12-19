@@ -29,7 +29,7 @@ let clock = 0;
 export function updateFrontier(dt: number): void {
   clock += dt;
   updateHamlet(dt);
-  updateGreenFlames(dt, clock);
+  updateGreenFlames(clock);
 }
 
 export { frontierSpots } from './frontier/spots';

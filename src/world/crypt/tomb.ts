@@ -79,7 +79,7 @@ function buildSarcophagus() {
     effigyY = DAIS_TOP_Y + 1.25;
   const alongEffigy = (along: number) => ({
     x: effigyX + Math.sin(lidYaw) * along,
-    y: effigyY - 0.03 * along * 0,
+    y: effigyY,
     z: effigyZ + Math.cos(lidYaw) * along,
   });
   masonryBatch.add(new THREE.CapsuleGeometry(0.26, 1.4, 4, 8), 0x9a9488, alongEffigy(-0.1), [Math.PI / 2, lidYaw, 0], {

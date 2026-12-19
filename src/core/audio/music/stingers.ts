@@ -11,19 +11,19 @@ export function playStingerNotes(kind: StingerKind, time: number, majorRoot: num
     case 'shrine':
       return playDiscoveryStinger(kind, time, root, dest);
     case 'rest':
-      return playRestStinger(kind, time, root, dest);
+      return playRestStinger(time, root, dest);
     case 'secret':
-      return playSecretStinger(kind, time, root, dest);
+      return playSecretStinger(time, root, dest);
     case 'levelUp':
-      return playLevelUpStinger(kind, time, root, dest);
+      return playLevelUpStinger(time, root, dest);
     case 'quest':
-      return playQuestStinger(kind, time, root, dest);
+      return playQuestStinger(time, root, dest);
     case 'chest':
-      return playChestStinger(kind, time, root, dest);
+      return playChestStinger(time, root, dest);
     case 'victory':
-      return playVictoryStinger(kind, time, root, dest);
+      return playVictoryStinger(time, root, dest);
     case 'death':
-      return playDeathStinger(kind, time, root, dest);
+      return playDeathStinger(time, root, dest);
   }
 }
 
@@ -40,7 +40,7 @@ function playDiscoveryStinger(kind: StingerKind, time: number, root: number, des
   return 4.5;
 }
 
-function playRestStinger(kind: StingerKind, time: number, root: number, dest: AudioNode): number {
+function playRestStinger(time: number, root: number, dest: AudioNode): number {
   // waking by the fire: a lullaby phrase in 3/4 on the harp, a soft piano under it, a warm pad (I - IV - I)
   const beat = 0.42;
   const melody: [number, number, number][] = [
@@ -80,7 +80,7 @@ function playRestStinger(kind: StingerKind, time: number, root: number, dest: Au
   return 5;
 }
 
-function playSecretStinger(kind: StingerKind, time: number, root: number, dest: AudioNode): number {
+function playSecretStinger(time: number, root: number, dest: AudioNode): number {
   [root + 12, root + 16, root + 19, root + 23, root + 24].forEach((midi, i) =>
     playNote('harp', time + i * 0.08, midi, 0.4, 1, dest),
   );
@@ -88,7 +88,7 @@ function playSecretStinger(kind: StingerKind, time: number, root: number, dest: 
   return 2;
 }
 
-function playLevelUpStinger(kind: StingerKind, time: number, root: number, dest: AudioNode): number {
+function playLevelUpStinger(time: number, root: number, dest: AudioNode): number {
   const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
   scale.forEach((semitones, i) => playNote('harp', time + i * 0.04, root - 5 + semitones, 0.35 + i * 0.02, 1.2, dest));
   const climaxTime = time + 0.5;
@@ -102,7 +102,7 @@ function playLevelUpStinger(kind: StingerKind, time: number, root: number, dest:
   return 3.2;
 }
 
-function playQuestStinger(kind: StingerKind, time: number, root: number, dest: AudioNode): number {
+function playQuestStinger(time: number, root: number, dest: AudioNode): number {
   const pickup = [
     [0, root - 5, 0.14],
     [0.17, root - 5, 0.14],
@@ -123,7 +123,7 @@ function playQuestStinger(kind: StingerKind, time: number, root: number, dest: A
   return 3.2;
 }
 
-function playChestStinger(kind: StingerKind, time: number, root: number, dest: AudioNode): number {
+function playChestStinger(time: number, root: number, dest: AudioNode): number {
   [root, root + 4, root + 7, root + 11, root + 12, root + 16, root + 19, root + 23, root + 24].forEach((midi, i) =>
     playNote('harp', time + i * 0.055, midi, 0.35 + i * 0.03, 1.5, dest),
   );
@@ -134,7 +134,7 @@ function playChestStinger(kind: StingerKind, time: number, root: number, dest: A
   return 2.6;
 }
 
-function playVictoryStinger(kind: StingerKind, time: number, root: number, dest: AudioNode): number {
+function playVictoryStinger(time: number, root: number, dest: AudioNode): number {
   for (let i = 0; i < 14; i++) playDrum('timpani', time + i * (0.11 - i * 0.004), 0.2 + i * 0.05, dest, root - 24);
   playDrum('swell', time + 1.2, 1, dest);
   const fanfareTime = time + 1.2;
@@ -172,7 +172,7 @@ function playVictoryStinger(kind: StingerKind, time: number, root: number, dest:
   return 7.5;
 }
 
-function playDeathStinger(kind: StingerKind, time: number, root: number, dest: AudioNode): number {
+function playDeathStinger(time: number, root: number, dest: AudioNode): number {
   const midi = root - 3; // relative minor feeling, low and slow
   playChord('strings', time, [midi - 24, midi - 17, midi - 12, midi - 9], 0.8, 4, dest, 1.2);
   playDrum('gong', time, 0.9, dest, midi - 24);

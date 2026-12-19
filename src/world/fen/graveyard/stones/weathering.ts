@@ -32,7 +32,6 @@ export function weathered(kind: StoneKind, seed: number) {
   const vertexA = new THREE.Vector3(),
     vertexB = new THREE.Vector3(),
     vertexC = new THREE.Vector3(),
-    faceNormal = new THREE.Vector3(),
     faceCenter = new THREE.Vector3();
   const faceColor = new THREE.Color();
   const topY = new THREE.Box3().setFromBufferAttribute(positions).max.y;
@@ -50,7 +49,6 @@ export function weathered(kind: StoneKind, seed: number) {
       .add(vertexB)
       .add(vertexC)
       .multiplyScalar(1 / 3);
-    faceNormal.subVectors(vertexC, vertexB).cross(vertexA.clone().sub(vertexB)).normalize();
     // blotchy noise in space: neighbouring facets share a patch
     const blotch =
       Math.sin(faceCenter.x * 9.3 + seed) *

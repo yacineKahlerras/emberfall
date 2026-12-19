@@ -52,28 +52,28 @@ export function impact(sampleRate: number, material: Material, seed: number, hea
   const strength = heavy ? 1 : 0.8;
   switch (material) {
     case 'flesh':
-      fleshImpact(output, sampleRate, random, heavy, strength);
+      fleshImpact(output, sampleRate, random, heavy);
       break;
     case 'bone':
-      boneImpact(output, sampleRate, random, heavy, strength);
+      boneImpact(output, sampleRate, random, strength);
       break;
     case 'metal':
-      metalImpact(output, sampleRate, random, heavy, strength);
+      metalImpact(output, sampleRate, random, heavy);
       break;
     case 'slime':
-      slimeImpact(output, sampleRate, random, heavy, strength);
+      slimeImpact(output, sampleRate, random);
       break;
     case 'wood':
-      woodImpact(output, sampleRate, random, heavy, strength);
+      woodImpact(output, sampleRate, random);
       break;
     case 'shield':
-      shieldImpact(output, sampleRate, random, heavy, strength);
+      shieldImpact(output, sampleRate, random);
       break;
   }
   return normalize(trim(output, sampleRate), 0.89);
 }
 
-function fleshImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+function fleshImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean) {
   thump(output, sampleRate, 0, heavy ? 120 : 160, heavy ? 42 : 55, 0.02, heavy ? 0.09 : 0.06, 1);
   noiseBurst(output, sampleRate, random, 0, {
     type: 'lp',
@@ -97,7 +97,7 @@ function fleshImpact(output: Float32Array, sampleRate: number, random: () => num
     crackle(output, sampleRate, random, 3000, 0.03, 0.4, Math.floor(sampleRate * 0.004), Math.floor(sampleRate * 0.06));
 }
 
-function boneImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+function boneImpact(output: Float32Array, sampleRate: number, random: () => number, strength: number) {
   noiseBurst(output, sampleRate, random, 0, {
     type: 'hp',
     f0: 3200,
@@ -125,7 +125,7 @@ function boneImpact(output: Float32Array, sampleRate: number, random: () => numb
   crackle(output, sampleRate, random, 2500, 0.04, 0.35, Math.floor(sampleRate * 0.006), Math.floor(sampleRate * 0.08));
 }
 
-function metalImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+function metalImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean) {
   const frequency = (heavy ? 420 : 560) * (0.92 + random() * 0.16);
   const ratios = [1, 2.32, 4.25, 6.63, 9.38, 12.1],
     amps = [1, 0.75, 0.55, 0.35, 0.22, 0.12],
@@ -151,7 +151,7 @@ function metalImpact(output: Float32Array, sampleRate: number, random: () => num
   thump(output, sampleRate, 0, 200, 90, 0.01, 0.03, 0.4);
 }
 
-function slimeImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+function slimeImpact(output: Float32Array, sampleRate: number, random: () => number) {
   const bandpass = new Biquad(sampleRate),
     n = Math.floor(sampleRate * 0.28);
   for (let i = 0; i < n; i++) {
@@ -166,7 +166,7 @@ function slimeImpact(output: Float32Array, sampleRate: number, random: () => num
     bubble(output, sampleRate, Math.floor(sampleRate * (0.03 + random() * 0.15)), 300 + random() * 400, 0.025, 0.35);
 }
 
-function woodImpact(output: Float32Array, sampleRate: number, random: () => number, heavy: boolean, strength: number) {
+function woodImpact(output: Float32Array, sampleRate: number, random: () => number) {
   noiseBurst(output, sampleRate, random, 0, {
     type: 'hp',
     f0: 2500,
@@ -192,13 +192,7 @@ function woodImpact(output: Float32Array, sampleRate: number, random: () => numb
   thump(output, sampleRate, 0, 130, 60, 0.02, 0.08, 0.6);
 }
 
-function shieldImpact(
-  output: Float32Array,
-  sampleRate: number,
-  random: () => number,
-  heavy: boolean,
-  strength: number,
-) {
+function shieldImpact(output: Float32Array, sampleRate: number, random: () => number) {
   // a braced shield: a dull wooden thunk with an iron boss ringing underneath
   thump(output, sampleRate, 0, 150, 70, 0.015, 0.07, 1);
   addModes(

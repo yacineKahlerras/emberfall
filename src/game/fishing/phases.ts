@@ -210,8 +210,5 @@ function stepReady(clicked: boolean, ePress: boolean) {
     '<kbd>LMB</kbd> Cast again · <kbd>E</kbd> Put the rod away',
   );
   if (ePress) stopFishing();
-  else if (clicked && session.timeInPhase > 0.3) {
-    session.isFirstCast = false;
-    castLine();
-  }
+  else if (clicked && session.timeInPhase > 0.3) castLine();
 }

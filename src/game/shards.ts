@@ -2,19 +2,7 @@ import * as THREE from 'three';
 import { scene } from '../core/engine';
 import { cullable } from '../core/cull';
 import { sfx, music } from '../core/audio';
-import {
-  CASTLE,
-  FOREST_E,
-  FOREST_S,
-  HAMLET,
-  LAKE,
-  PINES_W,
-  POI,
-  STONES,
-  BANDITS,
-  edgeRadius,
-  heightAt,
-} from '../world/layout';
+import { CASTLE, FOREST_S, HAMLET, LAKE, PINES_W, POI, STONES, BANDITS, edgeRadius, heightAt } from '../world/layout';
 import { frontierSpots } from '../world/frontier';
 import { chapelAltar } from '../world/fen';
 import { fx, shockwave } from './fx';

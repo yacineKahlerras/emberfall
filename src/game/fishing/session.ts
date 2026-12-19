@@ -31,7 +31,6 @@ export function beginFishing(spot: Spot) {
   session.facingYaw = Math.atan2(spot.dir.x, spot.dir.z);
   session.lastHp = player.hp;
   session.cameraZoomBefore = cameraState.zoom;
-  session.isFirstCast = true;
   player.isHandsBusy = true;
   for (const s of spots) s.interactable.enabled = false;
   player.model.rig.handR.add(rod);

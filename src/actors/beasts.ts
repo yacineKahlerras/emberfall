@@ -263,7 +263,7 @@ export class WolfModel {
       jawOpen = 0.05,
       tailUp = 0.3;
     // legs
-    for (const [i, leg] of this.legs.entries()) {
+    for (const leg of this.legs) {
       // trot: diagonal pairs together; gallop: front pair, then hind pair
       const trotPhaseOffset = (leg.isFront ? 0 : Math.PI) + (leg.side > 0 ? Math.PI : 0);
       const gallopPhaseOffset = (leg.isFront ? 0 : Math.PI * 0.9) + (leg.side > 0 ? 0.35 : 0);
@@ -273,7 +273,6 @@ export class WolfModel {
       leg.hip.rotation.x = legSwing * swingAmplitude + (leg.isFront ? 0 : 0.05);
       const lift = Math.max(0, Math.cos(phaseAngle + phaseOffset)) * swingAmplitude * 1.4;
       leg.knee.rotation.x = leg.isFront ? lift : -lift * 0.8;
-      void i;
     }
     bodyY -= Math.abs(Math.sin(phaseAngle * 2)) * 0.03 * moving * (1 - gallop) + Math.sin(phaseAngle) * 0.06 * gallop;
     pitch = Math.sin(phaseAngle) * 0.12 * gallop;

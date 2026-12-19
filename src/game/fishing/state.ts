@@ -41,7 +41,6 @@ export const session = {
   lastHp: 0,
   cameraZoomBefore: 0,
   rodBend: 0,
-  isFirstCast: true,
 };
 export const rodTipPosition = new THREE.Vector3();
 export const anchorPoint = new THREE.Vector3();
