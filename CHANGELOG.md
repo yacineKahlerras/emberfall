@@ -1,5 +1,29 @@
 # Emberfall changelog
 
+## Guardrails for agents (December 2026)
+
+The owner's rules now live in the repo and are enforced by tools, not memory.
+
+- `CLAUDE.md` holds the rules every Claude Code session and agent loads: layers, naming, size, when to merge duplicates,
+  behaviour safety, verification, git. Machine-specific hygiene lives in the gitignored `CLAUDE.local.md`.
+- Hooks (`.claude/settings.json`): Prettier after every edit; the fast checks run when an agent says it is done and send
+  it back if they fail; blocked commands: deleting a worktree recursively, installing packages inside a worktree,
+  commits with AI attribution, force-pushing `main`. A git `commit-msg` hook (`.githooks/`) also rejects AI attribution.
+- Saved agents (`.claude/agents/`): `code-reviewer`, `qa-tester`, `refactor-worker`; skill `land-agent-branch`.
+- Rule: every correction from the owner becomes a check whose message says how to fix the root cause.
+
+## Slimmer code (December 2026)
+
+About 1,100 fewer lines, with the game unchanged (scene fingerprints, sound hashes and play-tests before and after).
+
+- Deleted the old car prototype (`car.html`, `src/car`, 678 lines).
+- Merged real duplicates only: geometry helpers (`colorize`, `shadeByHeight`, `localToWorld`, `addPart`), shared
+  materials, `closest`, `easeInOut`, `placeBodyAt`, sound loops and voices, `replayAnimation`, the gear glint.
+- Removed per-frame waste: HUD, compass and quest line write to the page only when something changed; particles upload
+  only their live part to the GPU; critters cache ground height; scratch objects replace per-frame allocations.
+- Removed unused code: 16 dead functions, 22 write-only fields, unused parameters and exports. Unconnected features
+  the owner may want (`setShrineHandler`, `addSurface`, key-rebind and device-change listeners) were kept and tagged.
+
 ## One check command (December 2026)
 
 `npm run check` now enforces the CLAUDE.md rules by machine, locally and in CI (`.github/workflows/check.yml`). It runs, in order and stopping at the first failure: format, types, lint and layers, unused code, duplicates, unit tests, build. Every failure ends with an instruction saying how to fix it.
@@ -34,8 +58,9 @@ This pass makes the codebase easier for a newcomer to read and change. The game 
   - `vel` → `velocity`, `cam` → `cameraState`, `hdr` → `hdrColor`, `distCity` → `distanceToCity`
   - pose channels: `sx`/`el`/`lel` → `rightShoulderX`/`rightElbow`/`leftElbow`
   - flags: `ride.on` → `isRiding`
-  
+
   Save-file keys and the `window.game` debug hook are unchanged, so old saves still load.
+
 - **Long functions are named steps.** Updates of 200–400 lines, such as the enemy AI, player update, horse animation and story update, now call short named functions in the original order.
 - **Prettier.** Formatting uses Prettier with 120-character lines. `npm run format` formats the code, `npm run format:check` checks it, and `npm run typecheck` runs the type check.
 - **Size.** The total grew from 53.6k to 67.6k lines. The growth comes from file headers, imports, longer names, and Prettier wrapping long data rows.
@@ -50,6 +75,7 @@ This pass makes the codebase easier for a newcomer to read and change. The game 
 The goal was a living, Zelda-like world: small details players notice, not just more content. Work was guided by a 20-point quality rubric and a backlog of 65 items drawn from research into BotW/TotK, Ghost of Tsushima, Hollow Knight and game-feel talks.
 
 ### World and atmosphere
+
 - **Day and night.** A full day takes about 22 minutes, with golden hour, a red sunset, blue hour and a moonlit night with stars. The moon casts shadows. Windows and lamps glow brighter at night, and fireflies come out over the woods, lake and fen. The time of day is saved.
 - **Region mood.** Hollow Rest and Gloamfen have cold grey-green fog. The western pines are cooler, and the keep is slightly darker.
 - **Horizon.** Two layers of distant mountain ranges with snowy peaks: the Pale Spire and Whitecrown.
@@ -79,6 +105,7 @@ The goal was a living, Zelda-like world: small details players notice, not just 
   - Crows that burst away as you approach.
 
 ### A world that reacts to you
+
 - **Breakable props.** About 78 crates, barrels and clay pots break into tumbling pieces and sometimes drop coins, healing or potions.
 - **Grass.** Your sword mows it, it grows back, and a coin or orb sometimes pops out.
 - **Water.** Wading leaves splashes, rings and a bow wave.
@@ -87,6 +114,7 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Ledge vaulting.** Running or jumping into a 0.5–1.7 m ledge (a crate, rock or low wall) vaults you up onto it.
 
 ### People
+
 - **Villagers keep time.**
   - At dusk they walk home with lanterns.
   - In the evening some drink at the Ember & Anvil and others warm their hands at the plaza brazier.
@@ -102,6 +130,7 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Bramble the horse.** He now has a coat with markings, a wind-blown mane and tail, and full tack.
 
 ### Combat feel
+
 - **Parry warnings.** Gold glints mean an attack can be parried; red means it can't. Danger zones sweep across the ground before area attacks.
 - **Riposte.** Your first hit on a parried enemy does 2.6× damage.
 - **Hits.** Enemies recoil, and dying foes topple and dissolve into embers. Elite kills play in slow motion.
@@ -109,6 +138,7 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Alerts.** Enemies show alert and search markers, and bosses can't be hit during their roar intro.
 
 ### Progression you can see
+
 - **Sword.** Four forged tiers from the whetstone: longer blades, swept guards, gems, and an ember edge.
 - **Armour.** Each tier adds real pieces. Two new shop items:
   - Ember-forged Pauldrons: you take 10% less damage.
@@ -122,6 +152,7 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Chests and dialogue.** Chests rattle, pop open and send up a column of light. Dialogue pauses naturally at punctuation.
 
 ### Music and sound
+
 - **Music.** Nine region themes, built from phrases with quiet gaps in between (BotW-style). Combat and boss layers resolve into a victory phrase.
 - **Short musical cues** for discoveries, level-ups, quests, chests, deaths, secrets and shrines.
 - **Footsteps and voices.** Footsteps change with the ground. Each character has their own voice in dialogue, and sounds are positioned in 3D.
@@ -129,6 +160,7 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Sound effects.** Crates and barrels splinter, pots shatter, grass rustles when cut, wading splashes, doors creak, and abilities chime when they're ready.
 
 ### Interface
+
 - **Map and HUD.**
   - A parchment world map with fog of war, zoom and pan, with landmarks marked.
   - The HUD fades out while you explore calmly.
@@ -139,6 +171,7 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Talk/interact.** E picks what you're facing, and quest characters win over passers-by.
 
 ### Controls and options
+
 - **Gamepad.**
   - Analog movement and a right-stick camera.
   - Click the right stick to re-centre the camera; flick it to switch lock-on target.
@@ -159,25 +192,29 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Quality presets.** High, Medium and Low, plus a grass-density setting. A preset is auto-picked on first run.
 
 ### Performance
+
 - **Triangles** are down 35–80% at every spot measured. Draw calls are down 74% in the crypt, which no longer draws the world above.
 - **What changed.** Grass is drawn in tiles that are skipped when off screen. Distant flowers use simpler versions. Tiny props no longer cast shadows. Shaders are prepared during the title screen.
 
 ### More sound
+
 - **Movement.** Swim strokes, a plunge splash and ledge grabs.
 - **Creatures.** Crows that caw and burst up from their perches, and a whinny when Bramble refuses deep water.
 - **Campfires and rest.** Campfires crackle as you approach, and waking from a rest plays a lullaby.
 - **Weather.** Thunder is synced to each lightning strike by distance, and the wind rises on windy days and in storms.
 
 ### Loading screen
+
 - **No more frozen "Loading…".** A themed loading screen appears instantly: a dusk sky over dark hills, rising embers, and a slowly turning rune circle around the ember-sword.
 - **Real progress.** The bar counts the real bytes of the game files as they arrive ("2.2 / 5.6 MB"). The build records each file's true size, because GitHub Pages compresses files and the browser can't tell how big they really are. The game then starts from the browser cache, so nothing downloads twice.
-- **You can watch the world being built.** After the download, the bar steps through named stages: *Raising Emberfall*, *Planting the forests*, *Rousing the dead* and so on. Each stage's share of the bar comes from measured timings.
+- **You can watch the world being built.** After the download, the bar steps through named stages: _Raising Emberfall_, _Planting the forests_, _Rousing the dead_ and so on. Each stage's share of the bar comes from measured timings.
 - **The bar never stalls.** Building the world blocks the browser for seconds at a time, so the bar, embers and rune circle use compositor-only animations that keep moving anyway. The longest pause is now under 0.3 s, down from 3 s stuck at 98%.
 - **No hitch on the first frame.** Every shader is compiled behind the loading screen, so the first frame is smooth.
 - **Tips and lore** rotate under the bar.
 - **Errors are shown.** If something fails, the screen says so and offers a Reload button instead of spinning forever.
 
 ### Fixes from a full QA playthrough
+
 - **Game no longer freezes on an error.** One bad frame used to stop the game for good.
 - **No invulnerable stalling.** The fight now holds still while you talk or read; before, you couldn't be hurt mid-conversation but enemies kept acting.
 - **Compass direction.** It was mirrored east/west; that's fixed.
@@ -191,7 +228,9 @@ The goal was a living, Zelda-like world: small details players notice, not just 
   - The shop's key hint is correct.
 
 ### Known issues and next steps
+
 These are from the second QA playthrough; the full report is in the session scratchpad (qa2-report.md).
+
 - **Resting at Brann's camp:** Brann blocks the camera shot, a second sword appears while sitting down, and the camera faces the knight across the fire on waking.
 - **Rebound keys:** the footer, dialog, shop and rest hints still show the default keys.
 - **The dog** follows you along the lake bed under water.
