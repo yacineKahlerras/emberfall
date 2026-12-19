@@ -1,5 +1,5 @@
 // What is underfoot at a point of the world, for footstep sounds.
-import type { Surface } from './audioDsp';
+import type { Surface } from './audio/dsp';
 import {
   CASTLE,
   CITY,
@@ -42,8 +42,8 @@ const regions: Region[] = [];
 export function addSurface(region: Region) {
   regions.push(region);
   return () => {
-    const i = regions.indexOf(region);
-    if (i >= 0) regions.splice(i, 1);
+    const index = regions.indexOf(region);
+    if (index >= 0) regions.splice(index, 1);
   };
 }
 
@@ -53,24 +53,31 @@ export function addSurface(region: Region) {
  */
 export function surfaceAt(x: number, z: number, y?: number): Surface {
   for (let i = regions.length - 1; i >= 0; i--) {
-    const g = regions[i];
-    if (y !== undefined && ((g.y0 !== undefined && y < g.y0) || (g.y1 !== undefined && y > g.y1))) continue;
-    if (g.r !== undefined ? Math.hypot(x - g.x!, z - g.z!) < g.r : x > g.x0! && x < g.x1! && z > g.z0! && z < g.z1!)
-      return g.surface;
+    const region = regions[i];
+    if (y !== undefined && ((region.y0 !== undefined && y < region.y0) || (region.y1 !== undefined && y > region.y1)))
+      continue;
+    if (
+      region.r !== undefined
+        ? Math.hypot(x - region.x!, z - region.z!) < region.r
+        : x > region.x0! && x < region.x1! && z > region.z0! && z < region.z1!
+    )
+      return region.surface;
   }
   if (inCrypt(x, z)) return 'crypt';
-  const h = heightAt(x, z);
-  const near = (p: { x: number; z: number; r: number }, k = 1) => Math.hypot(x - p.x, z - p.z) < p.r * k;
-  if (y !== undefined && y > h + 0.35) return near(CITY, 1.1) || distCastle(x, z) < CASTLE.half + 4 ? 'stone' : 'wood';
+  const groundHeight = heightAt(x, z);
+  const isNear = (place: { x: number; z: number; r: number }, radiusScale = 1) =>
+    Math.hypot(x - place.x, z - place.z) < place.r * radiusScale;
+  if (y !== undefined && y > groundHeight + 0.35)
+    return isNear(CITY, 1.1) || distCastle(x, z) < CASTLE.half + 4 ? 'stone' : 'wood';
   // wading (the lake rule matches world/reactive.ts, which draws the splashes and rings)
-  if (near(MARSH, 1.15) && !near(GRAVEYARD) && h < MARSH_WATER + 0.04) return 'water';
-  if (distLake(x, z) < LAKE.r + 3 && h < MARSH_WATER - 0.02) return 'water';
+  if (isNear(MARSH, 1.15) && !isNear(GRAVEYARD) && groundHeight < MARSH_WATER + 0.04) return 'water';
+  if (distLake(x, z) < LAKE.r + 3 && groundHeight < MARSH_WATER - 0.02) return 'water';
   // built-up places
-  if (near(CITY, 1.02)) return 'stone';
+  if (isNear(CITY, 1.02)) return 'stone';
   if (distCastle(x, z) < CASTLE.half + 2) return 'stone';
-  if (near(RUINS, 0.8) || near(STONES, 0.6)) return 'stone';
+  if (isNear(RUINS, 0.8) || isNear(STONES, 0.6)) return 'stone';
   if (roadDistance(x, z) < 2.6) return 'dirt';
-  if (near(HAMLET, 0.7) || near(BANDITS, 0.75)) return 'dirt';
+  if (isNear(HAMLET, 0.7) || isNear(BANDITS, 0.75)) return 'dirt';
   return 'grass';
 }
 
