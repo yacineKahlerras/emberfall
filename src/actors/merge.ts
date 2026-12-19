@@ -216,6 +216,66 @@ function collectMergeableMeshes(root: THREE.Object3D, keep?: (mesh: THREE.Mesh) 
   return list;
 }
 
+type Bucket = { geometries: THREE.BufferGeometry[]; shadow: boolean; receive: boolean };
+/** Parts sorted for merging: lit parts per material side (one palette mesh each), unlit parts per material. */
+type Buckets = { lit: Map<THREE.Side, Bucket>; unlit: Map<THREE.Material, Bucket> };
+
+/**
+ * Bakes each part into root space (`rootInverse` times its world matrix), files it in its bucket and detaches
+ * it. `onBaked` gets each baked geometry with the joint the part hung from.
+ */
+function bucketParts(
+  parts: THREE.Mesh[],
+  rootInverse: THREE.Matrix4,
+  flash: Set<THREE.Material> | undefined,
+  onBaked?: (geometry: THREE.BufferGeometry, parent: THREE.Object3D) => void,
+): Buckets {
+  const lit = new Map<THREE.Side, Bucket>();
+  const unlit = new Map<THREE.Material, Bucket>();
+  for (const mesh of parts) {
+    const parent = mesh.parent!;
+    _partToRoot.multiplyMatrices(rootInverse, mesh.matrixWorld);
+    const material = mesh.material as THREE.Material;
+    let geometry: THREE.BufferGeometry, bucket: Bucket | undefined;
+    if ((material as THREE.MeshBasicMaterial).isMeshBasicMaterial) {
+      geometry = stripGeometry(mesh.geometry, _partToRoot, false, material.vertexColors);
+      bucket = unlit.get(material);
+      if (!bucket) unlit.set(material, (bucket = { geometries: [], shadow: false, receive: false }));
+    } else {
+      geometry = bakePalette(
+        mesh.geometry,
+        material as THREE.MeshStandardMaterial,
+        _partToRoot,
+        !!flash?.has(material),
+      );
+      bucket = lit.get(material.side);
+      if (!bucket) lit.set(material.side, (bucket = { geometries: [], shadow: false, receive: false }));
+    }
+    onBaked?.(geometry, parent);
+    bucket.geometries.push(geometry);
+    bucket.shadow ||= mesh.castShadow;
+    bucket.receive ||= mesh.receiveShadow;
+    parent.remove(mesh);
+  }
+  return { lit, unlit };
+}
+
+/** Makes one mesh per bucket with `makeMesh`: lit buckets get a palette material (shared unless `own`). */
+function meshBuckets(
+  { lit, unlit }: Buckets,
+  own: boolean | undefined,
+  makeMesh: (geometries: THREE.BufferGeometry[], material: THREE.Material, bucket: Bucket) => THREE.Mesh,
+): Merged {
+  const out: Merged = { lit: [], palettes: [], unlit: [] };
+  for (const [side, bucket] of lit) {
+    const material = paletteMaterial(side, !own);
+    out.palettes.push(material);
+    out.lit.push(makeMesh(bucket.geometries, material, bucket));
+  }
+  for (const [material, bucket] of unlit) out.unlit.push(makeMesh(bucket.geometries, material, bucket));
+  return out;
+}
+
 /**
  * Merge an animated model into skinned meshes driven by its own joints (see the file comment).
  * Call once the model is fully built, with every joint at its rest pose. Hiding a joint (visible = false)
@@ -223,8 +283,7 @@ function collectMergeableMeshes(root: THREE.Object3D, keep?: (mesh: THREE.Mesh) 
  */
 export function skinMerge(root: THREE.Object3D, opts: MergeOpts = {}): Merged {
   const parts = collectMergeableMeshes(root, opts.keep);
-  const out: Merged = { lit: [], palettes: [], unlit: [] };
-  if (parts.length < 2) return out;
+  if (parts.length < 2) return { lit: [], palettes: [], unlit: [] };
   root.updateMatrixWorld(true);
   _rootInverse.copy(root.matrixWorld).invert();
   const bones: THREE.Object3D[] = [];
@@ -238,36 +297,10 @@ export function skinMerge(root: THREE.Object3D, opts: MergeOpts = {}): Merged {
     }
     return boneNumber;
   };
-  type Bucket = { geometries: THREE.BufferGeometry[]; shadow: boolean; receive: boolean };
-  const lit = new Map<THREE.Side, Bucket>();
-  const unlit = new Map<THREE.Material, Bucket>();
-  for (const mesh of parts) {
-    const parent = mesh.parent!;
-    const boneIndex = boneIndexOf(parent);
-    // into root space (the bind pose)
-    _partToRoot.multiplyMatrices(_rootInverse, mesh.matrixWorld);
-    const material = mesh.material as THREE.Material;
-    let geometry: THREE.BufferGeometry, bucket: Bucket | undefined;
-    if ((material as THREE.MeshBasicMaterial).isMeshBasicMaterial) {
-      geometry = stripGeometry(mesh.geometry, _partToRoot, false, material.vertexColors);
-      bucket = unlit.get(material);
-      if (!bucket) unlit.set(material, (bucket = { geometries: [], shadow: false, receive: false }));
-    } else {
-      geometry = bakePalette(
-        mesh.geometry,
-        material as THREE.MeshStandardMaterial,
-        _partToRoot,
-        !!opts.flash?.has(material),
-      );
-      bucket = lit.get(material.side);
-      if (!bucket) lit.set(material.side, (bucket = { geometries: [], shadow: false, receive: false }));
-    }
-    addSkinAttributes(geometry, boneIndex);
-    bucket.geometries.push(geometry);
-    bucket.shadow ||= mesh.castShadow;
-    bucket.receive ||= mesh.receiveShadow;
-    parent.remove(mesh);
-  }
+  // into root space (the bind pose), each part weighted to the joint it hangs from
+  const buckets = bucketParts(parts, _rootInverse, opts.flash, (geometry, parent) =>
+    addSkinAttributes(geometry, boneIndexOf(parent)),
+  );
   // bone inverses from the joints' current (rest) world matrices
   const skeleton = new THREE.Skeleton(bones as THREE.Bone[]);
   const skeletonWithHook = skeleton as THREE.Skeleton & { update(): void };
@@ -297,13 +330,7 @@ export function skinMerge(root: THREE.Object3D, opts: MergeOpts = {}): Merged {
     mesh.boundingSphere = new THREE.Sphere(sphere.center.clone(), sphere.radius * slack + 0.05);
     return mesh;
   };
-  for (const [side, bucket] of lit) {
-    const material = paletteMaterial(side, !opts.own);
-    out.palettes.push(material);
-    out.lit.push(makeSkinnedMesh(bucket.geometries, material, bucket));
-  }
-  for (const [material, bucket] of unlit) out.unlit.push(makeSkinnedMesh(bucket.geometries, material, bucket));
-  return out;
+  return meshBuckets(buckets, opts.own, makeSkinnedMesh);
 }
 
 /**
@@ -312,36 +339,10 @@ export function skinMerge(root: THREE.Object3D, opts: MergeOpts = {}): Merged {
  */
 export function staticMerge(group: THREE.Object3D, opts: Pick<MergeOpts, 'keep' | 'own' | 'flash'> = {}): Merged {
   const parts = collectMergeableMeshes(group, opts.keep);
-  const out: Merged = { lit: [], palettes: [], unlit: [] };
-  if (parts.length < 2) return out;
+  if (parts.length < 2) return { lit: [], palettes: [], unlit: [] };
   group.updateMatrixWorld(true);
   _rootInverse.copy(group.matrixWorld).invert();
-  type Bucket = { geometries: THREE.BufferGeometry[]; shadow: boolean; receive: boolean };
-  const lit = new Map<THREE.Side, Bucket>();
-  const unlit = new Map<THREE.Material, Bucket>();
-  for (const mesh of parts) {
-    _partToRoot.multiplyMatrices(_rootInverse, mesh.matrixWorld);
-    const material = mesh.material as THREE.Material;
-    let geometry: THREE.BufferGeometry, bucket: Bucket | undefined;
-    if ((material as THREE.MeshBasicMaterial).isMeshBasicMaterial) {
-      geometry = stripGeometry(mesh.geometry, _partToRoot, false, material.vertexColors);
-      bucket = unlit.get(material);
-      if (!bucket) unlit.set(material, (bucket = { geometries: [], shadow: false, receive: false }));
-    } else {
-      geometry = bakePalette(
-        mesh.geometry,
-        material as THREE.MeshStandardMaterial,
-        _partToRoot,
-        !!opts.flash?.has(material),
-      );
-      bucket = lit.get(material.side);
-      if (!bucket) lit.set(material.side, (bucket = { geometries: [], shadow: false, receive: false }));
-    }
-    bucket.geometries.push(geometry);
-    bucket.shadow ||= mesh.castShadow;
-    bucket.receive ||= mesh.receiveShadow;
-    mesh.parent!.remove(mesh);
-  }
+  const buckets = bucketParts(parts, _rootInverse, opts.flash);
   const makeMesh = (geometries: THREE.BufferGeometry[], material: THREE.Material, bucket: Bucket) => {
     const mesh = new THREE.Mesh(mergeGeometries(geometries)!, material);
     mesh.castShadow = bucket.shadow;
@@ -349,13 +350,7 @@ export function staticMerge(group: THREE.Object3D, opts: Pick<MergeOpts, 'keep' 
     group.add(mesh);
     return mesh;
   };
-  for (const [side, bucket] of lit) {
-    const material = paletteMaterial(side, !opts.own);
-    out.palettes.push(material);
-    out.lit.push(makeMesh(bucket.geometries, material, bucket));
-  }
-  for (const [material, bucket] of unlit) out.unlit.push(makeMesh(bucket.geometries, material, bucket));
-  return out;
+  return meshBuckets(buckets, opts.own, makeMesh);
 }
 
 /**
