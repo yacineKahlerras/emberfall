@@ -19,6 +19,8 @@ export const smoothstep = (a: number, b: number, x: number) => {
   const progress = clamp((x - a) / (b - a), 0, 1);
   return progress * progress * (3 - 2 * progress);
 };
+/** Smoothstep's ease in and out, for t already in 0..1 (no clamp). */
+export const easeInOut = (t: number) => t * t * (3 - 2 * t);
 /** Frame-rate independent smoothing factor. */
 export const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
@@ -30,6 +32,22 @@ export function localToWorld(x: number, z: number, yaw: number) {
   const cosYaw = Math.cos(yaw),
     sinYaw = Math.sin(yaw);
   return (lx: number, lz: number): [number, number] => [x + lx * cosYaw + lz * sinYaw, z - lx * sinYaw + lz * cosYaw];
+}
+
+/**
+ * The item with the smallest distanceOf, if it is under maxDistance (ties keep the first). distanceOf returns
+ * Infinity to skip an item.
+ */
+export function closest<T>(items: Iterable<T>, maxDistance: number, distanceOf: (item: T) => number): T | null {
+  let best: T | null = null;
+  for (const item of items) {
+    const distance = distanceOf(item);
+    if (distance < maxDistance) {
+      maxDistance = distance;
+      best = item;
+    }
+  }
+  return best;
 }
 
 /** Shortest signed angle from a to b. */

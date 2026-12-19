@@ -1,10 +1,10 @@
 // Combat sounds: sword swings, impacts by material, hurt and death, blocks and parries, charging, arrows,
 // attack telegraphs, alerts, and the fire and boom of abilities.
 import * as D from '../dsp';
-import { playTone, duck, cachedBuffer, playNoise, now, pickVariant } from '../engine';
+import { playTone, duck, cachedBuffer, playNoise, now, pickVariant, whiteNoiseLoop } from '../engine';
 import { footing } from './footing';
 import { playVariant, shortVoice, stingerNote } from './kit';
-import { whooshSample, impactSample, gruntSample, footstepSample, whiteNoiseLoop } from './samples';
+import { whooshSample, impactSample, gruntSample, footstepSample } from './samples';
 
 let lastAlertTime = -9,
   lastGlintTime = -9;

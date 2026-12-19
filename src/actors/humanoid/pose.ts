@@ -1,6 +1,6 @@
 // Poses: the upper-body and stance angles every animation blends, the rest and guard poses, easing curves,
 // and sampling a keyframed pose at a point in time.
-import { lerp } from '../../core/math';
+import { easeInOut, lerp } from '../../core/math';
 
 /** Upper-body + stance pose used by idle and attack animations. Angles in radians. */
 export interface Pose {
@@ -63,7 +63,7 @@ export type EaseName = 'io' | 'in' | 'out' | 'lin';
 /** One keyframe: t is the normalized time 0..1, p the pose channels it sets, e the easing into it. */
 export type PoseKeyframe = { time: number; pose: Partial<Pose>; ease?: EaseName };
 export const EASINGS: Record<EaseName, (t: number) => number> = {
-  io: (t) => t * t * (3 - 2 * t),
+  io: easeInOut,
   in: (t) => t * t * t, // accelerate into the strike
   out: (t) => 1 - (1 - t) ** 3, // decelerate through the follow-through
   lin: (t) => t,

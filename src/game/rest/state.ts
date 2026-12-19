@@ -53,9 +53,6 @@ export function setPhase(phase: Phase) {
 
 export const isResting = () => restState.phase !== 'off';
 
-/** Smooth 0..1 ease in and out. */
-export const smoothEase = (progress: number) => progress * progress * (3 - 2 * progress);
-
 export function lerpAngle(a: number, b: number, amount: number) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * amount;
 }

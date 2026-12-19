@@ -1,5 +1,5 @@
 // The level coin, experience bar and flask slot (the gold counter lives in gold-counter.ts).
-import { hudElements } from './elements';
+import { hudElements, replayAnimation } from './elements';
 import { hudWake } from './hud-wake';
 import { setGoldTarget } from './gold-counter';
 
@@ -7,9 +7,7 @@ import { setGoldTarget } from './gold-counter';
 export function playLevelUp() {
   hudWake.ping();
   for (const element of [hudElements.lvl, hudElements.hpFill.parentElement!]) {
-    element.classList.remove('lvlup');
-    void element.offsetWidth;
-    element.classList.add('lvlup');
+    replayAnimation(element, 'lvlup');
   }
 }
 
@@ -19,9 +17,7 @@ export function showProgress(level: number, xpK: number, gold: number, potions: 
     const isFirstDraw = hudElements.lvl.textContent === '';
     hudElements.lvl.textContent = String(level);
     if (!isFirstDraw) {
-      hudElements.lvl.classList.remove('pop');
-      void hudElements.lvl.offsetWidth;
-      hudElements.lvl.classList.add('pop');
+      replayAnimation(hudElements.lvl, 'pop');
     }
   }
   hudElements.xpFill.style.width = `${xpK * 100}%`;
@@ -33,9 +29,7 @@ export function showProgress(level: number, xpK: number, gold: number, potions: 
   slot.classList.toggle('empty', potions <= 0);
   slot.classList.toggle('ready', potions > 0);
   if (potions > potionsBefore) {
-    slot.classList.remove('flash');
-    void slot.offsetWidth;
-    slot.classList.add('flash');
+    replayAnimation(slot, 'flash');
   }
 }
 

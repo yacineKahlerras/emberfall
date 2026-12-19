@@ -55,9 +55,7 @@ export function playBird(place: AmbiencePlace) {
       base = randomBetween(3000, 5000);
     for (let i = 0; i < count; i++) sing(base * randomBetween(0.85, 1.2), base * randomBetween(0.85, 1.2), 0.05, 0.03);
   }
-  osc.start(startTime);
-  osc.stop(time + 0.05);
-  voice.trackSource(osc, time + 0.05);
+  voice.playSource(osc, startTime, time + 0.05);
 }
 export function playWoodpecker() {
   const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(15, 40, 5), send: 0.45 });
@@ -96,9 +94,7 @@ export function playHawk() {
   osc.frequency.exponentialRampToValueAtTime(1700, time + 1.1);
   attackDecayEnvelope(gain.gain, time, 0.08, 0.08, 1.1);
   osc.connect(filter).connect(gain).connect(voice.out);
-  osc.start(time);
-  osc.stop(time + 1.3);
-  voice.trackSource(osc, time + 1.3);
+  voice.playSource(osc, time, time + 1.3);
 }
 export function playFishJump() {
   const voice = createVoice({ category: 'amb', position: randomSpotAroundListener(10, 25, 0), send: 0.35, gain: 0.3 });
@@ -134,9 +130,7 @@ export function playFrog() {
     const gain = voice.addNode(ctx.createGain());
     attackDecayEnvelope(gain.gain, startTime, 0.25, 0.01, 0.07);
     osc.connect(bandpass).connect(gain).connect(voice.out);
-    osc.start(startTime);
-    osc.stop(startTime + 0.12);
-    voice.trackSource(osc, startTime + 0.12);
+    voice.playSource(osc, startTime, startTime + 0.12);
   }
 }
 export function playCrow() {

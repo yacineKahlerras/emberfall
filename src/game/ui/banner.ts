@@ -1,5 +1,5 @@
 // The zone / level banner across the top of the screen, with a queue so banners don't cut each other off.
-import { hudElements } from './elements';
+import { hudElements, replayAnimation } from './elements';
 
 export const bannerState = {
   timeLeft: 0, // seconds until the banner on screen slides away
@@ -17,9 +17,7 @@ export function showBanner(title: string, sub: string) {
   hudElements.banner.classList.toggle('level', /^Level \d+$/.test(title));
   hudElements.bannerTitle.textContent = title;
   hudElements.bannerSub.textContent = sub;
-  hudElements.banner.classList.remove('show');
-  void hudElements.banner.offsetWidth;
-  hudElements.banner.classList.add('show');
+  replayAnimation(hudElements.banner, 'show');
   bannerState.timeLeft = 3.5;
 }
 

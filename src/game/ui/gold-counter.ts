@@ -1,5 +1,5 @@
 // The purse counter: it rolls up to the real total instead of jumping.
-import { hudElements } from './elements';
+import { hudElements, replayAnimation } from './elements';
 
 // the purse counter rolls up to the real total instead of jumping
 let goldShown = -1,
@@ -26,9 +26,7 @@ export function updateGoldCounter(dt: number) {
       goldShown += Math.max(1, Math.ceil(left / 8));
       secondsToNextGoldTick = 0.035;
       hudElements.goldN.textContent = String(goldShown);
-      hudElements.gold.classList.remove('pop');
-      void hudElements.gold.offsetWidth;
-      hudElements.gold.classList.add('pop');
+      replayAnimation(hudElements.gold, 'pop');
     }
     hudElements.gold.classList.add('rolling');
   } else hudElements.gold.classList.remove('rolling');

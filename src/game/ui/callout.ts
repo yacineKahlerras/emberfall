@@ -1,5 +1,5 @@
 // Callouts: a big word in its own lane under the banner, one at a time, each held long enough to read.
-import { hudElements } from './elements';
+import { hudElements, replayAnimation } from './elements';
 
 // callouts: one at a time, each held long enough to read
 const calloutQueue: string[] = [];
@@ -7,9 +7,7 @@ export const calloutState = { timeLeft: 0 };
 
 function showCallout(text: string) {
   hudElements.callout.textContent = text;
-  hudElements.callout.classList.remove('show');
-  void hudElements.callout.offsetWidth;
-  hudElements.callout.classList.add('show');
+  replayAnimation(hudElements.callout, 'show');
   calloutState.timeLeft = 1.5;
 }
 

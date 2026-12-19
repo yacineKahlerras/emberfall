@@ -20,6 +20,7 @@ import './title-embers';
 
 export { promptState } from './prompt';
 export { hudWake } from './hud-wake';
+export { byId, hudElements, replayAnimation } from './elements';
 
 export const ui = {
   showHud,

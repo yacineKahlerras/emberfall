@@ -3,7 +3,7 @@
  * shrines, and the merchant's shop. Also the places, lairs and quest target they point at.
  */
 import { installUiSounds } from '../../core/audio';
-import { byId } from './dom';
+import { byId } from '../ui';
 import { closeMap } from './map-state';
 import { closeShop } from './shop';
 

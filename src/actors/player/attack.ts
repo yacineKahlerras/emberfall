@@ -2,7 +2,7 @@
 // and chain into the next combo move or finish.
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
-import { clamp, rng } from '../../core/math';
+import { clamp, easeInOut, rng } from '../../core/math';
 import { fx, shockwave, FIRE } from '../../game/fx';
 import { playerStrike } from '../../game/combat';
 import { COMBO, MOVES, type Move, type MoveName } from './moves';
@@ -24,8 +24,7 @@ export function updateAttack(player: Player, frame: PlayerFrame, dt: number) {
   frame.acceleration = 18;
   if (move.spinAngle && move.spinWindow) {
     const spinProgress = clamp((progress - move.spinWindow[0]) / (move.spinWindow[1] - move.spinWindow[0]), 0, 1);
-    player.spinOffset =
-      move.spinAngle * (attack.move === 'whirl' ? spinProgress : spinProgress * spinProgress * (3 - 2 * spinProgress));
+    player.spinOffset = move.spinAngle * (attack.move === 'whirl' ? spinProgress : easeInOut(spinProgress));
   }
   if (!attack.hasWhooshed && progress > (move.hitTimes[0] ?? 0.4) - 0.15) {
     attack.hasWhooshed = true;

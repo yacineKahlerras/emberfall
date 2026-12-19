@@ -75,6 +75,13 @@ export class Voice {
       if (--this.activeSources <= 0) this.free();
     };
   }
+  /** Start a source (at `offset` seconds into its buffer, if given), stop it at stopAt, and track it. */
+  playSource(source: AudioScheduledSourceNode, startAt: number, stopAt: number, offset?: number) {
+    if (offset === undefined) source.start(startAt);
+    else (source as AudioBufferSourceNode).start(startAt, offset);
+    source.stop(stopAt);
+    this.trackSource(source, stopAt);
+  }
   addNode<T extends AudioNode>(node: T): T {
     this.nodes.push(node);
     return node;

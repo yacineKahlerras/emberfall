@@ -1,9 +1,9 @@
 // Choosing what a bandit does at camp (sit, sharpen, warm up, stretch, patrol, sleep) and where.
 import * as THREE from 'three';
-import { range, rng } from '../../../core/math';
+import { closest, range, rng } from '../../../core/math';
 import { game } from '../../../game/state';
 import type { Enemy } from '../enemy';
-import type { CampActivity, CampSeat } from './types';
+import type { CampActivity } from './types';
 
 export function joinCamp(enemy: Enemy) {
   const camp = enemy.camp!;
@@ -20,17 +20,9 @@ export function leaveSeat(enemy: Enemy) {
 
 /** The other half of a gate pair, if they're still about. */
 export function guardPartner(enemy: Enemy): Enemy | null {
-  let best: Enemy | null = null,
-    bestDistance = 14;
-  for (const member of enemy.camp!.members) {
-    if (member === enemy || !member.isCampGuard || !member.alive) continue;
-    const distance = member.home.distanceTo(enemy.home);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = member;
-    }
-  }
-  return best;
+  return closest(enemy.camp!.members, 14, (member) =>
+    member === enemy || !member.isCampGuard || !member.alive ? Infinity : member.home.distanceTo(enemy.home),
+  );
 }
 
 /** The one member who stays up at night (the first idle non-guard still alive). */
@@ -53,16 +45,9 @@ export function pickCampActivity(enemy: Enemy, isNight: boolean) {
   if (activity === 'sit' || activity === 'sharpen' || activity === 'sleep') {
     if (!enemy.campSeat) {
       // take the nearest free seat
-      let best: CampSeat | null = null,
-        bestDistance = Infinity;
-      for (const seat of enemy.camp!.seats) {
-        if (seat.occupant) continue;
-        const distance = Math.hypot(seat.x - enemy.position.x, seat.z - enemy.position.z);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = seat;
-        }
-      }
+      const best = closest(enemy.camp!.seats, Infinity, (seat) =>
+        seat.occupant ? Infinity : Math.hypot(seat.x - enemy.position.x, seat.z - enemy.position.z),
+      );
       if (best) {
         best.occupant = enemy;
         enemy.campSeat = best;

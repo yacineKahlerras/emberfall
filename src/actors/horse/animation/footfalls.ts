@@ -1,5 +1,5 @@
 // Where each hoof goes this frame (stance or swing), and how high the body may sit above the planted hooves.
-import { lerp, smoothstep } from '../../../core/math';
+import { easeInOut, lerp, smoothstep } from '../../../core/math';
 import { FETLOCK_HEIGHT, GAIT_PHASE_OFFSETS, PASTERN_PLANTED_ANGLE } from '../constants';
 import type { Horse } from '../horse';
 import { GaitFrame } from './gait';
@@ -39,7 +39,7 @@ export function planFootfalls(horse: Horse, gait: GaitFrame) {
       isPlanted = true;
     } else {
       const swingProgress = (legPhase - dutyFactor) / (1 - dutyFactor);
-      strideZ = -strideHalf + 2 * strideHalf * (swingProgress * swingProgress * (3 - 2 * swingProgress));
+      strideZ = -strideHalf + 2 * strideHalf * easeInOut(swingProgress);
       // fronts fold sharply right after lift-off; hinds swing through flatter
       liftY =
         liftHeights[leg.isFront ? 0 : 1] *

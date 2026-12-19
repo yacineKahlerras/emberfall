@@ -1,6 +1,6 @@
 // Placing the rider: riding the saddle's motion, and the mount and dismount moves.
 import * as THREE from 'three';
-import { angleDelta, clamp, damp, lerp, smoothstep } from '../../core/math';
+import { angleDelta, clamp, damp, easeInOut, lerp, smoothstep } from '../../core/math';
 import { game } from '../../game/state';
 import { ui } from '../../game/ui';
 import { HORSE_NAME } from './constants';
@@ -32,7 +32,7 @@ export function placeRider(dt: number) {
   if (mountState.transition) {
     mountState.transition.elapsed += dt;
     const progress = clamp(mountState.transition.elapsed / mountState.transition.duration, 0, 1),
-      eased = progress * progress * (3 - 2 * progress);
+      eased = easeInOut(progress);
     if (mountState.transition.kind === 'on') {
       root.position.lerpVectors(mountState.transition.from, seatPos, eased);
       root.position.y += Math.sin(Math.PI * progress) * 0.45;

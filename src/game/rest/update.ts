@@ -1,6 +1,6 @@
 // The rest's every-frame update: the fire's flare, the knight sitting and rising, the time-lapse and the camera.
 import * as THREE from 'three';
-import { clamp, damp, lerp } from '../../core/math';
+import { clamp, damp, easeInOut, lerp } from '../../core/math';
 import { game } from '../state';
 import { cameraState, camOverride } from '../camera';
 import { daylight } from '../../world/atmosphere';
@@ -10,7 +10,7 @@ import { menuInput, openMenu } from './menu';
 import { excludeEnemyCampsOnce } from './safety';
 import { layDownSword } from './sword';
 import { finish, wake } from './wake';
-import { lerpAngle, restState, restUi, setPhase, smoothEase, type Fire } from './state';
+import { lerpAngle, restState, restUi, setPhase, type Fire } from './state';
 
 // ---------------------------------------------------------------- every frame
 const scratch = new THREE.Vector3();
@@ -48,7 +48,7 @@ function flareFire(dt: number) {
 function easeCameraBack(dt: number) {
   if (restState.cameraBlend > 0) {
     restState.cameraBlend = Math.max(0, restState.cameraBlend - dt * 0.9);
-    camOverride.weight = smoothEase(restState.cameraBlend);
+    camOverride.weight = easeInOut(restState.cameraBlend);
   }
   if (restState.fireBoost < 0.01) hideFireGlow();
 }
@@ -58,10 +58,10 @@ function moveKnight(dt: number) {
   const player = game.player;
   const time = restState.timeInPhase;
   if (restState.phase === 'settle') {
-    const progress = smoothEase(clamp(time / 0.55, 0, 1));
+    const progress = easeInOut(clamp(time / 0.55, 0, 1));
     scratch.lerpVectors(restState.from, restState.spot, progress);
     player.teleport(scratch.x, scratch.z, lerpAngle(player.yaw, restState.yaw, Math.min(1, dt * 8)));
-    player.restSitAmount = smoothEase(clamp((time - 0.3) / 0.8, 0, 1));
+    player.restSitAmount = easeInOut(clamp((time - 0.3) / 0.8, 0, 1));
     if (time > 0.85 && !restState.isSwordDown) layDownSword(true);
     if (time > 1.3) {
       setPhase('menu');
@@ -73,7 +73,7 @@ function moveKnight(dt: number) {
       cameraState.yaw = Math.atan2(player.position.x - camOverride.pos.x, player.position.z - camOverride.pos.z);
       cameraState.pitch = 0.22;
     }
-    player.restSitAmount = 1 - smoothEase(clamp(time / 0.7, 0, 1));
+    player.restSitAmount = 1 - easeInOut(clamp(time / 0.7, 0, 1));
     if (time > 0.45 && restState.isSwordDown) layDownSword(false);
     if (time > 0.9) finish();
   } else {
@@ -87,7 +87,7 @@ function runTimeLapse() {
   const DURATION = 3.6;
   const progress = clamp(restState.timeInPhase / DURATION, 0, 1);
   // ease in and out of the time-lapse; set the clock directly so the sky re-bakes at its own pace
-  daylight.time = (restState.clockAtStart + restState.clockSpan * smoothEase(progress)) % 1;
+  daylight.time = (restState.clockAtStart + restState.clockSpan * easeInOut(progress)) % 1;
   restState.orbitSpeed = lerp(0.12, 0.9, Math.sin(progress * Math.PI));
   if (restUi.veil) restUi.veil.style.opacity = String(Math.sin(progress * Math.PI) * 0.75);
   if (progress >= 1) wake();
@@ -98,9 +98,9 @@ function driveCamera(fire: Fire, dt: number) {
   restState.orbitSway += restState.orbitSpeed * dt;
   const blendIn =
     restState.phase === 'rise'
-      ? 1 - smoothEase(clamp(restState.timeInPhase / 0.9, 0, 1))
-      : smoothEase(clamp(restState.cameraBlend + dt * 0.75, 0, 1));
+      ? 1 - easeInOut(clamp(restState.timeInPhase / 0.9, 0, 1))
+      : easeInOut(clamp(restState.cameraBlend + dt * 0.75, 0, 1));
   restState.cameraBlend = restState.phase === 'rise' ? blendIn : clamp(restState.cameraBlend + dt * 0.75, 0, 1);
-  camOverride.weight = restState.phase === 'rise' ? blendIn : smoothEase(restState.cameraBlend);
+  camOverride.weight = restState.phase === 'rise' ? blendIn : easeInOut(restState.cameraBlend);
   orbitShot(fire, scratch);
 }

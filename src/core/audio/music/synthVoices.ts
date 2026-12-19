@@ -1,7 +1,5 @@
 // Live-synthesized instruments built from oscillators: flute, brass, bass and sustained pads (strings, choir, drone).
-import { cachedBuffer } from '../engine';
-import * as D from '../dsp';
-import type { Voice } from '../engine';
+import { formantBank, whiteNoiseLoop, type Voice } from '../engine';
 import { mtof } from './constants';
 import type { Instrument } from './types';
 
@@ -16,7 +14,6 @@ function fluteWave(ctx: BaseAudioContext) {
   }
   return wave;
 }
-const whiteNoiseBuffer = () => cachedBuffer('noise:white', (sampleRate) => D.noiseLoop(sampleRate, 3, 'white', 2));
 export function playFlute(voice: Voice, time: number, midi: number, gain: number, duration: number) {
   const ctx = voice.engine.ctx,
     freq = mtof(midi),
@@ -39,7 +36,7 @@ export function playFlute(voice: Voice, time: number, midi: number, gain: number
   osc.connect(ampEnvelope).connect(voice.out);
   // breath: a chiff at the start, then a whisper of air around the pitch
   const breath = ctx.createBufferSource();
-  breath.buffer = whiteNoiseBuffer();
+  breath.buffer = whiteNoiseLoop();
   breath.loop = true;
   const bandpass = voice.addNode(ctx.createBiquadFilter());
   bandpass.type = 'bandpass';
@@ -53,9 +50,7 @@ export function playFlute(voice: Voice, time: number, midi: number, gain: number
   breath.connect(bandpass).connect(breathGain).connect(voice.out);
   const stop = endTime + 0.6;
   for (const source of [osc, lfo, breath]) {
-    source.start(time, source === breath ? Math.random() : 0);
-    source.stop(stop);
-    voice.trackSource(source, stop);
+    voice.playSource(source, time, stop, source === breath ? Math.random() : 0);
   }
 }
 
@@ -86,9 +81,7 @@ export function playBrass(voice: Voice, time: number, midi: number, gain: number
     const oscGain = voice.addNode(ctx.createGain());
     oscGain.gain.value = detune === 0 ? 0.25 : 0.5;
     osc.connect(oscGain).connect(lowpass);
-    osc.start(time);
-    osc.stop(stop);
-    voice.trackSource(osc, stop);
+    voice.playSource(osc, time, stop);
   }
 }
 
@@ -117,9 +110,7 @@ export function playBass(voice: Voice, time: number, midi: number, gain: number,
     const oscGain = voice.addNode(ctx.createGain());
     oscGain.gain.value = lvl;
     osc.connect(oscGain).connect(lowpass);
-    osc.start(time);
-    osc.stop(stop);
-    voice.trackSource(osc, stop);
+    voice.playSource(osc, time, stop);
   }
 }
 
@@ -148,19 +139,17 @@ export function playPad(
   if (kind === 'choir') {
     // "aah": two vowel formants in parallel
     const formantSum = voice.addNode(ctx.createGain());
-    for (const [f, q, lvl] of [
-      [700, 4, 1],
-      [1150, 5, 0.6],
-      [2600, 6, 0.15],
-    ]) {
-      const bandpass = voice.addNode(ctx.createBiquadFilter());
-      bandpass.type = 'bandpass';
-      bandpass.frequency.value = f;
-      bandpass.Q.value = q;
-      const formantGain = voice.addNode(ctx.createGain());
-      formantGain.gain.value = lvl * 2.2;
-      lowpass.connect(bandpass).connect(formantGain).connect(formantSum);
-    }
+    formantBank(
+      voice,
+      lowpass,
+      formantSum,
+      [
+        [700, 4, 1],
+        [1150, 5, 0.6],
+        [2600, 6, 0.15],
+      ],
+      2.2,
+    );
     formantSum.connect(ampEnvelope);
   } else lowpass.connect(ampEnvelope);
   ampEnvelope.connect(voice.out);
@@ -175,9 +164,7 @@ export function playPad(
       const oscGain = voice.addNode(ctx.createGain());
       oscGain.gain.value = 1 / dets.length;
       osc.connect(oscGain).connect(lowpass);
-      osc.start(time + Math.random() * 0.01);
-      osc.stop(stop);
-      voice.trackSource(osc, stop);
+      voice.playSource(osc, time + Math.random() * 0.01, stop);
     }
   if (kind === 'drone') {
     const source = ctx.createOscillator();
@@ -186,8 +173,6 @@ export function playPad(
     const subGain = voice.addNode(ctx.createGain());
     subGain.gain.value = 1.2;
     source.connect(subGain).connect(ampEnvelope);
-    source.start(time);
-    source.stop(stop);
-    voice.trackSource(source, stop);
+    voice.playSource(source, time, stop);
   }
 }

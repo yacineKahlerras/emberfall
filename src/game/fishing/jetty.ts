@@ -88,16 +88,13 @@ export function buildJetty(x0: number, z0: number, yaw: number, len: number, isF
           y: postTop + 0.02,
           z: postPos.z,
         });
-        dockBatcher.add(new THREE.TorusGeometry(0.1, 0.022, 5, 12).rotateX(Math.PI / 2), ROPE_COLOR, {
-          x: postPos.x,
-          y: postTop - 0.18,
-          z: postPos.z,
-        });
-        dockBatcher.add(new THREE.TorusGeometry(0.1, 0.022, 5, 12).rotateX(Math.PI / 2), ROPE_COLOR, {
-          x: postPos.x,
-          y: postTop - 0.24,
-          z: postPos.z,
-        });
+        // two turns of mooring rope
+        for (const drop of [0.18, 0.24])
+          dockBatcher.add(new THREE.TorusGeometry(0.1, 0.022, 5, 12).rotateX(Math.PI / 2), ROPE_COLOR, {
+            x: postPos.x,
+            y: postTop - drop,
+            z: postPos.z,
+          });
       }
       // a band of green slime at the waterline
       if (postBottom < WATER_LEVEL)

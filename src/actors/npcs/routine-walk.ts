@@ -1,5 +1,5 @@
 // Walking a routine: along the path to the spot, onto the fire-side seat, and up the door step.
-import { angleDelta, clamp, damp, lerp } from '../../core/math';
+import { angleDelta, clamp, damp, easeInOut, lerp } from '../../core/math';
 import { townDoors } from '../../game/schedule';
 import { CITY, heightAt } from '../../world/layout';
 import type { Npc } from './npc';
@@ -59,11 +59,11 @@ export function moveOnRoutine(npc: Npc, dt: number, toYaw: number): boolean {
   return false;
 }
 
-/** Seated: slide from in front of the seat back onto it as the knees bend. */
-function slideOntoSeat(npc: Npc, seat: Seat) {
+/** Seated: slide from in front of the seat (bench or fire-side log) back onto it as the knees bend. */
+export function slideOntoSeat(npc: Npc, seat: Seat) {
   const forwardX = Math.sin(seat.yaw),
     forwardZ = Math.cos(seat.yaw);
-  const eased = npc.sitBlend * npc.sitBlend * (3 - 2 * npc.sitBlend);
+  const eased = easeInOut(npc.sitBlend);
   const approachX = seat.x + forwardX * 0.55,
     approachZ = seat.z + forwardZ * 0.55,
     seatX = seat.x + forwardX * 0.06,

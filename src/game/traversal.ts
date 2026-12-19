@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RAPIER, world, isScenery } from '../core/physics';
-import { clamp, lerp } from '../core/math';
+import { clamp, easeInOut, lerp } from '../core/math';
 import { heightAt, MARSH_WATER } from '../world/layout';
 
 /**
@@ -141,7 +141,6 @@ export function findMantle(
   };
 }
 
-const easeInOut = (t: number) => t * t * (3 - 2 * t);
 /** Feet position at progress u of a mantle: up first (hands planted, body hauled), then over the edge. */
 export function mantlePath(from: THREE.Vector3, to: THREE.Vector3, u: number, out: THREE.Vector3) {
   const riseProgress = 1 - (1 - Math.min(1, u / 0.62)) ** 2.2;

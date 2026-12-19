@@ -1,6 +1,7 @@
 // Opening the world map (M / Tab): paint it on first use, reset the zoom, draw the fog and the markers.
 import { sfx } from '../../core/audio';
 import { game } from '../state';
+import { replayAnimation } from '../ui';
 import { mapEl } from './map-dom';
 import { drawFog } from './map-fog';
 import { drawMapPins } from './map-pins';
@@ -13,9 +14,7 @@ export function openMap() {
   mapState.isOpen = true;
   game.mode = 'menu';
   mapEl.classList.remove('hidden');
-  mapEl.classList.remove('opening');
-  void mapEl.offsetWidth;
-  mapEl.classList.add('opening');
+  replayAnimation(mapEl, 'opening');
   document.exitPointerLock?.();
   drawFog();
   mapView.zoom = 1;

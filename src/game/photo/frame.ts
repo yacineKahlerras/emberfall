@@ -5,6 +5,7 @@ import { getPadState, PAD_BUTTON } from '../../core/gamepad';
 import { sfx } from '../../core/audio';
 import { FILTER_LOOKS } from './settings';
 import { photo } from './state';
+import { replayAnimation } from '../ui';
 import { bokeh } from './depth-of-field';
 import { pressedKeys } from './controls';
 import { flashEl } from './panel';
@@ -58,9 +59,7 @@ function takePhoto() {
   link.click();
   link.remove();
   // shutter: a soft white blink and two quick clicks
-  flashEl.classList.remove('on');
-  void flashEl.offsetWidth;
-  flashEl.classList.add('on');
+  replayAnimation(flashEl, 'on');
   sfx.click();
   setTimeout(() => sfx.click(), 70);
 }

@@ -1,19 +1,11 @@
 // Creature sounds: crows, the horse (whinny, snort, neigh, hooves, the whistle that calls it), dogs, wolves,
 // roars and hisses.
-import { randomBetween, cachedBuffer, duck, playNoise, listener, now } from '../engine';
+import { randomBetween, cachedBuffer, duck, playNoise, listener, now, whiteNoiseLoop } from '../engine';
 import * as D from '../dsp';
 import type { Surface } from '../../surface';
 import { surfaceAt } from '../../surface';
 import { playVariant, shortVoice } from './kit';
-import {
-  cawSample,
-  wingFlapSample,
-  whinnySample,
-  snortSample,
-  whiteNoiseLoop,
-  footstepSample,
-  impactSample,
-} from './samples';
+import { cawSample, wingFlapSample, whinnySample, snortSample, footstepSample, impactSample } from './samples';
 
 export const creatureSounds = {
   /** A crow's call (n caws in a run). Meant for sfx3d at the bird. */
@@ -129,9 +121,7 @@ export const creatureSounds = {
     gain.gain.linearRampToValueAtTime(0.3, time + 0.22);
     gain.gain.linearRampToValueAtTime(0, time + 0.52);
     osc.connect(gain).connect(voice.out);
-    osc.start(time);
-    osc.stop(time + 0.55);
-    voice.trackSource(osc, time + 0.55);
+    voice.playSource(osc, time, time + 0.55);
     playNoise(voice, whiteNoiseLoop(), 'bandpass', 2000, 1800, 0.45, 0.04, 2, 0, 0.03);
   },
   snort: () =>

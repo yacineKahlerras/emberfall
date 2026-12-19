@@ -60,14 +60,7 @@ export function murmur(sampleRate: number, seed: number, seconds = 9, voices = 1
       lowpass2 = new Biquad(sampleRate, 'lp', 2600, 0.6);
     for (let i = 0; i < sampleCount; i++) b[i] = lowpass2.run(lowpass.run(b[i]));
   }
-  const leftLoop = loopable(left, sampleRate, 0.6),
-    rightLoop = loopable(right, sampleRate, 0.6),
-    peak = Math.max(peakOf(leftLoop), peakOf(rightLoop));
-  for (let i = 0; i < leftLoop.length; i++) {
-    leftLoop[i] *= 0.8 / peak;
-    rightLoop[i] *= 0.8 / peak;
-  }
-  return { l: leftLoop, r: rightLoop };
+  return stereoLoop(left, right, sampleRate, 0.6);
 }
 /** A field of crickets, each chirping its own rhythm at its own pitch and distance. */
 export function crickets(sampleRate: number, seed: number, seconds = 7, count = 6, marsh = false): Stereo {
@@ -114,8 +107,13 @@ export function crickets(sampleRate: number, seed: number, seconds = 7, count = 
       right[i] += s * 0.8;
     }
   }
-  const leftLoop = loopable(left, sampleRate, 0.4),
-    rightLoop = loopable(right, sampleRate, 0.4),
+  return stereoLoop(left, right, sampleRate, 0.4);
+}
+
+/** Crossfade both channels into seamless loops and scale them together to a 0.8 peak. */
+function stereoLoop(left: Float32Array, right: Float32Array, sampleRate: number, xfade: number): Stereo {
+  const leftLoop = loopable(left, sampleRate, xfade),
+    rightLoop = loopable(right, sampleRate, xfade),
     peak = Math.max(peakOf(leftLoop), peakOf(rightLoop));
   for (let i = 0; i < leftLoop.length; i++) {
     leftLoop[i] *= 0.8 / peak;

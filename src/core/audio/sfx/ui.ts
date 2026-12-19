@@ -1,8 +1,8 @@
 // Interface sounds: dialogue blips, button hover and click, panels opening and closing, errors.
 import { voice } from '../dialogueVoice';
 import { shortVoice, playVariant, playOneShot, stingerNote } from './kit';
-import { playTone, randomBetween, jitter, playNoise } from '../engine';
-import { impactSample, tinkSample, whiteNoiseLoop } from './samples';
+import { playTone, randomBetween, jitter, playNoise, whiteNoiseLoop } from '../engine';
+import { impactSample, tinkSample } from './samples';
 
 export const uiSounds = {
   /** Dialogue blip with the default voice. Prefer voice(seed) per speaker. */

@@ -1,7 +1,7 @@
 // Movement sounds of the player: wading, swimming, plunging into water, mantling and grabbing ledges, jumping
 // and landing.
 import { playVariant, shortVoice } from './kit';
-import { playTone, duck, playNoise } from '../engine';
+import { playTone, duck, playNoise, whiteNoiseLoop } from '../engine';
 import type { Surface } from '../../surface';
 import { footing } from './footing';
 import {
@@ -12,7 +12,6 @@ import {
   whooshSample,
   ledgeGrabSample,
   effortSample,
-  whiteNoiseLoop,
 } from './samples';
 
 export const movementSounds = {

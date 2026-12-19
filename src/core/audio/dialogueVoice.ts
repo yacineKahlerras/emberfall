@@ -7,10 +7,10 @@ import {
   randomBetween,
   pickVariant,
   playNoise,
-  cachedBuffer,
+  whiteNoiseLoop,
   duck,
+  formantBank,
 } from './engine';
-import * as D from './dsp';
 
 // ---------- dialogue voices ----------
 const hashSpeaker = (speaker: string | number) => {
@@ -59,34 +59,18 @@ export function voice(seed: number | string, intensity = 0.5) {
   const lowpass = voice.addNode(ctx.createBiquadFilter());
   lowpass.type = 'lowpass';
   lowpass.frequency.value = 2400 + intensity * 1500;
-  for (const [f, q, lvl] of [
-    [a * fscale, 6, 1],
-    [b * fscale, 9, 0.55],
-  ]) {
-    const bandpass = voice.addNode(ctx.createBiquadFilter());
-    bandpass.type = 'bandpass';
-    bandpass.frequency.value = f;
-    bandpass.Q.value = q;
-    const formantGain = voice.addNode(ctx.createGain());
-    formantGain.gain.value = lvl * 1.6;
-    osc.connect(bandpass).connect(formantGain).connect(gain);
-  }
+  formantBank(
+    voice,
+    osc,
+    gain,
+    [
+      [a * fscale, 6, 1],
+      [b * fscale, 9, 0.55],
+    ],
+    1.6,
+  );
   gain.connect(lowpass).connect(voice.out);
-  osc.start(time);
-  osc.stop(time + duration + 0.02);
-  voice.trackSource(osc, time + duration + 0.02);
-  if (Math.random() < 0.35)
-    playNoise(
-      voice,
-      cachedBuffer('noise:white', (sampleRate) => D.noiseLoop(sampleRate, 3, 'white', 2)),
-      'bandpass',
-      4500,
-      3500,
-      0.02,
-      0.08,
-      2,
-      0,
-      0.002,
-    ); // a consonant
+  voice.playSource(osc, time, time + duration + 0.02);
+  if (Math.random() < 0.35) playNoise(voice, whiteNoiseLoop(), 'bandpass', 4500, 3500, 0.02, 0.08, 2, 0, 0.002); // a consonant
   duck(0.35, 0.5);
 }
