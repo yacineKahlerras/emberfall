@@ -1,6 +1,4 @@
 // What bandits say at camp: chatter by day and night, the alarm, and waking up.
-import * as THREE from 'three';
-
 export const CAMP_LINES_DAY = [
   'Pass the ale.',
   'Who took my whetstone?',

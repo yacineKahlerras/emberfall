@@ -1,17 +1,16 @@
 // The stat table for every kind of enemy: health, speed, senses, size and respawn time.
 import type { Kind } from './types';
-import * as THREE from 'three';
 
 export interface EnemyStats {
   hp: number;
-  speed: number;
-  aggroRange: number;
-  leashRange: number;
-  attackRange: number;
-  radius: number;
-  capsuleHalfHeight: number;
-  height: number;
-  respawn: number;
+  speed: number; // running speed, m/s
+  aggroRange: number; // notices the player within this distance (if it can see them)
+  leashRange: number; // gives up the chase this far from home
+  attackRange: number; // melee foes stop closing in at this distance
+  radius: number; // physics capsule radius
+  capsuleHalfHeight: number; // physics capsule half height (without the end caps)
+  height: number; // model height: health bar, damage numbers
+  respawn: number; // 0: never comes back once killed
   poise: number; // chance to shrug off a flinch (bosses: 1)
   preferredDistance?: [number, number]; // ranged: preferred distance band
   boss?: [string, string]; // name, subtitle

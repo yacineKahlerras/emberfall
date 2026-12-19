@@ -2,18 +2,18 @@
 import { sfx } from '../../core/audio';
 import type { Enemy } from './enemy';
 import type { Kind } from './types';
-import * as THREE from 'three';
-
-export let onKillHandler: ((k: Kind, e: Enemy) => void) | null = null;
+/** An enemy was killed (quests, bounties, achievements listen here). */
+export let onKillHandler: ((kind: Kind, enemy: Enemy) => void) | null = null;
 /** An enemy just spotted the player (hook for an alert sting in audio). */
-export let onAlertHandler: ((e: Enemy) => void) | null = () => sfx.alert();
-export function setAlertHandler(fn: (e: Enemy) => void) {
-  onAlertHandler = fn;
+export let onAlertHandler: ((enemy: Enemy) => void) | null = () => sfx.alert();
+export function setAlertHandler(handler: (enemy: Enemy) => void) {
+  onAlertHandler = handler;
 }
-export function setKillHandler(fn: (k: Kind, e: Enemy) => void) {
-  onKillHandler = fn;
+export function setKillHandler(handler: (kind: Kind, enemy: Enemy) => void) {
+  onKillHandler = handler;
 }
-export let onBossIntroHandler: ((name: string, sub: string) => void) | null = null;
-export function setBossIntroHandler(fn: (name: string, sub: string) => void) {
-  onBossIntroHandler = fn;
+/** A boss roared its entrance: show its name and subtitle. */
+export let onBossIntroHandler: ((name: string, subtitle: string) => void) | null = null;
+export function setBossIntroHandler(handler: (name: string, subtitle: string) => void) {
+  onBossIntroHandler = handler;
 }

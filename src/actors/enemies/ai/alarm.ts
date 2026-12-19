@@ -1,4 +1,5 @@
 // Spotting the player: shout, and rouse nearby friends of the same kind or camp.
+import * as THREE from 'three';
 import { sfx } from '../../../core/audio';
 import { pick, range, rng } from '../../../core/math';
 import { damageNumber } from '../../../game/fx';
@@ -8,7 +9,6 @@ import { ALARM_LINES } from '../camp/lines';
 import { CAMP_KINDS } from '../camp/types';
 import type { Enemy } from '../enemy';
 import { onAlertHandler } from '../events';
-import * as THREE from 'three';
 
 export function raiseAlarm(enemy: Enemy) {
   enemy.setState('alert');
@@ -19,14 +19,18 @@ export function raiseAlarm(enemy: Enemy) {
     bark(enemy.humanoid.head, pick(ALARM_LINES), 0.5, 2.2);
   enemy.campActivity = null;
   // call nearby friends of the same kind (or camp) that can see this one; sleepers take a moment to wake
-  for (const e of game.enemies) {
-    if (e === enemy || e.state !== 'idle' || (e.kind !== enemy.kind && (!enemy.camp || e.camp !== enemy.camp)))
+  for (const friend of game.enemies) {
+    if (
+      friend === enemy ||
+      friend.state !== 'idle' ||
+      (friend.kind !== enemy.kind && (!enemy.camp || friend.camp !== enemy.camp))
+    )
       continue;
-    if (e.position.distanceTo(enemy.position) < 12) {
-      if (e.campActivity === 'sleep') e.wake(range(1.3, 2.4));
-      else if (e.campActivity !== 'wake') {
-        e.setState('alert');
-        e.timeInState = -range(0.1, 0.5);
+    if (friend.position.distanceTo(enemy.position) < 12) {
+      if (friend.campActivity === 'sleep') friend.wake(range(1.3, 2.4));
+      else if (friend.campActivity !== 'wake') {
+        friend.setState('alert');
+        friend.timeInState = -range(0.1, 0.5);
       }
     }
   }

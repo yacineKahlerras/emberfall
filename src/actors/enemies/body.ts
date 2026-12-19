@@ -1,18 +1,20 @@
 // Building each kind of enemy's model: skeletons, bandits, bosses, beasts and slimes.
+import * as THREE from 'three';
 import { pick, range, rng } from '../../core/math';
 import { SpiderModel, WolfModel } from '../beasts';
 import { Humanoid, type Look } from '../humanoid';
 import type { Enemy } from './enemy';
 import type { Kind } from './types';
-import * as THREE from 'three';
 
-export const BANDIT_SKIN_COLORS = [0xe0ac8a, 0xc58c6a, 0xf0c8a8, 0x9a6a4a, 0x6e4a32];
-export const BANDIT_CLOTH_COLORS = [0x7a2a22, 0x5a3a2a, 0x4a4a3a, 0x8a3a2a, 0x3a3a44];
+const BANDIT_SKIN_COLORS = [0xe0ac8a, 0xc58c6a, 0xf0c8a8, 0x9a6a4a, 0x6e4a32];
+const BANDIT_CLOTH_COLORS = [0x7a2a22, 0x5a3a2a, 0x4a4a3a, 0x8a3a2a, 0x3a3a44];
 
-export const SLIME_COLORS = [0x5fd35f, 0x4fb8e8, 0xb76fe0];
+const SLIME_COLORS = [0x5fd35f, 0x4fb8e8, 0xb76fe0];
 
+/** Give the enemy its humanoid, beast or slime model, dressed for its kind. */
 export function buildEnemyModel(enemy: Enemy, kind: Kind) {
-  const skel = (extra: Partial<Look>): Look => ({
+  // the risen dead share one look: bone, rags, a rusty blade, and sometimes a helmet or armour
+  const skeletonLook = (extra: Partial<Look>): Look => ({
     skin: 0xe6dcc4,
     shirt: 0x5a2626,
     pants: 0x4a4038,
@@ -29,17 +31,19 @@ export function buildEnemyModel(enemy: Enemy, kind: Kind) {
       buildSlime(enemy);
       break;
     case 'skeleton':
-      enemy.humanoid = new Humanoid(skel({}));
+      enemy.humanoid = new Humanoid(skeletonLook({}));
       break;
     case 'shieldSkel':
-      enemy.humanoid = new Humanoid(skel({ helmet: 0x5a5a60, armor: 0x5e5a55, shield: 0x6a4a2e, shieldRim: 0x4a4440 }));
+      enemy.humanoid = new Humanoid(
+        skeletonLook({ helmet: 0x5a5a60, armor: 0x5e5a55, shield: 0x6a4a2e, shieldRim: 0x4a4440 }),
+      );
       break;
     case 'archer':
-      enemy.humanoid = new Humanoid(skel({ sword: 'bow', helmet: undefined, hood: 0x3a2a30, eyes: 0x6affb0 }));
+      enemy.humanoid = new Humanoid(skeletonLook({ sword: 'bow', helmet: undefined, hood: 0x3a2a30, eyes: 0x6affb0 }));
       break;
     case 'mage':
       enemy.humanoid = new Humanoid(
-        skel({
+        skeletonLook({
           sword: 'staff',
           helmet: undefined,
           armor: undefined,
@@ -186,9 +190,18 @@ export function buildEnemyModel(enemy: Enemy, kind: Kind) {
   }
 }
 
+/** A slime's parts that animate: the jelly body, its glowing core, and its colour. */
+export interface SlimeParts {
+  mesh: THREE.Mesh;
+  material: THREE.MeshStandardMaterial;
+  core: THREE.Mesh;
+  color: THREE.Color;
+}
+
+/** A glossy jelly ball with a glowing core and two beady eyes. */
 export function buildSlime(enemy: Enemy) {
   const color = new THREE.Color(SLIME_COLORS[Math.floor(rng() * SLIME_COLORS.length)]);
-  const mat = new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshStandardMaterial({
     color,
     roughness: 0.15,
     metalness: 0.0,
@@ -197,7 +210,7 @@ export function buildSlime(enemy: Enemy) {
     emissive: color,
     emissiveIntensity: 0.25,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), mat);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), material);
   mesh.scale.set(1, 0.8, 1);
   mesh.castShadow = true;
   const core = new THREE.Mesh(
@@ -205,13 +218,13 @@ export function buildSlime(enemy: Enemy) {
     new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(3), toneMapped: false }),
   );
   mesh.add(core);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-  const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), eyeMat);
+  const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const shineMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), eyeMaterial);
     eye.scale.set(0.8, 1.2, 0.5);
-    eye.position.set(sx * 0.18, 0.12, 0.55);
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), shine);
+    eye.position.set(side * 0.18, 0.12, 0.55);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), shineMaterial);
     glint.position.set(0.02, 0.03, 0.06);
     eye.add(glint);
     mesh.add(eye);
@@ -220,5 +233,5 @@ export function buildSlime(enemy: Enemy) {
   holder.add(mesh);
   mesh.position.y = 0.5;
   enemy.root.add(holder);
-  enemy.slimeParts = { mesh, mat, core, color };
+  enemy.slimeParts = { mesh, material, core, color };
 }

@@ -16,7 +16,7 @@ import { ENEMY_STATS, type EnemyStats } from './stats';
 import type { EnemyAttack, EnemyState, Kind, SpawnOpts } from './types';
 import { WAKE_LINES } from './camp/lines';
 import { CAMP_KINDS, type Camp, type CampActivity, type CampSeat } from './camp/types';
-import { buildEnemyModel } from './body';
+import { buildEnemyModel, type SlimeParts } from './body';
 import { buildHealthBar } from './health-bar';
 import { takeHit } from './damage';
 import { updateEnemy } from './ai/update';
@@ -78,7 +78,7 @@ export class Enemy implements Hittable {
   physicsBody: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   root = new THREE.Group();
-  slimeParts: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; core: THREE.Mesh; color: THREE.Color } | null = null;
+  slimeParts: SlimeParts | null = null;
   healthBar!: THREE.Group;
   healthBarFill!: THREE.Mesh;
   currentSpeed = 0;
@@ -134,7 +134,7 @@ export class Enemy implements Hittable {
       this.state = 'dormant';
     }
     this.spawnPosition.copy(this.position);
-    if (opts.patrol?.length) this.patrolRoute = opts.patrol.map((p) => p.clone());
+    if (opts.patrol?.length) this.patrolRoute = opts.patrol.map((waypoint) => waypoint.clone());
 
     buildEnemyModel(this, kind);
     this.root.rotation.order = 'YXZ';

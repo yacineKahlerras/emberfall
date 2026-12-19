@@ -1,14 +1,14 @@
 // The floating health bar over a wounded enemy, with a white "chip" that drains down after each hit.
+import * as THREE from 'three';
 import { camera, scene } from '../../core/engine';
 import type { Enemy } from './enemy';
-import * as THREE from 'three';
 
 const _barOffset = new THREE.Vector3();
 
 export function buildHealthBar(enemy: Enemy) {
   // floating health bar
   enemy.healthBar = new THREE.Group();
-  const bg = new THREE.Mesh(
+  const background = new THREE.Mesh(
     new THREE.PlaneGeometry(1.1, 0.13),
     new THREE.MeshBasicMaterial({ color: 0x110808, transparent: true, opacity: 0.7, depthWrite: false }),
   );
@@ -44,26 +44,26 @@ export function buildHealthBar(enemy: Enemy) {
     frame.position.z = -0.001;
     enemy.healthBar.add(frame);
   }
-  enemy.healthBar.add(bg, enemy.healthBarChip, enemy.healthBarFill);
+  enemy.healthBar.add(background, enemy.healthBarChip, enemy.healthBarFill);
   enemy.healthBar.renderOrder = 10;
   enemy.healthBar.visible = false;
   if (!enemy.def.boss) scene.add(enemy.healthBar);
 }
 
+/** Shown over wounded, living, non-boss enemies near the camera; faces the camera and pops on each hit. */
 export function updateHealthBar(enemy: Enemy, dt: number) {
-  // health bar
-  const showBar =
+  const isShown =
     !enemy.isBoss && enemy.alive && enemy.hp < enemy.maxHp && camera.position.distanceTo(enemy.position) < 30;
-  enemy.healthBar.visible = showBar;
-  const k = Math.max(0.001, enemy.hp / enemy.maxHp);
-  if ((enemy.chipDrainDelay -= dt) <= 0) enemy.chipFraction = Math.max(k, enemy.chipFraction - dt * 0.9);
-  if (showBar) {
+  enemy.healthBar.visible = isShown;
+  const healthFraction = Math.max(0.001, enemy.hp / enemy.maxHp);
+  if ((enemy.chipDrainDelay -= dt) <= 0) enemy.chipFraction = Math.max(healthFraction, enemy.chipFraction - dt * 0.9);
+  if (isShown) {
     enemy.healthBar.position.copy(enemy.position).add(_barOffset.set(0, enemy.height + 0.35, 0));
     enemy.healthBar.quaternion.copy(camera.quaternion);
-    enemy.healthBarFill.scale.x = k;
-    enemy.healthBarChip.scale.x = Math.max(k, enemy.chipFraction);
+    enemy.healthBarFill.scale.x = healthFraction;
+    enemy.healthBarChip.scale.x = Math.max(healthFraction, enemy.chipFraction);
     enemy.healthBarPop = Math.max(0, enemy.healthBarPop - dt * 6);
-    const s = (enemy.elite ? 1.3 : 1) * (1 + enemy.healthBarPop * 0.18);
-    enemy.healthBar.scale.set(s, s * (1 + enemy.healthBarPop * 0.25), 1);
+    const barScale = (enemy.elite ? 1.3 : 1) * (1 + enemy.healthBarPop * 0.18);
+    enemy.healthBar.scale.set(barScale, barScale * (1 + enemy.healthBarPop * 0.25), 1);
   }
 }

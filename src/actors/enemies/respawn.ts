@@ -1,11 +1,11 @@
 // Coming back after death (once the player is far away), and leaving the world for good.
+import * as THREE from 'three';
 import { scene } from '../../core/engine';
 import { RAPIER, world } from '../../core/physics';
 import { fx } from '../../game/fx';
 import { game } from '../../game/state';
 import { leaveSeat } from './camp/activities';
 import type { Enemy } from './enemy';
-import * as THREE from 'three';
 
 /** Fallen enemies come back after this long, and only while the player is far from their post. */
 const RESPAWN_AFTER = 600;
@@ -17,6 +17,7 @@ export function isReadyToRespawn(enemy: Enemy) {
   return enemy.home.distanceTo(game.player.position) > RESPAWN_MIN_PLAYER_DISTANCE;
 }
 
+/** Back at home, full health, as if nothing happened. */
 export function respawn(enemy: Enemy) {
   enemy.isResetPending = false;
   if (enemy.patrolRoute) {
@@ -48,10 +49,11 @@ export function respawn(enemy: Enemy) {
   fx.burst(enemy.position.clone().add(new THREE.Vector3(0, 0.5, 0)), new THREE.Color(1.5, 1.5, 3), 20, 3, 0.1);
 }
 
+/** Gone for good (summoned enemies, spiderlings): out of the scene and the game's lists. */
 export function removeFromWorld(enemy: Enemy) {
   scene.remove(enemy.root, enemy.healthBar);
-  const i = game.enemies.indexOf(enemy);
-  if (i >= 0) game.enemies.splice(i, 1);
-  const j = game.targets.indexOf(enemy);
-  if (j >= 0) game.targets.splice(j, 1);
+  const enemyIndex = game.enemies.indexOf(enemy);
+  if (enemyIndex >= 0) game.enemies.splice(enemyIndex, 1);
+  const targetIndex = game.targets.indexOf(enemy);
+  if (targetIndex >= 0) game.targets.splice(targetIndex, 1);
 }

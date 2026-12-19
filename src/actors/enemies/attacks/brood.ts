@@ -1,4 +1,5 @@
 // Attack table for the Broodmother, the giant spider boss of Thornwood.
+import * as THREE from 'three';
 import { sfx } from '../../../core/audio';
 import { range } from '../../../core/math';
 import { VENOM, feel, fx, shockwave, telegraph } from '../../../game/fx';
@@ -8,7 +9,6 @@ import { heightAt } from '../../../world/layout';
 import { areaHit, meleeHit } from '../hits';
 import { summonEnemy } from '../summon';
 import type { EnemyAttack } from '../types';
-import * as THREE from 'three';
 
 export const BROOD_ATTACKS: EnemyAttack[] = [
   {
@@ -21,7 +21,7 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
     strike: 0.3,
     recover: 0.6,
     lungeSpeed: 6,
-    onLand: (e) => meleeHit(e, 18, 4.2, 1.0),
+    onLand: (enemy) => meleeHit(enemy, 18, 4.2, 1.0),
   },
   {
     id: 'leap',
@@ -35,19 +35,19 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
     lungeSpeed: 14,
     hopSpeed: 9,
     turnRate: 8,
-    onStart: (e) => {
-      e.targetMark = game.player.position.clone();
-      telegraph(e.targetMark, 4, 1.4, VENOM[1].clone());
+    onStart: (enemy) => {
+      enemy.targetMark = game.player.position.clone();
+      telegraph(enemy.targetMark, 4, 1.4, VENOM[1].clone());
       sfx.hiss();
     },
-    onEachFrame: (e) => {
-      if (!e.hasHitLanded && e.state === 'strike' && e.timeInState > 0.3 && e.isGrounded) {
-        e.hasHitLanded = true;
-        shockwave(e.position, 9, VENOM[1].clone());
-        fx.dust(e.position, 20);
+    onEachFrame: (enemy) => {
+      if (!enemy.hasHitLanded && enemy.state === 'strike' && enemy.timeInState > 0.3 && enemy.isGrounded) {
+        enemy.hasHitLanded = true;
+        shockwave(enemy.position, 9, VENOM[1].clone());
+        fx.dust(enemy.position, 20);
         feel.addShake(0.9);
         sfx.slam();
-        areaHit(e.position, 4, 24, e, false);
+        areaHit(enemy.position, 4, 24, enemy, false);
       }
     },
   },
@@ -61,21 +61,23 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
     strike: 0.3,
     recover: 0.6,
     turnRate: 8,
-    onLand: (e) => {
-      const from = e.position.clone().add(new THREE.Vector3(Math.sin(e.yaw) * 1.6, 1.4, Math.cos(e.yaw) * 1.6));
+    onLand: (enemy) => {
+      const from = enemy.position
+        .clone()
+        .add(new THREE.Vector3(Math.sin(enemy.yaw) * 1.6, 1.4, Math.cos(enemy.yaw) * 1.6));
       const base = leadTarget(from, 17, 0.6).sub(from).normalize();
-      for (const a of e.isEnraged ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.25, 0, 0.25])
+      for (const angle of enemy.isEnraged ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.25, 0, 0.25])
         spawnProjectile({
           kind: 'web',
           owner: 'enemy',
           from,
           vel: base
             .clone()
-            .applyAxisAngle(new THREE.Vector3(0, 1, 0), a)
+            .applyAxisAngle(new THREE.Vector3(0, 1, 0), angle)
             .multiplyScalar(17),
           damage: 6,
           size: 0.4,
-          source: e,
+          source: enemy,
         });
     },
   },
@@ -89,8 +91,8 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
     strike: 0.3,
     recover: 0.6,
     turnRate: 6,
-    onLand: (e) => {
-      const from = e.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+    onLand: (enemy) => {
+      const from = enemy.position.clone().add(new THREE.Vector3(0, 1.8, 0));
       for (let i = 0; i < 4; i++) {
         const to = game.player.position.clone().add(new THREE.Vector3(range(-3.5, 3.5), 0, range(-3.5, 3.5)));
         to.y = heightAt(to.x, to.z);
@@ -103,7 +105,7 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
           damage: 14,
           splash: 2.2,
           size: 0.36,
-          source: e,
+          source: enemy,
         });
       }
     },
@@ -119,12 +121,16 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
     recover: 0.6,
     isPhase2Only: true,
     onStart: () => sfx.hiss(),
-    onLand: (e) => {
+    onLand: (enemy) => {
       for (let i = 0; i < 4; i++) {
-        const a = e.yaw + Math.PI + range(-1.2, 1.2);
-        const s = summonEnemy('spiderling', e.position.x + Math.sin(a) * 2.5, e.position.z + Math.cos(a) * 2.5);
-        s.state = 'chase';
-        fx.burst(s.position.clone().setY(s.position.y + 0.4), VENOM[0], 10, 3, 0.1);
+        const angle = enemy.yaw + Math.PI + range(-1.2, 1.2);
+        const summoned = summonEnemy(
+          'spiderling',
+          enemy.position.x + Math.sin(angle) * 2.5,
+          enemy.position.z + Math.cos(angle) * 2.5,
+        );
+        summoned.state = 'chase';
+        fx.burst(summoned.position.clone().setY(summoned.position.y + 0.4), VENOM[0], 10, 3, 0.1);
       }
     },
   },

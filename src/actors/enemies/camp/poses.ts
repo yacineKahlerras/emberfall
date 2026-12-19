@@ -1,7 +1,5 @@
 // Pose data for camp life: a relaxed base pose and the stretch animation.
 import type { Pose } from '../../humanoid';
-import * as THREE from 'three';
-
 /** A relaxed pose to build camp actions on (all channels; arms down, feet together). */
 export const CAMP_REST_POSE: Pose = {
   sx: 0,
