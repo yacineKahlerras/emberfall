@@ -85,6 +85,14 @@ Refactors must not change what the game does, looks like or sounds like.
 - Keep `CHANGELOG.md` updated for every finished batch.
 - No emojis in the README or docs.
 
+## Guardrails grow from mistakes
+
+- When the owner corrects an agent, turn the correction into a check (a lint rule, test, script or hook) whose error
+  message says how to fix the root cause. Add prose to this file only when no tool can catch it.
+- Never silence a check: no `@ts-ignore`, no disable comments without a reason, no `any`, no comments that explain
+  away a hack. Fix the cause.
+- A hook runs the fast checks when an agent says it's done and sends it back if they fail.
+
 ## Working with agents
 
 - At most 5 parallel agents, split by file ownership so they don't collide. Then an independent review

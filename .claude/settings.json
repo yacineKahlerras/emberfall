@@ -34,6 +34,32 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-before-done.mjs\"",
+            "timeout": 180,
+            "statusMessage": "Running fast checks before finishing"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-before-done.mjs\"",
+            "timeout": 180,
+            "statusMessage": "Running fast checks before finishing"
+          }
+        ]
+      }
     ]
   }
 }
