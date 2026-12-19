@@ -15,7 +15,7 @@ export function withPosition<T>(position: Vec | null | undefined, fn: () => T): 
     pendingPosition = prev;
   }
 }
-export const MAX_HEARING_DISTANCE = 70;
+const MAX_HEARING_DISTANCE = 70;
 /** Distance gain, stereo pan and air-absorption cutoff for a world position, relative to the listener. */
 export function spatialize(position: Vec) {
   const dx = position.x - listener.x,

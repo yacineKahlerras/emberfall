@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 /** Soft round sprite texture, shared by fireflies, motes and markers. */
-export function makeGlowTexture() {
+function makeGlowTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx2d = canvas.getContext('2d')!;

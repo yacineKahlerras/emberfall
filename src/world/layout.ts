@@ -36,7 +36,7 @@ export function edgeRadius(x: number, z: number) {
   const northness = Math.max(0, -z / distanceFromCentre);
   return 318 - 128 * northness * northness;
 }
-export const BOUNDARY = 300; // legacy: the widest the walkable land gets
+
 export const SPAWN = { x: 0, z: 68 };
 /**
  * The Barrow of Hollow Rest (src/world/crypt.ts): a sealed crypt built north of the map, outside the

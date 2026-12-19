@@ -44,7 +44,7 @@ export function findPerches() {
     for (const bird of flock.birds) landBird(bird, perch);
   }
 }
-export function landBird(bird: Bird, perch: THREE.Vector3) {
+function landBird(bird: Bird, perch: THREE.Vector3) {
   const angle = Math.random() * 6.28,
     radius = Math.random() * 0.9;
   bird.x = perch.x + Math.cos(angle) * radius;

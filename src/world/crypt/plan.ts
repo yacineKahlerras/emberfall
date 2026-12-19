@@ -16,15 +16,5 @@ export const STAIR = { x: 2, bottom: -399.6, run: 0.55, rise: 0.32, stepCount: 1
 export const CRYPT_ENTRY = { x: 0, z: -402.5, yaw: Math.PI };
 /** The top of the stair: climb out here. */
 export const CRYPT_EXIT = new THREE.Vector3(0, 3.2, -393.2);
-/** Room centres, for quest markers and debugging. */
-export const cryptRooms = {
-  hall: new THREE.Vector3(0, 0, -400),
-  niches: new THREE.Vector3(0, 0, -416),
-  ossuary: new THREE.Vector3(0, 0, -436),
-  traps: new THREE.Vector3(0, 0, -456),
-  antechamber: new THREE.Vector3(0, 0, -472),
-  tomb: new THREE.Vector3(0, 0, -488),
-};
-
 /** Width of a room along X. */
 export const roomWidth = (bounds: { x0: number; x1: number }) => bounds.x1 - bounds.x0;

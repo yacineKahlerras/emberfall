@@ -105,7 +105,7 @@ function reactToHit(enemy: Enemy) {
 }
 
 /** Kick the recoil spring; `direction` is the direction the blow travels. */
-export function kickRecoil(enemy: Enemy, direction: THREE.Vector3, amount: number) {
+function kickRecoil(enemy: Enemy, direction: THREE.Vector3, amount: number) {
   const sinYaw = Math.sin(enemy.yaw),
     cosYaw = Math.cos(enemy.yaw);
   // the blow's direction in the body's own frame (x right, z forward)

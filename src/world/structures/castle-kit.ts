@@ -5,22 +5,22 @@ import { staticBox } from '../../core/physics';
 import { range, rng, pick } from '../../core/math';
 import { CASTLE } from '../layout';
 import { flag } from './flags';
+const CASTLE_WALL_HEIGHT = 9;
 
-export const CASTLE_WALL_HEIGHT = 9,
-  CASTLE_WALL_THICKNESS = 2.6;
+export const CASTLE_WALL_THICKNESS = 2.6;
 /** Half the width of the gate passage. */
 export const GATE_HALF_WIDTH = 4.2;
 
 const STONE_COLORS = [0x8c867c, 0x958f85, 0x857f76];
 export const randomStoneColor = () => pick(STONE_COLORS);
+const IVY = 0x3d6b2e;
 export const TRIM = 0x878178,
   DARK = 0x1e1a18,
   WOOD = 0x6a4a30,
   WOOD_DARK = 0x4e3624,
   SLATE = 0x3a4760,
   RED = 0x8e1f2b,
-  GOLD = 0xd4af37,
-  IVY = 0x3d6b2e;
+  GOLD = 0xd4af37;
 export const WINDOW_GLOW = hdrColor(0xffa040, 2.0);
 
 /** Arch: a block with a half-round opening, extruded along its depth (local Z). */

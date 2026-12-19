@@ -10,7 +10,7 @@ import { groundHeight, landmarkAnimations, pickRandom, random, randomRange, addR
 
 let fireOuterMaterial: THREE.MeshBasicMaterial | null = null,
   fireInnerMaterial: THREE.MeshBasicMaterial | null = null;
-export function addFire(x: number, y: number, z: number, size = 1) {
+function addFire(x: number, y: number, z: number, size = 1) {
   fireOuterMaterial ??= new THREE.MeshBasicMaterial({ color: hdrColor(0xff7a1a, 4), toneMapped: false });
   fireInnerMaterial ??= new THREE.MeshBasicMaterial({ color: hdrColor(0xffe08a, 6), toneMapped: false });
   const flame = new THREE.Group();

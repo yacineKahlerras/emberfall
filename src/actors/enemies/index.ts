@@ -6,6 +6,5 @@
 export { Enemy } from './enemy';
 export type { Kind, SpawnOpts } from './types';
 export { spawnEnemy, resetCamps } from './spawn';
-export { lineOfSight } from './sight';
 export { eruptSpikes, updateSpikes } from './spikes';
-export { setAlertHandler, setKillHandler, setBossIntroHandler } from './events';
+export { setKillHandler, setBossIntroHandler } from './events';

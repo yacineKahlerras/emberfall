@@ -19,7 +19,7 @@ export function leaveSeat(enemy: Enemy) {
 }
 
 /** The other half of a gate pair, if they're still about. */
-export function guardPartner(enemy: Enemy): Enemy | null {
+function guardPartner(enemy: Enemy): Enemy | null {
   return closest(enemy.camp!.members, 14, (member) =>
     member === enemy || !member.isCampGuard || !member.alive ? Infinity : member.home.distanceTo(enemy.home),
   );

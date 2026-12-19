@@ -4,14 +4,13 @@
 // plucked strings, additive partials with inharmonicity for the piano, filtered noise for foley.
 // This file is the front door: each group of recipes lives in its own file next to it.
 export type { Mono, Stereo, Surface, Material } from './types';
-export { mtof, rng, peakOf, rmsOf, normalize, fadeEdges } from './util';
-export { Biquad } from './biquad';
-export { white, pink, brown, loopable, noiseLoop } from './noise';
-export { type Mode, addModes } from './resonators';
+export { mtof } from './util';
+export { noiseLoop } from './noise';
+export { type Mode } from './resonators';
 export { impulseResponse } from './reverb';
 export { footstep } from './footsteps';
 export { whoosh, impact, ring, coin, creak } from './foley';
-export { voiced, grunt, bark, howl, roar, neigh, caw, snort, gulp, wingFlaps, whinny } from './voices';
+export { grunt, bark, howl, roar, neigh, caw, snort, gulp, wingFlaps, whinny } from './voices';
 export { boom, slam, fireWhoosh, ash, fireCrackle, fireLoop, thunderCrack } from './elemental';
 export { piano, pluck, bell, tink } from './instruments';
 export { drum } from './drums';

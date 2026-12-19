@@ -63,7 +63,7 @@ export function updateCorpse(enemy: Enemy, dt: number) {
 }
 
 /** The colour the body burns away in: frost for spirits, sickly green for the rotten and the forest, else fire. */
-export function ashColor(enemy: Enemy) {
+function ashColor(enemy: Enemy) {
   const kind = enemy.kind;
   return kind === 'wraith' || kind === 'lich'
     ? FROST[2]

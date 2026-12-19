@@ -9,7 +9,7 @@ import { interiors } from '../../world/interiors';
 /** A point on the ground at (x, z). */
 export const groundPoint = (x: number, z: number) => new THREE.Vector3(x, heightAt(x, z), z);
 /** A point on the ground at `angle` and `radius` from the town's centre (the fountain). */
-export const plazaPoint = (angle: number, radius: number) =>
+const plazaPoint = (angle: number, radius: number) =>
   groundPoint(CITY.x + Math.cos(angle) * radius, CITY.z + Math.sin(angle) * radius);
 export interface Door {
   a: number;

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 /** Canvas cobweb: strands radiating from the (0,0) corner, sagging spiral threads between them. */
-export function webTexture() {
+function webTexture() {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;

@@ -73,6 +73,3 @@ export function endFishing() {
   for (const s of spots) s.interactable.enabled = true;
   cameraState.zoom = session.cameraZoomBefore || cameraState.zoom;
 }
-
-/** True while the knight has his rod out (other systems may want to stay quiet). */
-export const isFishing = () => session.phase !== 'off';

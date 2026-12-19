@@ -5,6 +5,6 @@
  * it is kept clear; everything else hugs the walls.
  */
 
-export { CHAPEL_FLOOR, CHAPEL_STEPS_FOOT, chapelAltar, chapelEntrance } from './layout';
+export { CHAPEL_STEPS_FOOT, chapelAltar } from './layout';
 export { registerChapelKeepOut, buildChapel } from './build';
 export { updateChapel } from './light';

@@ -38,9 +38,6 @@ const CLOUD_SHADOW_GLSL = /* glsl */ `
   }
 }
 
-/** For hand-written onBeforeCompile shaders that add their own uniforms: nothing extra needed, but exported for ShaderMaterials with lights. */
-export const cloudUniform = { value: cloudShadow };
-
 /** Toggle for A/B performance tests. */
 export function setCloudShadows(isOn: boolean) {
   cloudShadow.w = isOn ? 0 : 1;

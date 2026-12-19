@@ -5,5 +5,5 @@
 // This file is the front door: each part lives in its own file next to it.
 export type { Instrument, Region, StingerKind } from './types';
 export { prewarmNote, playNote, playChord } from './instruments';
-export { playDrum, drumPrewarmJobs } from './drums';
+export { drumPrewarmJobs } from './drums';
 export { MusicDirector } from './director';

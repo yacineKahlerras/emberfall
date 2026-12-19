@@ -94,4 +94,3 @@ export function pillarOfLight(at: THREE.Vector3) {
   };
   requestAnimationFrame(animate);
 }
-export const pillarsActive = () => activePillars;

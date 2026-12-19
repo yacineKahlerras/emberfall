@@ -24,7 +24,7 @@ nearGroup.name = 'fen-near';
 export const farGroup = new THREE.Group();
 farGroup.name = 'fen-far';
 
-export const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export const yawQuaternion = (yaw: number) => new THREE.Quaternion().setFromAxisAngle(UP_AXIS, yaw);
 /** Lets the camera pass through a collider (small props it should not snap in front of). */
 export const ignoreCam = (collider: { handle: number }) => {
@@ -33,7 +33,7 @@ export const ignoreCam = (collider: { handle: number }) => {
 };
 
 /** Euler (YXZ, as Batcher.add wants) that turns local +X onto the direction a -> b. */
-export function eulerAlongX(a: THREE.Vector3, b: THREE.Vector3, roll = 0): [number, number, number] {
+function eulerAlongX(a: THREE.Vector3, b: THREE.Vector3, roll = 0): [number, number, number] {
   const direction = b.clone().sub(a).normalize();
   const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), direction);
   if (roll) rotation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), roll));

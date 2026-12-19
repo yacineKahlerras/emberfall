@@ -13,16 +13,16 @@ export const STONE = [0x837d72, 0x7a746a, 0x8a8478, 0x766f64];
 export const TRIM = 0x928b7e;
 export const FLOOR = 0x6c665c;
 export const DARK = 0x0d0b0a;
-export const BONE = 0xd6cbb0,
-  BONE_D = 0xb3a78c,
-  SOCKET = 0x16110d;
+const BONE = 0xd6cbb0;
+const BONE_D = 0xb3a78c;
+const SOCKET = 0x16110d;
 export const WOOD = 0x4a3524,
   WOOD_D = 0x30231a,
   IRON = 0x26252a,
   RUST = 0x4a3326;
-export const LINEN = [0xb5a88a, 0xa69a7d, 0xc0b498];
-export const WAX = 0xe8dcc0;
-export const FLAME = hdrColor(0xffb04a, 4.5);
+const LINEN = [0xb5a88a, 0xa69a7d, 0xc0b498];
+const WAX = 0xe8dcc0;
+const FLAME = hdrColor(0xffb04a, 4.5);
 
 /**
  * Crypt masonry: like the overworld stone (world-space courses, mortar, per-stone tint) but with
@@ -63,11 +63,7 @@ export function cryptStoneMaterial() {
 }
 
 /** A non-indexed copy with one vertex colour, ready to merge with other coloured parts. */
-export function painted(
-  sourceGeometry: THREE.BufferGeometry,
-  color: THREE.ColorRepresentation,
-  matrix?: THREE.Matrix4,
-) {
+function painted(sourceGeometry: THREE.BufferGeometry, color: THREE.ColorRepresentation, matrix?: THREE.Matrix4) {
   const geometry = colorize(sourceGeometry.index ? sourceGeometry : sourceGeometry.clone(), color);
   if (matrix) geometry.applyMatrix4(matrix);
   return geometry;

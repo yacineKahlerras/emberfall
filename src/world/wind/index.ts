@@ -15,6 +15,6 @@
 
 export { wind, windWeather, windUniforms } from './state';
 export { WIND_GLSL, BEND_GLSL, addSway } from './sway-shader';
-export { cloudUniform, setCloudShadows } from './cloud-shadows';
+export { setCloudShadows } from './cloud-shadows';
 export { updateWind, gustAt } from './update';
 export { setBender, clearBender } from './benders';

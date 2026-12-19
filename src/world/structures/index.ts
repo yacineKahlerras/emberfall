@@ -5,4 +5,4 @@
 export { addFlame, updateFlames, fireSpots } from './flames';
 export { buildLampPost, buildStall } from './city-props';
 export { buildCamp } from './camp';
-export { buildCastle, castleTorchSpots } from './castle';
+export { buildCastle } from './castle';

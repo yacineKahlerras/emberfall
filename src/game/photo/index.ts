@@ -12,5 +12,5 @@
  */
 
 import './panel-events';
-export { isPhotoModeActive, enterPhoto, exitPhoto } from './enter-exit';
+export { isPhotoModeActive, enterPhoto } from './enter-exit';
 export { updatePhoto } from './frame';

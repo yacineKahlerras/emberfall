@@ -34,8 +34,6 @@ import { createLightPool, darkenLightPool, updateLightPool } from './light-pool'
 import { darkness, refreshInside, captureOutdoorLighting } from './darkness';
 import { spawnCryptEnemies } from './spawns';
 import { buildCryptDoors } from './travel';
-
-export { CRYPT_ENTRY, CRYPT_EXIT, cryptRooms } from './plan';
 export { inCrypt };
 
 // ======================================================================

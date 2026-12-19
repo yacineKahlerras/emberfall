@@ -4,5 +4,5 @@
  */
 export { buildNature } from './build';
 export { updateNature } from './mushrooms-and-fireflies';
-export { reserve, isFree, canopySpots, treeSpots } from './spots';
+export { reserve, isFree, canopySpots } from './spots';
 export { focusView } from './materials';

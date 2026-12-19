@@ -58,7 +58,7 @@ function sampleTaps() {
 setInterval(sampleTaps, 8);
 
 /** Radial deadzone with an outer deadzone and a power response curve. */
-export function shape(x: number, y: number, dead: number, curve: number, out: Stick, outer = 0.07) {
+function shape(x: number, y: number, dead: number, curve: number, out: Stick, outer = 0.07) {
   const magnitude = Math.hypot(x, y);
   if (magnitude <= dead) {
     out.x = out.y = 0;

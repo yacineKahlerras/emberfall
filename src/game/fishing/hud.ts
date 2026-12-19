@@ -10,10 +10,10 @@ catchCard.innerHTML = `<div class="fc-label"></div><div class="fc-name"></div><d
 document.body.append(fishHud, catchCard);
 const queryIn = <T extends HTMLElement>(selector: string, root: HTMLElement = fishHud) =>
   root.querySelector(selector) as T;
-export const hudTitleEl = queryIn('.fh-title'),
-  hudReelEl = queryIn('.fh-reel'),
-  hudHintEl = queryIn('.fh-hint'),
-  tensionMarkEl = queryIn('.fh-mark'),
+const hudTitleEl = queryIn('.fh-title');
+const hudReelEl = queryIn('.fh-reel');
+const hudHintEl = queryIn('.fh-hint');
+export const tensionMarkEl = queryIn('.fh-mark'),
   reelProgressEl = queryIn<HTMLElement>('.fh-prog i'),
   tensionBarEl = queryIn('.fh-bar');
 let shownTitle = '',

@@ -14,7 +14,6 @@
 export type { PropKind } from './types';
 export { spawnProp } from './spawn';
 export { throwShard } from './shards';
-export { propCluster } from './clusters';
 export { updateBreakables } from './update';
 export { playGrassCutSound } from './grass-sound';
 export { propsDebug } from './debug';

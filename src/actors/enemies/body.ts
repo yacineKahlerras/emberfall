@@ -199,7 +199,7 @@ export interface SlimeParts {
 }
 
 /** A glossy jelly ball with a glowing core and two beady eyes. */
-export function buildSlime(enemy: Enemy) {
+function buildSlime(enemy: Enemy) {
   const color = new THREE.Color(SLIME_COLORS[Math.floor(rng() * SLIME_COLORS.length)]);
   const material = new THREE.MeshStandardMaterial({
     color,

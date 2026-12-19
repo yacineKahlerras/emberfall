@@ -20,7 +20,7 @@ const _partToRoot = new THREE.Matrix4();
 const _rootInverse = new THREE.Matrix4();
 
 /** Rim light parameters per material, recorded by addRim() (body.ts) so merged parts keep their rim. */
-export function rimOf(material: THREE.Material): THREE.Color | null {
+function rimOf(material: THREE.Material): THREE.Color | null {
   return (material.userData.rim as THREE.Color | undefined) ?? null;
 }
 

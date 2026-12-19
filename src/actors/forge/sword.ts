@@ -7,7 +7,7 @@ import { BLADE_TIERS, BLADE_START_Z, BLADE_BASE_LENGTH, bladeSolidGeometry, embe
 // Swords
 // ======================================================================
 export type SwordMaterialKind = 'grip' | 'trim' | 'blade' | 'gem' | 'edge';
-export const SWORD_TIER_COUNT = 5;
+const SWORD_TIER_COUNT = 5;
 
 export interface SwordPalette {
   metal: number;

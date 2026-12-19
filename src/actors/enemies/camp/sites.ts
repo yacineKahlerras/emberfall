@@ -8,7 +8,7 @@ import { fireSpots, addFlame } from '../../../world/structures';
 import type { Enemy } from '../enemy';
 import type { Camp } from './types';
 
-export const allCamps: Camp[] = [];
+const allCamps: Camp[] = [];
 
 const campLogMaterial = new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 0.95, flatShading: true });
 const campStoneMaterial = new THREE.MeshStandardMaterial({ color: 0x77706a, roughness: 0.9, flatShading: true });
@@ -31,7 +31,7 @@ export function findCampFor(enemy: Enemy): Camp | null {
   return makeCamp(center, true);
 }
 
-export function makeCamp(fire: THREE.Vector3, shouldBuildFire: boolean): Camp {
+function makeCamp(fire: THREE.Vector3, shouldBuildFire: boolean): Camp {
   const camp: Camp = { fire, seats: [], members: [], chatterTimer: range(4, 10), patrolPhaseSeed: rng() * 100 };
   const addSeat = (x: number, z: number, seatHeight: number) =>
     camp.seats.push({ x, z, yaw: Math.atan2(fire.x - x, fire.z - z), seatHeight, occupant: null });

@@ -13,6 +13,6 @@
  */
 
 export { atmosphereWeatherInput } from './weather-input';
-export { GOLDEN_HOUR, daylight, timeOfDay, setTimeOfDay, atmosphereSave, atmosphereLoad } from './clock';
+export { GOLDEN_HOUR, daylight, setTimeOfDay, atmosphereSave, atmosphereLoad } from './clock';
 export { buildAtmosphere } from './build';
 export { updateAtmosphere } from './update';

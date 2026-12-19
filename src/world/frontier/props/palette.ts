@@ -4,7 +4,6 @@
 export const WOOD_COLOR = 0x7a5636,
   WOOD_DARK = 0x4a3426,
   WOOD_LIGHT = 0x9a7048,
-  BARK = 0x5e4130,
   IRON_COLOR = 0x2e2e33;
 export const STONE = 0x8d867b,
   STONE_D = 0x6f695f,

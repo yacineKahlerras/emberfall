@@ -18,8 +18,8 @@ export interface LightAnchor {
   seed: number;
   isCold: boolean;
 }
-export const lightAnchors: LightAnchor[] = [];
-export const lightSlots: { light: THREE.PointLight; anchor: LightAnchor | null; weight: number }[] = [];
+const lightAnchors: LightAnchor[] = [];
+const lightSlots: { light: THREE.PointLight; anchor: LightAnchor | null; weight: number }[] = [];
 export function addLightAnchor(
   position: THREE.Vector3,
   color: number,

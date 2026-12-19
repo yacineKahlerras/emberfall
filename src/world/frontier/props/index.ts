@@ -6,7 +6,6 @@ export {
   WOOD_COLOR,
   WOOD_DARK,
   WOOD_LIGHT,
-  BARK,
   IRON_COLOR,
   STONE,
   STONE_D,
@@ -16,7 +15,7 @@ export {
   BONE,
   LOG_COLORS,
 } from './palette';
-export { UP, yawQuaternion, groundHeight, lowestGroundUnder, yawToward, yawAlong } from './ground-frame';
+export { yawQuaternion, groundHeight, lowestGroundUnder, yawToward, yawAlong } from './ground-frame';
 export { propBox, propCylinder } from './colliders';
 export { cylinderBetween, vec3 } from './cylinder-between';
 export { barrel, crate, sack } from './containers';

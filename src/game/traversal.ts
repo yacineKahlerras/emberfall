@@ -24,10 +24,10 @@ const rejectMantle = (why: string) => {
   mantleDebug.why = why;
   return null;
 };
+const MANTLE_MIN = 0.5;
 
 /** Ledge heights (top above the ground you stand on, metres). Lower than MIN is a step or a jump. */
-export const MANTLE_MIN = 0.5,
-  MANTLE_MAX = 1.7;
+const MANTLE_MAX = 1.7;
 /** Out of the water: the top may stand at most this far above the surface. */
 const MAX_TOP_ABOVE_WATER = 1.05;
 const CAPSULE_HALF_HEIGHT = 0.5,

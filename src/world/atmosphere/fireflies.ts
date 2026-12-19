@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { scene, timeUniform, glowTexture } from '../../core/engine';
 import { FOREST_E, FOREST_S, FOREST_W, GRAVEYARD, LAKE, MARSH, PINES_W, heightAt } from '../layout';
 
-export const fireflyUniforms = {
+const fireflyUniforms = {
   uTime: timeUniform,
   uAmt: { value: 0 },
   uMap: { value: glowTexture },

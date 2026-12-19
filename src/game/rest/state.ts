@@ -51,8 +51,6 @@ export function setPhase(phase: Phase) {
   restState.timeInPhase = 0;
 }
 
-export const isResting = () => restState.phase !== 'off';
-
 export function lerpAngle(a: number, b: number, amount: number) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * amount;
 }

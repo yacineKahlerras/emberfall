@@ -12,8 +12,7 @@ export const flashEl = document.createElement('div');
 flashEl.id = 'photo-flash';
 document.body.append(panelEl, flashEl);
 
-export const panelRow = (label: string, control: string) =>
-  `<label class="prow"><span>${label}</span>${control}</label>`;
+const panelRow = (label: string, control: string) => `<label class="prow"><span>${label}</span>${control}</label>`;
 export function renderPanel() {
   panelEl.classList.toggle('collapsed', !photo.isPanelOpen);
   panelEl.innerHTML = `

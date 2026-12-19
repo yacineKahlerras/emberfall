@@ -5,7 +5,7 @@ import { Seat } from './types';
 
 export const seats: Seat[] = [];
 /** Register a bench (two places side by side) for villagers to rest on. rotY as passed to town.ts bench(). */
-export function addBench(x: number, z: number, rotY: number, y = 0.56) {
+function addBench(x: number, z: number, rotY: number, y = 0.56) {
   for (const sx of [-0.42, 0.42])
     seats.push({ x: x + Math.cos(rotY) * sx, z: z - Math.sin(rotY) * sx, yaw: rotY, y, taken: null });
 }

@@ -9,7 +9,7 @@ const SUN_ELEVATION = 21; // degrees
 const SUN_AZIMUTH = 292; // west: side light, never straight into the starting view
 
 // Sky with atmospheric scattering and drifting clouds.
-export const sky = new Sky();
+const sky = new Sky();
 sky.scale.setScalar(2000);
 /** Where the sun really is (the sky shader and the sun disc). Moves with the time of day (atmosphere.ts). */
 export const SKY_SUN_DIR = new THREE.Vector3().setFromSphericalCoords(
