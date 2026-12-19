@@ -4,85 +4,93 @@
  */
 export const MAP_SPAN = 330; // world units from the centre to the map edge (shared with menus.ts)
 export const FOG_N = 96; // cells per side (~6.9 m each)
-const CELL = (MAP_SPAN * 2) / FOG_N;
-const REVEAL = 58; // metres revealed around the player
-const R_CELLS = Math.ceil(REVEAL / CELL);
+const CELL_SIZE = (MAP_SPAN * 2) / FOG_N;
+const REVEAL_RADIUS = 58; // metres revealed around the player
+const REVEAL_RADIUS_CELLS = Math.ceil(REVEAL_RADIUS / CELL_SIZE);
 
-const bits = new Uint8Array(FOG_N * FOG_N);
-let version = 0; // bumps when anything new is revealed, so the map knows to repaint
+const visitedCells = new Uint8Array(FOG_N * FOG_N);
+let revealVersion = 0; // bumps when anything new is revealed, so the map knows to repaint
 
-const cellOf = (v: number) => Math.floor((v + MAP_SPAN) / CELL);
+const cellIndexOf = (coord: number) => Math.floor((coord + MAP_SPAN) / CELL_SIZE);
 
-export function revealAround(x: number, z: number, radius = REVEAL) {
-  const ci = cellOf(x),
-    cj = cellOf(z);
-  const rc = radius === REVEAL ? R_CELLS : Math.ceil(radius / CELL);
-  if (ci < -rc || cj < -rc || ci >= FOG_N + rc || cj >= FOG_N + rc) return; // off the map (the barrow)
-  const r2 = (radius / CELL) ** 2;
-  let added = false;
-  for (let j = Math.max(0, cj - rc); j <= Math.min(FOG_N - 1, cj + rc); j++) {
-    for (let i = Math.max(0, ci - rc); i <= Math.min(FOG_N - 1, ci + rc); i++) {
-      if ((i - ci) ** 2 + (j - cj) ** 2 > r2) continue;
-      const k = j * FOG_N + i;
-      if (!bits[k]) {
-        bits[k] = 1;
-        added = true;
+export function revealAround(x: number, z: number, radius = REVEAL_RADIUS) {
+  const centerCol = cellIndexOf(x),
+    centerRow = cellIndexOf(z);
+  const radiusCells = radius === REVEAL_RADIUS ? REVEAL_RADIUS_CELLS : Math.ceil(radius / CELL_SIZE);
+  if (
+    centerCol < -radiusCells ||
+    centerRow < -radiusCells ||
+    centerCol >= FOG_N + radiusCells ||
+    centerRow >= FOG_N + radiusCells
+  )
+    return; // off the map (the barrow)
+  const radiusCellsSq = (radius / CELL_SIZE) ** 2;
+  let hasNewCells = false;
+  for (let j = Math.max(0, centerRow - radiusCells); j <= Math.min(FOG_N - 1, centerRow + radiusCells); j++) {
+    for (let i = Math.max(0, centerCol - radiusCells); i <= Math.min(FOG_N - 1, centerCol + radiusCells); i++) {
+      if ((i - centerCol) ** 2 + (j - centerRow) ** 2 > radiusCellsSq) continue;
+      const cellIndex = j * FOG_N + i;
+      if (!visitedCells[cellIndex]) {
+        visitedCells[cellIndex] = 1;
+        hasNewCells = true;
       }
     }
   }
-  if (added) version++;
+  if (hasNewCells) revealVersion++;
 }
 
 /** Has the player been near (x, z)? `slack` in cells forgives labels that sit just past the edge. */
 export function revealed(x: number, z: number, slack = 1) {
-  const ci = cellOf(x),
-    cj = cellOf(z);
-  for (let j = cj - slack; j <= cj + slack; j++)
-    for (let i = ci - slack; i <= ci + slack; i++) {
-      if (i >= 0 && j >= 0 && i < FOG_N && j < FOG_N && bits[j * FOG_N + i]) return true;
+  const centerCol = cellIndexOf(x),
+    centerRow = cellIndexOf(z);
+  for (let j = centerRow - slack; j <= centerRow + slack; j++)
+    for (let i = centerCol - slack; i <= centerCol + slack; i++) {
+      if (i >= 0 && j >= 0 && i < FOG_N && j < FOG_N && visitedCells[j * FOG_N + i]) return true;
     }
   return false;
 }
 
-export const fogVersion = () => version;
+export const fogVersion = () => revealVersion;
 
 /** Paint the revealed cells as white pixels on an N×N canvas (the map scales and blurs it). */
 export function paintMask(ctx: CanvasRenderingContext2D) {
-  const img = ctx.createImageData(FOG_N, FOG_N);
-  for (let k = 0; k < bits.length; k++)
-    if (bits[k]) {
-      img.data[k * 4] = img.data[k * 4 + 1] = img.data[k * 4 + 2] = 255;
-      img.data[k * 4 + 3] = 255;
+  const image = ctx.createImageData(FOG_N, FOG_N);
+  for (let cellIndex = 0; cellIndex < visitedCells.length; cellIndex++)
+    if (visitedCells[cellIndex]) {
+      image.data[cellIndex * 4] = image.data[cellIndex * 4 + 1] = image.data[cellIndex * 4 + 2] = 255;
+      image.data[cellIndex * 4 + 3] = 255;
     }
-  ctx.putImageData(img, 0, 0);
+  ctx.putImageData(image, 0, 0);
 }
 
 export function fogSave(): string {
-  const packed = new Uint8Array(Math.ceil(bits.length / 8));
-  for (let k = 0; k < bits.length; k++) if (bits[k]) packed[k >> 3] |= 1 << (k & 7);
-  let s = '';
-  for (const b of packed) s += String.fromCharCode(b);
-  return btoa(s);
+  const packed = new Uint8Array(Math.ceil(visitedCells.length / 8));
+  for (let cellIndex = 0; cellIndex < visitedCells.length; cellIndex++)
+    if (visitedCells[cellIndex]) packed[cellIndex >> 3] |= 1 << (cellIndex & 7);
+  let binary = '';
+  for (const byte of packed) binary += String.fromCharCode(byte);
+  return btoa(binary);
 }
 
 /** Restore from a save; an older save without fog reveals around `fallback` points instead. */
 export function fogLoad(data: string | undefined, fallback: { x: number; z: number }[] = []) {
-  bits.fill(0);
+  visitedCells.fill(0);
   if (data) {
     try {
-      const s = atob(data);
-      for (let k = 0; k < bits.length; k++) bits[k] = (s.charCodeAt(k >> 3) >> (k & 7)) & 1;
+      const binary = atob(data);
+      for (let cellIndex = 0; cellIndex < visitedCells.length; cellIndex++)
+        visitedCells[cellIndex] = (binary.charCodeAt(cellIndex >> 3) >> (cellIndex & 7)) & 1;
     } catch {
       /* corrupt: start fresh */
     }
-  } else for (const p of fallback) revealAround(p.x, p.z, 90);
-  version++;
+  } else for (const point of fallback) revealAround(point.x, point.z, 90);
+  revealVersion++;
 }
 
-let tick = 0;
-export function updateFog(raw: number, x: number, z: number) {
-  tick -= raw;
-  if (tick > 0) return;
-  tick = 0.4;
+let revealTimer = 0;
+export function updateFog(realDt: number, x: number, z: number) {
+  revealTimer -= realDt;
+  if (revealTimer > 0) return;
+  revealTimer = 0.4;
   revealAround(x, z);
 }
