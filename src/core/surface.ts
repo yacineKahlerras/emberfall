@@ -38,6 +38,7 @@ const regions: Region[] = [];
  * Register an area with its own surface (jetties, bridges, plank floors, a stone plaza...). Circles take
  * {x, z, r}, boxes take {x0, x1, z0, z1}; optional y0/y1 limit it to a height band (a bridge deck but not the
  * stream under it). Later registrations win. Returns a function that removes it.
+ * @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports.
  */
 export function addSurface(region: Region) {
   regions.push(region);

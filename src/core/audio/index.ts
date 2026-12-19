@@ -7,7 +7,7 @@
 //   ../surface.ts  what is underfoot, for footsteps
 // This file is the public face: sfx, music, ambience, volume, plus footsteps, dialogue voices and 3D helpers.
 export type { Biome } from './ambience';
-export { surfaceAt, addSurface } from '../surface';
+export { surfaceAt, /** @public */ addSurface } from '../surface';
 export { volume } from './volume';
 export { initAudio } from './setup';
 export { setListener, sfx3d } from './listener';
@@ -19,4 +19,8 @@ export { music } from './musicControl';
 export { ambience } from './ambienceControl';
 export { setCampfires } from './campfire';
 export { installUiSounds } from './uiSoundWiring';
-export { type RenderStats, type OfflineApi, renderOffline } from './offlineRender';
+export {
+  /** @public */ type RenderStats,
+  /** @public */ type OfflineApi,
+  /** @public */ renderOffline,
+} from './offlineRender';

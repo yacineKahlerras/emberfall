@@ -20,8 +20,15 @@ import {
 } from './gamepad';
 import { game } from '../game/state';
 
-export { rumble, onDeviceChange } from './gamepad';
-export { bindings, rebind, resetBindings, captureKey, cancelCapture, onBindingsChange } from './bindings';
+export { rumble, /** @public */ onDeviceChange } from './gamepad';
+export {
+  bindings,
+  rebind,
+  resetBindings,
+  captureKey,
+  /** @public */ cancelCapture,
+  /** @public */ onBindingsChange,
+} from './bindings';
 
 /** virtual code -> how many keyboard keys / mouse buttons hold it */
 const keyboardHoldCount = new Map<string, number>();

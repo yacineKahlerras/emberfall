@@ -12,6 +12,7 @@ export function setDevice(newDevice: Device) {
   if (newDevice === 'kbm') clearFocus();
   for (const listener of deviceListeners) listener(newDevice);
 }
+/** @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports. */
 export function onDeviceChange(listener: (d: Device) => void) {
   deviceListeners.add(listener);
   return () => deviceListeners.delete(listener);

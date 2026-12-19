@@ -122,6 +122,7 @@ export function boundKey(virtualCode: string): string {
   const owner = ACTIONS.find((actionDef) => actionDef.code === virtualCode);
   return owner ? boundKeyByAction[owner.id] : virtualCode;
 }
+/** @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports. */
 export function onBindingsChange(listener: () => void) {
   changeListeners.add(listener);
   return () => changeListeners.delete(listener);
@@ -172,6 +173,7 @@ export function captureKey(): Promise<string | null> {
     pendingCapture = resolve;
   });
 }
+/** @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports. */
 export function cancelCapture() {
   pendingCapture?.(null);
   pendingCapture = null;

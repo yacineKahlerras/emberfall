@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "jsPlugins": ["./scripts/lint-rules/emberfall-plugin.js"],
+  "rules": {
+    "emberfall/naming-convention": "error",
+    "emberfall/disable-needs-reason": "error",
+    "id-length": [
+      "error",
+      { "min": 3, "exceptions": ["x", "y", "z", "i", "j", "dt", "a", "b", "_"], "properties": "never" }
+    ],
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error",
+    "max-lines": ["warn", { "max": 300, "skipBlankLines": false, "skipComments": false }],
+    "max-lines-per-function": ["warn", { "max": 80 }]
+  }
+}

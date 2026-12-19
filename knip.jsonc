@@ -1,0 +1,18 @@
+// knip (`npm run unused`): finds unused files, exports and packages, starting from the entry points below.
+// index.html and vite.config.ts come from knip's Vite plugin, test files from its Vitest and Playwright plugins.
+// Exports kept on purpose (unconnected features the owner wants) carry a `@public` JSDoc tag in the source instead.
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": ["src/main.ts", "scripts/**/*.{js,mjs}", ".claude/hooks/*.mjs"],
+  "project": ["src/**/*.ts", "scripts/**/*.{js,mjs}"],
+  "ignoreDependencies": [
+    // the rename tool CLAUDE.md asks for ("Rename with the TypeScript compiler"): run by hand, never imported
+    "ts-morph",
+    // loaded by dependency-cruiser (`parser: 'swc'`) to read TypeScript, never imported directly
+    "@swc/core",
+    // run by scripts/lint.mjs through its file path, so knip cannot see it
+    "oxlint",
+    // for the browser tests (e2e/) being added in parallel
+    "@playwright/test",
+  ],
+}

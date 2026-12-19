@@ -1,4 +1,5 @@
 // The keyframed attack and action animations (sword swings, spells, leaps, drinking, mantling...). Pure data.
+/* oxlint-disable max-lines -- pure data: one keyframe table per move */
 import { IDLE_POSE, ZERO_POSE, type PoseKeyframe } from './pose';
 
 /**

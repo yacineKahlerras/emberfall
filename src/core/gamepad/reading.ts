@@ -2,7 +2,7 @@
 import { PAD_BUTTON, BUTTON_COUNT, padSettings } from './buttons';
 import { setDevice } from './device';
 
-export interface Stick {
+interface Stick {
   x: number;
   y: number;
 }

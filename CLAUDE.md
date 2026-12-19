@@ -70,8 +70,9 @@ Refactors must not change what the game does, looks like or sounds like.
 ## Verify before every commit
 
 1. Prettier formats edited files automatically (a hook). `npm run format` formats everything.
-2. The full check: `npm run check` (format check, type check, lint, unused-code check, duplicate check, build). Until it
-   exists: `npx tsc --noEmit -p .` and `npx vite build`.
+2. The full check: `npm run check` (format, types, lint and layers, unused code, duplicates, tests, build; CI runs it too).
+   Each failure says how to fix it. Baselines (`scripts/lint-baseline.json`, `.dependency-cruiser-known-violations.json`,
+   `.jscpd-baseline.json`) hold old problems and may only shrink: fix new ones, never add them.
 3. Visual changes: take screenshots and look at them before reporting. Gameplay changes: play-test in the browser with
    the `window.game` debug hook (see README). No new console errors.
 

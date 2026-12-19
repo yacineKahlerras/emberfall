@@ -5,7 +5,7 @@
  */
 export { interactables, type Interactable } from './registry';
 export { everyFrame, updateInteractables } from './frame-hooks';
-export { setShrineHandler, setReadHandler, readText } from './handlers';
+export { /** @public */ setShrineHandler, setReadHandler, readText } from './handlers';
 export { buildChest } from './chest';
 export { buildHerb } from './herb';
 export { shrines, buildShrine } from './shrine';

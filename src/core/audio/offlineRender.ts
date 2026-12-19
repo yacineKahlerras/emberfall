@@ -8,6 +8,7 @@ import { voice } from './dialogueVoice';
 import type { Engine } from './engine';
 
 // ---------- offline rendering, for checking levels without ears ----------
+/** @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports. */
 export interface RenderStats {
   env: number[];
   peak: number;
@@ -22,6 +23,7 @@ export interface RenderStats {
 /**
  * Render a script into an OfflineAudioContext through the full mix chain and measure it.
  * script(api) runs once at t=0; tick(t, api) runs every 50 ms of virtual time (schedule music/sfx there).
+ * @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports.
  */
 export async function renderOffline(
   seconds: number,
@@ -106,6 +108,7 @@ export async function renderOffline(
     rmsDb: toDb(rms),
   };
 }
+/** @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports. */
 export interface OfflineApi {
   e: Engine;
   music: MusicDirector;

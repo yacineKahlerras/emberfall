@@ -17,7 +17,10 @@ export interface MantlePlan {
 }
 
 type MantleMode = 'ground' | 'air' | 'swim';
-/** Why the last probe found no ledge (debugging from the console). */
+/**
+ * Why the last probe found no ledge (debugging from the console).
+ * @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports.
+ */
 export const mantleDebug = { why: '' };
 const rejectMantle = (why: string) => {
   mantleDebug.why = why;
