@@ -23,6 +23,10 @@ const ZONE_AMBIENCE: Record<Zone, Biome> = {
   marsh: 'marsh',
   stones: 'heath',
 };
+/** Zones where the music turns to its darker key. */
+const HAUNTED_ZONES: Zone[] = ['castle', 'marsh', 'graveyard', 'ruins'];
+/** Woods whose edges sound like forest even where the zone says open field. */
+const WOODS = [FOREST_S, PINES_W];
 
 // music: drums when something is fighting you nearby, a darker key in haunted places
 export function updateMusicAndAmbience(realDt: number) {
@@ -32,9 +36,9 @@ export function updateMusicAndAmbience(realDt: number) {
     const isFighting = game.enemies.some(
       (enemy) => enemy.engaged && enemy.position.distanceToSquared(playerPosition) < 900,
     );
-    music.update(realDt, isFighting && game.player.alive, ['castle', 'marsh', 'graveyard', 'ruins'].includes(lastZone));
+    music.update(realDt, isFighting && game.player.alive, HAUNTED_ZONES.includes(lastZone));
     if (input.pressed('KeyN')) ui.toast(music.toggle() ? 'Music on' : 'Music off');
-    const isNearWoods = [FOREST_S, PINES_W].some(
+    const isNearWoods = WOODS.some(
       (forest) => Math.hypot(playerPosition.x - forest.x, playerPosition.z - forest.z) < forest.r,
     );
     ambience.indoors = indoor.blend;

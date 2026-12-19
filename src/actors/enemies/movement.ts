@@ -10,6 +10,10 @@ import { heightAt } from '../../world/layout';
 import type { Enemy } from './enemy';
 import { lineOfSight } from './sight';
 
+// scratch for the controller calls (Rapier copies them in)
+const desired = { x: 0, y: 0, z: 0 },
+  next = { x: 0, y: 0, z: 0 };
+
 /** Walk with the character controller (gravity, knockback, slopes), stopping at deep water. `velocity` is flat. */
 export function moveBody(enemy: Enemy, dt: number, velocity: THREE.Vector3) {
   enemy.verticalSpeed -= 25 * dt;
@@ -26,11 +30,9 @@ export function moveBody(enemy: Enemy, dt: number, velocity: THREE.Vector3) {
       velocity.z = 0;
     }
   }
-  const desired = {
-    x: (velocity.x + enemy.knockback.x) * dt,
-    y: enemy.verticalSpeed * dt,
-    z: (velocity.z + enemy.knockback.z) * dt,
-  };
+  desired.x = (velocity.x + enemy.knockback.x) * dt;
+  desired.y = enemy.verticalSpeed * dt;
+  desired.z = (velocity.z + enemy.knockback.z) * dt;
   characterController.computeColliderMovement(enemy.collider, desired);
   const movement = characterController.computedMovement();
   const wasGrounded = enemy.isGrounded;
@@ -40,7 +42,9 @@ export function moveBody(enemy: Enemy, dt: number, velocity: THREE.Vector3) {
     enemy.verticalSpeed = -1;
   }
   const current = enemy.physicsBody.translation();
-  const next = { x: current.x + movement.x, y: current.y + movement.y, z: current.z + movement.z };
+  next.x = current.x + movement.x;
+  next.y = current.y + movement.y;
+  next.z = current.z + movement.z;
   const ground = heightAt(next.x, next.z);
   if (next.y < ground - 2) next.y = ground + enemy.def.capsuleHalfHeight + enemy.def.radius;
   enemy.physicsBody.setNextKinematicTranslation(next);

@@ -20,6 +20,10 @@ export class Critter {
   legs: THREE.Object3D[] = [];
   tail: THREE.Object3D | null = null;
   pos: THREE.Vector3;
+  /** Where the ground height was last looked up, and that height (a resting animal needs no new lookup). */
+  groundX = NaN;
+  groundZ = NaN;
+  groundY = 0;
   yaw = rng() * Math.PI * 2;
   wanderTarget: THREE.Vector3 | null = null;
   waitTime = range(0, 3);

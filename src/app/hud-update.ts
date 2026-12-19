@@ -16,6 +16,8 @@ import { game } from '../game/state';
 import { ui } from '../game/ui';
 
 let heartbeatTimer = 0;
+/** Each ability's remaining cooldown as a fraction (reused every frame). */
+const cooldownFractions: number[] = [];
 
 export function updateHealthDisplay(realDt: number) {
   ui.health(game.player.hp, game.player.maxHp);
@@ -35,11 +37,10 @@ export function updateHealthDisplay(realDt: number) {
 }
 
 export function updateHudAndMenus(dt: number, realDt: number) {
-  ui.abilities(
-    game.player.cooldowns.map((cooldown, i) => cooldown / ABILITIES[i].cd),
-    game.player.charge,
-    game.player.blocking,
-  );
+  const cooldowns = game.player.cooldowns;
+  cooldownFractions.length = cooldowns.length;
+  for (let i = 0; i < cooldowns.length; i++) cooldownFractions[i] = cooldowns[i] / ABILITIES[i].cd;
+  ui.abilities(cooldownFractions, game.player.charge, game.player.blocking);
   ui.combo(game.player.comboHits);
   ui.update(realDt);
   updatePause(); // before menus: Esc that closes the map must not also open the pause card

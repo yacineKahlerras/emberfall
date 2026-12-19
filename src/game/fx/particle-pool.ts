@@ -21,6 +21,13 @@ export interface Particle {
   grow: boolean;
 }
 
+/** Mark the first `length` values of an attribute for upload; the rest are past the draw count. */
+function uploadFirst(attribute: THREE.BufferAttribute, length: number) {
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, length);
+  attribute.needsUpdate = true;
+}
+
 export class ParticlePool {
   mesh: THREE.InstancedMesh;
   items: Particle[] = [];
@@ -119,7 +126,9 @@ export class ParticlePool {
       count++;
     }
     this.mesh.count = count;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    // upload only the live instances (nothing at all when the pool is empty: none are drawn)
+    if (count === 0) return;
+    uploadFirst(this.mesh.instanceMatrix, count * 16);
+    if (this.mesh.instanceColor) uploadFirst(this.mesh.instanceColor, count * 3);
   }
 }

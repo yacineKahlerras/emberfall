@@ -16,7 +16,10 @@ const strip = byId('compass-strip');
 const HALF_FOV = Math.PI * 0.55;
 const STRIP_WIDTH = 520;
 // bearings are atan2(dx, dz), the camera's convention: S = +z = 0, E = +x = pi/2, N = -z = pi
-const ticks: { el: HTMLElement; bearing: number }[] = [];
+/** An element on the strip, with the styles last written to it (so unchanged values are not rewritten). */
+type StripItem = { el: HTMLElement; display: string; transform: string; opacity: string };
+const stripItem = (el: HTMLElement): StripItem => ({ el, display: '', transform: '', opacity: '' });
+const ticks: (StripItem & { bearing: number })[] = [];
 for (const [label, bearing] of [
   ['N', Math.PI],
   ['NE', Math.PI * 0.75],
@@ -31,15 +34,22 @@ for (const [label, bearing] of [
   el.className = `ctick${label.length === 1 ? ' major' : ''}`;
   el.textContent = label;
   strip.appendChild(el);
-  ticks.push({ el, bearing });
+  ticks.push({ ...stripItem(el), bearing });
 }
 for (let i = 0; i < 24; i++) {
   const el = document.createElement('div');
   el.className = 'ctick minor';
   strip.appendChild(el);
-  ticks.push({ el, bearing: (i / 24) * Math.PI * 2 + Math.PI / 24 });
+  ticks.push({ ...stripItem(el), bearing: (i / 24) * Math.PI * 2 + Math.PI / 24 });
 }
-type Pin = { el: HTMLElement; label: HTMLElement };
+/** A pin and its caption; `className`, `text` and `shift` are what was last written, `nextText` this frame's caption. */
+type Pin = StripItem & {
+  label: HTMLElement;
+  className: string;
+  text: string;
+  nextText: string;
+  shift: string;
+};
 const pinPool: Pin[] = [];
 /** The i-th pin element on the strip, created on first use. */
 function compassPin(i: number): Pin {
@@ -49,7 +59,7 @@ function compassPin(i: number): Pin {
     const label = document.createElement('small');
     el.appendChild(label);
     strip.appendChild(el);
-    pinPool.push({ el, label });
+    pinPool.push({ ...stripItem(el), label, className: 'cpin', text: '', nextText: '', shift: '' });
   }
   return pinPool[i];
 }
@@ -62,12 +72,19 @@ function stripX(bearing: number, yaw: number): number | null {
   const d = angleDelta(yaw, bearing);
   return Math.abs(d) < HALF_FOV ? (-d / HALF_FOV) * (STRIP_WIDTH / 2) + STRIP_WIDTH / 2 : null;
 }
-function placeOnStrip(el: HTMLElement, bearing: number, yaw: number) {
+function setDisplay(item: StripItem, display: string) {
+  if (item.display === display) return;
+  item.display = display;
+  item.el.style.display = display;
+}
+function placeOnStrip(item: StripItem, bearing: number, yaw: number) {
   const x = stripX(bearing, yaw);
-  el.style.display = x == null ? 'none' : '';
+  setDisplay(item, x == null ? 'none' : '');
   if (x != null) {
-    el.style.transform = `translateX(${x}px)`;
-    el.style.opacity = String(1 - smoothstep(HALF_FOV * 0.7, HALF_FOV, Math.abs(angleDelta(yaw, bearing))));
+    const transform = `translateX(${x}px)`;
+    if (transform !== item.transform) item.el.style.transform = item.transform = transform;
+    const opacity = String(1 - smoothstep(HALF_FOV * 0.7, HALF_FOV, Math.abs(angleDelta(yaw, bearing))));
+    if (opacity !== item.opacity) item.el.style.opacity = item.opacity = opacity;
   }
   return x != null;
 }
@@ -77,19 +94,20 @@ const captionWidth = (text: string) => text.length * 5.6 + 6;
 export function updateCompass() {
   const origin = navOrigin();
   const yaw = game.cameraYaw;
-  for (const tick of ticks) placeOnStrip(tick.el, tick.bearing, yaw);
+  for (const tick of ticks) placeOnStrip(tick, tick.bearing, yaw);
   let pinCount = 0;
   // captions: the quest's and the contract's always, plus the one other marker closest to the middle
   // (each only if it doesn't run into a caption already placed)
   const captions: { i: number; x: number; text: string; priority: number }[] = [];
   const show = (x: number, z: number, cls: string, text: string, priority = 0) => {
     const pin = compassPin(pinCount++);
-    pin.el.className = `cpin ${cls}`;
-    pin.label.textContent = '';
+    const className = `cpin ${cls}`;
+    if (className !== pin.className) pin.el.className = pin.className = className;
+    pin.nextText = '';
     const distance = Math.hypot(x - origin.x, z - origin.z);
     const bearing = Math.atan2(x - origin.x, z - origin.z);
     const stripPos = stripX(bearing, yaw);
-    placeOnStrip(pin.el, bearing, yaw);
+    placeOnStrip(pin, bearing, yaw);
     if (stripPos != null)
       captions.push({
         i: pinCount - 1,
@@ -120,7 +138,7 @@ export function updateCompass() {
     const distance = Math.hypot(horse.position.x - origin.x, horse.position.z - origin.z);
     if (distance > 12 && distance < 220) show(horse.position.x, horse.position.z, 'horse', HORSE_NAME);
   }
-  for (let i = pinCount; i < pinPool.length; i++) pinPool[i].el.style.display = 'none';
+  for (let i = pinCount; i < pinPool.length; i++) setDisplay(pinPool[i], 'none');
   // the pinned targets get their captions first; then the single marker nearest the middle,
   // if it's near enough (about 0.22 rad) and has room
   captions.sort((a, b) => b.priority - a.priority);
@@ -137,8 +155,14 @@ export function updateCompass() {
     if (placed.some((other) => Math.abs(other.x - x) < (other.width + width) / 2 + 6)) continue;
     placed.push({ x, width });
     if (caption.priority < 500) extraCount++;
-    const label = pinPool[caption.i].label;
-    label.textContent = caption.text;
-    label.style.transform = Math.abs(x - caption.x) > 0.5 ? `translateX(${(x - caption.x).toFixed(1)}px)` : '';
+    const pin = pinPool[caption.i];
+    pin.nextText = caption.text;
+    const shift = Math.abs(x - caption.x) > 0.5 ? `translateX(${(x - caption.x).toFixed(1)}px)` : '';
+    if (shift !== pin.shift) pin.label.style.transform = pin.shift = shift;
+  }
+  // captions: only rewrite the ones whose text changed
+  for (let i = 0; i < pinCount; i++) {
+    const pin = pinPool[i];
+    if (pin.nextText !== pin.text) pin.label.textContent = pin.text = pin.nextText;
   }
 }

@@ -5,10 +5,13 @@ import { game } from '../../game/state';
 import { heightAt } from '../../world/layout';
 import type { Critter } from './critter';
 
+const toPlayer = new THREE.Vector3(),
+  forward = new THREE.Vector3();
+
 export function moveCritter(critter: Critter, dt: number) {
   critter.animTime += dt;
   const playerPos = game.player.position;
-  const toPlayer = new THREE.Vector3(playerPos.x - critter.pos.x, 0, playerPos.z - critter.pos.z);
+  toPlayer.set(playerPos.x - critter.pos.x, 0, playerPos.z - critter.pos.z);
   const dist = toPlayer.length();
   let speed = 0;
   let direction: THREE.Vector3 | null = null;
@@ -86,14 +89,19 @@ export function moveCritter(critter: Critter, dt: number) {
   }
   if (direction && speed > 0) {
     critter.yaw += angleDelta(critter.yaw, Math.atan2(direction.x, direction.z)) * damp(speed > 3 ? 10 : 4, dt);
-    const forward = new THREE.Vector3(Math.sin(critter.yaw), 0, Math.cos(critter.yaw));
+    forward.set(Math.sin(critter.yaw), 0, Math.cos(critter.yaw));
     critter.pos.addScaledVector(forward, speed * dt);
     // stay roughly in the home area
     const distFromHome = Math.hypot(critter.pos.x - critter.homeArea.x, critter.pos.z - critter.homeArea.z);
     if (distFromHome > critter.homeArea.r * 1.6)
       critter.wanderTarget = new THREE.Vector3(critter.homeArea.x, 0, critter.homeArea.z);
   }
-  critter.pos.y = heightAt(critter.pos.x, critter.pos.z);
+  if (critter.pos.x !== critter.groundX || critter.pos.z !== critter.groundZ) {
+    critter.groundX = critter.pos.x;
+    critter.groundZ = critter.pos.z;
+    critter.groundY = heightAt(critter.pos.x, critter.pos.z);
+  }
+  critter.pos.y = critter.groundY;
   if (critter.kind === 'duck') critter.pos.y = Math.max(critter.pos.y, -0.6) + Math.sin(critter.animTime * 1.5) * 0.015; // floating
   if (critter.kind === 'pigeon') critter.pos.y += Math.sin((Math.min(1, critter.flightAmount) * Math.PI) / 2) * 3.5;
   if (critter.kind === 'rabbit' && speed > 0)

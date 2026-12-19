@@ -7,15 +7,19 @@ import { FIRE } from './palettes';
 const scratchVelocity = new THREE.Vector3(),
   scratchPosition = new THREE.Vector3(),
   scratchColor = new THREE.Color();
+// fixed colours of the steady emitters (spawn copies them, so they can be shared)
+const EMBER_COLOR = new THREE.Color(4, 1.6, 0.4),
+  SPLASH_COLOR = new THREE.Color(1.3, 1.7, 2),
+  SPOUT_COLOR = new THREE.Color(1.1, 1.6, 2.2);
 
 export const elementEffects = {
   ember(pos: THREE.Vector3) {
     glowPool.spawn({
-      pos: pos.clone().add(new THREE.Vector3(range(-0.2, 0.2), 0, range(-0.2, 0.2))),
-      vel: new THREE.Vector3(range(-0.3, 0.3), range(1, 2.5), range(-0.3, 0.3)),
+      pos: scratchPosition.set(pos.x + range(-0.2, 0.2), pos.y, pos.z + range(-0.2, 0.2)),
+      vel: scratchVelocity.set(range(-0.3, 0.3), range(1, 2.5), range(-0.3, 0.3)),
       life: range(0.8, 1.8),
       size: range(0.025, 0.05),
-      color: new THREE.Color(4, 1.6, 0.4),
+      color: EMBER_COLOR,
       gravity: -0.5,
       drag: 0.5,
     });
@@ -42,10 +46,10 @@ export const elementEffects = {
       speed = range(0.3, 0.9);
     waterPool.spawn({
       pos,
-      vel: new THREE.Vector3(Math.cos(angle) * speed, range(0.8, 2), Math.sin(angle) * speed),
+      vel: scratchVelocity.set(Math.cos(angle) * speed, range(0.8, 2), Math.sin(angle) * speed),
       life: range(0.35, 0.6),
       size: range(0.03, 0.06),
-      color: new THREE.Color(1.3, 1.7, 2),
+      color: SPLASH_COLOR,
       gravity: 9,
       drag: 0.4,
     });
@@ -55,10 +59,10 @@ export const elementEffects = {
       speed = range(1.2, 1.8);
     waterPool.spawn({
       pos,
-      vel: new THREE.Vector3(Math.cos(angle) * speed, range(2.5, 3.5), Math.sin(angle) * speed),
+      vel: scratchVelocity.set(Math.cos(angle) * speed, range(2.5, 3.5), Math.sin(angle) * speed),
       life: 0.9,
       size: range(0.04, 0.07),
-      color: new THREE.Color(1.1, 1.6, 2.2),
+      color: SPOUT_COLOR,
       gravity: 9,
       drag: 0.1,
     });

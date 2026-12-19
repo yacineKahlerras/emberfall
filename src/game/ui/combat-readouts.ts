@@ -2,6 +2,8 @@
 import { hudElements } from './elements';
 
 const shownCooldowns: number[] = [];
+const shieldSlot = hudElements.abilities.querySelector('.shield-slot')!;
+let shownCharge = -1;
 
 /** Cooldown sweep on each ability slot: k = remaining fraction (0 = ready). */
 export function showAbilities(cds: number[], charge: number, blocking: boolean) {
@@ -15,7 +17,9 @@ export function showAbilities(cds: number[], charge: number, blocking: boolean) 
     slot.classList.toggle('ready', cooldownLeft <= 0);
   }
   (slots[0] as HTMLElement).classList.toggle('active', charge > 0);
-  hudElements.abilities.querySelector('.shield-slot')!.classList.toggle('active', blocking);
+  shieldSlot.classList.toggle('active', blocking);
+  if (charge === shownCharge) return;
+  shownCharge = charge;
   hudElements.charge.classList.toggle('hidden', charge <= 0);
   hudElements.chargeFill.style.width = `${charge * 100}%`;
   hudElements.charge.classList.toggle('full', charge >= 1);

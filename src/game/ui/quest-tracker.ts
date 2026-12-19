@@ -4,11 +4,15 @@ import { hudWake } from './hud-wake';
 
 // last-written values, so per-frame calls only touch the DOM when something changes
 let shownQuestKey = '',
-  shownDistanceText = '';
+  shownDistanceText = '',
+  shownSideText = '';
 
 export function showSideQuest(text: string | null) {
   hudElements.side.classList.toggle('hidden', !text);
-  if (text) hudElements.side.textContent = text;
+  if (text && text !== shownSideText) {
+    shownSideText = text;
+    hudElements.side.textContent = text;
+  }
 }
 
 export function showQuest(title: string, text: string, dist: number | null) {
