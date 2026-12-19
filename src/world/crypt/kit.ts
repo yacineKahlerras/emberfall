@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Batcher, colorize, hdrColor } from '../../core/batch';
+import { Batcher, colorize, hdrColor, worldPatternMaterial } from '../../core/batch';
 import { mulberry32, localToWorld } from '../../core/math';
 
 /** Shared pieces for the Barrow of Hollow Rest: its own seeded random stream, materials and props. */
@@ -29,61 +29,37 @@ export const FLAME = hdrColor(0xffb04a, 4.5);
  * square flagstones underfoot, damp dark footings and pale nitre blooming on the walls instead of moss.
  */
 export function cryptStoneMaterial() {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 vSP;\nvarying vec3 vSN;\n' +
-      shader.vertexShader.replace(
-        '#include <worldpos_vertex>',
-        `#include <worldpos_vertex>
-       vSP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-       vSN = normalize(mat3(modelMatrix) * objectNormal);`,
-      );
-    shader.fragmentShader =
-      `varying vec3 vSP;
-      varying vec3 vSN;
-      float ch2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float cn(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(mix(ch2(i), ch2(i + vec2(1, 0)), u.x), mix(ch2(i + vec2(0, 1)), ch2(i + vec2(1, 1)), u.x), u.y);
-      }
-      ` +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-       {
+  return worldPatternMaterial(
+    'cryptStone',
+    `       {
          vec3 an = abs(vSN);
          bool isFlat = an.y > max(an.x, an.z);
          vec2 st = isFlat ? vSP.xz : (an.x > an.z ? vSP.zy : vSP.xy);
          vec2 uv = isFlat ? st / vec2(1.3, 0.95) : st / vec2(0.92, 0.44);
          float row = floor(uv.y);
-         uv.x += mod(row, 2.0) * 0.5 + ch2(vec2(row, 7.0)) * 0.35;
+         uv.x += mod(row, 2.0) * 0.5 + sh2(vec2(row, 7.0)) * 0.35;
          vec2 cell = floor(uv), f = fract(uv);
          vec2 sz = isFlat ? vec2(1.3, 0.95) : vec2(0.92, 0.44);
          float edge = min(min(f.x, 1.0 - f.x) * sz.x, min(f.y, 1.0 - f.y) * sz.y);
          float mortar = smoothstep(0.018, 0.05, edge);
          float bevel = smoothstep(0.02, 0.12, edge);
-         float tint = 0.8 + ch2(cell) * 0.34;
-         float grain = 0.88 + cn(vSP.xz * 3.1 + vSP.y * 2.3) * 0.24;
+         float tint = 0.8 + sh2(cell) * 0.34;
+         float grain = 0.88 + sn(vSP.xz * 3.1 + vSP.y * 2.3) * 0.24;
          vec3 c = diffuseColor.rgb * tint * grain * (0.74 + 0.26 * bevel);
          c = mix(c * 0.45, c, mortar);
          // worn, darker flagstones along the walking line; cracks
-         if (isFlat) c *= 0.92 + cn(vSP.xz * 0.6) * 0.16;
+         if (isFlat) c *= 0.92 + sn(vSP.xz * 0.6) * 0.16;
          // damp footings and salt-white nitre creeping out of the joints
          float wall = step(an.y, 0.7);
-         float dampK = (1.0 - smoothstep(0.0, 1.5, vSP.y + cn(vSP.xz * 0.7 + vSP.y) * 0.7)) * wall;
+         float dampK = (1.0 - smoothstep(0.0, 1.5, vSP.y + sn(vSP.xz * 0.7 + vSP.y) * 0.7)) * wall;
          c *= 1.0 - dampK * 0.4;
-         float nitre = smoothstep(0.66, 0.86, cn(vec2(vSP.x * 0.8 + vSP.z * 0.8, vSP.y * 0.45))) * wall;
+         float nitre = smoothstep(0.66, 0.86, sn(vec2(vSP.x * 0.8 + vSP.z * 0.8, vSP.y * 0.45))) * wall;
          c = mix(c, vec3(0.62, 0.6, 0.54), nitre * 0.3 * (1.0 - mortar * 0.4));
-         float streak = cn(vec2(vSP.x * 2.1 + vSP.z * 2.1, vSP.y * 0.12));
+         float streak = sn(vec2(vSP.x * 2.1 + vSP.z * 2.1, vSP.y * 0.12));
          c *= 1.0 - smoothstep(0.55, 0.85, streak) * 0.22 * wall;
          diffuseColor.rgb = c;
        }`,
-      );
-  };
-  material.customProgramCacheKey = () => 'cryptStone';
-  return material;
+  );
 }
 
 /** A non-indexed copy with one vertex colour, ready to merge with other coloured parts. */

@@ -6,7 +6,7 @@ import { Batcher } from './batcher';
 import { stoneMaterial } from './stoneMaterial';
 
 export { Batcher } from './batcher';
-export { stoneMaterial } from './stoneMaterial';
+export { stoneMaterial, worldPatternMaterial } from './stoneMaterial';
 export { colorize, shadeByHeight } from './vertexColors';
 
 export const batch = new Batcher();
