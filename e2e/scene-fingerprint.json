@@ -1,0 +1,19 @@
+{
+  "objectsByType": {
+    "Scene": 1,
+    "Mesh": 1539,
+    "DirectionalLight": 1,
+    "Object3D": 83,
+    "HemisphereLight": 1,
+    "Sprite": 36,
+    "Points": 9,
+    "PointLight": 32,
+    "Group": 2640,
+    "SkinnedMesh": 613,
+    "Bone": 2340
+  },
+  "vertices": 13050755,
+  "instances": 64416,
+  "positionSum": -36659,
+  "staticInstancePositionSum": -2923503
+}
