@@ -33,35 +33,35 @@ export {
 } from './bindings';
 
 /** virtual code -> how many keyboard keys / mouse buttons hold it */
-const kbDown = new Map<string, number>();
+const keyboardHoldCount = new Map<string, number>();
 /** physical key -> the virtual code it produced when it went down */
-const physHeld = new Map<string, string>();
+const physicalKeyToVirtual = new Map<string, string>();
 /** virtual codes held by the gamepad */
-const padDown = new Set<string>();
+const padHeldCodes = new Set<string>();
 const pressedThisFrame = new Set<string>();
 const releasedThisFrame = new Set<string>();
-let mouseDX = 0,
-  mouseDY = 0,
-  wheel = 0;
-let padDX = 0,
-  padDY = 0,
-  flick = 0,
-  recentre = false;
-let dragging = false;
+let mouseDeltaX = 0,
+  mouseDeltaY = 0,
+  wheelSteps = 0;
+let padLookDeltaX = 0,
+  padLookDeltaY = 0,
+  stickFlick = 0,
+  shouldRecentre = false;
+let isDragging = false;
 
-const isDown = (code: string) => (kbDown.get(code) ?? 0) > 0 || padDown.has(code);
-function kbPress(v: string) {
-  if (!isDown(v)) pressedThisFrame.add(v);
-  kbDown.set(v, (kbDown.get(v) ?? 0) + 1);
+const isDown = (code: string) => (keyboardHoldCount.get(code) ?? 0) > 0 || padHeldCodes.has(code);
+function pressVirtualKey(code: string) {
+  if (!isDown(code)) pressedThisFrame.add(code);
+  keyboardHoldCount.set(code, (keyboardHoldCount.get(code) ?? 0) + 1);
 }
-function kbRelease(v: string) {
-  const n = (kbDown.get(v) ?? 0) - 1;
-  if (n > 0) {
-    kbDown.set(v, n);
+function releaseVirtualKey(code: string) {
+  const remainingHolds = (keyboardHoldCount.get(code) ?? 0) - 1;
+  if (remainingHolds > 0) {
+    keyboardHoldCount.set(code, remainingHolds);
     return;
   }
-  kbDown.delete(v);
-  if (!padDown.has(v)) releasedThisFrame.add(v);
+  keyboardHoldCount.delete(code);
+  if (!padHeldCodes.has(code)) releasedThisFrame.add(code);
 }
 
 /** Gamepad buttons -> virtual codes during play. */
@@ -86,113 +86,113 @@ export const PLAY_MAP: [number, string][] = [
  * the map and shop close on Tab (Escape there would close them and, in the same frame,
  * open the pause menu, since updatePause runs after updateMenus).
  */
-function uiBack() {
-  const id = openPanel()?.id;
-  return id === 'pause' ? 'Escape' : id === 'worldmap' || id === 'shop' ? 'Tab' : '';
+function uiBackCode() {
+  const panelId = openPanel()?.id;
+  return panelId === 'pause' ? 'Escape' : panelId === 'worldmap' || panelId === 'shop' ? 'Tab' : '';
 }
 
 // ---------------------------------------------------------------- gamepad poll
 const moveStick = { x: 0, y: 0 };
-let polled = false;
-let lastT = performance.now();
-let ctx: 'play' | 'ui' = 'play';
+let hasPolledThisFrame = false;
+let lastPollTime = performance.now();
+let padContext: 'play' | 'ui' = 'play';
 /** buttons held across a play <-> menu switch act only after being let go */
-const held = new Set<number>();
-let sprintLatch = false;
-let flickArmed = true;
-let turnHold = 0;
+const buttonsHeldAcrossSwitch = new Set<number>();
+let isSprintLatched = false;
+let isFlickArmed = true;
+let hardTurnHoldTime = 0;
 
-function uiContext() {
+function isUiContext() {
   if (game.mode === 'menu' || game.mode === 'start') return true;
-  const v = document.getElementById('victory');
-  return !!v && !v.classList.contains('hidden');
+  const victoryPanel = document.getElementById('victory');
+  return !!victoryPanel && !victoryPanel.classList.contains('hidden');
 }
 
-function poll() {
-  if (polled) return;
-  polled = true;
-  const now = performance.now();
-  const dt = Math.min(0.1, (now - lastT) / 1000);
-  lastT = now;
+function pollGamepad() {
+  if (hasPolledThisFrame) return;
+  hasPolledThisFrame = true;
+  const nowMs = performance.now();
+  const dt = Math.min(0.1, (nowMs - lastPollTime) / 1000);
+  lastPollTime = nowMs;
   const pad = readPad();
-  const want = new Set<string>();
+  const wantedCodes = new Set<string>();
   moveStick.x = moveStick.y = 0;
   if (pad.connected) {
-    const c = uiContext() ? 'ui' : 'play';
-    if (c !== ctx) {
-      ctx = c;
-      if (c === 'play') resetNav();
-      for (let i = 0; i < pad.buttons.length; i++) if (pad.buttons[i]) held.add(i);
-      sprintLatch = false;
+    const context = isUiContext() ? 'ui' : 'play';
+    if (context !== padContext) {
+      padContext = context;
+      if (context === 'play') resetNav();
+      for (let i = 0; i < pad.buttons.length; i++) if (pad.buttons[i]) buttonsHeldAcrossSwitch.add(i);
+      isSprintLatched = false;
     }
-    for (const i of [...held]) if (!pad.buttons[i]) held.delete(i);
-    const ok = (i: number) => !held.has(i);
-    if (ctx === 'play') playPad(pad, dt, ok, want);
+    for (const i of [...buttonsHeldAcrossSwitch]) if (!pad.buttons[i]) buttonsHeldAcrossSwitch.delete(i);
+    const isFresh = (i: number) => !buttonsHeldAcrossSwitch.has(i);
+    if (padContext === 'play') readPlayPad(pad, dt, isFresh, wantedCodes);
     else {
-      if ((ok(BTN.B) && pad.buttons[BTN.B]) || (ok(BTN.START) && pad.buttons[BTN.START])) {
-        const c = uiBack();
-        if (c) want.add(c);
+      if ((isFresh(BTN.B) && pad.buttons[BTN.B]) || (isFresh(BTN.START) && pad.buttons[BTN.START])) {
+        const backCode = uiBackCode();
+        if (backCode) wantedCodes.add(backCode);
       }
-      if (ok(BTN.BACK) && pad.buttons[BTN.BACK]) want.add('KeyM');
-      menuNav(pad, dt, ok);
+      if (isFresh(BTN.BACK) && pad.buttons[BTN.BACK]) wantedCodes.add('KeyM');
+      menuNav(pad, dt, isFresh);
     }
   }
-  for (const code of want)
-    if (!padDown.has(code)) {
+  for (const code of wantedCodes)
+    if (!padHeldCodes.has(code)) {
       if (!isDown(code)) pressedThisFrame.add(code);
-      padDown.add(code);
+      padHeldCodes.add(code);
     }
-  for (const code of [...padDown])
-    if (!want.has(code)) {
-      padDown.delete(code);
+  for (const code of [...padHeldCodes])
+    if (!wantedCodes.has(code)) {
+      padHeldCodes.delete(code);
       if (!isDown(code)) releasedThisFrame.add(code);
     }
 }
 
-function playPad(pad: PadState, dt: number, ok: (i: number) => boolean, want: Set<string>) {
-  for (const [i, code] of PLAY_MAP) if (ok(i) && pad.buttons[i]) want.add(code);
+function readPlayPad(pad: PadState, dt: number, isFresh: (i: number) => boolean, wantedCodes: Set<string>) {
+  for (const [i, code] of PLAY_MAP) if (isFresh(i) && pad.buttons[i]) wantedCodes.add(code);
   // left stick: analog movement, plus WASD virtual keys for code that reads keys
   moveStick.x = pad.ls.x;
   moveStick.y = -pad.ls.y;
-  if (moveStick.y > 0.45) want.add('KeyW');
-  if (moveStick.y < -0.45) want.add('KeyS');
-  if (moveStick.x > 0.45) want.add('KeyD');
-  if (moveStick.x < -0.45) want.add('KeyA');
+  if (moveStick.y > 0.45) wantedCodes.add('KeyW');
+  if (moveStick.y < -0.45) wantedCodes.add('KeyS');
+  if (moveStick.x > 0.45) wantedCodes.add('KeyD');
+  if (moveStick.x < -0.45) wantedCodes.add('KeyA');
   // L3 latches sprint until the stick comes back to centre
-  const mag = Math.hypot(pad.lsRaw.x, pad.lsRaw.y);
-  if (ok(BTN.L3) && pad.pressed[BTN.L3]) sprintLatch = !sprintLatch;
-  if (mag < 0.25) sprintLatch = false;
-  if (sprintLatch) want.add('ShiftLeft');
+  const leftStickMagnitude = Math.hypot(pad.lsRaw.x, pad.lsRaw.y);
+  if (isFresh(BTN.L3) && pad.pressed[BTN.L3]) isSprintLatched = !isSprintLatched;
+  if (leftStickMagnitude < 0.25) isSprintLatched = false;
+  if (isSprintLatched) wantedCodes.add('ShiftLeft');
   // right stick: camera, in mouse-pixel units so camera.ts applies it like the mouse.
   // Held hard over, the turn speeds up a little for quick 180s.
-  const SENS = 0.0024; // camera.ts radians per pixel
-  turnHold = Math.abs(pad.rsRaw.x) > 0.93 ? turnHold + dt : 0;
-  const boost = 1 + Math.min(0.5, Math.max(0, turnHold - 0.25) * 1.2);
-  padDX += (pad.rs.x * padSettings.yawRate * boost * dt) / SENS;
-  padDY += (pad.rs.y * padSettings.pitchRate * dt) / SENS;
+  const RADIANS_PER_PIXEL = 0.0024; // camera.ts radians per pixel
+  hardTurnHoldTime = Math.abs(pad.rsRaw.x) > 0.93 ? hardTurnHoldTime + dt : 0;
+  const turnBoost = 1 + Math.min(0.5, Math.max(0, hardTurnHoldTime - 0.25) * 1.2);
+  padLookDeltaX += (pad.rs.x * padSettings.yawRate * turnBoost * dt) / RADIANS_PER_PIXEL;
+  padLookDeltaY += (pad.rs.y * padSettings.pitchRate * dt) / RADIANS_PER_PIXEL;
   // a flick of the right stick (for switching lock-on targets)
-  if (flickArmed && Math.abs(pad.rsRaw.x) > 0.75) {
-    flick = Math.sign(pad.rsRaw.x);
-    flickArmed = false;
-  } else if (Math.abs(pad.rsRaw.x) < 0.35) flickArmed = true;
-  if (ok(BTN.R3) && pad.pressed[BTN.R3]) recentre = true;
+  if (isFlickArmed && Math.abs(pad.rsRaw.x) > 0.75) {
+    stickFlick = Math.sign(pad.rsRaw.x);
+    isFlickArmed = false;
+  } else if (Math.abs(pad.rsRaw.x) < 0.35) isFlickArmed = true;
+  if (isFresh(BTN.R3) && pad.pressed[BTN.R3]) shouldRecentre = true;
 }
 
 // Poll before the game's frame: this rAF is registered while modules load, before main.ts
 // registers its loop, so it runs first each tick. input.poll() at the top of the frame also works.
-const loop = () => {
-  poll();
-  requestAnimationFrame(loop);
+const pollLoop = () => {
+  pollGamepad();
+  requestAnimationFrame(pollLoop);
 };
-requestAnimationFrame(loop);
+requestAnimationFrame(pollLoop);
 
 // ---------------------------------------------------------------- accessibility: hold or toggle
 /** Pause-menu settings: Shift (sprint) and block act on hold (default) or as a toggle. */
 export const access = { sprintToggle: false, blockToggle: false };
-let frameNo = 0;
-const sprintL = { on: false, f: -1, moving: false };
-const blockL = { on: false, f: -1 };
-const anyPressed = (codes: string[]) => codes.some((c) => pressedThisFrame.has(c));
+let frameNumber = 0;
+const sprintToggleState = { on: false, frame: -1, wasMoving: false };
+const blockToggleState = { on: false, frame: -1 };
+const anyPressedThisFrame = (codes: string[]) => codes.some((c) => pressedThisFrame.has(c));
 
 // ---------------------------------------------------------------- public API
 export const input = {
@@ -216,8 +216,8 @@ export const input = {
     if (moveStick.x || moveStick.y) return { x: moveStick.x, y: moveStick.y };
     const x = (isDown('KeyD') || isDown('ArrowRight') ? 1 : 0) - (isDown('KeyA') || isDown('ArrowLeft') ? 1 : 0);
     const y = (isDown('KeyW') || isDown('ArrowUp') ? 1 : 0) - (isDown('KeyS') || isDown('ArrowDown') ? 1 : 0);
-    const m = Math.hypot(x, y) || 1;
-    return { x: x / m, y: y / m };
+    const length = Math.hypot(x, y) || 1;
+    return { x: x / length, y: y / length };
   },
   get lastDevice() {
     return lastDevice();
@@ -228,68 +228,68 @@ export const input = {
    * `recentre` is true when R3 was clicked.
    */
   consumeMouse() {
-    const inv = input.invertY ? -1 : 1;
-    const ps = input.sens * input.padSens;
-    const r = {
-      dx: mouseDX * input.sens + padDX * ps,
-      dy: (mouseDY * input.sens + padDY * ps) * inv,
-      wheel,
-      padDx: padDX * ps,
-      flick,
-      recentre,
+    const invertSign = input.invertY ? -1 : 1;
+    const padSensitivity = input.sens * input.padSens;
+    const look = {
+      dx: mouseDeltaX * input.sens + padLookDeltaX * padSensitivity,
+      dy: (mouseDeltaY * input.sens + padLookDeltaY * padSensitivity) * invertSign,
+      wheel: wheelSteps,
+      padDx: padLookDeltaX * padSensitivity,
+      flick: stickFlick,
+      recentre: shouldRecentre,
     };
-    mouseDX = mouseDY = wheel = padDX = padDY = flick = 0;
-    recentre = false;
-    return r;
+    mouseDeltaX = mouseDeltaY = wheelSteps = padLookDeltaX = padLookDeltaY = stickFlick = 0;
+    shouldRecentre = false;
+    return look;
   },
   /**
    * Sprint wanted this frame: Shift held, or (toggle mode) Shift tapped once; the toggle lets go when
    * you stop moving. The pad's L3 already latches, so a pad always reads the button as is.
    */
   sprintHeld(): boolean {
-    const held = isDown('ShiftLeft') || isDown('ShiftRight');
+    const isShiftHeld = isDown('ShiftLeft') || isDown('ShiftRight');
     if (!access.sprintToggle || lastDevice() === 'pad') {
-      sprintL.on = false;
-      return held;
+      sprintToggleState.on = false;
+      return isShiftHeld;
     }
-    if (sprintL.f !== frameNo) {
-      sprintL.f = frameNo;
-      const a = input.moveAxis,
-        moving = Math.hypot(a.x, a.y) > 0.1;
-      if (anyPressed(['ShiftLeft', 'ShiftRight'])) sprintL.on = !sprintL.on;
-      else if (sprintL.moving && !moving) sprintL.on = false;
-      sprintL.moving = moving;
+    if (sprintToggleState.frame !== frameNumber) {
+      sprintToggleState.frame = frameNumber;
+      const moveAxis = input.moveAxis,
+        isMoving = Math.hypot(moveAxis.x, moveAxis.y) > 0.1;
+      if (anyPressedThisFrame(['ShiftLeft', 'ShiftRight'])) sprintToggleState.on = !sprintToggleState.on;
+      else if (sprintToggleState.wasMoving && !isMoving) sprintToggleState.on = false;
+      sprintToggleState.wasMoving = isMoving;
     }
-    return sprintL.on;
+    return sprintToggleState.on;
   },
   /** Shield wanted this frame: right mouse / B / LB held, or (toggle mode) tapped on and tapped off. */
   blockHeld(): boolean {
     if (!access.blockToggle) {
-      blockL.on = false;
+      blockToggleState.on = false;
       return isDown('Mouse2') || isDown('KeyB');
     }
-    if (blockL.f !== frameNo) {
-      blockL.f = frameNo;
-      if (game.mode === 'dead' || game.mode === 'dialog') blockL.on = false;
-      else if (anyPressed(['Mouse2', 'KeyB'])) blockL.on = !blockL.on;
+    if (blockToggleState.frame !== frameNumber) {
+      blockToggleState.frame = frameNumber;
+      if (game.mode === 'dead' || game.mode === 'dialog') blockToggleState.on = false;
+      else if (anyPressedThisFrame(['Mouse2', 'KeyB'])) blockToggleState.on = !blockToggleState.on;
     }
-    return blockL.on;
+    return blockToggleState.on;
   },
   /** Drop a toggled sprint / shield (death, cutscenes). */
   clearToggles() {
-    sprintL.on = blockL.on = false;
+    sprintToggleState.on = blockToggleState.on = false;
   },
   /** Poll the gamepad now (idempotent per frame; normally automatic). */
-  poll,
+  poll: pollGamepad,
   endFrame() {
     pressedThisFrame.clear();
     releasedThisFrame.clear();
-    polled = false;
-    frameNo++;
+    hasPolledThisFrame = false;
+    frameNumber++;
   },
   requestLock() {
-    const el = document.querySelector('canvas');
-    if (el && !input.locked) el.requestPointerLock?.()?.catch?.(() => {});
+    const canvas = document.querySelector('canvas');
+    if (canvas && !input.locked) canvas.requestPointerLock?.()?.catch?.(() => {});
   },
 };
 
@@ -299,8 +299,8 @@ export const input = {
  */
 export function keyGlyph(code: string): string {
   if (lastDevice() === 'pad') {
-    const m = PLAY_MAP.find(([, c]) => c === code);
-    if (m) return BTN_GLYPH[m[0]];
+    const mapping = PLAY_MAP.find(([, c]) => c === code);
+    if (mapping) return BTN_GLYPH[mapping[0]];
     if (code === 'Mouse0') return 'X';
     if (code === 'Mouse2') return 'LB';
     if (code === 'ShiftLeft') return 'L3';
@@ -319,11 +319,11 @@ addEventListener(
       feedCapture(e.code);
       return;
     }
-    if (physHeld.has(e.code)) return; // auto-repeat
-    const v = translateKey(e.code);
-    physHeld.set(e.code, v);
-    if (v) kbPress(v);
-    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) || ['Space', 'Tab'].includes(v))
+    if (physicalKeyToVirtual.has(e.code)) return; // auto-repeat
+    const virtualCode = translateKey(e.code);
+    physicalKeyToVirtual.set(e.code, virtualCode);
+    if (virtualCode) pressVirtualKey(virtualCode);
+    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) || ['Space', 'Tab'].includes(virtualCode))
       e.preventDefault();
   },
   true,
@@ -331,17 +331,17 @@ addEventListener(
 addEventListener(
   'keyup',
   (e) => {
-    const v = physHeld.get(e.code);
-    if (v === undefined) return;
-    physHeld.delete(e.code);
-    if (v) kbRelease(v);
+    const virtualCode = physicalKeyToVirtual.get(e.code);
+    if (virtualCode === undefined) return;
+    physicalKeyToVirtual.delete(e.code);
+    if (virtualCode) releaseVirtualKey(virtualCode);
   },
   true,
 );
 addEventListener('blur', () => {
-  for (const v of physHeld.values()) if (v) releasedThisFrame.add(v);
-  physHeld.clear();
-  kbDown.clear();
+  for (const v of physicalKeyToVirtual.values()) if (v) releasedThisFrame.add(v);
+  physicalKeyToVirtual.clear();
+  keyboardHoldCount.clear();
 });
 
 addEventListener('mousedown', (e) => {
@@ -351,31 +351,31 @@ addEventListener('mousedown', (e) => {
   if (!input.locked && (e.target as HTMLElement).tagName === 'CANVAS') {
     // First click grabs the mouse; without pointer lock, dragging still turns the camera.
     input.requestLock();
-    dragging = true;
+    isDragging = true;
   }
-  if (physHeld.has(code)) return;
-  physHeld.set(code, code);
-  kbPress(code);
+  if (physicalKeyToVirtual.has(code)) return;
+  physicalKeyToVirtual.set(code, code);
+  pressVirtualKey(code);
 });
 addEventListener('mouseup', (e) => {
   const code = `Mouse${e.button}`;
-  dragging = false;
-  if (!physHeld.has(code)) return;
-  physHeld.delete(code);
-  kbRelease(code);
+  isDragging = false;
+  if (!physicalKeyToVirtual.has(code)) return;
+  physicalKeyToVirtual.delete(code);
+  releaseVirtualKey(code);
 });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => {
   if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) setDevice('kbm');
-  if (input.locked || dragging) {
-    mouseDX += e.movementX;
-    mouseDY += e.movementY;
+  if (input.locked || isDragging) {
+    mouseDeltaX += e.movementX;
+    mouseDeltaY += e.movementY;
   }
 });
 addEventListener(
   'wheel',
   (e) => {
-    wheel += Math.sign(e.deltaY);
+    wheelSteps += Math.sign(e.deltaY);
   },
   { passive: true },
 );

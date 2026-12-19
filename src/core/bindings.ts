@@ -41,40 +41,45 @@ export const ACTIONS: readonly ActionDef[] = [
 /** Keys that can never be bound (they belong to the browser or the menus). */
 const RESERVED = new Set(['Escape', 'F5', 'F11', 'F12', 'MetaLeft', 'MetaRight']);
 
-const KEY = 'emberfall-keys-v1';
+const STORAGE_KEY = 'emberfall-keys-v1';
 /** action id -> physical key code */
-const binds: Record<string, string> = {};
-for (const a of ACTIONS) binds[a.id] = a.code;
+const boundKeyByAction: Record<string, string> = {};
+for (const actionDef of ACTIONS) boundKeyByAction[actionDef.id] = actionDef.code;
 try {
-  const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, string>;
-  for (const a of ACTIONS) if (typeof saved[a.id] === 'string' && !RESERVED.has(saved[a.id])) binds[a.id] = saved[a.id];
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, string>;
+  for (const actionDef of ACTIONS)
+    if (typeof saved[actionDef.id] === 'string' && !RESERVED.has(saved[actionDef.id]))
+      boundKeyByAction[actionDef.id] = saved[actionDef.id];
 } catch {
   /* ignore */
 }
 
 /** physical -> virtual for bound keys; defaults that were moved away map to null (swallowed). */
-let table = new Map<string, string | null>();
-const listeners = new Set<() => void>();
+let physicalToVirtual = new Map<string, string | null>();
+const changeListeners = new Set<() => void>();
 
-function rebuild() {
-  table = new Map();
-  for (const a of ACTIONS) if (binds[a.id] !== a.code) table.set(a.code, null);
-  for (const a of ACTIONS) table.set(binds[a.id], a.code);
+function rebuildTranslation() {
+  physicalToVirtual = new Map();
+  for (const actionDef of ACTIONS)
+    if (boundKeyByAction[actionDef.id] !== actionDef.code) physicalToVirtual.set(actionDef.code, null);
+  for (const actionDef of ACTIONS) physicalToVirtual.set(boundKeyByAction[actionDef.id], actionDef.code);
   try {
-    const diff: Record<string, string> = {};
-    for (const a of ACTIONS) if (binds[a.id] !== a.code) diff[a.id] = binds[a.id];
-    localStorage.setItem(KEY, JSON.stringify(diff));
+    const changedBindings: Record<string, string> = {};
+    for (const actionDef of ACTIONS)
+      if (boundKeyByAction[actionDef.id] !== actionDef.code)
+        changedBindings[actionDef.id] = boundKeyByAction[actionDef.id];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(changedBindings));
   } catch {
     /* private mode */
   }
-  for (const f of listeners) f();
+  for (const listener of changeListeners) listener();
 }
-rebuild();
+rebuildTranslation();
 
 /** The virtual code a physical key produces ('' when it does nothing). */
 export function translateKey(physical: string): string {
-  const v = table.get(physical);
-  return v === undefined ? physical : (v ?? '');
+  const virtualCode = physicalToVirtual.get(physical);
+  return virtualCode === undefined ? physical : (virtualCode ?? '');
 }
 
 /**
@@ -82,39 +87,44 @@ export function translateKey(physical: string): string {
  * keys so nothing is left unbound. Returns false for reserved keys / unknown actions.
  */
 export function rebind(action: string, code: string): boolean {
-  if (!(action in binds) || RESERVED.has(code)) return false;
-  const old = binds[action];
-  for (const a of ACTIONS) if (a.id !== action && binds[a.id] === code) binds[a.id] = old;
-  binds[action] = code;
-  rebuild();
+  if (!(action in boundKeyByAction) || RESERVED.has(code)) return false;
+  const previousKey = boundKeyByAction[action];
+  for (const actionDef of ACTIONS)
+    if (actionDef.id !== action && boundKeyByAction[actionDef.id] === code)
+      boundKeyByAction[actionDef.id] = previousKey;
+  boundKeyByAction[action] = code;
+  rebuildTranslation();
   return true;
 }
 export function resetBindings(action?: string) {
-  for (const a of ACTIONS) if (!action || a.id === action) binds[a.id] = a.code;
+  for (const actionDef of ACTIONS)
+    if (!action || actionDef.id === action) boundKeyByAction[actionDef.id] = actionDef.code;
   // resetting one action may collide with another that took its key: swap that one back too
   if (action) {
-    const def = ACTIONS.find((a) => a.id === action)!;
-    for (const a of ACTIONS) if (a.id !== action && binds[a.id] === def.code) binds[a.id] = a.code;
+    const resetAction = ACTIONS.find((actionDef) => actionDef.id === action)!;
+    for (const actionDef of ACTIONS)
+      if (actionDef.id !== action && boundKeyByAction[actionDef.id] === resetAction.code)
+        boundKeyByAction[actionDef.id] = actionDef.code;
   }
-  rebuild();
+  rebuildTranslation();
 }
 /** Current bindings for a Controls list. */
 export function bindings() {
-  return ACTIONS.map((a) => ({
-    ...a,
-    key: binds[a.id],
-    keyLabel: keyLabel(binds[a.id]),
-    changed: binds[a.id] !== a.code,
+  return ACTIONS.map((actionDef) => ({
+    ...actionDef,
+    key: boundKeyByAction[actionDef.id],
+    keyLabel: keyLabel(boundKeyByAction[actionDef.id]),
+    changed: boundKeyByAction[actionDef.id] !== actionDef.code,
   }));
 }
 /** The physical key currently bound to the action that owns virtual code `code`. */
 export function boundKey(virtualCode: string): string {
-  const a = ACTIONS.find((x) => x.code === virtualCode);
-  return a ? binds[a.id] : virtualCode;
+  const owner = ACTIONS.find((actionDef) => actionDef.code === virtualCode);
+  return owner ? boundKeyByAction[owner.id] : virtualCode;
 }
-export function onBindingsChange(f: () => void) {
-  listeners.add(f);
-  return () => listeners.delete(f);
+export function onBindingsChange(listener: () => void) {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
 }
 
 /** Short human label for a KeyboardEvent.code ('KeyE' -> 'E', 'ShiftLeft' -> 'Shift'). */
@@ -154,24 +164,24 @@ export function keyLabel(code: string): string {
 }
 
 // ---- capture the next key press for click-to-rebind ----
-let capture: ((code: string | null) => void) | null = null;
+let pendingCapture: ((code: string | null) => void) | null = null;
 /** Resolves with the next physical key pressed (null if Escape or cancelled). That key press is not seen by the game. */
 export function captureKey(): Promise<string | null> {
-  capture?.(null);
-  return new Promise((res) => {
-    capture = res;
+  pendingCapture?.(null);
+  return new Promise((resolve) => {
+    pendingCapture = resolve;
   });
 }
 export function cancelCapture() {
-  capture?.(null);
-  capture = null;
+  pendingCapture?.(null);
+  pendingCapture = null;
 }
-export const capturing = () => capture != null;
+export const capturing = () => pendingCapture != null;
 /** Called by input.ts on keydown; true if the press was eaten by a pending capture. */
 export function feedCapture(code: string): boolean {
-  if (!capture) return false;
-  const f = capture;
-  capture = null;
-  f(code === 'Escape' ? null : code);
+  if (!pendingCapture) return false;
+  const resolveCapture = pendingCapture;
+  pendingCapture = null;
+  resolveCapture(code === 'Escape' ? null : code);
   return true;
 }
