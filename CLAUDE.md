@@ -74,6 +74,8 @@ Refactors must not change what the game does, looks like or sounds like.
    exists: `npx tsc --noEmit -p .` and `npx vite build`.
 3. Visual changes: take screenshots and look at them before reporting. Gameplay changes: play-test in the browser with
    the `window.game` debug hook (see README). No new console errors.
+4. Unit tests: `npx vitest run` (part of `npm test`). New pure logic gets a unit test in `tests/unit/`.
+5. Before landing gameplay or refactor work: `npm run test:e2e` (about 2 minutes, real browser; not part of `check`).
 
 ## Git
 

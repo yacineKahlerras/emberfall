@@ -1,5 +1,20 @@
 # Emberfall changelog
 
+## Tests (December 2026)
+
+A small test suite that catches the regressions refactors can cause.
+
+- **Unit tests (Vitest, `npm test`).** 90 tests in `tests/unit/`, under a second. They pin the world seed's random
+  sequence and noise samples, the math helpers, every attack and fidget keyframe (real pose channel names, finite
+  values), the swim keys and the photo-mode victory pose, the save file's key and field names (and that older saves
+  still load), the `window.game` keys, the XP curve and flask rules, the enemy stat table and the map fog's save string.
+- **End-to-end tests (Playwright, `npm run test:e2e`).** 6 tests in `e2e/`, about 1.5 to 2 minutes in a headless, muted
+  Chrome: boot without console errors, the debug hook, killing a slime, save and reload, a scene fingerprint, and
+  riding, swimming and the map.
+- **Found, not fixed:**
+  - The README's lake teleport `game.teleport(92, 80)` does not put the knight in swimming water; the lake's centre is `LAKE` (92, 45) in `world/layout.ts`.
+  - Enemy health goes below 0 on the killing blow (it isn't clamped), which shows in `game.enemies()`.
+
 ## Code restructure (December 2026)
 
 This pass makes the codebase easier for a newcomer to read and change. The game plays, looks and sounds the same. Each part was checked against the code before the change: world fingerprints, the order of seeded random calls, sound graphs, body and gear geometry hashes, side-by-side screenshots and scripted play-tests.
