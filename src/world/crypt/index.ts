@@ -21,19 +21,19 @@ import { staticBox } from '../../core/physics';
 import { game } from '../../game/state';
 import { quest } from '../../game/story';
 import { CRYPT, inCrypt } from '../layout';
-import { S, B, webs, root } from './shared';
+import { masonryBatch, propBatch, cobwebs, cryptRoot } from './shared';
 import { buildHall } from './hall';
 import { buildNiches } from './niches';
 import { buildOssuary, buildOssuaryBoneInstances } from './ossuary';
 import { buildTraps, updateTraps } from './traps';
-import { buildAntechamber, updateGate, restoreOpenedGate } from './antechamber';
+import { buildAntechamber, updatePortcullis, restoreOpenedPortcullis } from './antechamber';
 import { buildTomb, markCofferPlundered, updateTombGlow, updateCoffer } from './tomb';
 import { buildRuneMesh } from './runes';
 import { buildHalos, buildMotes, updateMotes } from './motes';
 import { createLightPool, darkenLightPool, updateLightPool } from './light-pool';
-import { env, refreshInside, captureOutdoorLighting } from './darkness';
-import { spawnAll } from './spawns';
-import { buildEntrance } from './travel';
+import { darkness, refreshInside, captureOutdoorLighting } from './darkness';
+import { spawnCryptEnemies } from './spawns';
+import { buildCryptDoors } from './travel';
 
 export { CRYPT_ENTRY, CRYPT_EXIT, cryptRooms } from './plan';
 export { inCrypt };
@@ -41,11 +41,11 @@ export { inCrypt };
 // ======================================================================
 // Build
 // ======================================================================
-let built = false;
+let isBuilt = false;
 /** Build the barrow (geometry, colliders, lights, enemies, chest, the way in and out). Call once at startup, after buildFen() and after the player exists. */
 export function buildCrypt() {
-  if (built) return;
-  built = true;
+  if (isBuilt) return;
+  isBuilt = true;
   buildHall();
   buildNiches();
   buildOssuary();
@@ -63,53 +63,53 @@ export function buildCrypt() {
   );
 
   // flush the batches into the crypt group (so it can be hidden as a whole outside)
-  const before = new Set(scene.children);
-  S.build();
-  B.build();
-  for (const o of [...scene.children]) if (!before.has(o)) root.add(o);
+  const childrenBefore = new Set(scene.children);
+  masonryBatch.build();
+  propBatch.build();
+  for (const child of [...scene.children]) if (!childrenBefore.has(child)) cryptRoot.add(child);
   buildOssuaryBoneInstances();
-  root.add(buildRuneMesh());
-  root.add(webs.build());
+  cryptRoot.add(buildRuneMesh());
+  cryptRoot.add(cobwebs.build());
   buildHalos();
   buildMotes();
-  scene.add(root);
-  root.visible = false;
+  scene.add(cryptRoot);
+  cryptRoot.visible = false;
 
   createLightPool();
   captureOutdoorLighting();
-  spawnAll();
-  buildEntrance();
+  spawnCryptEnemies();
+  buildCryptDoors();
 }
 
 // ======================================================================
 // Update
 // ======================================================================
 let time = 0;
-let restored = false;
+let hasRestoredSave = false;
 /** Per frame: the darkness swap, light pool, traps, the gate, Aldric's coffer and the glowing bits. */
 export function updateCrypt(dt: number) {
-  if (!built) return;
+  if (!isBuilt) return;
   time += dt;
   // after a save loads: a finished barrow stays open and plundered
-  if (!restored && game.mode === 'play') {
-    restored = true;
+  if (!hasRestoredSave && game.mode === 'play') {
+    hasRestoredSave = true;
     if (quest.barrow) {
       markCofferPlundered();
-      restoreOpenedGate();
+      restoreOpenedPortcullis();
     }
   }
   refreshInside();
-  if (!env.inside) {
+  if (!darkness.isInside) {
     darkenLightPool();
     return;
   }
-  const p = game.player.position;
+  const playerPosition = game.player.position;
 
-  updateLightPool(dt, time, p);
-  updateMotes(time, p);
+  updateLightPool(dt, time, playerPosition);
+  updateMotes(time, playerPosition);
   updateTombGlow(dt, time);
 
   updateTraps(dt);
-  updateGate(dt);
+  updatePortcullis(dt);
   updateCoffer();
 }

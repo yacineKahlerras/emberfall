@@ -1,39 +1,39 @@
 /** Dust motes drifting around the player (lit by the nearby flames, on the GPU) and the soft halos around every candle and torch. */
 import * as THREE from 'three';
 import { glowTexture, glowPointsMaterial } from '../../core/engine';
-import { rand, rr, halos } from './kit';
-import { root, POOL } from './shared';
+import { random, randomRange, halos } from './kit';
+import { cryptRoot, LIGHT_POOL_SIZE } from './shared';
 
 // ======================================================================
 // Dust motes: wrap around the player on the GPU, glint near the lit flames
 // ======================================================================
-let motes: THREE.Points;
-export const moteU = {
+let motePoints: THREE.Points;
+export const moteUniforms = {
   uTime: { value: 0 },
   uCenter: { value: new THREE.Vector3() },
   uScale: { value: window.innerHeight / 2 },
   uMap: { value: glowTexture },
-  uLP: { value: Array.from({ length: POOL }, () => new THREE.Vector3()) },
-  uLC: { value: Array.from({ length: POOL }, () => new THREE.Vector3()) },
+  uLP: { value: Array.from({ length: LIGHT_POOL_SIZE }, () => new THREE.Vector3()) },
+  uLC: { value: Array.from({ length: LIGHT_POOL_SIZE }, () => new THREE.Vector3()) },
 };
 export function buildMotes() {
-  const N = 900;
-  const pos = new Float32Array(N * 3),
-    seed = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    pos.set([rr(-12, 12), rr(0, 6.4), rr(-12, 12)], i * 3);
-    seed[i] = rand();
+  const MOTE_COUNT = 900;
+  const positions = new Float32Array(MOTE_COUNT * 3),
+    seeds = new Float32Array(MOTE_COUNT);
+  for (let i = 0; i < MOTE_COUNT; i++) {
+    positions.set([randomRange(-12, 12), randomRange(0, 6.4), randomRange(-12, 12)], i * 3);
+    seeds[i] = random();
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
-  const m = new THREE.ShaderMaterial({
-    uniforms: moteU,
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+  const material = new THREE.ShaderMaterial({
+    uniforms: moteUniforms,
     vertexShader: /* glsl */ `
       uniform float uTime, uScale;
       uniform vec3 uCenter;
-      uniform vec3 uLP[${POOL}];
-      uniform vec3 uLC[${POOL}];
+      uniform vec3 uLP[${LIGHT_POOL_SIZE}];
+      uniform vec3 uLC[${LIGHT_POOL_SIZE}];
       attribute float aSeed;
       varying vec3 vC;
       varying float vA;
@@ -43,7 +43,7 @@ export function buildMotes() {
         vec3 rel = mod(p - uCenter + R, 2.0 * R) - R;
         vec3 wp = uCenter + rel;
         vec3 light = vec3(0.0);
-        for (int i = 0; i < ${POOL}; i++) { vec3 d = uLP[i] - wp; light += uLC[i] / (1.0 + dot(d, d) * 0.5); }
+        for (int i = 0; i < ${LIGHT_POOL_SIZE}; i++) { vec3 d = uLP[i] - wp; light += uLC[i] / (1.0 + dot(d, d) * 0.5); }
         vC = light * 0.045 + vec3(0.006, 0.005, 0.004);
         vec4 mv = modelViewMatrix * vec4(wp, 1.0);
         float dist = -mv.z;
@@ -63,23 +63,23 @@ export function buildMotes() {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
-  motes = new THREE.Points(g, m);
-  motes.frustumCulled = false;
-  root.add(motes);
+  motePoints = new THREE.Points(geometry, material);
+  motePoints.frustumCulled = false;
+  cryptRoot.add(motePoints);
 }
 
-let halosMat: THREE.ShaderMaterial;
+let haloMaterial: THREE.ShaderMaterial;
 export function buildHalos() {
-  const g = new THREE.BufferGeometry().setFromPoints(halos);
-  halosMat = glowPointsMaterial(new THREE.Color(1.3, 0.72, 0.28), 0.32, 22);
-  const pts = new THREE.Points(g, halosMat);
-  pts.frustumCulled = false;
-  root.add(pts);
+  const geometry = new THREE.BufferGeometry().setFromPoints(halos);
+  haloMaterial = glowPointsMaterial(new THREE.Color(1.3, 0.72, 0.28), 0.32, 22);
+  const points = new THREE.Points(geometry, haloMaterial);
+  points.frustumCulled = false;
+  cryptRoot.add(points);
 }
 
 /** Per frame inside: move the motes' wrap-around box with the player and flicker the flame halos. */
-export function updateMotes(time: number, p: THREE.Vector3) {
-  moteU.uTime.value = time;
-  moteU.uCenter.value.set(p.x, p.y + 3.2, p.z);
-  halosMat.uniforms.uSize.value = 0.32 * (0.92 + Math.sin(time * 11) * 0.05 + Math.sin(time * 17.3) * 0.03);
+export function updateMotes(time: number, playerPosition: THREE.Vector3) {
+  moteUniforms.uTime.value = time;
+  moteUniforms.uCenter.value.set(playerPosition.x, playerPosition.y + 3.2, playerPosition.z);
+  haloMaterial.uniforms.uSize.value = 0.32 * (0.92 + Math.sin(time * 11) * 0.05 + Math.sin(time * 17.3) * 0.03);
 }

@@ -14,10 +14,10 @@ import { refreshInside } from './darkness';
 // ======================================================================
 // Entering and leaving
 // ======================================================================
-let busy = false;
-function travel(x: number, z: number, yaw: number, after?: () => void) {
-  if (busy || game.mode !== 'play') return;
-  busy = true;
+let isTravelling = false;
+function fadeTravel(x: number, z: number, yaw: number, onArrive?: () => void) {
+  if (isTravelling || game.mode !== 'play') return;
+  isTravelling = true;
   game.mode = 'menu';
   ui.prompt(null);
   ui.fade(true);
@@ -27,30 +27,30 @@ function travel(x: number, z: number, yaw: number, after?: () => void) {
     cam.yaw = yaw;
     cam.pitch = 0.22;
     snapCamera();
-    const d = dog;
-    if (d) {
-      const r = yaw + Math.PI * 0.75;
-      d.teleport(x + Math.sin(r) * 1.6, z + Math.cos(r) * 1.6);
+    const theDog = dog;
+    if (theDog) {
+      const dogAngle = yaw + Math.PI * 0.75;
+      theDog.teleport(x + Math.sin(dogAngle) * 1.6, z + Math.cos(dogAngle) * 1.6);
     }
     refreshInside(true);
-    after?.();
+    onArrive?.();
   }, 700);
   setTimeout(() => {
     ui.fade(false);
     if (game.mode === 'menu') game.mode = 'play';
-    busy = false;
+    isTravelling = false;
   }, 1050);
 }
 
-export function buildEntrance() {
-  const d = mausoleumDoor;
+export function buildCryptDoors() {
+  const door = mausoleumDoor;
   interactables.push({
-    pos: d.pos.clone(),
+    pos: door.pos.clone(),
     radius: 2.3,
     label: 'Descend into the barrow',
     enabled: true,
     use: () =>
-      travel(CRYPT_ENTRY.x, CRYPT_ENTRY.z, CRYPT_ENTRY.yaw, () => {
+      fadeTravel(CRYPT_ENTRY.x, CRYPT_ENTRY.z, CRYPT_ENTRY.yaw, () => {
         setTimeout(
           () =>
             ui.banner(
@@ -67,8 +67,10 @@ export function buildEntrance() {
     label: 'Climb back to the surface',
     enabled: true,
     use: () => {
-      const out = d.pos.clone().add(new THREE.Vector3(Math.sin(d.yaw), 0, Math.cos(d.yaw)).multiplyScalar(3.6));
-      travel(out.x, out.z, d.yaw);
+      const outside = door.pos
+        .clone()
+        .add(new THREE.Vector3(Math.sin(door.yaw), 0, Math.cos(door.yaw)).multiplyScalar(3.6));
+      fadeTravel(outside.x, outside.z, door.yaw);
     },
   });
 }
