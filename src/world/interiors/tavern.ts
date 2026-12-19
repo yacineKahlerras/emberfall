@@ -11,7 +11,7 @@ const TAVERN_WIDTH = 10,
   TAVERN_DEPTH = 8;
 
 /** The Ember & Anvil: hearth, bar, kegs, shelves of bottles, tables, a chandelier. */
-export function tavern(x: number, z: number, rot: number, smoke: THREE.Vector3[]) {
+export function buildTavern(x: number, z: number, rot: number, smoke: THREE.Vector3[]) {
   const w = TAVERN_WIDTH,
     d = TAVERN_DEPTH;
   const { frame, interior, chimneyTop } = buildShell('The Ember & Anvil', x, z, rot, w, d, 0xeadcc0, 0x8f3c2a);

@@ -1,7 +1,7 @@
 // The two rings of houses around the plaza (leaving the streets open), including the walk-in tavern and cottage.
 import { range, rng } from '../../core/math';
 import { CITY } from '../layout';
-import { tavern, cottage } from '../interiors';
+import { buildTavern, buildCottage } from '../interiors';
 import { house } from './house';
 import { smokeSpots } from './markers';
 import { STREET_ANGLES } from './streets';
@@ -23,14 +23,14 @@ export function buildPlazaHouses() {
       const walkInRadius = 26.5,
         tx = cx + Math.cos(angle) * walkInRadius,
         tz = cz + Math.sin(angle) * walkInRadius;
-      tavern(tx, tz, Math.atan2(cx - tx, cz - tz), smokeSpots);
+      buildTavern(tx, tz, Math.atan2(cx - tx, cz - tz), smokeSpots);
       continue;
     }
     if (i === 2) {
       const walkInRadius = 26,
         tx = cx + Math.cos(angle) * walkInRadius,
         tz = cz + Math.sin(angle) * walkInRadius;
-      cottage(tx, tz, Math.atan2(cx - tx, cz - tz), smokeSpots);
+      buildCottage(tx, tz, Math.atan2(cx - tx, cz - tz), smokeSpots);
       continue;
     }
     house(

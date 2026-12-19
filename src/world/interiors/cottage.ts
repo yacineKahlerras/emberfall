@@ -12,7 +12,7 @@ const COTTAGE_WIDTH = 8,
   COTTAGE_DEPTH = 6.6;
 
 /** A family cottage: bed, cradle, kitchen hearth with a pot, table, a chest with a little reward. */
-export function cottage(x: number, z: number, rot: number, smoke: THREE.Vector3[]) {
+export function buildCottage(x: number, z: number, rot: number, smoke: THREE.Vector3[]) {
   const w = COTTAGE_WIDTH,
     d = COTTAGE_DEPTH;
   const { frame, interior, chimneyTop } = buildShell('Cottage', x, z, rot, w, d, 0xf3ead8, 0x3e5d78);

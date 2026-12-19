@@ -4,6 +4,6 @@
  * shadows, so the room stays dim and lit by its hearth).
  */
 export { interiors, indoor, type Interior } from './registry';
-export { tavern } from './tavern';
-export { cottage } from './cottage';
+export { buildTavern } from './tavern';
+export { buildCottage } from './cottage';
 export { updateInteriors } from './fade';
