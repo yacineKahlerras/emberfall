@@ -7,7 +7,7 @@
  */
 export { lampsLit, sleepTime, clockJumped } from './clock';
 export { routine, planFor, type Role, type Plan, type Routine } from './routines';
-export { townDoors, nearestDoor, tavernAnchors, floorAt, detour, watchRoute, type Door } from './town-anchors';
+export { townDoors, nearestDoor, tavernAnchors, floorAt, detour, watchRoute } from './town-anchors';
 export { BRAZIER, fireSpots, FIRE_LOG, buildBrazier } from './brazier';
 export { tickLife } from './tick';
 export { barkStyle, bark, mayBark } from './bubbles';

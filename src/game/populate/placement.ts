@@ -7,7 +7,7 @@ import { heightAt } from '../../world/layout';
 import { spawnEnemy } from '../../actors/enemies/index';
 import { lairs } from '../menus/index';
 
-export type EnemyKind = Parameters<typeof spawnEnemy>[0];
+type EnemyKind = Parameters<typeof spawnEnemy>[0];
 
 /** Place up to `count` things at random free, low-lying spots within `radius` of (centerX, centerZ). */
 export function scatter(

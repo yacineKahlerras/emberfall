@@ -3,6 +3,6 @@
  */
 
 export { swayingMaterial } from './swaying';
-export { marshWaterMaterial, type MarshWaterOptions } from './water';
+export { marshWaterMaterial } from './water';
 export { mistSheetMaterial, mistPuffMaterial } from './mist';
 export { wispMaterial } from './wisps';

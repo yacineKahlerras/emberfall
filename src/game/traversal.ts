@@ -17,7 +17,7 @@ export interface MantlePlan {
   fromWater: boolean;
 }
 
-export type MantleMode = 'ground' | 'air' | 'swim';
+type MantleMode = 'ground' | 'air' | 'swim';
 /** Why the last probe found no ledge (debugging from the console). */
 export const mantleDebug = { why: '' };
 const rejectMantle = (why: string) => {

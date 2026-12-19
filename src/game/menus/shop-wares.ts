@@ -14,7 +14,7 @@ const countBits = (bits: number) => {
 };
 gearHooks.shards = () => countBits(quest.shards);
 gearHooks.emberlings = () => countBits(quest.secrets);
-export interface Ware {
+interface Ware {
   name: string;
   desc: string;
   price: () => number;

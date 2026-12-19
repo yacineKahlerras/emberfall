@@ -10,7 +10,7 @@ import { aldric } from './spawns';
 // ======================================================================
 // Lights: a pool of 5 point lights that follow the flames nearest the player
 // ======================================================================
-export interface LightAnchor {
+interface LightAnchor {
   position: THREE.Vector3;
   color: THREE.Color;
   intensity: number;

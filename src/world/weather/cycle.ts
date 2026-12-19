@@ -5,7 +5,7 @@ import { STATE_DURATION, TRANSITION_DURATION, NEXT_STATE_CHANCES } from './sched
 import { randomBetween, easeInOut } from './helpers';
 
 // ---------- the schedule ----------
-export interface WeatherTarget {
+interface WeatherTarget {
   cloud: number;
   rain: number;
   storm: number;

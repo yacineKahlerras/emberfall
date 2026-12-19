@@ -7,7 +7,7 @@ import { distanceCull } from '../../core/perf';
  * shadow map) skips the parts of the forest that aren't around you.
  */
 /** Distance limits for small props: hidden beyond `far`; with `lod`, a low-poly twin takes over past `lodAt`. */
-export interface FarCull {
+interface FarCull {
   far: number;
   lod?: THREE.BufferGeometry;
   lodAt?: number;

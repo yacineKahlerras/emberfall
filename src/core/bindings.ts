@@ -5,7 +5,7 @@
 // that action's default (virtual) code, and an action's default key stops working once
 // the action has been moved to another key (unless that key now carries another action).
 
-export interface ActionDef {
+interface ActionDef {
   id: string;
   label: string;
   group: string;

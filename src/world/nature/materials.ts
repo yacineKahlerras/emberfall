@@ -47,7 +47,7 @@ function addSeeThroughCone(shader: THREE.WebGLProgramParametersWithUniforms) {
  * 'tree': rooted below 1.5 m (trunks stay still), the crown moves more the higher it is.
  * 'plant': rooted at the ground (bushes, ferns). 'stem'/'head': flowers, which also part around actors.
  */
-export type SwayKind = 'tree' | 'plant' | 'stem' | 'head';
+type SwayKind = 'tree' | 'plant' | 'stem' | 'head';
 const swayMask = (kind: SwayKind, amount: number) => {
   const amountText = amount.toFixed(3);
   return kind === 'tree'

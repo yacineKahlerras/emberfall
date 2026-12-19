@@ -8,7 +8,7 @@ import { scene } from '../../core/engine';
 export const glowMaterials = new Set<THREE.MeshBasicMaterial>();
 // Other modules' shaders with baked-in daylight colours, found by their uniforms and driven from here:
 // water (uSky/uHorizon reflections + uSunDir glints) and chimney smoke (uLit/uShade). Base = golden hour.
-export type ColorUniform = { value: THREE.Color };
+type ColorUniform = { value: THREE.Color };
 export const waterUniforms: {
   skyColor: ColorUniform;
   horizonColor: ColorUniform;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * Bounds of a top-level object, measured once: radius, and the sphere centre relative to one of its
  * drawn parts (`anchor`), so it follows the object even when only an inner group moves.
  */
-export interface ObjectBounds {
+interface ObjectBounds {
   anchor: THREE.Object3D;
   /** sphere centre minus the anchor's world position */
   centerOffset: THREE.Vector3;

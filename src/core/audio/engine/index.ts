@@ -5,7 +5,7 @@ export type { MixCategory, Vec, Engine } from './types';
 export { currentEngine, now, withEngine, setEngine } from './current';
 export { buildEngine } from './mixGraph';
 export { listener, withPosition, spatialize } from './positional';
-export { type VoiceOptions, Voice, createVoice } from './voice';
+export { Voice, createVoice } from './voice';
 export { cachedBuffer, prewarmBuffers, whiteNoiseLoop } from './buffers';
 export { pickVariant, jitter, randomBetween } from './random';
 export { playBuffer, attackDecayEnvelope, playTone, playNoise, formantBank } from './playback';

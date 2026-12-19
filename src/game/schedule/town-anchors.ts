@@ -11,7 +11,7 @@ export const groundPoint = (x: number, z: number) => new THREE.Vector3(x, height
 /** A point on the ground at `angle` and `radius` from the town's centre (the fountain). */
 const plazaPoint = (angle: number, radius: number) =>
   groundPoint(CITY.x + Math.cos(angle) * radius, CITY.z + Math.sin(angle) * radius);
-export interface Door {
+interface Door {
   a: number;
   /** in the street before the house */ street: THREE.Vector3;
   front: THREE.Vector3;

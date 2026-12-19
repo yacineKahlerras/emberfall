@@ -10,7 +10,7 @@ import { clamp, damp, lerp, rng } from '../core/math';
  * bites, rearing, howls, death curls.
  */
 export type BeastMode = 'idle' | 'move' | 'windup' | 'strike' | 'recover' | 'hurt' | 'dead' | 'howl' | 'spit' | 'rear';
-export interface BeastAnimInput {
+interface BeastAnimInput {
   speed: number;
   mode: BeastMode;
   progress: number;

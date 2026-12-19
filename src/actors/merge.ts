@@ -173,7 +173,7 @@ function addSkinAttributes(geometry: THREE.BufferGeometry, bone: number) {
   geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
 }
 
-export interface MergeOpts {
+interface MergeOpts {
   /** Meshes to leave alone (animated on their own, toggled, swapped...). Their children are still merged. */
   keep?: (mesh: THREE.Mesh) => boolean;
   /** Lit materials whose parts react to the palette material's emissive (hit flash). Default: none. */
@@ -184,7 +184,7 @@ export interface MergeOpts {
   slack?: number;
 }
 
-export interface Merged {
+interface Merged {
   /** The lit palette mesh per material side (usually one), or null when nothing was lit. */
   lit: THREE.Mesh[];
   /** Palette materials created/used (for flashing). */

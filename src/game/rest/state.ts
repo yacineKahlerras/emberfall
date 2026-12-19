@@ -12,7 +12,7 @@ export interface Fire {
 export const fires: Fire[] = [];
 export const restFires = fires; // debug / tests
 
-export type Phase = 'off' | 'settle' | 'menu' | 'pass' | 'wake' | 'rise';
+type Phase = 'off' | 'settle' | 'menu' | 'pass' | 'wake' | 'rise';
 export const restState = {
   phase: 'off' as Phase,
   timeInPhase: 0, // seconds in this phase

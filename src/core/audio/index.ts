@@ -7,9 +7,6 @@
 //   ../surface.ts  what is underfoot, for footsteps
 // This file is the public face: sfx, music, ambience, volume, plus footsteps, dialogue voices and 3D helpers.
 export type { Biome } from './ambience';
-export type { Surface } from '../surface';
-export type { StingerKind, Region } from './music';
-export type { Vec, Voice } from './engine';
 export { surfaceAt, addSurface } from '../surface';
 export { volume } from './volume';
 export { initAudio } from './setup';

@@ -2,7 +2,7 @@
 import type * as THREE from 'three';
 
 /** Who planted a foot (for footstep sounds). */
-export type StepWho = 'player' | 'npc' | 'horse' | 'dog';
+type StepWho = 'player' | 'npc' | 'horse' | 'dog';
 /**
  * Foot-plant events. Assign onStep to hear every footfall: pos is the world position of the
  * foot on the ground (a shared scratch vector: copy it if you keep it), weight 0..1 how hard it

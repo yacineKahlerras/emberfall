@@ -6,7 +6,6 @@
 export type { Mono, Stereo, Surface, Material } from './types';
 export { mtof } from './util';
 export { noiseLoop } from './noise';
-export { type Mode } from './resonators';
 export { impulseResponse } from './reverb';
 export { footstep } from './footsteps';
 export { whoosh, impact, ring, coin, creak } from './foley';

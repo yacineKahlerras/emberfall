@@ -5,7 +5,7 @@ import { MARSH, roadDistance } from '../../layout';
 import { WATER_LEVEL, groundY, isBlocked, rand, randRange } from '../common';
 
 /** Instance transforms (and per-instance tints) for each plant mesh. */
-export interface PlantPlacements {
+interface PlantPlacements {
   reeds: THREE.Matrix4[];
   sedges: THREE.Matrix4[];
   pads: THREE.Matrix4[];

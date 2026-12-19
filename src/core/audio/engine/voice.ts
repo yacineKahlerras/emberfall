@@ -5,7 +5,7 @@ import { pendingPosition, spatialize } from './positional';
 
 const VOICE_LIMITS: Record<MixCategory, number> = { sfx: 34, ui: 8, voice: 4, music: 90, stinger: 40, amb: 26 };
 // ---------- voices ----------
-export interface VoiceOptions {
+interface VoiceOptions {
   category?: MixCategory;
   gain?: number;
   position?: Vec | null;

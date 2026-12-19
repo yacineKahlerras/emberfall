@@ -6,7 +6,7 @@ import { range, rng } from '../../core/math';
 import { heightAt } from '../../world/layout';
 
 // ---------- Particle pools ----------
-export interface Particle {
+interface Particle {
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
