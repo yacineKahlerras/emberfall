@@ -1,8 +1,7 @@
 // Where a villager walks this frame: their routine, a bench to sit on, their waypoints, or turning to face someone.
-import { angleDelta, damp, lerp } from '../../core/math';
-import { heightAt } from '../../world/layout';
+import { angleDelta, damp } from '../../core/math';
 import type { Npc } from './npc';
-import { moveOnRoutine } from './routine-walk';
+import { moveOnRoutine, slideOntoSeat } from './routine-walk';
 import { seats } from './seats';
 import { Seat } from './types';
 
@@ -12,13 +11,11 @@ export function moveNpc(npc: Npc, dt: number, yawToPlayer: number, isNear: boole
     isMoving = moveOnRoutine(npc, dt, yawToPlayer);
   } else if (npc.activity === 'sit' || npc.activity === 'toSeat' || npc.activity === 'rise') {
     const seat = npc.seat!;
-    const forwardX = Math.sin(seat.yaw),
-      forwardZ = Math.cos(seat.yaw);
     if (npc.isTalking) {
       // turn the head (not the body) to the player while seated
     } else if (npc.activity === 'toSeat') {
-      const approachX = seat.x + forwardX * 0.55,
-        approachZ = seat.z + forwardZ * 0.55;
+      const approachX = seat.x + Math.sin(seat.yaw) * 0.55,
+        approachZ = seat.z + Math.cos(seat.yaw) * 0.55;
       if (npc.walkTo(dt, approachX, approachZ, npc.walkSpeed * npc.speedFactor, true) > 0.12) isMoving = true;
       else {
         npc.speed = 0;
@@ -39,19 +36,7 @@ export function moveNpc(npc: Npc, dt: number, yawToPlayer: number, isNear: boole
         npc.sitCooldown = 40 + npc.random() * 60;
       }
     }
-    if (npc.seat) {
-      // slide from in front of the bench back onto the seat as the knees bend
-      const eased = npc.sitBlend * npc.sitBlend * (3 - 2 * npc.sitBlend);
-      const approachX = seat.x + forwardX * 0.55,
-        approachZ = seat.z + forwardZ * 0.55,
-        seatX = seat.x + forwardX * 0.06,
-        seatZ = seat.z + forwardZ * 0.06;
-      if (npc.activity !== 'toSeat') {
-        npc.position.x = lerp(approachX, seatX, eased);
-        npc.position.z = lerp(approachZ, seatZ, eased);
-        npc.position.y = heightAt(npc.position.x, npc.position.z);
-      }
-    }
+    if (npc.seat && npc.activity !== 'toSeat') slideOntoSeat(npc, seat);
   } else if (npc.isTalking || (isNear && !npc.waypoints.length && !npc.partner)) {
     npc.yaw += angleDelta(npc.yaw, yawToPlayer) * damp(6, dt);
   } else if (npc.waypoints.length && !npc.isTalking) {
