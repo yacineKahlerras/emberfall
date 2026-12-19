@@ -25,15 +25,15 @@ export function applyArmorTier(player: Player, tier: number) {
 /** Everything the knight's look depends on. */
 export function knightGearState(player: Player): GearState {
   return {
-    hone: bought.edge,
-    ember: player.swordName === 'Emberblade',
-    armor: bought.armor,
+    honeCount: bought.edge,
+    hasEmberblade: player.swordName === 'Emberblade',
+    armorTier: bought.armor,
     pauldrons: bought.pauldrons,
     cloak: bought.cloak,
     charm: bought.charm,
     level: progress.level,
-    shards: gearHooks.shards(),
-    emberlings: gearHooks.emberlings(),
+    shardCount: gearHooks.shards(),
+    emberlingCount: gearHooks.emberlings(),
   };
 }
 
