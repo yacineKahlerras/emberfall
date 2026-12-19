@@ -1,0 +1,7 @@
+#!/bin/sh
+# Rejects commit messages that credit an AI: the owner's commits show only the owner.
+# Turned on once per clone with: git config core.hooksPath .githooks
+if grep -qiE 'co-authored-by:[[:space:]]*claude|generated with \[?claude|noreply@anthropic\.com' "$1"; then
+  echo "commit-msg: remove the AI attribution line (Co-Authored-By: Claude, Generated with Claude, noreply@anthropic.com)." >&2
+  exit 1
+fi

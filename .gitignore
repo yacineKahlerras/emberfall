@@ -7,5 +7,7 @@ dist/
 .env.*
 .DS_Store
 
-# agent worktrees
-.claude/
+# agent worktrees and machine-only Claude Code files (the rest of .claude/ is shared)
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
