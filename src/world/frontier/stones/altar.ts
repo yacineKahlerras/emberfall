@@ -3,17 +3,17 @@ import * as THREE from 'three';
 import { batch, hdrColor } from '../../../core/batch';
 import { range, rng, pick } from '../../../core/math';
 import { reserve } from '../../nature';
-import { groundHeight, minY, local, propBox } from '../props';
+import { groundHeight, lowestGroundUnder, localToWorld, propBox } from '../props';
 import { GREYS, CYAN, VIOLET } from './palette';
 import { CIRCLE_X, CIRCLE_Z } from './site';
 
-type LocalFrame = ReturnType<typeof local>;
+type LocalFrame = ReturnType<typeof localToWorld>;
 
 /** Builds the altar and returns the height of its top surface. */
 export function buildAltar(): number {
-  const altarBaseY = minY(CIRCLE_X, CIRCLE_Z, 1.6) - 0.15;
+  const altarBaseY = lowestGroundUnder(CIRCLE_X, CIRCLE_Z, 1.6) - 0.15;
   const altarYaw = 0.35;
-  const altarToWorld = local(CIRCLE_X, CIRCLE_Z, altarYaw);
+  const altarToWorld = localToWorld(CIRCLE_X, CIRCLE_Z, altarYaw);
   layDais();
   const { slabY, top } = buildAltarSlab(altarBaseY, altarYaw, altarToWorld);
   const ringColor = carveAltarTop(altarYaw, altarToWorld, top);

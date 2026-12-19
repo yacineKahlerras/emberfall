@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { scene, timeUniform } from '../../core/engine';
 import { WORLD_SIZE } from '../layout';
 import { groundMap } from '../terrain';
-import { windU } from '../wind';
+import { windUniforms } from '../wind';
 import { GROUND_SAMPLING_GLSL, cameraCenterUniform } from './ground-sampling';
 
 const LEAF_COUNT = 700,
@@ -43,7 +43,7 @@ export function buildLeaves() {
       uWorld: { value: WORLD_SIZE },
       uCenter: cameraCenterUniform,
       uBox: { value: LEAF_BOX },
-      ...windU,
+      ...windUniforms,
     });
     shader.vertexShader =
       /* glsl */ `

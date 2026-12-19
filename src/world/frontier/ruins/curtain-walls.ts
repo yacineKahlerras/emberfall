@@ -4,7 +4,7 @@ import { stoneBatch } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { range, rng } from '../../../core/math';
 import { reserve } from '../../nature';
-import { groundHeight, minY, yawAlong, yawQuaternion } from '../props';
+import { groundHeight, lowestGroundUnder, yawAlong, yawQuaternion } from '../props';
 import { pickStoneColor } from './palette';
 import { ivy } from './ivy';
 import type { RuinsSite } from './site';
@@ -35,7 +35,7 @@ function buildWallRun(
     const progress = (i + 0.5) / blockCount;
     const px = ax + (bx - ax) * progress,
       pz = az + (bz - az) * progress;
-    const baseY = minY(px, pz, 1) - 0.4;
+    const baseY = lowestGroundUnder(px, pz, 1) - 0.4;
     const height = heights[i];
     stoneBatch.box(
       blockLength + 0.04,

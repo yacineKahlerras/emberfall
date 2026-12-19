@@ -1,7 +1,7 @@
 // Attack tables for the wild things: wolves, spiders, spiderlings and slimes.
 import * as THREE from 'three';
 import { sfx } from '../../../core/audio';
-import { leadTarget, spawnProjectile } from '../../../game/projectiles';
+import { aimAtMovingPlayer, spawnProjectile } from '../../../game/projectiles';
 import { meleeHit } from '../hits';
 import type { EnemyAttack } from '../types';
 
@@ -89,7 +89,7 @@ export const SPIDER_ATTACKS: EnemyAttack[] = [
         .clone()
         .add(new THREE.Vector3(0, 0.6 * enemy.modelScale, 0))
         .add(new THREE.Vector3(Math.sin(enemy.yaw) * 0.5, 0, Math.cos(enemy.yaw) * 0.5));
-      const to = leadTarget(from, 16, 0.8);
+      const to = aimAtMovingPlayer(from, 16, 0.8);
       spawnProjectile({
         kind: 'web',
         owner: 'enemy',

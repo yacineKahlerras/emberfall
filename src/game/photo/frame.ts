@@ -1,7 +1,7 @@
 // Photo mode's per-frame finish (after the world's grade): the filter look, vignette, focus, taking the shot, leaving.
 import * as THREE from 'three';
 import { composer, grade, renderer } from '../../core/engine';
-import { padState, BTN } from '../../core/gamepad';
+import { getPadState, PAD_BUTTON } from '../../core/gamepad';
 import { sfx } from '../../core/audio';
 import { FILTER_LOOKS } from './settings';
 import { photo } from './state';
@@ -13,9 +13,12 @@ import { exitPhoto } from './enter-exit';
 /** After the world's own grade for this frame (pause.ts calls this): filter, vignette, the shot itself, leaving. */
 export function updatePhoto() {
   if (!photo.isActive) return;
-  const pad = padState();
+  const pad = getPadState();
   const isLive = photo.framesSinceOpen > 2;
-  if (pressedKeys.has('Escape') || (isLive && pad.connected && (pad.pressed[BTN.B] || pad.pressed[BTN.START]))) {
+  if (
+    pressedKeys.has('Escape') ||
+    (isLive && pad.connected && (pad.pressed[PAD_BUTTON.B] || pad.pressed[PAD_BUTTON.START]))
+  ) {
     pressedKeys.clear();
     exitPhoto();
     return;

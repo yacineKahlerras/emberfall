@@ -1,7 +1,7 @@
 /** Wayside vignette: a traveller's camp on the moor road, overrun. */
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
-import { local, WOOD_D } from '../frontier/props';
+import { localToWorld, WOOD_DARK } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { placeCache, giveCoins } from './caches';
 import { buildFireRing } from './fires';
@@ -13,7 +13,7 @@ export function buildCollapsedCamp() {
   const { x, z, roadYaw } = pointOffRoad(7, 0.45, 9);
   claimSpot(x, z, 5, 'collapsed camp');
   const rot = roadYaw + 0.9;
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   buildFireRing(x, z, false);
   // the tent: one pole still up, the ridge down, canvas sagging to the ground
   {
@@ -21,14 +21,14 @@ export function buildCollapsedCamp() {
       [bx, bz] = toWorld(1.4, 2.6);
     const ya = groundHeight(ax, az),
       yb = groundHeight(bx, bz);
-    addTaperedCylinder(batch, vec3(ax, ya - 0.1, az), vec3(ax + 0.15, ya + 1.5, az), 0.04, 0.04, WOOD_D, 5);
-    addTaperedCylinder(batch, vec3(ax + 0.15, ya + 1.5, az), vec3(bx, yb + 0.12, bz), 0.035, 0.035, WOOD_D, 5); // ridge, slumped
+    addTaperedCylinder(batch, vec3(ax, ya - 0.1, az), vec3(ax + 0.15, ya + 1.5, az), 0.04, 0.04, WOOD_DARK, 5);
+    addTaperedCylinder(batch, vec3(ax + 0.15, ya + 1.5, az), vec3(bx, yb + 0.12, bz), 0.035, 0.035, WOOD_DARK, 5); // ridge, slumped
     const rx = (ax + bx) / 2,
       rz = (az + bz) / 2,
       ry = (ya + yb) / 2;
     const slope = Math.atan2(1.4, 2.6);
     for (const s of [-1, 1]) {
-      const [cx, cz] = local(rx, rz, rot)(0, s * 0.55);
+      const [cx, cz] = localToWorld(rx, rz, rot)(0, s * 0.55);
       batch.add(new THREE.BoxGeometry(2.8, 0.04, 1.3), s < 0 ? 0xb8a888 : 0xa8987a, { x: cx, y: ry + 0.4, z: cz }, [
         s * 0.75,
         rot,
@@ -41,7 +41,7 @@ export function buildCollapsedCamp() {
       vec3(bx + 1.6, yb + 0.05, bz - 0.6),
       0.035,
       0.035,
-      WOOD_D,
+      WOOD_DARK,
       5,
     ); // the snapped second pole
   }
@@ -75,7 +75,7 @@ export function buildCollapsedCamp() {
       vec3(cx, groundHeight(cx, cz) + 0.05, cz),
       0.03,
       0.03,
-      WOOD_D,
+      WOOD_DARK,
       5,
     );
     const [dx, dz] = toWorld(2.6, -2.6);
@@ -85,7 +85,7 @@ export function buildCollapsedCamp() {
       vec3(dx, groundHeight(dx, dz) + 0.05, dz),
       0.03,
       0.03,
-      WOOD_D,
+      WOOD_DARK,
       5,
     );
     batch.add(

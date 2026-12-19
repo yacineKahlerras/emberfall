@@ -3,17 +3,17 @@ import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { range } from '../../../core/math';
 import { reserve } from '../../nature';
-import { stall } from '../../structures';
+import { buildStall } from '../../structures';
 import { frontierSpots } from '../spots';
-import { ROPE, local, groundHeight, vec3, cylinderBetween, barrel, crate, sack } from '../props';
+import { ROPE, localToWorld, groundHeight, vec3, cylinderBetween, barrel, crate, sack } from '../props';
 import { yardPoint, yawToYard } from './frame';
 
 export function buildMarket() {
   const [stallX, stallZ] = yardPoint(28, 10.5);
   const stallYaw = yawToYard(stallX, stallZ);
-  stall(stallX, stallZ, stallYaw, 0x5f8a3a);
+  buildStall(stallX, stallZ, stallYaw, 0x5f8a3a);
   reserve(stallX, stallZ, 2.4);
-  const stallToWorld = local(stallX, stallZ, stallYaw);
+  const stallToWorld = localToWorld(stallX, stallZ, stallYaw);
   const [merchantX, merchantZ] = stallToWorld(0, -1.55);
   frontierSpots.merchant.set(merchantX, groundHeight(merchantX, merchantZ), merchantZ);
   frontierSpots.merchantYaw = stallYaw;

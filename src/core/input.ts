@@ -14,7 +14,7 @@ import {
   setDevice,
   lastDevice,
   padSettings,
-  BTN,
+  PAD_BUTTON,
   BTN_GLYPH,
   type PadState,
 } from './gamepad';
@@ -66,20 +66,20 @@ function releaseVirtualKey(code: string) {
 
 /** Gamepad buttons -> virtual codes during play. */
 export const PLAY_MAP: [number, string][] = [
-  [BTN.A, 'Space'], // jump · advance dialog
-  [BTN.B, 'KeyQ'], // dodge roll
-  [BTN.X, 'KeyF'], // attack (hold = charge)
-  [BTN.Y, 'KeyE'], // interact · mount / dismount
-  [BTN.LB, 'KeyB'], // shield / parry
-  [BTN.RB, 'KeyT'], // lock on
-  [BTN.RT, 'Digit1'], // Ember Bolt
-  [BTN.LT, 'Digit2'], // Leap Slam
-  [BTN.UP, 'Digit3'], // Flame Nova
-  [BTN.DOWN, 'Digit4'], // potion
-  [BTN.LEFT, 'KeyG'], // whistle for the horse
-  [BTN.RIGHT, 'Slash'], // show / hide the controls card
-  [BTN.START, 'Escape'], // pause
-  [BTN.BACK, 'KeyM'], // map
+  [PAD_BUTTON.A, 'Space'], // jump · advance dialog
+  [PAD_BUTTON.B, 'KeyQ'], // dodge roll
+  [PAD_BUTTON.X, 'KeyF'], // attack (hold = charge)
+  [PAD_BUTTON.Y, 'KeyE'], // interact · mount / dismount
+  [PAD_BUTTON.LB, 'KeyB'], // shield / parry
+  [PAD_BUTTON.RB, 'KeyT'], // lock on
+  [PAD_BUTTON.RT, 'Digit1'], // Ember Bolt
+  [PAD_BUTTON.LT, 'Digit2'], // Leap Slam
+  [PAD_BUTTON.UP, 'Digit3'], // Flame Nova
+  [PAD_BUTTON.DOWN, 'Digit4'], // potion
+  [PAD_BUTTON.LEFT, 'KeyG'], // whistle for the horse
+  [PAD_BUTTON.RIGHT, 'Slash'], // show / hide the controls card
+  [PAD_BUTTON.START, 'Escape'], // pause
+  [PAD_BUTTON.BACK, 'KeyM'], // map
 ];
 /**
  * In menus B and Start back out, View closes the map. The pause menu closes on Escape;
@@ -129,11 +129,14 @@ function pollGamepad() {
     const isFresh = (i: number) => !buttonsHeldAcrossSwitch.has(i);
     if (padContext === 'play') readPlayPad(pad, dt, isFresh, wantedCodes);
     else {
-      if ((isFresh(BTN.B) && pad.buttons[BTN.B]) || (isFresh(BTN.START) && pad.buttons[BTN.START])) {
+      if (
+        (isFresh(PAD_BUTTON.B) && pad.buttons[PAD_BUTTON.B]) ||
+        (isFresh(PAD_BUTTON.START) && pad.buttons[PAD_BUTTON.START])
+      ) {
         const backCode = uiBackCode();
         if (backCode) wantedCodes.add(backCode);
       }
-      if (isFresh(BTN.BACK) && pad.buttons[BTN.BACK]) wantedCodes.add('KeyM');
+      if (isFresh(PAD_BUTTON.BACK) && pad.buttons[PAD_BUTTON.BACK]) wantedCodes.add('KeyM');
       menuNav(pad, dt, isFresh);
     }
   }
@@ -160,7 +163,7 @@ function readPlayPad(pad: PadState, dt: number, isFresh: (i: number) => boolean,
   if (moveStick.x < -0.45) wantedCodes.add('KeyA');
   // L3 latches sprint until the stick comes back to centre
   const leftStickMagnitude = Math.hypot(pad.lsRaw.x, pad.lsRaw.y);
-  if (isFresh(BTN.L3) && pad.pressed[BTN.L3]) isSprintLatched = !isSprintLatched;
+  if (isFresh(PAD_BUTTON.L3) && pad.pressed[PAD_BUTTON.L3]) isSprintLatched = !isSprintLatched;
   if (leftStickMagnitude < 0.25) isSprintLatched = false;
   if (isSprintLatched) wantedCodes.add('ShiftLeft');
   // right stick: camera, in mouse-pixel units so camera.ts applies it like the mouse.
@@ -175,7 +178,7 @@ function readPlayPad(pad: PadState, dt: number, isFresh: (i: number) => boolean,
     stickFlick = Math.sign(pad.rsRaw.x);
     isFlickArmed = false;
   } else if (Math.abs(pad.rsRaw.x) < 0.35) isFlickArmed = true;
-  if (isFresh(BTN.R3) && pad.pressed[BTN.R3]) shouldRecentre = true;
+  if (isFresh(PAD_BUTTON.R3) && pad.pressed[PAD_BUTTON.R3]) shouldRecentre = true;
 }
 
 // Poll before the game's frame: this rAF is registered while modules load, before main.ts

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sfx } from '../../../core/audio';
 import { range } from '../../../core/math';
 import { VENOM, feel, fx, shockwave, telegraph } from '../../../game/fx';
-import { leadTarget, lob, spawnProjectile } from '../../../game/projectiles';
+import { aimAtMovingPlayer, lobVelocity, spawnProjectile } from '../../../game/projectiles';
 import { game } from '../../../game/state';
 import { heightAt } from '../../../world/layout';
 import { areaHit, meleeHit } from '../hits';
@@ -65,7 +65,7 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
       const from = enemy.position
         .clone()
         .add(new THREE.Vector3(Math.sin(enemy.yaw) * 1.6, 1.4, Math.cos(enemy.yaw) * 1.6));
-      const base = leadTarget(from, 17, 0.6).sub(from).normalize();
+      const base = aimAtMovingPlayer(from, 17, 0.6).sub(from).normalize();
       for (const angle of enemy.isEnraged ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.25, 0, 0.25])
         spawnProjectile({
           kind: 'web',
@@ -100,7 +100,7 @@ export const BROOD_ATTACKS: EnemyAttack[] = [
           kind: 'seed',
           owner: 'enemy',
           from,
-          vel: lob(from, to, 16, Math.max(0.8, from.distanceTo(to) / 12)),
+          vel: lobVelocity(from, to, 16, Math.max(0.8, from.distanceTo(to) / 12)),
           gravity: 16,
           damage: 14,
           splash: 2.2,

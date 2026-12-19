@@ -1,7 +1,7 @@
 // Life on the plaza: lamps and bunting, benches and planter trees, market stalls, the notice board, a hay cart.
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
-import { lampPost, stall } from '../structures';
+import { buildLampPost, buildStall } from '../structures';
 import { CITY } from '../layout';
 import { buildBench, planterTree, bunting } from './street-props';
 import { TIMBER } from './palette';
@@ -14,7 +14,7 @@ export function buildPlazaDressing() {
     const angle = (i / 8) * Math.PI * 2 + 0.2;
     const x = cx + Math.cos(angle) * 15.5,
       z = cz + Math.sin(angle) * 15.5;
-    lampPost(x, z, i % 2 === 0);
+    buildLampPost(x, z, i % 2 === 0);
     lamps.push(new THREE.Vector3(x, 3.5, z));
   }
   for (let i = 0; i < lamps.length; i++) bunting(lamps[i], lamps[(i + 1) % lamps.length], 0.7);
@@ -32,9 +32,9 @@ export function buildPlazaDressing() {
   for (const angle of [0.55, 2.6, 3.7, 5.3]) planterTree(cx + Math.cos(angle) * 19.5, cz + Math.sin(angle) * 19.5);
 
   // market stalls, notice board, cart
-  stall(cx - 9, cz + 8, 0.6, 0xc0392b);
-  stall(cx + 9, cz + 8, -0.6, 0x2e86c1);
-  stall(cx + 10, cz - 7, -2.4, 0x27ae60);
+  buildStall(cx - 9, cz + 8, 0.6, 0xc0392b);
+  buildStall(cx + 9, cz + 8, -0.6, 0x2e86c1);
+  buildStall(cx + 10, cz - 7, -2.4, 0x27ae60);
   batch.solidBox(1.8, 1.4, 0.15, 0x7a5636, cx + 6, 1.7, cz - 11, 0.3);
   for (const sx of [-0.8, 0.8]) batch.box(0.14, 2.4, 0.14, TIMBER, cx + 6 + sx * 0.95, 1.2, cz - 11 - sx * 0.3, 0.3);
   for (let i = 0; i < 4; i++)

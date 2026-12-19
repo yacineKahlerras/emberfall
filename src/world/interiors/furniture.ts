@@ -2,7 +2,7 @@
 // and a bulging barrel.
 import * as THREE from 'three';
 import { staticCylinder } from '../../core/physics';
-import { flame } from '../structures';
+import { addFlame } from '../structures';
 import type { LocalFrame } from './frame';
 import { TIMBER, STONE } from './palette';
 
@@ -23,7 +23,7 @@ export function hearth(frame: LocalFrame, lx: number, lz: number, light = true) 
       [0, 0.3 * i, 0],
     );
   const firePosition = worldPoint(lx + 0.3, 0.15, lz);
-  flame(firePosition.x, firePosition.y, firePosition.z, light, 1.3);
+  addFlame(firePosition.x, firePosition.y, firePosition.z, light, 1.3);
   // pots and a kettle on the mantel
   add(new THREE.SphereGeometry(0.14, 8, 6), 0x3a3a40, lx + 0.1, 2.25, lz - 0.6);
   add(new THREE.CylinderGeometry(0.08, 0.1, 0.25, 8), 0xb08a5a, lx + 0.1, 2.25, lz + 0.5);
@@ -65,7 +65,7 @@ export function roundTable(frame: LocalFrame, lx: number, lz: number, candle = t
   if (candle) {
     cyl(0.035, 0.035, 0.16, 6, 0xf3ead8, lx - 0.15, 0.92, lz + 0.05);
     const candleTop = worldPoint(lx - 0.15, 1.0, lz + 0.05);
-    flame(candleTop.x, candleTop.y, candleTop.z, false, 0.28);
+    addFlame(candleTop.x, candleTop.y, candleTop.z, false, 0.28);
   }
 }
 

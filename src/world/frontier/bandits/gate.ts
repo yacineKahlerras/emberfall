@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { range, pick } from '../../../core/math';
-import { WOOD_D, ROPE, LOGS, yawAlong, groundHeight, vec3, cylinderBetween, yawQuaternion } from '../props';
+import { WOOD_DARK, ROPE, LOG_COLORS, yawAlong, groundHeight, vec3, cylinderBetween, yawQuaternion } from '../props';
 import { skull } from './skull';
 import { campPoint, GATE_ANGLE, PALISADE_RADIUS, GATE_HALF_GAP_ANGLE } from './camp-frame';
 
@@ -85,7 +85,7 @@ function buildGateLeaves(posts: [number, number][], outwardX: number, outwardZ: 
         z = hingeZ + leafDirZ * distance;
       const height = range(3.9, 4.3),
         y = groundHeight(x, z) + 0.05;
-      batch.cyl(0.2, 0.21, height, 6, pick(LOGS), x, y + height / 2, z);
+      batch.cyl(0.2, 0.21, height, 6, pick(LOG_COLORS), x, y + height / 2, z);
       batch.cone(0.2, 0.55, 6, 0x8a6a48, x, y + height + 0.27, z);
     }
     const leafCenterX = hingeX + leafDirX * (leaf / 2 + 0.2),
@@ -100,7 +100,7 @@ function buildGateLeaves(posts: [number, number][], outwardX: number, outwardZ: 
         leaf,
         0.2,
         0.12,
-        WOOD_D,
+        WOOD_DARK,
         leafCenterX + inX * innerSign * 0.24,
         leafGroundY + braceY,
         leafCenterZ + inZ * innerSign * 0.24,
@@ -108,7 +108,7 @@ function buildGateLeaves(posts: [number, number][], outwardX: number, outwardZ: 
       );
     batch.add(
       new THREE.BoxGeometry(leaf * 1.1, 0.16, 0.1),
-      WOOD_D,
+      WOOD_DARK,
       { x: leafCenterX + inX * innerSign * 0.26, y: leafGroundY + 2.0, z: leafCenterZ + inZ * innerSign * 0.26 },
       [0, leafYaw, 0.6],
     );

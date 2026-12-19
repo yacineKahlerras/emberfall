@@ -2,7 +2,7 @@
 // and the bosses in their lairs (plus the chests they guard).
 import { rng } from '../../core/math';
 import { spawnEnemy } from '../../actors/enemies/index';
-import { chest, rewards } from '../interact/index';
+import { buildChest, rewards } from '../interact/index';
 import { buildTrial } from '../trials';
 import { frontierSpots } from '../../world/frontier';
 import { graveSpots, chapelAltar } from '../../world/fen';
@@ -83,7 +83,7 @@ export function populateRedcapHollow() {
     spawnEnemy('banditArcher', platform.x, platform.z, { y: platform.y, sentry: true });
   spawnEnemy('banditArcher', frontierSpots.banditFire.x + 3, frontierSpots.banditFire.z - 2);
   registerLair(spawnEnemy('chief', frontierSpots.chiefSpot.x, frontierSpots.chiefSpot.z, { dormant: true }));
-  chest(
+  buildChest(
     frontierSpots.banditChest.x,
     frontierSpots.banditChest.z,
     frontierSpots.banditChestYaw,
@@ -100,14 +100,14 @@ export function populateOldWatch() {
   for (const post of ruinsPosts.slice(0, 4)) spawnEnemy(rng() < 0.3 ? 'shieldSkel' : 'skeleton', post.x, post.z);
   spawnEnemy('mage', ruinsPosts[4].x, ruinsPosts[4].z);
   if (ruinsLedge) spawnEnemy('archer', ruinsLedge.x, ruinsLedge.z, { y: ruinsLedge.y, sentry: true });
-  chest(ruinsPosts[4].x + 1.5, ruinsPosts[4].z + 1.5, 0, rewards.vitality(15), 'Open the old armory chest');
+  buildChest(ruinsPosts[4].x + 1.5, ruinsPosts[4].z + 1.5, 0, rewards.vitality(15), 'Open the old armory chest');
 }
 
 // The Ninefold Stones: spirits drift around the altar, an offering waits
 export function populateNinefoldStones() {
   spawnEnemy('wraith', STONES.x + 8, STONES.z + 4);
   spawnEnemy('wraith', STONES.x - 6, STONES.z - 8);
-  chest(
+  buildChest(
     frontierSpots.stonesCenter.x + 2.4,
     frontierSpots.stonesCenter.z + 1.5,
     1.2,
@@ -133,7 +133,7 @@ export function populateGloamfen() {
 // The Drowned Chapel: the Hollow King waits before the altar
 export function populateDrownedChapel() {
   registerLair(spawnEnemy('lich', chapelAltar.x - 3.5, chapelAltar.z, { dormant: true, y: chapelAltar.y }));
-  chest(
+  buildChest(
     chapelAltar.x + 0.5,
     chapelAltar.z + 3.2,
     -Math.PI / 2,

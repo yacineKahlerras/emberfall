@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { glowPointsMaterial } from '../../core/engine';
-import { chest, rewards, type Interactable } from '../../game/interact';
+import { buildChest, rewards, type Interactable } from '../../game/interact';
 import { ui } from '../../game/ui';
 import { quest } from '../../game/story';
 import { saveGame } from '../../game/save';
@@ -265,7 +265,7 @@ function buildCollapse() {
 function placeCoffer() {
   // the coffer, and its keeper
   const cofferPosition = new THREE.Vector3(0, 0, -488.75);
-  cofferInteractable = chest(
+  cofferInteractable = buildChest(
     cofferPosition.x,
     cofferPosition.z,
     0,

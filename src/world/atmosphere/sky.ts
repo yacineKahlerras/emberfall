@@ -1,6 +1,14 @@
 /** The sky: sun and moon directions, the sky dome and its clouds, re-baking the sky light, the sun and moon discs. */
 import * as THREE from 'three';
-import { skyU, envSky, bakeEnvironment, SKY_SUN_DIR, MOON_DIR, sunSprites, moonSprites } from '../../core/engine';
+import {
+  skyUniforms,
+  envSky,
+  bakeEnvironment,
+  SKY_SUN_DIR,
+  MOON_DIR,
+  sunSprites,
+  moonSprites,
+} from '../../core/engine';
 import { directionFromAngles, skyLightBake } from './clock';
 import { currentLighting } from './time-of-day';
 import { atmosphereWeatherInput } from './weather-input';
@@ -24,11 +32,11 @@ export function updateSkyDome(frame: FrameLight, dt: number) {
   directionFromAngles(SKY_SUN_DIR, sunElevation, sunAzimuth);
   const moonElevation = THREE.MathUtils.clamp(14 - sunElevation * 0.8, 14, 58);
   directionFromAngles(MOON_DIR, moonElevation, sunAzimuth + 180 + 25);
-  skyU.sunPosition.value.copy(SKY_SUN_DIR);
+  skyUniforms.sunPosition.value.copy(SKY_SUN_DIR);
   // the cloud deck drifts faster on windy days and in a storm
   cloudClock += dt * (1 + 2.6 * weatherInput.windy + 1.4 * storm);
-  skyU.time.value = cloudClock;
-  (skyU.uOvercast as Uniform).value = overcast;
+  skyUniforms.time.value = cloudClock;
+  (skyUniforms.uOvercast as Uniform).value = overcast;
   // the cloud deck takes its colour from the current fog (the light of the hour), greyed down
   overcastOf(tempColorA, currentLighting.fogColor, RAIN_LOOK.keepSky, 1);
   tempColorA.multiplyScalar(
@@ -41,25 +49,27 @@ export function updateSkyDome(frame: FrameLight, dt: number) {
   tempColorA
     .multiplyScalar(1 - storm * (1 - STORM_LOOK.skyScale))
     .add(tempColorC.copy(LIGHTNING_COLOR).multiplyScalar(flash * 0.9));
-  (skyU.uOverCol as Uniform<THREE.Color>).value.copy(tempColorA);
-  (skyU.turbidity as Uniform).value = THREE.MathUtils.lerp(
+  (skyUniforms.uOverCol as Uniform<THREE.Color>).value.copy(tempColorA);
+  (skyUniforms.turbidity as Uniform).value = THREE.MathUtils.lerp(
     currentLighting.skyTurbidity + 3 * haunt,
     RAIN_LOOK.skyTurbidity,
     cloudCover,
   );
-  (skyU.rayleigh as Uniform).value = currentLighting.skyRayleigh;
-  (skyU.cloudCoverage as Uniform).value = THREE.MathUtils.lerp(
+  (skyUniforms.rayleigh as Uniform).value = currentLighting.skyRayleigh;
+  (skyUniforms.cloudCoverage as Uniform).value = THREE.MathUtils.lerp(
     THREE.MathUtils.lerp(0.45, 0.7, haunt),
     RAIN_LOOK.cloudCoverage,
     cloudCover,
   );
-  (skyU.cloudDensity as Uniform).value = THREE.MathUtils.lerp(0.5, RAIN_LOOK.density, cloudCover) + 0.1 * storm;
-  (skyU.uSkyGain as Uniform).value = currentLighting.skyGain * (1 - cloudCover * (1 - RAIN_LOOK.skyGainScale));
-  (skyU.uNight as Uniform).value = 1;
-  (skyU.uNightZen as Uniform<THREE.Color>).value.copy(currentLighting.nightZenithColor);
-  (skyU.uNightHor as Uniform<THREE.Color>).value.copy(currentLighting.nightHorizonColor);
-  (skyU.uGlow as Uniform<THREE.Color>).value.copy(currentLighting.afterglowColor).multiplyScalar(1 - overcast * 0.8);
-  (skyU.uStars as Uniform).value = night * (1 - overcast);
+  (skyUniforms.cloudDensity as Uniform).value = THREE.MathUtils.lerp(0.5, RAIN_LOOK.density, cloudCover) + 0.1 * storm;
+  (skyUniforms.uSkyGain as Uniform).value = currentLighting.skyGain * (1 - cloudCover * (1 - RAIN_LOOK.skyGainScale));
+  (skyUniforms.uNight as Uniform).value = 1;
+  (skyUniforms.uNightZen as Uniform<THREE.Color>).value.copy(currentLighting.nightZenithColor);
+  (skyUniforms.uNightHor as Uniform<THREE.Color>).value.copy(currentLighting.nightHorizonColor);
+  (skyUniforms.uGlow as Uniform<THREE.Color>).value
+    .copy(currentLighting.afterglowColor)
+    .multiplyScalar(1 - overcast * 0.8);
+  (skyUniforms.uStars as Uniform).value = night * (1 - overcast);
 }
 
 /**

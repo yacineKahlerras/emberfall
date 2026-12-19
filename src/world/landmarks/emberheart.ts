@@ -5,8 +5,8 @@ import { cullable } from '../../core/cull';
 import { scene } from '../../core/engine';
 import { staticBox, staticCylinder } from '../../core/physics';
 import { glowSprite } from '../../game/fx';
-import { chest, rewards } from '../../game/interact';
-import { local, minY } from '../frontier/props';
+import { buildChest, rewards } from '../../game/interact';
+import { localToWorld, lowestGroundUnder } from '../frontier/props';
 import { fireSpots } from '../structures';
 import {
   addTransformed,
@@ -31,7 +31,7 @@ import { scatterFlowers } from './props';
 export function buildEmberheart() {
   const { x, z } = LANDMARKS.emberheart;
   claimSpot(x, z, 11, 'emberheart');
-  const y0 = minY(x, z, 2.6) - 0.3;
+  const y0 = lowestGroundUnder(x, z, 2.6) - 0.3;
   // the hollow faces the lake road, so travellers see the glow
   const hollowDir = vec3(120 - x, 0, 15 - z).normalize();
   const hollowYaw = Math.atan2(hollowDir.x, hollowDir.z);
@@ -222,9 +222,9 @@ function buildHollowAndEmber(x: number, z: number, y0: number, hollowDir: THREE.
 /** Charred offerings before the hollow: a coffer, warming stones and flowers. */
 function buildOfferings(x: number, z: number, hollowDir: THREE.Vector3, hollowYaw: number) {
   // charred offerings and the tinder of travellers who stopped to warm their hands
-  const toWorld = local(x, z, hollowYaw);
+  const toWorld = localToWorld(x, z, hollowYaw);
   const [cx, cz] = toWorld(1.6, 4.4);
-  chest(cx, cz, hollowYaw + 0.3, rewards.loot(vec3(cx, 0, cz), 60, 1), 'Open the charred coffer');
+  buildChest(cx, cz, hollowYaw + 0.3, rewards.loot(vec3(cx, 0, cz), 60, 1), 'Open the charred coffer');
   const [sx, sz] = toWorld(-1.8, 4.2);
   for (let i = 0; i < 3; i++)
     addRock(

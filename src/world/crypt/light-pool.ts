@@ -1,7 +1,7 @@
 /** The barrow's light anchors (every flame registers one) and the small pool of real point lights that follows the nearest. */
 import * as THREE from 'three';
 import { scene } from '../../core/engine';
-import { flame } from '../structures';
+import { addFlame } from '../structures';
 import { random } from './kit';
 import { LIGHT_POOL_SIZE } from './shared';
 import { moteUniforms } from './motes';
@@ -38,7 +38,7 @@ export function addLightAnchor(
 }
 /** A real, flickering flame (with embers) plus a light anchor. */
 export function addFire(position: THREE.Vector3, size: number, intensity = 9, dist = 11) {
-  flame(position.x, position.y, position.z, false, size);
+  addFlame(position.x, position.y, position.z, false, size);
   addLightAnchor(position.clone().setY(position.y + 0.4), 0xff9038, intensity, dist);
 }
 

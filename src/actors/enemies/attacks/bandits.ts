@@ -4,7 +4,7 @@ import { sfx } from '../../../core/audio';
 import { rumble } from '../../../core/input';
 import { range, rng } from '../../../core/math';
 import { FIRE, feel, fx, shockwave, telegraph } from '../../../game/fx';
-import { leadTarget, lob, spawnProjectile } from '../../../game/projectiles';
+import { aimAtMovingPlayer, lobVelocity, spawnProjectile } from '../../../game/projectiles';
 import { game } from '../../../game/state';
 import { heightAt } from '../../../world/layout';
 import type { Enemy } from '../enemy';
@@ -23,7 +23,7 @@ const throwFireBomb = (enemy: Enemy, to: THREE.Vector3, damage = 14) => {
     kind: 'fire',
     owner: 'enemy',
     from,
-    vel: lob(from, to, 16, flightTime),
+    vel: lobVelocity(from, to, 16, flightTime),
     gravity: 16,
     damage: damage,
     splash: 2.4,
@@ -46,7 +46,7 @@ export const BANDIT_ATTACKS: EnemyAttack[] = [
     swingPeak: 0.55,
     swingHitPoint: 0.62,
     onStart: (enemy) => {
-      enemy.targetMark = leadTarget(enemy.position, 13, 0.7);
+      enemy.targetMark = aimAtMovingPlayer(enemy.position, 13, 0.7);
       telegraph(
         enemy.targetMark.clone().setY(heightAt(enemy.targetMark.x, enemy.targetMark.z)),
         2.4,

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
 import { staticBall } from '../../core/physics';
-import { minY, WOOD_D } from '../frontier/props';
+import { lowestGroundUnder, WOOD_DARK } from '../frontier/props';
 import { placeCache, giveCoins } from './caches';
 import { claimSpot, pickRandom, randomRange, addRock, addTaperedCylinder, vec3 } from './kit';
 import { scatterFlowers, addHelmet, addRoundShield, addSmallSword } from './props';
@@ -12,7 +12,7 @@ export function buildKnightsGrave() {
   const x = -142,
     z = -42;
   claimSpot(x, z, 4, "knight's grave");
-  const y = minY(x, z, 1.4);
+  const y = lowestGroundUnder(x, z, 1.4);
   for (let k = 0; k < 14; k++) {
     const layer = k < 8 ? 0 : k < 12 ? 1 : 2;
     const a = (k / (layer === 0 ? 8 : 4)) * Math.PI * 2 + layer;
@@ -32,7 +32,15 @@ export function buildKnightsGrave() {
   addHelmet(x, y + 2.0, z - 1.16, 0.3, 0.12, 0);
   addRoundShield(x + 1.1, z - 0.9, y + 0.5, -0.8, 0.35, 0x3a4a6a, 0.45);
   // a pennant on a spear beside it, tattered
-  addTaperedCylinder(batch, vec3(x - 1.3, y - 0.2, z - 1.0), vec3(x - 1.35, y + 2.8, z - 1.0), 0.03, 0.025, WOOD_D, 5);
+  addTaperedCylinder(
+    batch,
+    vec3(x - 1.3, y - 0.2, z - 1.0),
+    vec3(x - 1.35, y + 2.8, z - 1.0),
+    0.03,
+    0.025,
+    WOOD_DARK,
+    5,
+  );
   batch.add(new THREE.ConeGeometry(0.05, 0.22, 4), 0x8a9094, { x: x - 1.35, y: y + 2.9, z: z - 1.0 });
   for (let i = 0; i < 3; i++)
     batch.add(

@@ -3,14 +3,23 @@ import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { range, pick } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_D, ROPE, local, groundHeight, minY, vec3, cylinderBetween, propBox } from '../props';
+import {
+  WOOD_DARK,
+  ROPE,
+  localToWorld,
+  groundHeight,
+  lowestGroundUnder,
+  vec3,
+  cylinderBetween,
+  propBox,
+} from '../props';
 import { TENT_CANVAS_COLORS, TENTS } from './layout';
 import { campPoint, yawToFire, GATE_ANGLE } from './camp-frame';
 
 /** A-frame canvas tent; the opening at local +Z. */
 function tent(x: number, z: number, rot: number, length: number, width: number, height: number, color: number) {
-  const y = minY(x, z, Math.max(length, width) / 2) - 0.05;
-  const toWorld = local(x, z, rot);
+  const y = lowestGroundUnder(x, z, Math.max(length, width) / 2) - 0.05;
+  const toWorld = localToWorld(x, z, rot);
   batch.roof(length, width, height, color, x, y, z, rot + Math.PI / 2);
   const dark = new THREE.Color(color).multiplyScalar(0.55);
   // dark opening and rolled-back flaps
@@ -24,7 +33,7 @@ function tent(x: number, z: number, rot: number, length: number, width: number, 
   // poles, ridge, guy ropes and stakes
   for (const endSign of [-1, 1]) {
     const [px, pz] = toWorld(0, endSign * (length / 2 + 0.06));
-    batch.cyl(0.05, 0.06, height + 0.3, 5, WOOD_D, px, y + (height + 0.3) / 2, pz);
+    batch.cyl(0.05, 0.06, height + 0.3, 5, WOOD_DARK, px, y + (height + 0.3) / 2, pz);
     const [stakeX, stakeZ] = toWorld(0, endSign * (length / 2 + 1.15));
     cylinderBetween(
       vec3(px, y + height + 0.05, pz),
@@ -33,10 +42,10 @@ function tent(x: number, z: number, rot: number, length: number, width: number, 
       ROPE,
       3,
     );
-    batch.box(0.06, 0.32, 0.06, WOOD_D, stakeX, groundHeight(stakeX, stakeZ) + 0.1, stakeZ);
+    batch.box(0.06, 0.32, 0.06, WOOD_DARK, stakeX, groundHeight(stakeX, stakeZ) + 0.1, stakeZ);
     for (const side of [-1, 1]) {
       const [pegX, pegZ] = toWorld(side * (width / 2 + 0.15), endSign * (length / 2 - 0.2));
-      batch.box(0.05, 0.25, 0.05, WOOD_D, pegX, groundHeight(pegX, pegZ) + 0.08, pegZ);
+      batch.box(0.05, 0.25, 0.05, WOOD_DARK, pegX, groundHeight(pegX, pegZ) + 0.08, pegZ);
     }
   }
   {
@@ -45,7 +54,7 @@ function tent(x: number, z: number, rot: number, length: number, width: number, 
       vec3(ridgeStart[0], y + height + 0.02, ridgeStart[1]),
       vec3(ridgeEnd[0], y + height + 0.02, ridgeEnd[1]),
       0.05,
-      WOOD_D,
+      WOOD_DARK,
       5,
     );
   }

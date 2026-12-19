@@ -4,7 +4,7 @@ import { sfx } from '../../../core/audio';
 import { rumble } from '../../../core/input';
 import { range } from '../../../core/math';
 import { VENOM, feel, fx, shockwave, telegraph } from '../../../game/fx';
-import { lob, spawnProjectile } from '../../../game/projectiles';
+import { lobVelocity, spawnProjectile } from '../../../game/projectiles';
 import { game } from '../../../game/state';
 import { heightAt } from '../../../world/layout';
 import { areaHit, handPosition, meleeHit, pointAhead } from '../hits';
@@ -109,7 +109,7 @@ export const TREANT_ATTACKS: EnemyAttack[] = [
           kind: 'seed',
           owner: 'enemy',
           from,
-          vel: lob(from, to, 16, flightTime),
+          vel: lobVelocity(from, to, 16, flightTime),
           gravity: 16,
           damage: 14,
           splash: 2.2,

@@ -1,7 +1,7 @@
 // The Ember & Anvil tavern: hearth, bar, kegs, shelves of bottles, tables, a chandelier and its sign.
 import * as THREE from 'three';
 import { hdrColor } from '../../core/batch';
-import { flame } from '../structures';
+import { addFlame } from '../structures';
 import { buildShell } from './shell';
 import type { LocalFrame } from './frame';
 import { hearth, roundTable, barrel } from './furniture';
@@ -123,7 +123,7 @@ function buildChandelier(frame: LocalFrame) {
       candleZ = 0.5 + Math.sin(angle) * 0.7;
     cyl(0.03, 0.03, 0.14, 6, 0xf3ead8, candleX, 2.66, candleZ);
     const candleTop = worldPoint(candleX, 2.72, candleZ);
-    flame(candleTop.x, candleTop.y, candleTop.z, false, 0.24);
+    addFlame(candleTop.x, candleTop.y, candleTop.z, false, 0.24);
   }
 }
 

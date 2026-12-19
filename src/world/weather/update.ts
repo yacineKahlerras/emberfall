@@ -1,7 +1,7 @@
 // updateWeather: the per-frame step. Advances the schedule, fog, rainbow and storm, then feeds the result
 // to the ambience, the wind, the atmosphere, the wet ground and the rain streaks.
 import * as THREE from 'three';
-import { updateAtmosphere, atmosWeather } from '../atmosphere';
+import { updateAtmosphere, atmosphereWeatherInput } from '../atmosphere';
 import { ambience, sfx } from '../../core/audio';
 import { inCrypt } from '../layout';
 import { game } from '../../game/state';
@@ -38,11 +38,11 @@ export function updateWeather(dt: number, cameraPos: THREE.Vector3, playerPos: T
   ambience.rainMuffled = indoors;
   windWeather.windy = weather.windy;
   windWeather.storm = weather.storm;
-  atmosWeather.cloud = weather.cloud;
-  atmosWeather.storm = weather.storm;
-  atmosWeather.windy = weather.windy;
-  atmosWeather.fog = weather.fog;
-  atmosWeather.flash = lightning.flash;
+  atmosphereWeatherInput.cloud = weather.cloud;
+  atmosphereWeatherInput.storm = weather.storm;
+  atmosphereWeatherInput.windy = weather.windy;
+  atmosphereWeatherInput.fog = weather.fog;
+  atmosphereWeatherInput.flash = lightning.flash;
   updateAtmosphere(dt, playerPos, rain, indoors);
   updateRainbow(indoors ? 0 : weather.rainbow, cameraPos);
   updateWindblown(dt, Math.max(weather.windy * 1.1 - 0.1, weather.storm * 0.5), cameraPos, indoors);

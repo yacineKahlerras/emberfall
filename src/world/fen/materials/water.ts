@@ -1,7 +1,7 @@
 /** The black fen water shader. */
 
 import * as THREE from 'three';
-import { SUN_DIR, timeUniform } from '../../../core/engine';
+import { KEY_LIGHT_DIR, timeUniform } from '../../../core/engine';
 import { NOISE } from './noise';
 
 export interface MarshWaterOptions {
@@ -28,7 +28,7 @@ export function marshWaterMaterial(options: MarshWaterOptions) {
       uScum: { value: new THREE.Color(0x5b6a2c) },
       uSky: { value: new THREE.Color(0x9fb0a6) },
       uHorizon: { value: new THREE.Color(0xd6ad86) },
-      uSunDir: { value: SUN_DIR.clone() },
+      uSunDir: { value: KEY_LIGHT_DIR.clone() },
     },
   ]);
   uniforms.uTime = timeUniform;

@@ -12,7 +12,7 @@
  * golden hour (sun at 21 degrees in the west), which is exactly the original look.
  */
 
-export { atmosphereWeatherInput as atmosWeather } from './weather-input';
+export { atmosphereWeatherInput } from './weather-input';
 export { GOLDEN_HOUR, daylight, timeOfDay, setTimeOfDay, atmosphereSave, atmosphereLoad } from './clock';
 export { buildAtmosphere } from './build';
 export { updateAtmosphere } from './update';

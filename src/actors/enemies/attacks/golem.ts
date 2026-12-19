@@ -4,7 +4,7 @@ import { sfx } from '../../../core/audio';
 import { rumble } from '../../../core/input';
 import { range } from '../../../core/math';
 import { feel, fx, shockwave, telegraph } from '../../../game/fx';
-import { leadTarget, lob, spawnProjectile } from '../../../game/projectiles';
+import { aimAtMovingPlayer, lobVelocity, spawnProjectile } from '../../../game/projectiles';
 import { game } from '../../../game/state';
 import { heightAt } from '../../../world/layout';
 import { areaHit, handPosition, meleeHit, pointAhead } from '../hits';
@@ -68,7 +68,7 @@ export const GOLEM_ATTACKS: EnemyAttack[] = [
     swingHitPoint: 0.62,
     turnRate: 5,
     onStart: (enemy) => {
-      enemy.targetMark = leadTarget(enemy.position, 16, 0.6).setY(0);
+      enemy.targetMark = aimAtMovingPlayer(enemy.position, 16, 0.6).setY(0);
       telegraph(enemy.targetMark, 2.6, 1.0 + enemy.position.distanceTo(enemy.targetMark) / 16);
     },
     onLand: (enemy) => {
@@ -79,7 +79,7 @@ export const GOLEM_ATTACKS: EnemyAttack[] = [
         kind: 'rock',
         owner: 'enemy',
         from,
-        vel: lob(from, to, 18, flightTime),
+        vel: lobVelocity(from, to, 18, flightTime),
         gravity: 18,
         damage: 22,
         splash: 2.6,

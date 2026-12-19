@@ -1,7 +1,7 @@
 // The windmill's small details: the door with its lantern, shuttered lit windows, and flour sacks.
 import { batch, hdrColor, stoneBatch } from '../../../core/batch';
 import { rng } from '../../../core/math';
-import { WOOD_D, STONE, local, sack } from '../props';
+import { WOOD_DARK, STONE, localToWorld, sack } from '../props';
 import type { MillFrame } from './windmill-frame';
 
 export function buildMillDoor(mill: MillFrame) {
@@ -30,9 +30,9 @@ export function buildMillWindows(mill: MillFrame) {
     const windowYaw = rot + angleOffset;
     const windowX = x + Math.sin(windowYaw) * radius,
       windowZ = z + Math.cos(windowYaw) * radius;
-    batch.box(0.75, 0.95, 0.12, WOOD_D, windowX, towerBaseY + height, windowZ, windowYaw);
+    batch.box(0.75, 0.95, 0.12, WOOD_DARK, windowX, towerBaseY + height, windowZ, windowYaw);
     batch.box(0.55, 0.75, 0.14, windowGlow, windowX, towerBaseY + height, windowZ, windowYaw, true);
-    const windowToWorld = local(windowX, windowZ, windowYaw);
+    const windowToWorld = localToWorld(windowX, windowZ, windowYaw);
     for (const side of [-1, 1]) {
       const [px, pz] = windowToWorld(side * 0.55, 0.06);
       batch.box(0.3, 0.85, 0.05, 0x3f6f5a, px, towerBaseY + height, pz, windowYaw + side * 0.35);

@@ -3,19 +3,19 @@ import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { pick } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD, WOOD_D, local, yawToward, groundHeight, propBox } from '../props';
+import { WOOD_COLOR, WOOD_DARK, localToWorld, yawToward, groundHeight, propBox } from '../props';
 import { yardPoint } from './frame';
 
 function noticeBoard(x: number, z: number, rot: number) {
   const y = groundHeight(x, z);
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   for (const side of [-1, 1]) {
     const [px, pz] = toWorld(side * 1.0, 0);
-    batch.box(0.16, 2.7, 0.16, WOOD_D, px, y + 1.35, pz, rot);
+    batch.box(0.16, 2.7, 0.16, WOOD_DARK, px, y + 1.35, pz, rot);
   }
-  batch.box(2.0, 1.3, 0.1, WOOD, x, y + 1.65, z, rot);
-  batch.box(2.15, 0.1, 0.14, WOOD_D, x, y + 2.33, z, rot);
-  batch.box(2.15, 0.1, 0.14, WOOD_D, x, y + 0.98, z, rot);
+  batch.box(2.0, 1.3, 0.1, WOOD_COLOR, x, y + 1.65, z, rot);
+  batch.box(2.15, 0.1, 0.14, WOOD_DARK, x, y + 2.33, z, rot);
+  batch.box(2.15, 0.1, 0.14, WOOD_DARK, x, y + 0.98, z, rot);
   batch.roof(2.5, 0.8, 0.45, 0x6e4a3a, x, y + 2.7, z, rot);
   const papers = [0xf1e6c8, 0xe8dab4, 0xf6efdc];
   for (const [lx, ly, tilt] of [

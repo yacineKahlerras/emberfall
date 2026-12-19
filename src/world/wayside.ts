@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { batch } from '../core/batch';
 import { heightAt } from './layout';
 import { reserve } from './nature';
-import { flame } from './structures';
+import { addFlame } from './structures';
 import { barrel, cart, crate, sack, seatLog, woodpile, banner } from './frontier/props';
 import { spawnEnemy } from '../actors/enemies';
-import { chest, rewards } from '../game/interact';
+import { buildChest, rewards } from '../game/interact';
 
 /**
  * Small discoveries in the open country between the big landmarks, so that
@@ -35,7 +35,7 @@ function buildCampfire(x: number, z: number, hasLight = true) {
       (i * Math.PI) / 3,
       0,
     ]);
-  flame(x, y + 0.1, z, hasLight, 1.1);
+  addFlame(x, y + 0.1, z, hasLight, 1.1);
 }
 
 // --- An ambushed cart by the fen road: wolves got there first ---
@@ -49,7 +49,7 @@ function buildAmbushedCart() {
   sack(x - 0.6, z - 2.4, 0.3, 0.9);
   barrel(x + 3.1, z - 0.6, 0.9);
   for (let i = 0; i < 3; i++) spawnEnemy('wolf', x + 4 + i * 1.5, z + (i - 1) * 2.4);
-  chest(
+  buildChest(
     x - 2.6,
     z - 0.2,
     1.9,
@@ -74,7 +74,7 @@ function buildWoodcuttersCamp() {
     [5, 3],
   ])
     spawnEnemy('ghoul', x + offsetX, z + offsetZ, { buried: true });
-  chest(x - 2.6, z - 4.6, 0.6, rewards.vitality(10), "Open the woodcutters' chest");
+  buildChest(x - 2.6, z - 4.6, 0.6, rewards.vitality(10), "Open the woodcutters' chest");
 }
 
 // --- The hermit's fire in the north-west hills ---

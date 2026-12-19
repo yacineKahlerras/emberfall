@@ -1,6 +1,6 @@
 // The Old Watch's measurements: tower centre and radii, floor height, door direction, and the stair and ledge layout.
 import { RUINS } from '../../layout';
-import { groundHeight, minY, yawAlong } from '../props';
+import { groundHeight, lowestGroundUnder, yawAlong } from '../props';
 
 /** Everything the build steps need to know about the tower's shape and placement. */
 export interface RuinsSite {
@@ -34,7 +34,7 @@ export function measureRuinsSite(): RuinsSite {
     wallThickness = 1.1,
     innerRadius = outerRadius - wallThickness,
     midRadius = outerRadius - wallThickness / 2;
-  const foundationY = minY(towerX, towerZ, outerRadius) - 0.35;
+  const foundationY = lowestGroundUnder(towerX, towerZ, outerRadius) - 0.35;
   let floorY = -Infinity;
   for (let i = 0; i < 12; i++) {
     const angle = (i / 12) * Math.PI * 2;

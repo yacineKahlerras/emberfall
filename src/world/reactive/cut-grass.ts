@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { dropPickup } from '../../game/combat';
-import { shard, rustle } from '../../game/breakables';
+import { throwShard, playGrassCutSound } from '../../game/breakables';
 import { cutGrass, grassCutAt, grassDensity } from '../terrain';
 import { heightAt, inCrypt } from '../layout';
 import { random, randomRange } from './shared';
@@ -66,7 +66,7 @@ export function strikeGrass(origin: THREE.Vector3, facing: number, reach: number
       velocityZ = -facingX * sideways + facingZ * randomRange(0.5, 2);
     } // across the cut
     clippingColor.copy(CLIPPING_GREENS[i % CLIPPING_GREENS.length]).multiplyScalar(randomRange(0.85, 1.15));
-    shard(
+    throwShard(
       x,
       y,
       z,
@@ -83,7 +83,7 @@ export function strikeGrass(origin: THREE.Vector3, facing: number, reach: number
       randomRange(0.8, 1.6),
     );
   }
-  rustle(tempVector.set(centerX, groundY, centerZ), liveSamples / SAMPLES);
+  playGrassCutSound(tempVector.set(centerX, groundY, centerZ), liveSamples / SAMPLES);
   // something was hiding in there
   if (liveSamples >= 4) {
     const roll = random();

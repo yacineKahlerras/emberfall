@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sfx } from '../../../core/audio';
 import { rng } from '../../../core/math';
 import { FROST, fx, shockwave, telegraph } from '../../../game/fx';
-import { leadTarget, spawnProjectile } from '../../../game/projectiles';
+import { aimAtMovingPlayer, spawnProjectile } from '../../../game/projectiles';
 import type { Enemy } from '../enemy';
 import { areaHit, handPosition, meleeHit } from '../hits';
 import type { EnemyAttack } from '../types';
@@ -96,7 +96,7 @@ export const GHOUL_ATTACKS: EnemyAttack[] = [
 ];
 /** A fan of frost bolts aimed where the player is heading; `spread` lists each bolt's angle off-centre. */
 export const castFrostBolts = (enemy: Enemy, from: THREE.Vector3, spread: number[], speed: number, damage: number) => {
-  const base = leadTarget(from, speed, 0.6).sub(from).normalize();
+  const base = aimAtMovingPlayer(from, speed, 0.6).sub(from).normalize();
   for (const angle of spread)
     spawnProjectile({
       kind: 'frost',

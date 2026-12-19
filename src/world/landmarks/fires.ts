@@ -4,7 +4,7 @@ import { batch, hdrColor } from '../../core/batch';
 import { cullable } from '../../core/cull';
 import { scene } from '../../core/engine';
 import { glowSprite } from '../../game/fx';
-import { propCyl } from '../frontier/props';
+import { propCylinder } from '../frontier/props';
 import { fireSpots } from '../structures';
 import { groundHeight, landmarkAnimations, pickRandom, random, randomRange, addRock, vec3 } from './kit';
 
@@ -63,7 +63,7 @@ export function buildFireRing(x: number, z: number, lit: boolean) {
     batch.cyl(0.32, 0.36, 0.05, 8, hdrColor(0xff5a1a, 1.4), x, y + 0.06, z, true);
     addFire(x, y + 0.08, z, 1.05);
   }
-  propCyl(x, y + 0.15, z, 0.15, 0.55);
+  propCylinder(x, y + 0.15, z, 0.15, 0.55);
 }
 
 const candleFlameMaterial = () => new THREE.MeshBasicMaterial({ color: hdrColor(0xffc070, 4), toneMapped: false });

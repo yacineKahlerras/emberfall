@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
 import { staticCylinder } from '../../core/physics';
-import { local, minY } from '../frontier/props';
+import { localToWorld, lowestGroundUnder } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { placeCache, giveCoins } from './caches';
 import { claimSpot, groundHeight, addLeafBlob, pickRandom, random, randomRange, addTaperedCylinder, vec3 } from './kit';
@@ -16,7 +16,7 @@ import { scatterApples, scatterFlowers } from './props';
 export function buildLoneOak() {
   const { x, z } = LANDMARKS.loneOak;
   claimSpot(x, z, 8, 'lone oak');
-  const y0 = minY(x, z, 0.9) - 0.15;
+  const y0 = lowestGroundUnder(x, z, 0.9) - 0.15;
   const BARK = 0x5e4330,
     BARK_LIGHT = 0x6a4a33;
   // the wind comes off the western moor: trunk and crown stream east (+x)
@@ -126,7 +126,7 @@ function buildPicnic(x: number, z: number) {
   const px = x + 4.2,
     pz = z + 3.2,
     rot = 0.35;
-  const toWorld = local(px, pz, rot);
+  const toWorld = localToWorld(px, pz, rot);
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 3; j++) {
       const [qx, qz] = toWorld((i - 1.5) * 0.5, (j - 1) * 0.5);

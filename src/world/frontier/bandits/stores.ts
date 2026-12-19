@@ -3,18 +3,18 @@ import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { range, rng } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_D, local, groundHeight, barrel, crate, sack, woodpile, hayBale } from '../props';
+import { WOOD_DARK, localToWorld, groundHeight, barrel, crate, sack, woodpile, hayBale } from '../props';
 import { SUPPLY_SPOTS } from './layout';
 import { campPoint, yawToFire, GATE_ANGLE, PALISADE_RADIUS } from './camp-frame';
 
 export function buildLeanToStore() {
   const [storeX, storeZ] = campPoint(GATE_ANGLE + 2.55, PALISADE_RADIUS - 3.0);
   const rot = yawToFire(storeX, storeZ);
-  const toWorld = local(storeX, storeZ, rot);
+  const toWorld = localToWorld(storeX, storeZ, rot);
   const y = groundHeight(storeX, storeZ);
   for (const lx of [-2, 0, 2]) {
     const [px, pz] = toWorld(lx, 1.3);
-    batch.cyl(0.08, 0.1, 2.3, 5, WOOD_D, px, y + 1.15, pz);
+    batch.cyl(0.08, 0.1, 2.3, 5, WOOD_DARK, px, y + 1.15, pz);
   }
   const [roofX, roofZ] = toWorld(0, 0);
   batch.add(new THREE.BoxGeometry(4.8, 0.12, 3.2), 0x6a4a32, { x: roofX, y: y + 2.75, z: roofZ }, [-0.3, rot, 0]);
@@ -43,7 +43,7 @@ export function placeSupplyPiles() {
   for (const [angleOffset, distance] of SUPPLY_SPOTS) {
     const [pileX, pileZ] = campPoint(GATE_ANGLE + angleOffset, distance);
     const rot = yawToFire(pileX, pileZ);
-    const toWorld = local(pileX, pileZ, rot);
+    const toWorld = localToWorld(pileX, pileZ, rot);
     let [px, pz] = toWorld(-0.6, 0);
     const stackTop = crate(px, pz, rot + range(-0.2, 0.2), 0.8);
     if (rng() < 0.6) crate(px + range(-0.08, 0.08), pz, rot + range(-0.4, 0.4), 0.6, stackTop, false);

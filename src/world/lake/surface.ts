@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { scene, timeUniform } from '../../core/engine';
 import { LAKE } from '../layout';
-import { windU } from '../wind';
+import { windUniforms } from '../wind';
 import { lakeUniforms, WATER_Y } from './uniforms';
 import {
   LAKE_FRAGMENT_HEADER,
@@ -21,7 +21,11 @@ export function buildLakeSurface() {
     opacity: 0.85,
   });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lakeUniforms, { uTime: timeUniform, uWind: windU.uWind, uWindT: windU.uWindT });
+    Object.assign(shader.uniforms, lakeUniforms, {
+      uTime: timeUniform,
+      uWind: windUniforms.uWind,
+      uWindT: windUniforms.uWindT,
+    });
     shader.vertexShader =
       'varying vec3 vLakeW;\n' +
       shader.vertexShader.replace(

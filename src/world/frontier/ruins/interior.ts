@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch, stoneBatch } from '../../../core/batch';
 import { staticBox, staticCylinder } from '../../../core/physics';
-import { flame } from '../../structures';
+import { addFlame } from '../../structures';
 import { frontierSpots } from '../spots';
 import { vec3, cylinderBetween, yawQuaternion, brazier } from '../props';
 import { TRIM, DARK } from './palette';
@@ -107,5 +107,5 @@ export function lightHearth(site: RuinsSite) {
   const angle = stairStartAngle - 1.35;
   const [brazierX, brazierZ] = ringPoint(angle, innerRadius - 1.0);
   const coalsY = brazier(brazierX, brazierZ, 0.95, floorY);
-  flame(brazierX, coalsY, brazierZ, true, 1.1);
+  addFlame(brazierX, coalsY, brazierZ, true, 1.1);
 }

@@ -1,7 +1,7 @@
 /** Wayside vignette: a cart that lost a wheel on the bandit road. */
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
-import { crate, IRON, local, propBox, WOOD, WOOD_D, WOOD_L } from '../frontier/props';
+import { crate, IRON_COLOR, localToWorld, propBox, WOOD_COLOR, WOOD_DARK, WOOD_LIGHT } from '../frontier/props';
 import { placeCache, giveCoins } from './caches';
 import {
   claimSpot,
@@ -24,7 +24,7 @@ export function buildBrokenCart() {
   const { x, z, roadYaw } = pointOffRoad(4, 0.5, -6.5);
   claimSpot(x, z, 5, 'broken cart');
   const rot = roadYaw + 0.35;
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   const y = groundHeight(x, z);
   const roll = 0.3; // sagging onto the side with the broken wheel
   const cartPart = (
@@ -44,11 +44,11 @@ export function buildBrokenCart() {
       roll,
     ]);
   };
-  cartPart(1.5, 0.12, 2.4, WOOD, 0, 0.62, 0);
-  cartPart(0.08, 0.45, 2.4, WOOD_L, 0.72, 0.88, 0);
-  cartPart(0.08, 0.45, 2.4, WOOD_L, -0.72, 0.88, 0);
-  cartPart(1.5, 0.45, 0.08, WOOD_L, 0, 0.88, -1.18);
-  cartPart(1.9, 0.1, 0.1, WOOD_D, 0, 0.3, -0.2);
+  cartPart(1.5, 0.12, 2.4, WOOD_COLOR, 0, 0.62, 0);
+  cartPart(0.08, 0.45, 2.4, WOOD_LIGHT, 0.72, 0.88, 0);
+  cartPart(0.08, 0.45, 2.4, WOOD_LIGHT, -0.72, 0.88, 0);
+  cartPart(1.5, 0.45, 0.08, WOOD_LIGHT, 0, 0.88, -1.18);
+  cartPart(1.9, 0.1, 0.1, WOOD_DARK, 0, 0.3, -0.2);
   // the good wheel, still on
   {
     const [wx, wz] = toWorld(0.88, -0.2);
@@ -60,12 +60,12 @@ export function buildBrokenCart() {
     );
     batch.add(
       new THREE.CylinderGeometry(0.64, 0.64, 0.06, 14).rotateZ(Math.PI / 2),
-      IRON,
+      IRON_COLOR,
       { x: wx, y: y + 0.6, z: wz },
       [0, rot, 0],
     );
     for (let k = 0; k < 4; k++)
-      batch.add(new THREE.BoxGeometry(0.05, 1.12, 0.07), WOOD_L, { x: wx, y: y + 0.6, z: wz }, [
+      batch.add(new THREE.BoxGeometry(0.05, 1.12, 0.07), WOOD_LIGHT, { x: wx, y: y + 0.6, z: wz }, [
         (k * Math.PI) / 4,
         rot,
         0,
@@ -81,12 +81,16 @@ export function buildBrokenCart() {
       { x: wx, y: wy, z: wz },
       [0, rot + 0.8, 0],
     );
-    batch.add(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 8), WOOD_D, { x: wx, y: wy + 0.04, z: wz });
+    batch.add(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 8), WOOD_DARK, { x: wx, y: wy + 0.04, z: wz });
     for (let k = 0; k < 3; k++)
-      batch.add(new THREE.BoxGeometry(0.05, 0.04, 0.56), WOOD_L, { x: wx, y: wy + 0.04, z: wz }, [0, rot + k * 0.9, 0]);
+      batch.add(new THREE.BoxGeometry(0.05, 0.04, 0.56), WOOD_LIGHT, { x: wx, y: wy + 0.04, z: wz }, [
+        0,
+        rot + k * 0.9,
+        0,
+      ]);
     for (let k = 0; k < 3; k++) {
       const [sx, sz] = toWorld(-1.2 + randomRange(-0.6, 0.6), 1.9 + randomRange(-0.5, 0.5));
-      batch.add(new THREE.BoxGeometry(0.05, 0.04, 0.55), WOOD_L, { x: sx, y: groundHeight(sx, sz) + 0.03, z: sz }, [
+      batch.add(new THREE.BoxGeometry(0.05, 0.04, 0.55), WOOD_LIGHT, { x: sx, y: groundHeight(sx, sz) + 0.03, z: sz }, [
         0,
         random() * 6,
         0,
@@ -103,7 +107,7 @@ export function buildBrokenCart() {
       vec3(bx, groundHeight(bx, bz) + 0.05, bz),
       0.045,
       0.045,
-      WOOD_D,
+      WOOD_DARK,
       5,
     );
   }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { staticCylinder } from '../../../core/physics';
-import { flame } from '../../structures';
+import { addFlame } from '../../structures';
 import { ignoreCam, rand, randRange, randomPick, toWorld } from '../common';
 import { ALTAR_X, CENTER_Z, DAIS_TOP, EAST_WALL_X, FLOOR_Y } from './layout';
 import { IRON } from './palette';
@@ -26,7 +26,7 @@ function candle(x: number, y: number, z: number, height: number, radius: number,
       { x: 0.7, y: 1.6, z: 0.7 },
     );
   batch.cyl(0.004, 0.004, 0.035, 3, 0x1a1410, x, y + height + 0.017, z);
-  if (lit !== 'no') flame(x, y + height + 0.005, z, lit === 'light', 0.32);
+  if (lit !== 'no') addFlame(x, y + height + 0.005, z, lit === 'light', 0.32);
 }
 
 function skull(x: number, y: number, z: number, yaw: number) {

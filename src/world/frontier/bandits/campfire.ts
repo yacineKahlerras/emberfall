@@ -4,9 +4,9 @@ import { batch, hdrColor } from '../../../core/batch';
 import { range, rng, pick } from '../../../core/math';
 import { addSmokeSource } from '../../../game/smoke';
 import { reserve } from '../../nature';
-import { flame } from '../../structures';
+import { addFlame } from '../../structures';
 import { frontierSpots } from '../spots';
-import { WOOD_D, BONE, local, yawAlong, groundHeight, vec3, cylinderBetween, seatLog } from '../props';
+import { WOOD_DARK, BONE, localToWorld, yawAlong, groundHeight, vec3, cylinderBetween, seatLog } from '../props';
 import { CAMP_X, CAMP_Z, GATE_ANGLE, campPoint } from './camp-frame';
 
 export function buildCampfire() {
@@ -49,7 +49,7 @@ function buildFirePit(y: number) {
       undefined,
       true,
     );
-  flame(CAMP_X, y + 0.15, CAMP_Z, true, 1.9);
+  addFlame(CAMP_X, y + 0.15, CAMP_Z, true, 1.9);
   addSmokeSource(new THREE.Vector3(CAMP_X, y + 1.6, CAMP_Z), true);
   frontierSpots.banditFire.set(CAMP_X, y, CAMP_Z);
 }
@@ -57,15 +57,15 @@ function buildFirePit(y: number) {
 function buildRoastingSpit(y: number) {
   // spit across the fire, perpendicular to the gate axis
   const spitYaw = GATE_ANGLE + Math.PI / 2;
-  const spitToWorld = local(CAMP_X, CAMP_Z, spitYaw);
+  const spitToWorld = localToWorld(CAMP_X, CAMP_Z, spitYaw);
   for (const side of [-1, 1]) {
     const [px, pz] = spitToWorld(side * 1.45, 0);
     const postY = groundHeight(px, pz);
-    cylinderBetween(vec3(px, postY - 0.2, pz), vec3(px, postY + 1.05, pz), 0.04, WOOD_D, 5);
+    cylinderBetween(vec3(px, postY - 0.2, pz), vec3(px, postY + 1.05, pz), 0.04, WOOD_DARK, 5);
     const [ax, az] = spitToWorld(side * 1.45, 0.16),
       [bx, bz] = spitToWorld(side * 1.45, -0.16);
-    cylinderBetween(vec3(px, postY + 0.95, pz), vec3(ax, postY + 1.3, az), 0.03, WOOD_D, 4);
-    cylinderBetween(vec3(px, postY + 0.95, pz), vec3(bx, postY + 1.3, bz), 0.03, WOOD_D, 4);
+    cylinderBetween(vec3(px, postY + 0.95, pz), vec3(ax, postY + 1.3, az), 0.03, WOOD_DARK, 4);
+    cylinderBetween(vec3(px, postY + 0.95, pz), vec3(bx, postY + 1.3, bz), 0.03, WOOD_DARK, 4);
   }
   {
     const [ax, az] = spitToWorld(-1.75, 0),
@@ -92,7 +92,7 @@ function buildRoastingSpit(y: number) {
     const [boneX, boneZ] = spitToWorld(0.98, 0);
     batch.add(new THREE.SphereGeometry(0.07, 6, 4), BONE, { x: boneX, y: y + 1.12, z: boneZ });
     const [hookX, hookZ] = spitToWorld(1.7, 0.02);
-    batch.box(0.06, 0.3, 0.06, WOOD_D, hookX, y + 1.0, hookZ, spitYaw);
+    batch.box(0.06, 0.3, 0.06, WOOD_DARK, hookX, y + 1.0, hookZ, spitYaw);
   }
 }
 

@@ -4,7 +4,7 @@ import { scene } from '../../../core/engine';
 import { range, rng } from '../../../core/math';
 import { game } from '../../../game/state';
 import { BANDITS, heightAt } from '../../../world/layout';
-import { fireSpots, flame } from '../../../world/structures';
+import { fireSpots, addFlame } from '../../../world/structures';
 import type { Enemy } from '../enemy';
 import type { Camp } from './types';
 
@@ -93,5 +93,5 @@ function buildCampfire(fire: THREE.Vector3) {
     log.rotation.y = (i * Math.PI) / 3;
     scene.add(log);
   }
-  flame(fire.x, fire.y + 0.1, fire.z, false, 1.1);
+  addFlame(fire.x, fire.y + 0.1, fire.z, false, 1.1);
 }

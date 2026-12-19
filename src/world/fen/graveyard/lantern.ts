@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { batch, hdrColor } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
-import { flame } from '../../structures';
+import { addFlame } from '../../structures';
 import { beamGeometry, groundY, ignoreCam } from '../common';
 import { IRON } from './palette';
 
@@ -40,6 +40,6 @@ export function lanternPost(x: number, z: number, dirX: number, dirZ: number) {
   ])
     batch.box(0.025, 0.42, 0.025, IRON, lanternX + cornerX * 0.125, lanternY, lanternZ + cornerZ * 0.125);
   batch.box(0.2, 0.03, 0.2, hdrColor(0xffb35c, 1.2), lanternX, lanternY + 0.2, lanternZ, 0, true);
-  flame(lanternX, lanternY - 0.17, lanternZ, true, 0.45);
+  addFlame(lanternX, lanternY - 0.17, lanternZ, true, 0.45);
   ignoreCam(staticBox(x, ground + 1.6, z, 0.1, 1.6, 0.1));
 }

@@ -1,7 +1,7 @@
 /** Small props for the landmarks and vignettes: sacks, barrels, apples, flowers, swords, shields, helmets, bedrolls. */
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
-import { IRON, local, propBox } from '../frontier/props';
+import { IRON_COLOR, localToWorld, propBox } from '../frontier/props';
 import { addTransformed, groundHeight, pickRandom, random, randomRange, vec3 } from './kit';
 
 // ---------------------------------------------------------------------------------------------
@@ -23,14 +23,15 @@ export function addBarrelOnSide(x: number, z: number, rot: number) {
   const y = groundHeight(x, z) + 0.42;
   const geometry = new THREE.CylinderGeometry(0.4, 0.4, 1, 10).rotateZ(Math.PI / 2);
   batch.add(geometry, 0x7a5233, { x, y, z }, [0, rot, 0]);
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   for (const lx of [-0.3, 0.3]) {
     const [px, pz] = toWorld(lx, 0);
-    batch.add(new THREE.CylinderGeometry(0.415, 0.415, 0.07, 10).rotateZ(Math.PI / 2), IRON, { x: px, y, z: pz }, [
-      0,
-      rot,
-      0,
-    ]);
+    batch.add(
+      new THREE.CylinderGeometry(0.415, 0.415, 0.07, 10).rotateZ(Math.PI / 2),
+      IRON_COLOR,
+      { x: px, y, z: pz },
+      [0, rot, 0],
+    );
   }
   const [ex, ez] = toWorld(0.5, 0);
   batch.add(new THREE.CylinderGeometry(0.33, 0.33, 0.03, 10).rotateZ(Math.PI / 2), 0x8a6442, { x: ex, y, z: ez }, [
@@ -124,7 +125,7 @@ export function addRoundShield(
   const rotation: [number, number, number] = [tilt, yaw, 0];
   batch.add(new THREE.CylinderGeometry(radius, radius, 0.06, 12).rotateX(Math.PI / 2), color, { x, y, z }, rotation);
   batch.add(new THREE.TorusGeometry(radius, 0.03, 4, 14), 0x4a4038, { x, y, z }, rotation);
-  const toWorld = local(x, z, yaw);
+  const toWorld = localToWorld(x, z, yaw);
   const [bx, bz] = toWorld(0, Math.cos(tilt) * 0.04);
   batch.add(
     new THREE.SphereGeometry(0.09, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2),
@@ -148,7 +149,7 @@ export function addHelmet(x: number, y: number, z: number, yaw: number, tiltX = 
 export function addBedroll(x: number, z: number, rot: number, blanket: number, roll: number) {
   const y = groundHeight(x, z);
   batch.add(new THREE.BoxGeometry(0.85, 0.07, 1.8), blanket, { x, y: y + 0.04, z }, [0, rot, 0]);
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   const [rx, rz] = toWorld(0, 0.82);
   batch.add(new THREE.CylinderGeometry(0.17, 0.17, 0.85, 8).rotateZ(Math.PI / 2), roll, { x: rx, y: y + 0.17, z: rz }, [
     0,

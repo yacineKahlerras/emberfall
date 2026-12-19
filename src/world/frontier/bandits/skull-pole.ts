@@ -2,18 +2,18 @@
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { reserve } from '../../nature';
-import { WOOD_D, ROPE, BONE, local, groundHeight, vec3, cylinderBetween, propBox } from '../props';
+import { WOOD_DARK, ROPE, BONE, localToWorld, groundHeight, vec3, cylinderBetween, propBox } from '../props';
 import { skull } from './skull';
 import { campPoint, GATE_ANGLE, PALISADE_RADIUS } from './camp-frame';
 
 export function skullPole(x: number, z: number, rot: number) {
   const y = groundHeight(x, z);
-  cylinderBetween(vec3(x, y - 0.3, z), vec3(x, y + 2.9, z), 0.07, WOOD_D, 6, 0.05);
+  cylinderBetween(vec3(x, y - 0.3, z), vec3(x, y + 2.9, z), 0.07, WOOD_DARK, 6, 0.05);
   skull(x, y + 3.0, z, rot, 1.1, true);
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   const [ax, az] = toWorld(-0.5, 0),
     [bx, bz] = toWorld(0.5, 0);
-  cylinderBetween(vec3(ax, y + 2.4, az), vec3(bx, y + 2.4, bz), 0.04, WOOD_D, 4);
+  cylinderBetween(vec3(ax, y + 2.4, az), vec3(bx, y + 2.4, bz), 0.04, WOOD_DARK, 4);
   for (const boneOffset of [-0.42, 0.42]) {
     const [px, pz] = toWorld(boneOffset, 0);
     cylinderBetween(vec3(px, y + 2.38, pz), vec3(px, y + 1.95, pz), 0.01, ROPE, 3);

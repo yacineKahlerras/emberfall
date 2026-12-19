@@ -1,6 +1,6 @@
 // The big tower windmill on the rise north-west of the yard: assembles its tower, cap, details and sails.
 import { reserve } from '../../nature';
-import { yawToward, local, minY } from '../props';
+import { yawToward, localToWorld, lowestGroundUnder } from '../props';
 import { yardPoint, YARD_X, YARD_Z } from './frame';
 import type { MillFrame } from './windmill-frame';
 import { buildMillTower, buildMillGallery, buildMillCap } from './windmill-tower';
@@ -9,8 +9,8 @@ import { buildMillSails } from './windmill-sails';
 
 /** A big tower windmill: stone plinth, whitewashed octagonal tower, gallery, thatch-red cap, lattice sails. */
 function bigWindmill(x: number, z: number, rot: number) {
-  const plinthY = minY(x, z, 4) - 0.15;
-  const toWorld = local(x, z, rot);
+  const plinthY = lowestGroundUnder(x, z, 4) - 0.15;
+  const toWorld = localToWorld(x, z, rot);
   const PLASTER = 0xece2cc,
     ROOF = 0x8f3c2a;
   const towerHeight = 10.5,

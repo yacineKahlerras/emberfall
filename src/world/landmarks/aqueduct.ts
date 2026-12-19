@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
 import { staticBox } from '../../core/physics';
-import { minY, propBox } from '../frontier/props';
+import { lowestGroundUnder, propBox } from '../frontier/props';
 import { isFree, reserve } from '../nature';
 import { placeCache, giveCoins } from './caches';
 import { groundHeight, lump, pickRandom, random, randomRange, stoneBatch } from './kit';
@@ -63,7 +63,7 @@ export function buildAqueduct() {
   for (let i = 0; i < pierCount; i++) {
     const s = pierPosition(i),
       p = alongLine(s);
-    const base = minY(p.x, p.z, 1.8) - 0.6;
+    const base = lowestGroundUnder(p.x, p.z, 1.8) - 0.6;
     if (intact[i]) {
       stoneBlock(s, base + 0.6, pierWidth + 0.7, 1.2, deckWidth + 0.7, 0, true); // footing
       stoneBlock(s, (base + springY) / 2, pierWidth, springY - base, deckWidth, 0, true);

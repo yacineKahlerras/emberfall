@@ -1,6 +1,6 @@
 // Per-frame gear effects: glints riding across new pieces, queued toasts, breathing gems and flickering ember seams.
 import * as THREE from 'three';
-import { fx, glint, GLINT } from '../../game/fx';
+import { fx, glint, GLINT_PARRY_COLOR } from '../../game/fx';
 import { ui } from '../../game/ui';
 import type { KnightGear } from './knight-gear';
 import type { GearState } from './types';
@@ -14,13 +14,25 @@ export function animateGear(gear: KnightGear, dt: number, state: GearState) {
       sweep.delay -= dt;
       if (sweep.delay <= 0) {
         sweep.rider.updateMatrixWorld(true);
-        glint(sweep.rider.getWorldPosition(new THREE.Vector3()), GLINT, sweep.size, sweep.duration + 0.15, sweep.rider);
+        glint(
+          sweep.rider.getWorldPosition(new THREE.Vector3()),
+          GLINT_PARRY_COLOR,
+          sweep.size,
+          sweep.duration + 0.15,
+          sweep.rider,
+        );
       }
       continue;
     }
     if (sweep.time === 0) {
       sweep.rider.updateMatrixWorld(true);
-      glint(sweep.rider.getWorldPosition(new THREE.Vector3()), GLINT, sweep.size, sweep.duration + 0.15, sweep.rider);
+      glint(
+        sweep.rider.getWorldPosition(new THREE.Vector3()),
+        GLINT_PARRY_COLOR,
+        sweep.size,
+        sweep.duration + 0.15,
+        sweep.rider,
+      );
     }
     sweep.time += dt;
     const progress = Math.min(1, sweep.time / sweep.duration),

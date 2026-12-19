@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { sfx } from '../../../core/audio';
 import { range } from '../../../core/math';
 import { FIRE, flashLight, fx, telegraph } from '../../../game/fx';
-import { leadTarget, lob, spawnProjectile } from '../../../game/projectiles';
+import { aimAtMovingPlayer, lobVelocity, spawnProjectile } from '../../../game/projectiles';
 import { game } from '../../../game/state';
 import { heightAt } from '../../../world/layout';
 import { areaHit, handPosition, meleeHit, pointAhead } from '../hits';
@@ -121,7 +121,7 @@ export const SKELETON_ATTACKS: EnemyAttack[] = [
         kind: 'bone',
         owner: 'enemy',
         from,
-        vel: lob(from, leadTarget(from, 14, 0.6), 14, from.distanceTo(game.player.position) / 14),
+        vel: lobVelocity(from, aimAtMovingPlayer(from, 14, 0.6), 14, from.distanceTo(game.player.position) / 14),
         gravity: 14,
         damage: 10,
         size: 0.3,
@@ -181,7 +181,7 @@ export const ARCHER_ATTACKS: EnemyAttack[] = [
     turnRate: 10,
     onLand: (enemy) => {
       const from = handPosition(enemy, true).add(new THREE.Vector3(0, 0.1, 0));
-      const to = leadTarget(from, 30, 0.85);
+      const to = aimAtMovingPlayer(from, 30, 0.85);
       spawnProjectile({
         kind: 'arrow',
         owner: 'enemy',
@@ -213,7 +213,7 @@ export const ARCHER_ATTACKS: EnemyAttack[] = [
     turnRate: 6,
     onLand: (enemy) => {
       const from = handPosition(enemy, true).add(new THREE.Vector3(0, 0.1, 0));
-      const base = leadTarget(from, 28, 0.7).sub(from).normalize();
+      const base = aimAtMovingPlayer(from, 28, 0.7).sub(from).normalize();
       for (const angle of [-0.14, 0, 0.14])
         spawnProjectile({
           kind: 'arrow',
@@ -267,7 +267,7 @@ export const MAGE_ATTACKS: EnemyAttack[] = [
     },
     onLand: (enemy) => {
       const from = enemy.humanoid!.staffOrb!.getWorldPosition(new THREE.Vector3());
-      const to = leadTarget(from, 17, 0.7);
+      const to = aimAtMovingPlayer(from, 17, 0.7);
       spawnProjectile({
         kind: 'fire',
         owner: 'enemy',
@@ -295,7 +295,7 @@ export const MAGE_ATTACKS: EnemyAttack[] = [
     turnRate: 6,
     onLand: (enemy) => {
       const from = enemy.humanoid!.staffOrb!.getWorldPosition(new THREE.Vector3());
-      const base = leadTarget(from, 15, 0.5).sub(from).normalize();
+      const base = aimAtMovingPlayer(from, 15, 0.5).sub(from).normalize();
       for (const angle of [-0.25, 0, 0.25])
         spawnProjectile({
           kind: 'fire',

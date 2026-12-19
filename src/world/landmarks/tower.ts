@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
 import { staticBox } from '../../core/physics';
-import { chest, rewards } from '../../game/interact';
-import { IRON, local, LOGS, minY, propBox, WOOD_D } from '../frontier/props';
+import { buildChest, rewards } from '../../game/interact';
+import { IRON_COLOR, localToWorld, LOG_COLORS, lowestGroundUnder, propBox, WOOD_DARK } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { buildFireRing } from './fires';
 import {
@@ -34,7 +34,7 @@ export function buildSellswordsTower() {
   const breachYaw = Math.atan2(breachDir.x, breachDir.z);
   const leanYaw = breachYaw + Math.PI,
     lean = 0.12;
-  const baseY = minY(x, z, 3.6) - 1.2;
+  const baseY = lowestGroundUnder(x, z, 3.6) - 1.2;
   const towerMatrix = new THREE.Matrix4().compose(
     vec3(x, baseY, z),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, leanYaw, 0, 'YXZ')),
@@ -124,14 +124,14 @@ export function buildSellswordsTower() {
     );
   buildSellswordCamp(x, z, breachYaw);
   // what he guards: inside the tower
-  const [cx, cz] = local(x, z, breachYaw)(0, -0.8);
-  chest(cx, cz, breachYaw, rewards.vitality(5), "Open the sellsword's strongbox");
+  const [cx, cz] = localToWorld(x, z, breachYaw)(0, -0.8);
+  buildChest(cx, cz, breachYaw, rewards.vitality(5), "Open the sellsword's strongbox");
 }
 
 /** The sellsword's camp outside the breach: fire and cookpot, bedroll and lean-to, his sword and a seat log. */
 function buildSellswordCamp(x: number, z: number, breachYaw: number) {
   // the sellsword's camp outside the breach
-  const toWorld = local(x, z, breachYaw);
+  const toWorld = localToWorld(x, z, breachYaw);
   const [fireX, fireZ] = toWorld(0, 7.2);
   buildFireRing(fireX, fireZ, true);
   // a cookpot on a tripod over the fire
@@ -145,7 +145,7 @@ function buildSellswordCamp(x: number, z: number, breachYaw: number) {
         vec3(fireX, y + 1.45, fireZ),
         0.03,
         0.03,
-        WOOD_D,
+        WOOD_DARK,
         4,
       );
     }
@@ -154,7 +154,7 @@ function buildSellswordCamp(x: number, z: number, breachYaw: number) {
       y: y + 0.95,
       z: fireZ,
     });
-    addTaperedCylinder(batch, vec3(fireX, y + 1.45, fireZ), vec3(fireX, y + 0.95, fireZ), 0.008, 0.008, IRON, 3);
+    addTaperedCylinder(batch, vec3(fireX, y + 1.45, fireZ), vec3(fireX, y + 0.95, fireZ), 0.008, 0.008, IRON_COLOR, 3);
   }
   // bedroll and a lean-to of poles and hide
   const [bx, bz] = toWorld(-2.6, 8.4);
@@ -162,10 +162,10 @@ function buildSellswordCamp(x: number, z: number, breachYaw: number) {
   {
     const [lx, lz] = toWorld(-2.6, 9.6),
       y = groundHeight(lx, lz);
-    const leanToToWorld = local(lx, lz, breachYaw + 1.2);
+    const leanToToWorld = localToWorld(lx, lz, breachYaw + 1.2);
     for (const s of [-1, 1]) {
       const [px, pz] = leanToToWorld(s * 1.0, 0.1);
-      addTaperedCylinder(batch, vec3(px, y - 0.1, pz), vec3(px, y + 1.35, pz), 0.045, 0.04, WOOD_D, 5);
+      addTaperedCylinder(batch, vec3(px, y - 0.1, pz), vec3(px, y + 1.35, pz), 0.045, 0.04, WOOD_DARK, 5);
     }
     const [rx, rz] = leanToToWorld(0, -0.4);
     batch.add(new THREE.BoxGeometry(2.3, 0.05, 1.5), 0x6e5440, { x: rx, y: y + 0.85, z: rz }, [
@@ -184,7 +184,7 @@ function buildSellswordCamp(x: number, z: number, breachYaw: number) {
       y = groundHeight(lx, lz) + 0.22;
     batch.add(
       new THREE.CylinderGeometry(0.22, 0.24, 1.8, 8).rotateZ(Math.PI / 2),
-      pickRandom(LOGS),
+      pickRandom(LOG_COLORS),
       { x: lx, y, z: lz },
       [0, breachYaw + 0.5, 0],
     );

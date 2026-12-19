@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SUN_DIR, timeUniform } from '../core/engine';
+import { KEY_LIGHT_DIR, timeUniform } from '../core/engine';
 
 /**
  * Stylized water for fountains and basins.
@@ -34,7 +34,7 @@ export function waterSurfaceMaterial(options: WaterSurfaceOptions) {
       uShallow: { value: new THREE.Color(options.shallow ?? 0x3fb6c4) },
       uSky: { value: new THREE.Color(0xa9d4ee) },
       uHorizon: { value: new THREE.Color(0xf4caa0) },
-      uSunDir: { value: SUN_DIR.clone() },
+      uSunDir: { value: KEY_LIGHT_DIR.clone() },
       uCenter: { value: new THREE.Vector3() },
     },
   ]);

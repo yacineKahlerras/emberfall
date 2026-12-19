@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, sun, hemi, timeUniform } from '../../core/engine';
+import { scene, sun, hemisphereLight, timeUniform } from '../../core/engine';
 import { wind, gustAt } from '../wind';
 
 /**
@@ -129,6 +129,6 @@ export function updateWindblown(dt: number, amount: number, cameraPos: THREE.Vec
   windblownUniforms.uCam.value.copy(cameraPos);
   windblownUniforms.uAmt.value = amount;
   windblownUniforms.uLit.value.copy(sun.color).multiplyScalar(sun.intensity * 0.32);
-  windblownUniforms.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.55);
+  windblownUniforms.uAmb.value.copy(hemisphereLight.color).multiplyScalar(hemisphereLight.intensity * 0.55);
   windblownUniforms.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
 }

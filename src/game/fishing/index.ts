@@ -6,7 +6,7 @@
  */
 
 export { FISH } from './fish-data';
-export { fishingRecord as fishing, sellCatch, fishingSave, fishingLoad } from './catch-log';
+export { fishingRecord, sellCatch, fishingSave, fishingLoad } from './catch-log';
 export { buildFishing } from './places';
 export { updateFishing } from './update';
 export { isFishing } from './session';

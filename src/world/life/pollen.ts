@@ -1,6 +1,6 @@
 /** Pollen and dandelion seeds drifting over the meadows, glinting against the low sun. */
 import * as THREE from 'three';
-import { scene, SUN_DIR, timeUniform } from '../../core/engine';
+import { scene, KEY_LIGHT_DIR, timeUniform } from '../../core/engine';
 import { WORLD_SIZE } from '../layout';
 import { groundMap } from '../terrain';
 import { GROUND_SAMPLING_GLSL, cameraCenterUniform } from './ground-sampling';
@@ -24,7 +24,7 @@ export function buildPollenMotes() {
       uCenter: cameraCenterUniform,
       uBox: { value: MOTE_BOX },
       uDrift: moteDriftUniform,
-      uSun: { value: SUN_DIR },
+      uSun: { value: KEY_LIGHT_DIR },
       uScale: { value: window.innerHeight / 2 },
       uRain: { value: 0 },
     },

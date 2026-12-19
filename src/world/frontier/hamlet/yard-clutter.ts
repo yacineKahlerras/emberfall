@@ -1,16 +1,16 @@
 // Dressing around the yard: lamps, benches, carts, hay bales, barrels, crates and woodpiles.
 import { rng } from '../../../core/math';
 import { reserve } from '../../nature';
-import { lampPost } from '../../structures';
-import { bench } from '../../town';
-import { groundHeight, local, hayBale, roundBale, cart, barrel, crate, woodpile } from '../props';
+import { buildLampPost } from '../../structures';
+import { buildBench } from '../../town';
+import { groundHeight, localToWorld, hayBale, roundBale, cart, barrel, crate, woodpile } from '../props';
 import { LAMPS, YARD_HAY_BALES, STACKED_BALES, ROUND_BALES, BARREL_SPOTS } from './layout';
 import { yardPoint, yawToYard } from './frame';
 
 export function placeLamps() {
   for (const [deg, lit] of LAMPS) {
     const [lampX, lampZ] = yardPoint(deg, 13.2);
-    lampPost(lampX, lampZ, lit);
+    buildLampPost(lampX, lampZ, lit);
     reserve(lampX, lampZ, 0.6);
   }
 }
@@ -18,7 +18,7 @@ export function placeLamps() {
 export function placeBenches() {
   for (const deg of [110, -20]) {
     const [benchX, benchZ] = yardPoint(deg, 8.4);
-    bench(benchX, benchZ, yawToYard(benchX, benchZ) + Math.PI);
+    buildBench(benchX, benchZ, yawToYard(benchX, benchZ) + Math.PI);
     reserve(benchX, benchZ, 1.2);
   }
 }
@@ -42,7 +42,7 @@ export function placeHayBales() {
   {
     const [stackX, stackZ] = yardPoint(55, 21.5);
     const stackYaw = yawToYard(stackX, stackZ) + Math.PI / 2;
-    const toWorld = local(stackX, stackZ, stackYaw);
+    const toWorld = localToWorld(stackX, stackZ, stackYaw);
     for (const [lx, lz, layer] of STACKED_BALES) {
       const [baleX, baleZ] = toWorld(lx, lz);
       hayBale(baleX, baleZ, stackYaw, groundHeight(baleX, baleZ) - 0.03 + layer * 0.76, layer === 0);

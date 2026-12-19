@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { camera } from '../../core/engine';
 import { input } from '../../core/input';
-import { padState, BTN } from '../../core/gamepad';
+import { getPadState, PAD_BUTTON } from '../../core/gamepad';
 import { clamp, damp } from '../../core/math';
 import { heightAt } from '../../world/layout';
 import { game } from '../state';
@@ -23,7 +23,7 @@ const scratchVector = new THREE.Vector3(),
 export function driveCamera(dt: number) {
   photo.framesSinceOpen++;
   input.consumeMouse(); // the game's own look input means nothing here
-  const pad = padState();
+  const pad = getPadState();
   const isLive = photo.framesSinceOpen > 2; // a button that opened photo mode must not also fire in it
   const padPressed = (button: number) => isLive && pad.connected && pad.pressed[button];
 
@@ -34,7 +34,7 @@ export function driveCamera(dt: number) {
   poseKnight(dt);
 }
 
-type Pad = ReturnType<typeof padState>;
+type Pad = ReturnType<typeof getPadState>;
 
 /** Orbit (drag / right stick), field of view (wheel / D-pad) and tilt (Z/C / bumpers). */
 function orbitZoomAndTilt(dt: number, pad: Pad) {
@@ -52,15 +52,15 @@ function orbitZoomAndTilt(dt: number, pad: Pad) {
     pointerInput.wheelSteps = 0;
     syncPanelRow('fov');
   }
-  if (pad.connected && (pad.buttons[BTN.UP] || pad.buttons[BTN.DOWN])) {
-    photo.fov = clamp(photo.fov + (pad.buttons[BTN.DOWN] ? 30 : -30) * dt, 30, 90);
+  if (pad.connected && (pad.buttons[PAD_BUTTON.UP] || pad.buttons[PAD_BUTTON.DOWN])) {
+    photo.fov = clamp(photo.fov + (pad.buttons[PAD_BUTTON.DOWN] ? 30 : -30) * dt, 30, 90);
     syncPanelRow('fov');
   }
   // roll: Z/C or the bumpers
   const rollIn =
     (heldKeys.has('KeyC') ? 1 : 0) -
     (heldKeys.has('KeyZ') ? 1 : 0) +
-    (pad.connected ? (pad.buttons[BTN.RB] ? 1 : 0) - (pad.buttons[BTN.LB] ? 1 : 0) : 0);
+    (pad.connected ? (pad.buttons[PAD_BUTTON.RB] ? 1 : 0) - (pad.buttons[PAD_BUTTON.LB] ? 1 : 0) : 0);
   if (rollIn) {
     photo.roll = clamp(photo.roll + rollIn * 0.9 * dt, -0.61, 0.61);
     syncPanelRow('roll');
@@ -77,7 +77,7 @@ function flyPivot(dt: number, pad: Pad) {
   if (pad.connected) {
     moveRight += pad.ls.x;
     moveForward -= pad.ls.y;
-    moveUp += (pad.buttons[BTN.RT] ? 1 : 0) - (pad.buttons[BTN.LT] ? 1 : 0);
+    moveUp += (pad.buttons[PAD_BUTTON.RT] ? 1 : 0) - (pad.buttons[PAD_BUTTON.LT] ? 1 : 0);
   }
   forward.set(-Math.sin(photo.orbitYaw), 0, -Math.cos(photo.orbitYaw));
   right.set(-forward.z, 0, forward.x);
@@ -122,18 +122,18 @@ function handleShortcuts(
   playerPosition: THREE.Vector3,
 ) {
   // pad shortcuts and keys
-  if (padPressed(BTN.LEFT) || padPressed(BTN.RIGHT)) {
-    const filterIndex = FILTERS.indexOf(photo.filter) + (padPressed(BTN.RIGHT) ? 1 : -1);
+  if (padPressed(PAD_BUTTON.LEFT) || padPressed(PAD_BUTTON.RIGHT)) {
+    const filterIndex = FILTERS.indexOf(photo.filter) + (padPressed(PAD_BUTTON.RIGHT) ? 1 : -1);
     setFilter(FILTERS[(filterIndex + FILTERS.length) % FILTERS.length]);
   }
-  if (padPressed(BTN.X)) {
+  if (padPressed(PAD_BUTTON.X)) {
     photo.isPlayerHidden = !photo.isPlayerHidden;
     const hideCheckbox = panelEl.querySelector<HTMLInputElement>('[data-ph="hide"]');
     if (hideCheckbox) hideCheckbox.checked = photo.isPlayerHidden;
   }
-  if (padPressed(BTN.Y) || pressedKeys.has('KeyH')) togglePanel();
-  if (padPressed(BTN.A) || pressedKeys.has('Space')) photo.shouldShoot = true;
-  if (pressedKeys.has('KeyR') || (isLive && pad.connected && pad.pressed[BTN.R3])) {
+  if (padPressed(PAD_BUTTON.Y) || pressedKeys.has('KeyH')) togglePanel();
+  if (padPressed(PAD_BUTTON.A) || pressedKeys.has('Space')) photo.shouldShoot = true;
+  if (pressedKeys.has('KeyR') || (isLive && pad.connected && pad.pressed[PAD_BUTTON.R3])) {
     photo.pivot.set(playerPosition.x, playerPosition.y + 1.3, playerPosition.z);
     photo.roll = 0;
     photo.fov = beforePhoto.fov;

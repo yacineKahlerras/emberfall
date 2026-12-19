@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { stoneBatch } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { reserve } from '../../nature';
-import { groundHeight, minY, yawQuaternion, rubble, propBox } from '../props';
+import { groundHeight, lowestGroundUnder, yawQuaternion, rubble, propBox } from '../props';
 import { STONE_COLORS, pickStoneColor, TRIM } from './palette';
 import { ivy } from './ivy';
 import type { RuinsSite } from './site';
@@ -20,7 +20,7 @@ export function buildOldGate(site: RuinsSite) {
   [-1, 1].forEach((side, i) => {
     const px = gateX + acrossX * side * 2.3,
       pz = gateZ + acrossZ * side * 2.3;
-    const baseY = minY(px, pz, 0.8) - 0.4;
+    const baseY = lowestGroundUnder(px, pz, 0.8) - 0.4;
     stoneBatch.box(
       1.3,
       pillarHeights[i] + 0.4,

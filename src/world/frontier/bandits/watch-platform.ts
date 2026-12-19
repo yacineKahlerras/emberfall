@@ -6,14 +6,14 @@ import { range, pick } from '../../../core/math';
 import { reserve } from '../../nature';
 import { frontierSpots } from '../spots';
 import {
-  WOOD,
-  WOOD_D,
-  WOOD_L,
-  LOGS,
-  local,
+  WOOD_COLOR,
+  WOOD_DARK,
+  WOOD_LIGHT,
+  LOG_COLORS,
+  localToWorld,
   yawAlong,
   groundHeight,
-  minY,
+  lowestGroundUnder,
   vec3,
   cylinderBetween,
   propBox,
@@ -22,9 +22,9 @@ import {
 import { campPoint, yawToFire, GATE_ANGLE, PALISADE_RADIUS } from './camp-frame';
 
 function watchPlatform(x: number, z: number, rot: number, height = 5) {
-  const y = minY(x, z, 1.8);
+  const y = lowestGroundUnder(x, z, 1.8);
   const top = y + height;
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   const rotation = yawQuaternion(rot);
   const halfSpan = 1.35;
   for (const [lx, lz] of [
@@ -34,7 +34,7 @@ function watchPlatform(x: number, z: number, rot: number, height = 5) {
     [halfSpan, halfSpan],
   ]) {
     const [px, pz] = toWorld(lx, lz);
-    batch.add(new THREE.CylinderGeometry(0.13, 0.16, height + 2.6, 6), pick(LOGS), {
+    batch.add(new THREE.CylinderGeometry(0.13, 0.16, height + 2.6, 6), pick(LOG_COLORS), {
       x: px,
       y: y - 0.3 + (height + 2.6) / 2,
       z: pz,
@@ -51,14 +51,14 @@ function watchPlatform(x: number, z: number, rot: number, height = 5) {
   ]) {
     const [p0x, p0z] = toWorld(ax, az),
       [p1x, p1z] = toWorld(bx, bz);
-    cylinderBetween(vec3(p0x, y + 0.6, p0z), vec3(p1x, y + height - 0.5, p1z), 0.06, WOOD_D, 4);
-    cylinderBetween(vec3(p1x, y + 0.6, p1z), vec3(p0x, y + height - 0.5, p0z), 0.06, WOOD_D, 4);
-    cylinderBetween(vec3(p0x, y + height - 0.25, p0z), vec3(p1x, y + height - 0.25, p1z), 0.08, WOOD_D, 5);
+    cylinderBetween(vec3(p0x, y + 0.6, p0z), vec3(p1x, y + height - 0.5, p1z), 0.06, WOOD_DARK, 4);
+    cylinderBetween(vec3(p1x, y + 0.6, p1z), vec3(p0x, y + height - 0.5, p0z), 0.06, WOOD_DARK, 4);
+    cylinderBetween(vec3(p0x, y + height - 0.25, p0z), vec3(p1x, y + height - 0.25, p1z), 0.08, WOOD_DARK, 5);
   }
   // plank floor
   for (let i = 0; i < 7; i++) {
     const [px, pz] = toWorld(-1.45 + i * 0.483, 0);
-    batch.box(0.47, 0.14, 3.2, i % 2 ? WOOD : 0x84603e, px, top - 0.07, pz, rot);
+    batch.box(0.47, 0.14, 3.2, i % 2 ? WOOD_COLOR : 0x84603e, px, top - 0.07, pz, rot);
   }
   staticBox(x, top - 0.11, z, 1.6, 0.11, 1.6, rotation);
   // railing on three sides, a plank breastwork facing out (local -Z, toward the wall)
@@ -75,7 +75,7 @@ function watchPlatform(x: number, z: number, rot: number, height = 5) {
     if (solid) batch.box(2.8, 0.9, 0.1, 0x6e4a2e, midX, top + 0.45, midZ, railYaw);
     else
       for (const railHeight of [0.5, 1.0])
-        cylinderBetween(vec3(p0x, top + railHeight, p0z), vec3(p1x, top + railHeight, p1z), 0.045, WOOD_D, 4);
+        cylinderBetween(vec3(p0x, top + railHeight, p0z), vec3(p1x, top + railHeight, p1z), 0.045, WOOD_DARK, 4);
     propBox(midX, top + 0.55, midZ, 1.4, 0.55, 0.08, railYaw);
   }
   // roof of hides
@@ -84,14 +84,14 @@ function watchPlatform(x: number, z: number, rot: number, height = 5) {
   for (const railOffset of [-0.32, 0.32]) {
     const [ax, az] = toWorld(railOffset, halfSpan + 1.25),
       [bx, bz] = toWorld(railOffset, halfSpan + 0.3);
-    cylinderBetween(vec3(ax, groundHeight(ax, az), az), vec3(bx, top + 0.9, bz), 0.05, WOOD_L, 4);
+    cylinderBetween(vec3(ax, groundHeight(ax, az), az), vec3(bx, top + 0.9, bz), 0.05, WOOD_LIGHT, 4);
   }
   for (let rung = 1; rung < 15; rung++) {
     const rungFraction = rung / 15;
     const [ax, az] = toWorld(-0.32, halfSpan + 1.25 - rungFraction * 0.95),
       [bx, bz] = toWorld(0.32, halfSpan + 1.25 - rungFraction * 0.95);
     const rungY = groundHeight(ax, az) * (1 - rungFraction) + (top + 0.9) * rungFraction;
-    cylinderBetween(vec3(ax, rungY, az), vec3(bx, rungY, bz), 0.03, WOOD_L, 4);
+    cylinderBetween(vec3(ax, rungY, az), vec3(bx, rungY, bz), 0.03, WOOD_LIGHT, 4);
   }
   // a quiver rack and a lantern up top
   const [quiverX, quiverZ] = toWorld(1.0, -0.9);

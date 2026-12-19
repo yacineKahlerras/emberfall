@@ -2,16 +2,27 @@
 import * as THREE from 'three';
 import { batch, hdrColor } from '../../../core/batch';
 import { reserve } from '../../nature';
-import { flame } from '../../structures';
+import { addFlame } from '../../structures';
 import { frontierSpots } from '../spots';
-import { WOOD, WOOD_D, IRON, local, groundHeight, minY, vec3, cylinderBetween, propBox, banner } from '../props';
+import {
+  WOOD_COLOR,
+  WOOD_DARK,
+  IRON_COLOR,
+  localToWorld,
+  groundHeight,
+  lowestGroundUnder,
+  vec3,
+  cylinderBetween,
+  propBox,
+  banner,
+} from '../props';
 import { skull } from './skull';
 import { skullPole } from './skull-pole';
 import { campPoint, yawToFire, GATE_ANGLE } from './camp-frame';
 
 function chiefTent(x: number, z: number, rot: number) {
-  const y = minY(x, z, 3.5) - 0.05;
-  const toWorld = local(x, z, rot);
+  const y = lowestGroundUnder(x, z, 3.5) - 0.05;
+  const toWorld = localToWorld(x, z, rot);
   const radius = 3.4,
     wallHeight = 2.3;
   const RED = 0x7e2a22,
@@ -53,7 +64,7 @@ function chiefTent(x: number, z: number, rot: number) {
     );
   }
   // centre pole rising through the apex with a horned skull
-  batch.cyl(0.1, 0.12, wallHeight + 3.6, 6, WOOD_D, x, y + (wallHeight + 3.6) / 2, z);
+  batch.cyl(0.1, 0.12, wallHeight + 3.6, 6, WOOD_DARK, x, y + (wallHeight + 3.6) / 2, z);
   skull(x, y + wallHeight + 3.5, z, rot, 1.4, true);
   // tied-back door flaps and torches flanking the opening
   for (const side of [-1, 1]) {
@@ -65,19 +76,19 @@ function chiefTent(x: number, z: number, rot: number) {
     });
     const [torchX, torchZ] = toWorld(side * 1.9, radius + 0.8);
     const torchY = groundHeight(torchX, torchZ);
-    cylinderBetween(vec3(torchX, torchY - 0.2, torchZ), vec3(torchX, torchY + 1.9, torchZ), 0.05, WOOD_D, 5);
-    batch.cyl(0.12, 0.08, 0.18, 6, IRON, torchX, torchY + 1.95, torchZ);
-    flame(torchX, torchY + 2.0, torchZ, false, 0.9);
+    cylinderBetween(vec3(torchX, torchY - 0.2, torchZ), vec3(torchX, torchY + 1.9, torchZ), 0.05, WOOD_DARK, 5);
+    batch.cyl(0.12, 0.08, 0.18, 6, IRON_COLOR, torchX, torchY + 1.95, torchZ);
+    addFlame(torchX, torchY + 2.0, torchZ, false, 0.9);
   }
   // inside: furs, a crude throne, a bedroll, a lantern
   batch.cyl(2.3, 2.3, 0.03, 12, 0x4a3426, x, y + 0.07, z);
   batch.cyl(1.6, 1.6, 0.035, 10, 0x6a4a2e, x, y + 0.08, z);
   const [throneX, throneZ] = toWorld(-1.7, -1.6);
   const throneYaw = rot + 0.6;
-  const throneToWorld = local(throneX, throneZ, throneYaw);
-  batch.box(1.0, 0.5, 0.8, WOOD, throneX, y + 0.3, throneZ, throneYaw);
+  const throneToWorld = localToWorld(throneX, throneZ, throneYaw);
+  batch.box(1.0, 0.5, 0.8, WOOD_COLOR, throneX, y + 0.3, throneZ, throneYaw);
   let [partX, partZ] = throneToWorld(0, -0.42);
-  batch.box(1.1, 1.5, 0.16, WOOD_D, partX, y + 0.95, partZ, throneYaw);
+  batch.box(1.1, 1.5, 0.16, WOOD_DARK, partX, y + 0.95, partZ, throneYaw);
   skull(partX, y + 1.85, partZ, throneYaw, 1.1, true);
   [partX, partZ] = throneToWorld(0, 0.05);
   batch.box(0.9, 0.08, 0.7, 0x8a7a6a, partX, y + 0.58, partZ, throneYaw);

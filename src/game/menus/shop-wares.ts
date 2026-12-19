@@ -1,7 +1,7 @@
 // What the merchants sell: each ware's name, description, price, whether it can be bought, and what buying does.
 import { game } from '../state';
 import { quest } from '../story';
-import { fishing, sellCatch } from '../fishing';
+import { fishingRecord, sellCatch } from '../fishing';
 import { ui } from '../ui';
 import { bought, gearHooks } from '../gearState';
 import { progress, addPotion, upgradeFlask } from '../progress';
@@ -96,13 +96,13 @@ export const WARES: Ware[] = [
   {
     name: 'Sell your catch',
     get desc() {
-      return fishing.catch.count
-        ? `${fishing.catch.count} fish in the creel`
+      return fishingRecord.catch.count
+        ? `${fishingRecord.catch.count} fish in the creel`
         : 'Bring fish from Mirrormere or Gloamfen.';
     },
     price: () => 0,
-    earn: () => fishing.catch.value,
-    unavailableReason: () => (fishing.catch.count ? null : 'No fish'),
+    earn: () => fishingRecord.catch.value,
+    unavailableReason: () => (fishingRecord.catch.count ? null : 'No fish'),
     buy: () => {
       sellCatch();
     },

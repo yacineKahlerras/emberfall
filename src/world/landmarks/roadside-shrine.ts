@@ -1,7 +1,7 @@
 /** Wayside vignette: a little candlelit shrine on the east road. */
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
-import { local, minY, propBox } from '../frontier/props';
+import { localToWorld, lowestGroundUnder, propBox } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { addCandleFlames } from './fires';
 import { claimSpot, pointOffRoad, vec3 } from './kit';
@@ -12,8 +12,8 @@ export function buildRoadsideShrine() {
   const { x, z, roadYaw } = pointOffRoad(3, 0.55, 5.5);
   claimSpot(x, z, 2.6, 'roadside shrine');
   const rot = roadYaw + Math.PI / 2; // faces the road
-  const toWorld = local(x, z, rot);
-  const y = minY(x, z, 0.9);
+  const toWorld = localToWorld(x, z, rot);
+  const y = lowestGroundUnder(x, z, 0.9);
   batch.add(new THREE.BoxGeometry(1.5, 0.35, 1.1), 0x8d867b, { x, y: y + 0.12, z }, [0, rot, 0]);
   batch.add(new THREE.BoxGeometry(1.1, 0.25, 0.8), 0x9a9386, { x, y: y + 0.42, z }, [0, rot, 0]);
   const [nx, nz] = toWorld(0, -0.1);
@@ -34,7 +34,7 @@ export function buildRoadsideShrine() {
   batch.add(new THREE.TorusGeometry(0.17, 0.04, 4, 12), 0x4f7a34, { x: wx, y: y + 0.72, z: wz }, [0, rot, 0]);
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2;
-    const [px, pz] = local(wx, wz, rot)(Math.cos(a) * 0.17, 0.03);
+    const [px, pz] = localToWorld(wx, wz, rot)(Math.cos(a) * 0.17, 0.03);
     batch.add(new THREE.IcosahedronGeometry(0.035, 0), k % 2 ? 0xf2e7a0 : 0xe85a6a, {
       x: px,
       y: y + 0.72 + Math.sin(a) * 0.17,

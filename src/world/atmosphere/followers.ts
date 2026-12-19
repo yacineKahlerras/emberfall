@@ -3,7 +3,7 @@
  * (all exactly their own colours at golden hour) and the haze on the distant ranges.
  */
 import * as THREE from 'three';
-import { sun, hemi, SUN_DIR } from '../../core/engine';
+import { sun, hemisphereLight, KEY_LIGHT_DIR } from '../../core/engine';
 import { horizonUniforms } from '../horizon';
 import { currentLighting } from './time-of-day';
 import { GOLDEN_SUN_COLOR, GOLDEN_HEMI_COLOR, GOLDEN_FOG_COLOR } from './palettes';
@@ -19,18 +19,18 @@ export function updateWaterMistAndSmoke(fog: THREE.Fog) {
     fog.color.g / GOLDEN_FOG_COLOR.g,
     fog.color.b / GOLDEN_FOG_COLOR.b,
   );
-  const hemiStrength = hemi.intensity / 0.8;
+  const hemiStrength = hemisphereLight.intensity / 0.8;
   const hemiTint = tempColorB.setRGB(
-    (hemi.color.r / GOLDEN_HEMI_COLOR.r) * hemiStrength,
-    (hemi.color.g / GOLDEN_HEMI_COLOR.g) * hemiStrength,
-    (hemi.color.b / GOLDEN_HEMI_COLOR.b) * hemiStrength,
+    (hemisphereLight.color.r / GOLDEN_HEMI_COLOR.r) * hemiStrength,
+    (hemisphereLight.color.g / GOLDEN_HEMI_COLOR.g) * hemiStrength,
+    (hemisphereLight.color.b / GOLDEN_HEMI_COLOR.b) * hemiStrength,
   );
   for (const water of waterUniforms) {
     water.horizonColor.value.copy(water.baseHorizonColor).multiply(fogTint);
     water.skyColor.value.copy(water.baseSkyColor).multiply(hemiTint);
-    water.sunDir.value.copy(SUN_DIR);
+    water.sunDir.value.copy(KEY_LIGHT_DIR);
   }
-  for (const lakeSunDir of lakeSunDirUniforms) lakeSunDir.value.copy(SUN_DIR);
+  for (const lakeSunDir of lakeSunDirUniforms) lakeSunDir.value.copy(KEY_LIGHT_DIR);
   for (const mistSheet of mistUniforms) mistSheet.color.value.copy(mistSheet.baseColor).multiply(hemiTint);
   const sunStrength = sun.intensity / 2.8;
   for (const smoke of smokeUniforms) {
@@ -53,7 +53,7 @@ export function updateDistantRanges(fog: THREE.Fog) {
   horizonUniforms.uHaze.value.copy(fog.color);
   horizonUniforms.uHazeMul.value =
     THREE.MathUtils.clamp(1 + (360 / Math.max(fog.far, 1) - 1) * 0.6, 1, 1.45) * currentLighting.rangesHaze;
-  horizonUniforms.uLightDir.value.copy(SUN_DIR);
+  horizonUniforms.uLightDir.value.copy(KEY_LIGHT_DIR);
   horizonUniforms.uLightC.value.copy(sun.color).multiplyScalar(sun.intensity * 0.35);
-  horizonUniforms.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.45);
+  horizonUniforms.uAmb.value.copy(hemisphereLight.color).multiplyScalar(hemisphereLight.intensity * 0.45);
 }

@@ -1,8 +1,8 @@
 // A family cottage you can walk into: bed, cradle, kitchen hearth with a pot, table, and a chest with a
 // little reward.
 import * as THREE from 'three';
-import { flame } from '../structures';
-import { chest, rewards } from '../../game/interact';
+import { addFlame } from '../structures';
+import { buildChest, rewards } from '../../game/interact';
 import { buildShell } from './shell';
 import type { LocalFrame } from './frame';
 import { hearth } from './furniture';
@@ -36,7 +36,7 @@ export function buildCottage(x: number, z: number, rot: number, smoke: THREE.Vec
   buildCottageDecor(frame);
 
   const chestPosition = worldPoint(hw - 0.7, 0, hd - 0.8);
-  chest(chestPosition.x, chestPosition.z, rot - Math.PI / 2, rewards.vitality(5), 'Open the family chest');
+  buildChest(chestPosition.x, chestPosition.z, rot - Math.PI / 2, rewards.vitality(5), 'Open the family chest');
 
   interior.spots = {
     mother: [
@@ -88,7 +88,7 @@ function buildKitchenTable(frame: LocalFrame) {
   cyl(0.2, 0.2, 0.02, 12, 0xd8d0c0, 0.95, 0.85, 0.7);
   cyl(0.035, 0.035, 0.18, 6, 0xf3ead8, 0.8, 0.93, 0.35);
   const candleTop = worldPoint(0.8, 1.02, 0.35);
-  flame(candleTop.x, candleTop.y, candleTop.z, false, 0.28);
+  addFlame(candleTop.x, candleTop.y, candleTop.z, false, 0.28);
 }
 
 // shelves with crockery, a cradle, a spinning wheel, rug

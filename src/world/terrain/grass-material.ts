@@ -2,7 +2,7 @@
 // mown stubble, and the root-to-tip colour.
 import * as THREE from 'three';
 import { timeUniform } from '../../core/engine';
-import { windU, WIND_GLSL, BEND_GLSL } from '../wind';
+import { windUniforms, WIND_GLSL, BEND_GLSL } from '../wind';
 import { WORLD_SIZE } from '../layout';
 import { MAX_GRASS_CUTS, grassCutUniforms, GRASS_REGROW, CUT_GONE } from './grass-cuts';
 
@@ -23,7 +23,7 @@ export function createGrassMaterial(ground: THREE.DataTexture) {
       uSize: { value: WORLD_SIZE },
       uR: { value: GRASS_RADIUS },
       ...grassUniforms,
-      ...windU,
+      ...windUniforms,
       ...grassCutUniforms,
     });
     shader.vertexShader =

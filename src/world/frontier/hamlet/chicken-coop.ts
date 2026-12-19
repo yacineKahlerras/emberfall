@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { range, rng, pick } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_D, WOOD_L, local, groundHeight, propBox } from '../props';
+import { WOOD_DARK, WOOD_LIGHT, localToWorld, groundHeight, propBox } from '../props';
 import { yardPoint, yawToYard } from './frame';
 
 function chickenCoop(x: number, z: number, rot: number) {
   const y = groundHeight(x, z);
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   for (const [lx, lz] of [
     [-0.8, -0.6],
     [0.8, -0.6],
@@ -16,7 +16,7 @@ function chickenCoop(x: number, z: number, rot: number) {
     [0.8, 0.6],
   ]) {
     const [px, pz] = toWorld(lx, lz);
-    batch.box(0.1, 0.7, 0.1, WOOD_D, px, y + 0.35, pz, rot);
+    batch.box(0.1, 0.7, 0.1, WOOD_DARK, px, y + 0.35, pz, rot);
   }
   batch.box(1.8, 0.9, 1.4, 0x9a7048, x, y + 1.1, z, rot);
   batch.roof(2.1, 1.7, 0.6, 0x6e4a3a, x, y + 1.55, z, rot + Math.PI / 2);
@@ -24,7 +24,7 @@ function chickenCoop(x: number, z: number, rot: number) {
   batch.box(0.35, 0.4, 0.04, 0x2a1e16, doorX, y + 1.0, doorZ, rot);
   // ramp
   const [rampX, rampZ] = toWorld(0, 1.15);
-  batch.add(new THREE.BoxGeometry(0.35, 0.05, 1.1), WOOD_L, { x: rampX, y: y + 0.4, z: rampZ }, [0.75, rot, 0]);
+  batch.add(new THREE.BoxGeometry(0.35, 0.05, 1.1), WOOD_LIGHT, { x: rampX, y: y + 0.4, z: rampZ }, [0.75, rot, 0]);
   // a few chickens pecking about
   for (let i = 0; i < 4; i++) {
     const [chickenX, chickenZ] = toWorld(range(-2, 2), range(1.6, 3.2));
@@ -42,7 +42,7 @@ function chickenCoop(x: number, z: number, rot: number) {
         z: 1.2,
       },
     );
-    const chickenToWorld = local(chickenX, chickenZ, chickenYaw);
+    const chickenToWorld = localToWorld(chickenX, chickenZ, chickenYaw);
     const [headX, headZ] = chickenToWorld(0, 0.16);
     batch.add(new THREE.IcosahedronGeometry(0.08, 0), color, { x: headX, y: chickenY + 0.38, z: headZ });
     const [beakX, beakZ] = chickenToWorld(0, 0.24);

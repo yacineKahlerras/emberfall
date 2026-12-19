@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch, stoneBatch } from '../../../core/batch';
 import { staticCylinder } from '../../../core/physics';
-import { WOOD, WOOD_D, WOOD_L, STONE, STONE_D, groundHeight, vec3, cylinderBetween } from '../props';
+import { WOOD_COLOR, WOOD_DARK, WOOD_LIGHT, STONE, STONE_D, groundHeight, vec3, cylinderBetween } from '../props';
 import type { MillFrame } from './windmill-frame';
 
 export function buildMillTower(mill: MillFrame) {
@@ -14,7 +14,16 @@ export function buildMillTower(mill: MillFrame) {
   batch.cyl(topRadius, baseRadius, towerHeight, 8, PLASTER, x, towerBaseY + towerHeight / 2, z);
   staticCylinder(x, towerBaseY + towerHeight / 2 - 0.7, z, towerHeight / 2 + 0.7, baseRadius);
   for (const bandHeight of [0.15, 3.6, 7.1])
-    batch.cyl(radiusAt(bandHeight) + 0.07, radiusAt(bandHeight) + 0.09, 0.28, 8, WOOD_D, x, towerBaseY + bandHeight, z);
+    batch.cyl(
+      radiusAt(bandHeight) + 0.07,
+      radiusAt(bandHeight) + 0.09,
+      0.28,
+      8,
+      WOOD_DARK,
+      x,
+      towerBaseY + bandHeight,
+      z,
+    );
   // vertical corner timbers on the octagon
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
@@ -24,7 +33,7 @@ export function buildMillTower(mill: MillFrame) {
       vec3(x + Math.cos(angle) * timberBaseRadius, towerBaseY, z + Math.sin(angle) * timberBaseRadius),
       vec3(x + Math.cos(angle) * timberTopRadius, towerBaseY + towerHeight, z + Math.sin(angle) * timberTopRadius),
       0.08,
-      WOOD_D,
+      WOOD_DARK,
       4,
     );
   }
@@ -35,13 +44,13 @@ export function buildMillGallery(mill: MillFrame) {
   // gallery: a plank deck with railing at mid height
   const galleryY = towerBaseY + 6.2,
     galleryRadius = 4.2;
-  batch.cyl(galleryRadius, galleryRadius, 0.18, 16, WOOD, x, galleryY, z);
+  batch.cyl(galleryRadius, galleryRadius, 0.18, 16, WOOD_COLOR, x, galleryY, z);
   for (let i = 0; i < 16; i++) {
     const angle = (i / 16) * Math.PI * 2,
       nextAngle = ((i + 1) / 16) * Math.PI * 2;
     const px = x + Math.cos(angle) * (galleryRadius - 0.1),
       pz = z + Math.sin(angle) * (galleryRadius - 0.1);
-    batch.box(0.09, 0.95, 0.09, WOOD_D, px, galleryY + 0.55, pz);
+    batch.box(0.09, 0.95, 0.09, WOOD_DARK, px, galleryY + 0.55, pz);
     cylinderBetween(
       vec3(px, galleryY + 1.0, pz),
       vec3(
@@ -50,7 +59,7 @@ export function buildMillGallery(mill: MillFrame) {
         z + Math.sin(nextAngle) * (galleryRadius - 0.1),
       ),
       0.04,
-      WOOD_D,
+      WOOD_DARK,
       4,
     );
     cylinderBetween(
@@ -61,7 +70,7 @@ export function buildMillGallery(mill: MillFrame) {
         z + Math.sin(nextAngle) * (galleryRadius - 0.1),
       ),
       0.03,
-      WOOD_L,
+      WOOD_LIGHT,
       4,
     );
     // brackets under the deck
@@ -71,7 +80,7 @@ export function buildMillGallery(mill: MillFrame) {
         vec3(x + Math.cos(angle) * bracketRadius, galleryY - 1.1, z + Math.sin(angle) * bracketRadius),
         vec3(x + Math.cos(angle) * (galleryRadius - 0.4), galleryY - 0.1, z + Math.sin(angle) * (galleryRadius - 0.4)),
         0.05,
-        WOOD_D,
+        WOOD_DARK,
         4,
       );
     }
@@ -81,9 +90,9 @@ export function buildMillGallery(mill: MillFrame) {
 export function buildMillCap(mill: MillFrame) {
   const { x, z, rot, toWorld, ROOF, topRadius, towerTopY } = mill;
   // cap: eave ring, conical roof, finial
-  batch.cyl(topRadius + 0.45, topRadius + 0.3, 0.35, 8, WOOD_D, x, towerTopY + 0.1, z);
+  batch.cyl(topRadius + 0.45, topRadius + 0.3, 0.35, 8, WOOD_DARK, x, towerTopY + 0.1, z);
   batch.cone(topRadius + 0.75, 3.4, 8, ROOF, x, towerTopY + 1.95, z);
-  batch.cyl(0.08, 0.08, 1.0, 6, WOOD_D, x, towerTopY + 3.9, z);
+  batch.cyl(0.08, 0.08, 1.0, 6, WOOD_DARK, x, towerTopY + 3.9, z);
   batch.add(new THREE.SphereGeometry(0.16, 8, 6), 0xd4af37, { x, y: towerTopY + 4.45, z });
   // cap housing the axle, poking out toward the sails
   const [housingX, housingZ] = toWorld(0, 2.3);
@@ -96,7 +105,7 @@ export function buildMillCap(mill: MillFrame) {
     vec3(tailStartX, towerTopY + 0.3, tailStartZ),
     vec3(tailEndX, groundHeight(tailEndX, tailEndZ) + 0.2, tailEndZ),
     0.14,
-    WOOD_D,
+    WOOD_DARK,
     6,
   );
   for (const side of [-1, 1]) {
@@ -105,13 +114,13 @@ export function buildMillCap(mill: MillFrame) {
       vec3(braceX, towerTopY - 0.6, braceZ),
       vec3(tailEndX, groundHeight(tailEndX, tailEndZ) + 1.4, tailEndZ),
       0.06,
-      WOOD_D,
+      WOOD_DARK,
       4,
     );
   }
   batch.add(
     new THREE.CylinderGeometry(0.3, 0.3, 0.9, 8).rotateZ(Math.PI / 2),
-    WOOD,
+    WOOD_COLOR,
     { x: tailEndX, y: groundHeight(tailEndX, tailEndZ) + 0.3, z: tailEndZ },
     [0, rot, 0],
   ); // winch

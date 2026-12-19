@@ -1,6 +1,6 @@
 /** The distance fog (thick in the fen, cool under the pines, grey in the rain) and the ground fog of misty mornings. */
 import * as THREE from 'three';
-import { scene, sun, hemi } from '../../core/engine';
+import { scene, sun, hemisphereLight } from '../../core/engine';
 import { groundFogUniforms } from '../groundfog';
 import { currentLighting } from './time-of-day';
 import { atmosphereWeatherInput } from './weather-input';
@@ -59,7 +59,7 @@ export function updateGroundFog(frame: FrameLight, fog: THREE.Fog, dt: number) {
   tempColorA
     .copy(fog.color)
     .multiplyScalar(0.55)
-    .add(tempColorC.copy(hemi.color).multiplyScalar(hemi.intensity * 0.22))
+    .add(tempColorC.copy(hemisphereLight.color).multiplyScalar(hemisphereLight.intensity * 0.22))
     .add(tempColorC.copy(sun.color).multiplyScalar(sun.intensity * 0.09));
   const mistLuminance = luminance(tempColorA);
   tempColorA.lerp(tempColorC.setRGB(mistLuminance, mistLuminance, mistLuminance), 0.3); // mist is paler than the coloured haze

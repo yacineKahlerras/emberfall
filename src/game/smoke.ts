@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, camera, SUN_DIR } from '../core/engine';
+import { scene, camera, KEY_LIGHT_DIR } from '../core/engine';
 import { range, rng } from '../core/math';
 
 /**
@@ -178,7 +178,7 @@ export function updateSmoke(dt: number, time: number) {
   for (const name of ['position', 'aSize', 'aAlpha', 'aRot', 'aTone'])
     (puffGeometry.attributes[name] as THREE.BufferAttribute).needsUpdate = true;
   // sun direction in view space for the lighting
-  _sunViewDir.copy(SUN_DIR).transformDirection(camera.matrixWorldInverse);
+  _sunViewDir.copy(KEY_LIGHT_DIR).transformDirection(camera.matrixWorldInverse);
   puffMaterial.uniforms.uSun.value.copy(_sunViewDir);
   puffMaterial.uniforms.uScale.value = window.innerHeight;
 }

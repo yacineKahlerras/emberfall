@@ -2,14 +2,14 @@
 import { batch } from '../../../core/batch';
 import * as THREE from 'three';
 import { reserve } from '../../nature';
-import { fence, wheatField, cropRows } from '../../town';
-import { WOOD_D, groundHeight } from '../props';
+import { buildFence, buildWheatField, buildCropRows } from '../../town';
+import { WOOD_DARK, groundHeight } from '../props';
 import { YARD_X, YARD_Z } from './frame';
 
 export function buildFields() {
-  wheatField(YARD_X + 2, YARD_Z + 33, 16, 9, 0.05);
-  wheatField(YARD_X - 22, YARD_Z + 24, 10, 12, 0.5);
-  wheatField(YARD_X + 30, YARD_Z + 24, 12, 9, -0.35);
+  buildWheatField(YARD_X + 2, YARD_Z + 33, 16, 9, 0.05);
+  buildWheatField(YARD_X - 22, YARD_Z + 24, 10, 12, 0.5);
+  buildWheatField(YARD_X + 30, YARD_Z + 24, 12, 9, -0.35);
   vegetablePlot(YARD_X + 22, YARD_Z - 21, 12, 7, 's', [
     [0x3f8f3a, 0.28],
     [0xe07a2a, 0.36],
@@ -35,7 +35,7 @@ function vegetablePlot(
     z1 = pz + depth / 2;
   const gateZ = gate === 'n' ? z0 : z1,
     farZ = gate === 'n' ? z1 : z0;
-  fence(
+  buildFence(
     [
       [px - 1.4, gateZ],
       [x0, gateZ],
@@ -47,12 +47,12 @@ function vegetablePlot(
     false,
   );
   crops.forEach(([color, size], i) =>
-    cropRows(px - width / 4 + (i * width) / 2, pz, Math.floor(depth / 1.1) - 1, width / 2 - 1.2, color, size),
+    buildCropRows(px - width / 4 + (i * width) / 2, pz, Math.floor(depth / 1.1) - 1, width / 2 - 1.2, color, size),
   );
   // scarecrow
   const scarecrowY = groundHeight(px, pz + 0.4);
-  batch.box(0.1, 2.2, 0.1, WOOD_D, px, scarecrowY + 1.1, pz + 0.4);
-  batch.box(1.4, 0.08, 0.08, WOOD_D, px, scarecrowY + 1.7, pz + 0.4);
+  batch.box(0.1, 2.2, 0.1, WOOD_DARK, px, scarecrowY + 1.1, pz + 0.4);
+  batch.box(1.4, 0.08, 0.08, WOOD_DARK, px, scarecrowY + 1.7, pz + 0.4);
   batch.box(0.5, 0.7, 0.3, 0x6a5a8a, px, scarecrowY + 1.55, pz + 0.4);
   batch.add(new THREE.IcosahedronGeometry(0.22, 1), 0xd8c088, { x: px, y: scarecrowY + 2.15, z: pz + 0.4 });
   batch.cone(0.42, 0.4, 8, 0xb89a48, px, scarecrowY + 2.42, pz + 0.4);

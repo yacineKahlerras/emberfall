@@ -4,7 +4,7 @@ import { batch, hdrColor } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { range, rng, pick } from '../../../core/math';
 import { reserve } from '../../nature';
-import { groundHeight, minY, local, yawToward, propBox } from '../props';
+import { groundHeight, lowestGroundUnder, localToWorld, yawToward, propBox } from '../props';
 import { GREYS, LICHEN, CYAN, VIOLET } from './palette';
 import { monolithGeometry } from './monolith';
 import { runeGlyph } from './runes';
@@ -33,10 +33,10 @@ function layFallenStone(i: number, x: number, z: number, yaw: number, color: num
   // the fallen stone: lying on its back, half sunk, its stump still standing
   const height = 4.6;
   const geometry = monolithGeometry(width, height, depth, i * 7);
-  const y = minY(x, z, 2.5) - 0.25;
+  const y = lowestGroundUnder(x, z, 2.5) - 0.25;
   const fallYaw = yaw + 0.5;
   // toppled outward: rotated -90° about local X, the crown points along local -Z (away from the centre)
-  const toWorld = local(x, z, fallYaw);
+  const toWorld = localToWorld(x, z, fallYaw);
   const [slabX, slabZ] = toWorld(0, -0.8);
   batch.add(geometry, color, { x: slabX, y: y + depth / 2, z: slabZ }, [-Math.PI / 2 + 0.06, fallYaw, 0.05]);
   const [colliderX, colliderZ] = toWorld(0, -0.8 - height / 2);
@@ -59,7 +59,7 @@ function raiseStandingStone(i: number, x: number, z: number, yaw: number, color:
   const height = range(3.4, 5.0) * (i === 0 ? 1.25 : 1);
   const lean: [number, number] =
     i === 2 ? [-0.2, 0.04] : i === 7 ? [0.05, 0.16] : [range(-0.05, 0.05), range(-0.05, 0.05)];
-  const y = minY(x, z, 0.9) - 0.6;
+  const y = lowestGroundUnder(x, z, 0.9) - 0.6;
   const rot: [number, number, number] = [lean[0], yaw, lean[1]];
   const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ'));
   const transform = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), rotation, new THREE.Vector3(1, 1, 1));

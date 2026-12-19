@@ -13,7 +13,7 @@
 // Files: state (wind values and uniforms), sway-shader (WIND_GLSL, BEND_GLSL, addSway), cloud-shadows,
 // update (updateWind, gustAt) and benders.
 
-export { wind, windWeather, windUniforms as windU } from './state';
+export { wind, windWeather, windUniforms } from './state';
 export { WIND_GLSL, BEND_GLSL, addSway } from './sway-shader';
 export { cloudUniform, setCloudShadows } from './cloud-shadows';
 export { updateWind, gustAt } from './update';

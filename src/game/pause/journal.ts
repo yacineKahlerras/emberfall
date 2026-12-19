@@ -1,7 +1,7 @@
 // The journal column of the pause menu: story progress, great foes beaten and deeds done.
 import { quest } from '../story';
 import { progress } from '../progress';
-import { secretsFound, SECRET_COUNT } from '../secrets';
+import { countSecretsFound, SECRET_COUNT } from '../secrets';
 
 /** The journal: what the player has done and what is left, for completionists. */
 export function journalHtml() {
@@ -25,7 +25,7 @@ export function journalHtml() {
       <h3>Deeds</h3>
       <ul class="jlist">
         ${journalEntry(shardCount >= 12, 'Ember Shards', `${shardCount} / 12`)}
-        ${journalEntry(secretsFound() >= SECRET_COUNT, 'Emberlings', `${secretsFound()} / ${SECRET_COUNT}`)}
+        ${journalEntry(countSecretsFound() >= SECRET_COUNT, 'Emberlings', `${countSecretsFound()} / ${SECRET_COUNT}`)}
         ${journalEntry(quest.hunt >= 6, 'Hunt board bounties', `${Math.min(quest.hunt, 6)} / 6`)}
         ${journalEntry(quest.trials > 0, 'Trial of the Stones', quest.trials ? `cleared ${quest.trials}×` : 'Ninefold Stones')}
         ${journalEntry(quest.elsie >= 3, 'Lost in Bramblewood', 'Wilma, Millbrook')}

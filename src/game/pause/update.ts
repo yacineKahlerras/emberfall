@@ -1,6 +1,6 @@
 // Per frame: runs photo mode while it is active, and opens / closes the pause menu on Esc, lost mouse or P.
 import { input } from '../../core/input';
-import { enterPhoto, photoActive, updatePhoto } from '../photo';
+import { enterPhoto, isPhotoModeActive, updatePhoto } from '../photo';
 import { game } from '../state';
 import { menuOpen } from '../menus';
 import { pauseMenu } from './menu-state';
@@ -10,7 +10,7 @@ let wasPointerLocked = false;
 
 export function updatePause() {
   // photo mode owns the frame (its Esc / B leads back here or to play)
-  if (photoActive()) {
+  if (isPhotoModeActive()) {
     updatePhoto();
     wasPointerLocked = input.locked;
     return;

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { batch, hdrColor } from '../../../core/batch';
 import { range, rng } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_D, BONE, groundHeight, brazier, greenFlame } from '../props';
+import { WOOD_DARK, BONE, groundHeight, brazier, greenFlame } from '../props';
 import type { RuinsSite } from './site';
 
 export function placeGhostBraziers(site: RuinsSite) {
@@ -77,7 +77,7 @@ export function dropShieldAndSword(site: RuinsSite) {
   );
   batch.add(
     new THREE.BoxGeometry(0.3, 0.05, 0.06),
-    WOOD_D,
+    WOOD_DARK,
     { x: swordX, y: groundHeight(swordX, swordZ) + 0.05, z: swordZ },
     [0, 0.9, 0],
   );

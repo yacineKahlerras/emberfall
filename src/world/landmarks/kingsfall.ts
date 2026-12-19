@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { batch, hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
-import { chest, rewards } from '../../game/interact';
-import { WOOD_D, local, propCyl } from '../frontier/props';
+import { buildChest, rewards } from '../../game/interact';
+import { WOOD_DARK, localToWorld, propCylinder } from '../frontier/props';
 import {
   UP,
   addTransformed,
@@ -116,8 +116,8 @@ export function buildKingsfall() {
   staticBox(guardCenter.x, guardCenter.y, guardCenter.z, 2.2, 0.4, 0.5, swordRotation);
   buildBattlefield(x, z, yaw);
   // the knight who fell here: a reward at the blade's foot
-  const [cx, cz] = local(x, z, yaw)(-0.6, -3.4);
-  chest(cx, cz, yaw + Math.PI, rewards.might(1.05), "Open the fallen champion's coffer");
+  const [cx, cz] = localToWorld(x, z, yaw)(-0.6, -3.4);
+  buildChest(cx, cz, yaw + Math.PI, rewards.might(1.05), "Open the fallen champion's coffer");
   scatterFlowers(x, z, 18, 7, [0xe85a6a, 0xffffff, 0xf2e7a0]);
 }
 
@@ -192,8 +192,8 @@ function buildBattlefield(x: number, z: number, yaw: number) {
       px = x + Math.cos(a) * 9,
       pz = z + Math.sin(a) * 9,
       py = groundHeight(px, pz);
-    addTaperedCylinder(batch, vec3(px, py - 0.3, pz), vec3(px + 0.25, py + 3.6, pz), 0.07, 0.05, WOOD_D, 6);
-    addTaperedCylinder(batch, vec3(px - 0.45, py + 3.3, pz), vec3(px + 0.9, py + 3.45, pz), 0.035, 0.035, WOOD_D, 5);
+    addTaperedCylinder(batch, vec3(px, py - 0.3, pz), vec3(px + 0.25, py + 3.6, pz), 0.07, 0.05, WOOD_DARK, 6);
+    addTaperedCylinder(batch, vec3(px - 0.45, py + 3.3, pz), vec3(px + 0.9, py + 3.45, pz), 0.035, 0.035, WOOD_DARK, 5);
     for (let i = 0; i < 3; i++)
       batch.add(
         new THREE.BoxGeometry(0.4, randomRange(0.7, 1.3), 0.03),
@@ -201,6 +201,6 @@ function buildBattlefield(x: number, z: number, yaw: number) {
         { x: px - 0.2 + i * 0.38, y: py + 2.75, z: pz + 0.02 },
         [0, 0, randomRange(-0.08, 0.08)],
       );
-    propCyl(px, py + 1.5, pz, 1.5, 0.12);
+    propCylinder(px, py + 1.5, pz, 1.5, 0.12);
   }
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch } from '../../core/batch';
 import { staticBox } from '../../core/physics';
-import { local, propBox, propCyl, WOOD_D, WOOD_L } from '../frontier/props';
+import { localToWorld, propBox, propCylinder, WOOD_DARK, WOOD_LIGHT } from '../frontier/props';
 import { claimSpot, groundHeight, lump, randomRange, addTaperedCylinder, UP, vec3 } from './kit';
 
 /** South-west of town: a tree that came down over an old track, half sawn through, the saw still in it. */
@@ -11,7 +11,7 @@ export function buildFallenTree() {
     z = 118;
   claimSpot(x, z, 7, 'fallen tree');
   const rot = 0.5;
-  const toWorld = local(x, z, rot);
+  const toWorld = localToWorld(x, z, rot);
   const [ax, az] = toWorld(-5.5, 0),
     [bx, bz] = toWorld(5.5, 0);
   const ya = groundHeight(ax, az) + 0.95,
@@ -33,7 +33,7 @@ export function buildFallenTree() {
     );
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
-      const [px, pz] = local(rx, rz, rot)(-0.35, Math.cos(a) * 1.5);
+      const [px, pz] = localToWorld(rx, rz, rot)(-0.35, Math.cos(a) * 1.5);
       addTaperedCylinder(
         batch,
         vec3(px, ry + 1.2 + Math.sin(a) * 1.5, pz),
@@ -82,7 +82,7 @@ export function buildFallenTree() {
   for (const s of [-1, 1]) {
     const ex = cut.x + Math.sin(yaw + Math.PI / 2) * 0.95 * s * -1,
       ez = cut.z + Math.cos(yaw + Math.PI / 2) * 0.95 * s * -1;
-    batch.add(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 5), WOOD_L, { x: ex, y: cut.y + 0.55, z: ez });
+    batch.add(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 5), WOOD_LIGHT, { x: ex, y: cut.y + 0.55, z: ez });
   }
   batch.add(
     new THREE.SphereGeometry(0.4, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -96,20 +96,20 @@ export function buildFallenTree() {
     sy = groundHeight(sx, sz);
   for (const s of [-1, 1])
     for (const e of [-1, 1]) {
-      const [px, pz] = local(sx, sz, rot)(s * 0.55, e * 0.3);
+      const [px, pz] = localToWorld(sx, sz, rot)(s * 0.55, e * 0.3);
       addTaperedCylinder(
         batch,
         vec3(px, sy - 0.05, pz),
         vec3(sx + (px - sx) * 0.2, sy + 0.75, sz + (pz - sz) * 0.2),
         0.035,
         0.035,
-        WOOD_D,
+        WOOD_DARK,
         4,
       );
     }
   batch.add(
     new THREE.CylinderGeometry(0.05, 0.05, 1.3, 5).rotateZ(Math.PI / 2),
-    WOOD_D,
+    WOOD_DARK,
     { x: sx, y: sy + 0.75, z: sz },
     [0, rot, 0],
   );
@@ -135,10 +135,10 @@ export function buildFallenTree() {
   batch.add(new THREE.BoxGeometry(0.06, 0.16, 0.3), 0x8a9094, { x: kx + 0.05, y: ky + 0.58, z: kz }, [0, rot, 0.2]);
   batch.add(
     new THREE.CylinderGeometry(0.025, 0.03, 0.85, 5),
-    WOOD_L,
+    WOOD_LIGHT,
     { x: kx + 0.3, y: ky + 0.85, z: kz },
     [0, 0, -0.7],
   );
-  propCyl(kx, ky + 0.27, kz, 0.28, 0.48);
+  propCylinder(kx, ky + 0.27, kz, 0.28, 0.48);
   propBox(sx, sy + 0.5, sz, 0.6, 0.5, 0.3, rot);
 }
