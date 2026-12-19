@@ -20,7 +20,7 @@ export interface MantlePlan {
 export type MantleMode = 'ground' | 'air' | 'swim';
 /** Why the last probe found no ledge (debugging from the console). */
 export const mantleDebug = { why: '' };
-const no = (why: string) => {
+const rejectMantle = (why: string) => {
   mantleDebug.why = why;
   return null;
 };
@@ -29,20 +29,20 @@ const no = (why: string) => {
 export const MANTLE_MIN = 0.5,
   MANTLE_MAX = 1.7;
 /** Out of the water: the top may stand at most this far above the surface. */
-const WATER_MAX = 1.05;
-const HALF_H = 0.5,
-  RADIUS = 0.35;
+const MAX_TOP_ABOVE_WATER = 1.05;
+const CAPSULE_HALF_HEIGHT = 0.5,
+  CAPSULE_RADIUS = 0.35;
 
-const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
-const room = new RAPIER.Capsule(HALF_H - 0.04, RADIUS - 0.03);
-const IDENT = { x: 0, y: 0, z: 0, w: 1 };
+const probeRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
+const roomShape = new RAPIER.Capsule(CAPSULE_HALF_HEIGHT - 0.04, CAPSULE_RADIUS - 0.03);
+const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 
-function cast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, len: number) {
-  ray.origin = { x: ox, y: oy, z: oz };
-  ray.dir = { x: dx, y: dy, z: dz };
+function castProbe(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxDist: number) {
+  probeRay.origin = { x: ox, y: oy, z: oz };
+  probeRay.dir = { x: dx, y: dy, z: dz };
   return world.castRayAndGetNormal(
-    ray,
-    len,
+    probeRay,
+    maxDist,
     true,
     RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
     undefined,
@@ -54,7 +54,7 @@ function cast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: nu
 
 /** Ground straight below (feet at y), from the physics world, or the terrain if nothing is hit. */
 function groundBelow(x: number, y: number, z: number) {
-  const hit = cast(x, y + 0.1, z, 0, -1, 0, 6);
+  const hit = castProbe(x, y + 0.1, z, 0, -1, 0, 6);
   return hit ? y + 0.1 - hit.timeOfImpact : heightAt(x, z);
 }
 
@@ -73,79 +73,83 @@ export function findMantle(
 ): MantlePlan | null {
   const dx = wish.x,
     dz = wish.z;
-  const len = Math.hypot(dx, dz);
-  if (len < 1e-3) return no('no direction');
-  const fx = dx / len,
-    fz = dz / len;
+  const wishLen = Math.hypot(dx, dz);
+  if (wishLen < 1e-3) return rejectMantle('no direction');
+  const forwardX = dx / wishLen,
+    forwardZ = dz / wishLen;
   // 1. the face
   const heights = mode === 'swim' ? [MARSH_WATER - feet.y - 0.15, MARSH_WATER - feet.y + 0.35] : [0.4, 0.85, 1.3];
-  let face: { d: number; nx: number; nz: number } | null = null;
-  for (const hy of heights) {
-    const hit = cast(feet.x, feet.y + hy, feet.z, fx, 0, fz, RADIUS + 0.45);
+  let face: { dist: number; nx: number; nz: number } | null = null;
+  for (const probeHeight of heights) {
+    const hit = castProbe(feet.x, feet.y + probeHeight, feet.z, forwardX, 0, forwardZ, CAPSULE_RADIUS + 0.45);
     if (!hit) continue;
-    const n = hit.normal;
-    if (n.y > 0.5) continue; // a slope you could just walk up
-    const nl = Math.hypot(n.x, n.z) || 1;
-    if (-(n.x * fx + n.z * fz) / nl < 0.55) continue; // glancing along a wall, not into it
-    if (!face || hit.timeOfImpact < face.d) face = { d: hit.timeOfImpact, nx: n.x / nl, nz: n.z / nl };
+    const normal = hit.normal;
+    if (normal.y > 0.5) continue; // a slope you could just walk up
+    const flatNormalLen = Math.hypot(normal.x, normal.z) || 1;
+    if (-(normal.x * forwardX + normal.z * forwardZ) / flatNormalLen < 0.55) continue; // glancing along a wall, not into it
+    if (!face || hit.timeOfImpact < face.dist)
+      face = { dist: hit.timeOfImpact, nx: normal.x / flatNormalLen, nz: normal.z / flatNormalLen };
   }
-  if (!face) return no('no face');
+  if (!face) return rejectMantle('no face');
   // climb square to the face rather than along the stick
-  const ix = -face.nx,
-    iz = -face.nz;
+  const intoX = -face.nx,
+    intoZ = -face.nz;
   // 2. the top, a little way in from the edge
-  const reach = mode === 'swim' ? MARSH_WATER + WATER_MAX - feet.y : MANTLE_MAX;
-  const tx = feet.x + ix * (face.d + 0.42),
-    tz = feet.z + iz * (face.d + 0.42);
+  const reach = mode === 'swim' ? MARSH_WATER + MAX_TOP_ABOVE_WATER - feet.y : MANTLE_MAX;
+  const topX = feet.x + intoX * (face.dist + 0.42),
+    topZ = feet.z + intoZ * (face.dist + 0.42);
   const startY = feet.y + reach + 0.35;
-  const top = cast(tx, startY, tz, 0, -1, 0, reach + 0.35 - 0.1);
-  if (!top || top.timeOfImpact < 0.02) return no(top ? 'too tall' : 'no top'); // inside something: a wall too tall to see over
-  if (top.normal.y < 0.75) return no('top not flat'); // the top must be flat enough to stand on
-  const ty = startY - top.timeOfImpact;
-  const h = ty - feet.y;
+  const topHit = castProbe(topX, startY, topZ, 0, -1, 0, reach + 0.35 - 0.1);
+  if (!topHit || topHit.timeOfImpact < 0.02) return rejectMantle(topHit ? 'too tall' : 'no top'); // inside something: a wall too tall to see over
+  if (topHit.normal.y < 0.75) return rejectMantle('top not flat'); // the top must be flat enough to stand on
+  const topY = startY - topHit.timeOfImpact;
+  const ledgeHeight = topY - feet.y;
   if (mode === 'swim') {
-    if (ty - MARSH_WATER < -0.05 || ty - MARSH_WATER > WATER_MAX) return no('out of water reach');
+    if (topY - MARSH_WATER < -0.05 || topY - MARSH_WATER > MAX_TOP_ABOVE_WATER)
+      return rejectMantle('out of water reach');
   } else {
     // measured from the ground under you, so a jump doesn't let you reach a roof
-    const base = mode === 'air' ? groundBelow(feet.x, feet.y, feet.z) : feet.y;
-    if (ty - base < MANTLE_MIN || ty - base > MANTLE_MAX) return no(`height ${(ty - base).toFixed(2)}`);
-    if (mode === 'air' && h < 0.2) return no('already above'); // already above it: just land
+    const baseY = mode === 'air' ? groundBelow(feet.x, feet.y, feet.z) : feet.y;
+    if (topY - baseY < MANTLE_MIN || topY - baseY > MANTLE_MAX)
+      return rejectMantle(`height ${(topY - baseY).toFixed(2)}`);
+    if (mode === 'air' && ledgeHeight < 0.2) return rejectMantle('already above'); // already above it: just land
   }
   // nothing standing on the top, and room for the body there
   if (
     world.intersectionWithShape(
-      { x: tx, y: ty + HALF_H + RADIUS + 0.06, z: tz },
-      IDENT,
-      room,
+      { x: topX, y: topY + CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS + 0.06, z: topZ },
+      IDENTITY_ROTATION,
+      roomShape,
       RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
       undefined,
       self,
     )
   )
-    return no('no room on top');
+    return rejectMantle('no room on top');
   // 3. head room on the way up
-  const headTop = feet.y + HALF_H * 2 + RADIUS * 2;
-  const need = ty + 1.8 - headTop;
-  if (need > 0 && cast(feet.x, headTop - 0.05, feet.z, 0, 1, 0, need + 0.05)) return no('no head room');
+  const headTopY = feet.y + CAPSULE_HALF_HEIGHT * 2 + CAPSULE_RADIUS * 2;
+  const headroomNeeded = topY + 1.8 - headTopY;
+  if (headroomNeeded > 0 && castProbe(feet.x, headTopY - 0.05, feet.z, 0, 1, 0, headroomNeeded + 0.05))
+    return rejectMantle('no head room');
   mantleDebug.why = 'ok';
   return {
-    to: new THREE.Vector3(tx, ty, tz),
-    dir: new THREE.Vector3(ix, 0, iz),
-    h,
-    dur: clamp(0.27 + 0.065 * Math.max(0, h), 0.3, 0.42),
+    to: new THREE.Vector3(topX, topY, topZ),
+    dir: new THREE.Vector3(intoX, 0, intoZ),
+    h: ledgeHeight,
+    dur: clamp(0.27 + 0.065 * Math.max(0, ledgeHeight), 0.3, 0.42),
     fromWater: mode === 'swim',
   };
 }
 
-const ease = (t: number) => t * t * (3 - 2 * t);
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
 /** Feet position at progress u of a mantle: up first (hands planted, body hauled), then over the edge. */
 export function mantlePath(from: THREE.Vector3, to: THREE.Vector3, u: number, out: THREE.Vector3) {
-  const up = 1 - (1 - Math.min(1, u / 0.62)) ** 2.2;
-  const over = ease(clamp((u - 0.3) / 0.7, 0, 1));
+  const riseProgress = 1 - (1 - Math.min(1, u / 0.62)) ** 2.2;
+  const overProgress = easeInOut(clamp((u - 0.3) / 0.7, 0, 1));
   out.set(
-    lerp(from.x, to.x, over),
-    lerp(from.y, to.y + 0.04, up) + Math.sin(Math.PI * clamp((u - 0.45) / 0.55, 0, 1)) * 0.06,
-    lerp(from.z, to.z, over),
+    lerp(from.x, to.x, overProgress),
+    lerp(from.y, to.y + 0.04, riseProgress) + Math.sin(Math.PI * clamp((u - 0.45) / 0.55, 0, 1)) * 0.06,
+    lerp(from.z, to.z, overProgress),
   );
   if (u >= 1) out.copy(to);
   return out;
@@ -153,9 +157,9 @@ export function mantlePath(from: THREE.Vector3, to: THREE.Vector3, u: number, ou
 
 /** Breaststroke speed through the cycle (mean ~1): a surge off the pull, a bigger one off the kick, a glide. */
 export function swimSurge(u: number) {
-  const bump = (c: number, w: number) => {
-    const d = ((u - c + 1.5) % 1) - 0.5;
-    return Math.exp(-(d * d) / (2 * w * w));
+  const pulse = (centre: number, width: number) => {
+    const offset = ((u - centre + 1.5) % 1) - 0.5;
+    return Math.exp(-(offset * offset) / (2 * width * width));
   };
-  return 0.62 + 0.45 * bump(0.25, 0.09) + 0.75 * bump(0.76, 0.1);
+  return 0.62 + 0.45 * pulse(0.25, 0.09) + 0.75 * pulse(0.76, 0.1);
 }

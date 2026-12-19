@@ -13,10 +13,10 @@ import { hudWake, promptState, ui } from './ui';
  * - ability slots count down their last seconds and ring when ready;
  * - the interact prompt floats over whatever it is about.
  */
-const $ = (id: string) => document.getElementById(id)!;
-const hud = $('hud');
-const promptEl = $('prompt');
-const slots = [...$('abilities').children] as HTMLElement[];
+const byId = (id: string) => document.getElementById(id)!;
+const hudEl = byId('hud');
+const promptEl = byId('prompt');
+const abilitySlots = [...byId('abilities').children] as HTMLElement[];
 
 /** Seconds of calm before the HUD fades. Pause menu can set 0 to keep it always on. */
 export const hudFade = { after: 6, enabled: true };
@@ -36,119 +36,121 @@ const WAKE_KEYS = [
   'Escape',
   'KeyT',
 ];
-let calmT = 0;
-let calm = false;
-let lastWake = 0;
+let calmTime = 0;
+let isCalm = false;
+let lastWakeStamp = 0;
 
-function fighting() {
-  const p = game.player.position;
-  for (const e of game.enemies) if (e.engaged && e.alive && e.position.distanceToSquared(p) < 40 * 40) return true;
+function isFighting() {
+  const playerPos = game.player.position;
+  for (const enemy of game.enemies)
+    if (enemy.engaged && enemy.alive && enemy.position.distanceToSquared(playerPos) < 40 * 40) return true;
   return false;
 }
 
-function updateCalm(raw: number) {
-  let wake = game.mode !== 'play' || !game.player.alive || game.player.charge > 0 || game.player.blocking;
-  if (!wake)
-    for (const k of WAKE_KEYS)
-      if (input.pressed(k)) {
-        wake = true;
+function updateCalm(realDt: number) {
+  let shouldWake = game.mode !== 'play' || !game.player.alive || game.player.charge > 0 || game.player.blocking;
+  if (!shouldWake)
+    for (const key of WAKE_KEYS)
+      if (input.pressed(key)) {
+        shouldWake = true;
         break;
       }
-  if (hudWake.t !== lastWake) {
-    lastWake = hudWake.t;
-    wake = true;
+  if (hudWake.t !== lastWakeStamp) {
+    lastWakeStamp = hudWake.t;
+    shouldWake = true;
   }
-  if (!wake && fighting()) wake = true;
-  calmT = wake ? 0 : calmT + raw;
-  const c = hudFade.enabled && hudFade.after > 0 && calmT > hudFade.after;
-  if (c !== calm) {
-    calm = c;
-    hud.classList.toggle('calm', c);
+  if (!shouldWake && isFighting()) shouldWake = true;
+  calmTime = shouldWake ? 0 : calmTime + realDt;
+  const shouldBeCalm = hudFade.enabled && hudFade.after > 0 && calmTime > hudFade.after;
+  if (shouldBeCalm !== isCalm) {
+    isCalm = shouldBeCalm;
+    hudEl.classList.toggle('calm', shouldBeCalm);
   }
 }
 
 // ---------- ability cooldowns: seconds left, a ring when ready ----------
-const nums = slots.slice(1, 4).map((s) => {
-  const n = document.createElement('em');
-  n.className = 'cd-n';
-  s.appendChild(n);
-  return n;
+const cooldownLabels = abilitySlots.slice(1, 4).map((slot) => {
+  const label = document.createElement('em');
+  label.className = 'cd-n';
+  slot.appendChild(label);
+  return label;
 });
-const numTxt = ['', '', ''];
-const prevCd = [0, 0, 0];
-let locked: boolean | null = null;
+const cooldownTexts = ['', '', ''];
+const previousCooldowns = [0, 0, 0];
+let areSlotsLocked: boolean | null = null;
 
 function updateCooldowns() {
-  const p = game.player;
-  const lock = !p.alive || p.held || ride.on;
-  if (lock !== locked) {
-    locked = lock;
-    for (const s of slots) if (!s.classList.contains('potion-slot')) s.classList.toggle('locked', lock);
+  const player = game.player;
+  const shouldLock = !player.alive || player.held || ride.on;
+  if (shouldLock !== areSlotsLocked) {
+    areSlotsLocked = shouldLock;
+    for (const slot of abilitySlots)
+      if (!slot.classList.contains('potion-slot')) slot.classList.toggle('locked', shouldLock);
   }
   for (let i = 0; i < 3; i++) {
-    const c = p.cooldowns[i];
-    const t = c <= 0 ? '' : c < 1 ? c.toFixed(1) : String(Math.ceil(c));
-    if (t !== numTxt[i]) {
-      numTxt[i] = t;
-      nums[i].textContent = t;
+    const cooldown = player.cooldowns[i];
+    const text = cooldown <= 0 ? '' : cooldown < 1 ? cooldown.toFixed(1) : String(Math.ceil(cooldown));
+    if (text !== cooldownTexts[i]) {
+      cooldownTexts[i] = text;
+      cooldownLabels[i].textContent = text;
     }
     // only a cooldown that ran out on its own rings (not a respawn reset)
-    if (prevCd[i] > 0 && prevCd[i] < 0.3 && c <= 0 && game.mode === 'play') {
-      const s = slots[i + 1];
-      s.classList.remove('ding');
-      void s.offsetWidth;
-      s.classList.add('ding');
+    if (previousCooldowns[i] > 0 && previousCooldowns[i] < 0.3 && cooldown <= 0 && game.mode === 'play') {
+      const slot = abilitySlots[i + 1];
+      slot.classList.remove('ding');
+      void slot.offsetWidth;
+      slot.classList.add('ding');
       sfx.ready(i);
     }
-    prevCd[i] = c;
+    previousCooldowns[i] = cooldown;
   }
 }
 
 // ---------- the interact prompt, floating over its target ----------
-const _v = new THREE.Vector3();
-let px = -1,
-  py = -1,
-  anchored = false;
-const LIFT: Record<string, number> = { talk: 2.35, horse: 2.4, pray: 1.6, read: 1.5, stairs: 1.6 };
+const _screenPos = new THREE.Vector3();
+let promptX = -1,
+  promptY = -1,
+  isAnchored = false;
+const PROMPT_LIFT: Record<string, number> = { talk: 2.35, horse: 2.4, pray: 1.6, read: 1.5, stairs: 1.6 };
 
-function updatePrompt(raw: number) {
-  const pos = promptState.text ? promptState.pos : null;
-  let on = false;
-  if (pos) {
-    _v.set(pos.x, pos.y + (LIFT[promptState.kind] ?? 1.1), pos.z).project(camera);
-    if (_v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1) {
-      on = true;
-      const W = innerWidth,
-        H = innerHeight;
-      const tx = Math.min(W - 140, Math.max(140, (_v.x * 0.5 + 0.5) * W));
+function updatePrompt(realDt: number) {
+  const anchorPos = promptState.text ? promptState.pos : null;
+  let isOnScreen = false;
+  if (anchorPos) {
+    _screenPos.set(anchorPos.x, anchorPos.y + (PROMPT_LIFT[promptState.kind] ?? 1.1), anchorPos.z).project(camera);
+    if (_screenPos.z < 1 && Math.abs(_screenPos.x) < 1.1 && Math.abs(_screenPos.y) < 1.1) {
+      isOnScreen = true;
+      const viewW = innerWidth,
+        viewH = innerHeight;
+      const targetX = Math.min(viewW - 140, Math.max(140, (_screenPos.x * 0.5 + 0.5) * viewW));
       // stay out of the banner's lane: the prompt (anchored by its bottom edge) sits below it
       const lanes = ui.lanes();
-      const top = Math.max(110, lanes.banner != null ? lanes.banner + 52 : 0);
-      const ty = Math.min(H - 150, Math.max(top, (-_v.y * 0.5 + 0.5) * H));
+      const minY = Math.max(110, lanes.banner != null ? lanes.banner + 52 : 0);
+      const targetY = Math.min(viewH - 150, Math.max(minY, (-_screenPos.y * 0.5 + 0.5) * viewH));
       // ease toward the target so a bobbing head or a walking villager doesn't make it jitter
-      const k = !anchored || px < 0 ? 1 : 1 - Math.exp(-raw * 18);
-      px += (tx - px) * k;
-      py += (ty - py) * k;
-      promptEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      const blend = !isAnchored || promptX < 0 ? 1 : 1 - Math.exp(-realDt * 18);
+      promptX += (targetX - promptX) * blend;
+      promptY += (targetY - promptY) * blend;
+      promptEl.style.transform = `translate3d(${promptX.toFixed(1)}px, ${promptY.toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
   }
   // a callout ("Emberblade acquired!") briefly owns the middle: the prompt steps back for it
   promptEl.classList.toggle('yield', ui.lanes().callout);
-  if (on !== anchored) {
-    anchored = on;
-    promptEl.classList.toggle('world', on);
-    if (!on) {
+  if (isOnScreen !== isAnchored) {
+    isAnchored = isOnScreen;
+    promptEl.classList.toggle('world', isOnScreen);
+    if (!isOnScreen) {
       promptEl.style.transform = '';
-      px = py = -1;
+      promptX = promptY = -1;
     }
   }
 }
 
-export function updateHud(raw: number) {
+export function updateHud(realDt: number) {
   if (game.mode === 'start' || !game.player) return;
-  updateCalm(raw);
+  updateCalm(realDt);
   updateCooldowns();
-  updatePrompt(raw);
+  updatePrompt(realDt);
   // the riding hint means nothing once you're back on your feet
   if (!ride.on) ui.clearToast('Shift: gallop');
 }

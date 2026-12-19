@@ -97,66 +97,66 @@ const HUNTS: Hunt[] = [
   },
 ];
 
-let target: Enemy | null = null;
-let announced = false;
+let huntTarget: Enemy | null = null;
+let isTargetAnnounced = false;
 // standing contract once the named bounties are done: slay elites anywhere
 const ELITES_NEEDED = 5;
 let eliteCount = 0,
-  eliteRewards = 0;
+  standingBountiesPaid = 0;
 const deadElites = new WeakSet<Enemy>();
-let standingArmed = false;
+let isStandingBountyArmed = false;
 
-function spawnTarget(h: Hunt) {
-  const e = spawnEnemy(h.kind, h.x, h.z, { elite: true });
-  e.maxHp = e.hp = Math.round(e.maxHp * h.hp);
-  e.dmgMult = 1.5;
-  e.summoned = true; // never comes back once slain
-  e.grow(1.15);
-  target = e;
-  announced = false;
-  lairs.push({ name: h.name, pos: e.home, alive: () => e.alive, hunt: true });
+function spawnHuntTarget(hunt: Hunt) {
+  const beast = spawnEnemy(hunt.kind, hunt.x, hunt.z, { elite: true });
+  beast.maxHp = beast.hp = Math.round(beast.maxHp * hunt.hp);
+  beast.dmgMult = 1.5;
+  beast.summoned = true; // never comes back once slain
+  beast.grow(1.15);
+  huntTarget = beast;
+  isTargetAnnounced = false;
+  lairs.push({ name: hunt.name, pos: beast.home, alive: () => beast.alive, hunt: true });
 }
 
-function boardText(): string {
+function huntBoardText(): string {
   if (quest.hunt >= HUNTS.length)
-    return `STANDING BOUNTY\nThe Guild pays for every five champions slain: the gold-barred brutes that lead the packs and camps.\n\nProgress: ${eliteCount}/${ELITES_NEEDED}. Reward: ${200 + eliteRewards * 25} gold.`;
-  const h = HUNTS[quest.hunt];
-  if (quest.huntActive) return h.notice + '\n\n(Contract taken. The target is marked on your compass.)';
-  return h.notice;
+    return `STANDING BOUNTY\nThe Guild pays for every five champions slain: the gold-barred brutes that lead the packs and camps.\n\nProgress: ${eliteCount}/${ELITES_NEEDED}. Reward: ${200 + standingBountiesPaid * 25} gold.`;
+  const hunt = HUNTS[quest.hunt];
+  if (quest.huntActive) return hunt.notice + '\n\n(Contract taken. The target is marked on your compass.)';
+  return hunt.notice;
 }
 
-function use() {
+function useHuntBoard() {
   if (quest.hunt < HUNTS.length && !quest.huntActive) {
     quest.huntActive = true;
-    spawnTarget(HUNTS[quest.hunt]);
+    spawnHuntTarget(HUNTS[quest.hunt]);
     sfx.shop();
     ui.toast(`Contract taken: ${HUNTS[quest.hunt].name}`);
     saveGame();
   }
-  readText(boardText(), 'Hunt Board');
+  readText(huntBoardText(), 'Hunt Board');
 }
 
 /** A notice board with pinned bounties, by the town square. */
 export function buildHuntBoard(x: number, z: number, rotY: number) {
   const y = heightAt(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  g.rotation.y = rotY;
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  group.rotation.y = rotY;
   const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.85 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x3e2a1a, roughness: 0.9 });
   const paper = new THREE.MeshStandardMaterial({ color: 0xe8dcbc, roughness: 0.95 });
   const red = new THREE.MeshStandardMaterial({ color: 0x9a2a20, roughness: 0.7 });
-  for (const s of [-1, 1]) {
+  for (const side of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.7, 0.16), dark);
-    post.position.set(s * 1.05, 1.35, 0);
-    g.add(post);
+    post.position.set(side * 1.05, 1.35, 0);
+    group.add(post);
   }
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.25, 0.08), wood);
   board.position.set(0, 1.7, 0);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 0.7), dark);
   roof.position.set(0, 2.62, 0.05);
   roof.rotation.x = -0.25;
-  g.add(board, roof);
+  group.add(board, roof);
   // pinned notices at slight angles, one with a red wax seal
   const notes: [number, number, number, number, number][] = [
     [-0.6, 1.85, 0.42, 0.55, 0.06],
@@ -165,30 +165,30 @@ export function buildHuntBoard(x: number, z: number, rotY: number) {
     [-0.4, 1.35, 0.46, 0.34, -0.08],
     [0.55, 1.38, 0.4, 0.4, 0.04],
   ];
-  for (const [nx, ny, w, h, r] of notes) {
-    const n = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paper);
-    n.position.set(nx, ny, 0.045);
-    n.rotation.z = r;
-    g.add(n);
+  for (const [noteX, noteY, width, height, tilt] of notes) {
+    const note = new THREE.Mesh(new THREE.PlaneGeometry(width, height), paper);
+    note.position.set(noteX, noteY, 0.045);
+    note.rotation.z = tilt;
+    group.add(note);
   }
   const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 10).rotateX(Math.PI / 2), red);
   seal.position.set(0.05, 1.5, 0.055);
-  g.add(seal);
-  g.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
+  group.add(seal);
+  group.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
     }
   });
-  staticMerge(g); // one draw call
-  scene.add(g);
-  cullable(g);
+  staticMerge(group); // one draw call
+  scene.add(group);
+  cullable(group);
   interactables.push({
     pos: new THREE.Vector3(x, y, z),
     radius: 2.4,
     label: 'Read the hunt board',
     enabled: true,
-    use,
+    use: useHuntBoard,
   });
 }
 
@@ -196,55 +196,55 @@ export function buildHuntBoard(x: number, z: number, rotY: number) {
 export function huntLine(): string | null {
   if (quest.hunt >= HUNTS.length) return `Standing bounty: ${eliteCount}/${ELITES_NEEDED} elites`;
   if (!quest.huntActive) return null;
-  const h = HUNTS[quest.hunt];
-  const o = navOrigin(); // underground in the barrow: from its door
-  const d = Math.hypot(h.x - o.x, h.z - o.z);
-  return `Contract: ${h.name} · ${Math.round(d)} m`;
+  const hunt = HUNTS[quest.hunt];
+  const origin = navOrigin(); // underground in the barrow: from its door
+  const distance = Math.hypot(hunt.x - origin.x, hunt.z - origin.z);
+  return `Contract: ${hunt.name} · ${Math.round(distance)} m`;
 }
 
 /** After loading a save: put an accepted-but-unfinished target back out in the wild. */
 export function restoreHunt() {
-  if (quest.huntActive && quest.hunt < HUNTS.length && !target) spawnTarget(HUNTS[quest.hunt]);
+  if (quest.huntActive && quest.hunt < HUNTS.length && !huntTarget) spawnHuntTarget(HUNTS[quest.hunt]);
 }
 
 export function updateHunts() {
   if (quest.hunt >= HUNTS.length) {
     // elites already lying dead when the standing bounty starts don't count
-    if (!standingArmed) {
-      standingArmed = true;
-      for (const e of game.enemies) if (e.elite && !e.alive) deadElites.add(e);
+    if (!isStandingBountyArmed) {
+      isStandingBountyArmed = true;
+      for (const enemy of game.enemies) if (enemy.elite && !enemy.alive) deadElites.add(enemy);
     }
-    for (const e of game.enemies) {
-      if (e.alive) {
-        deadElites.delete(e);
+    for (const enemy of game.enemies) {
+      if (enemy.alive) {
+        deadElites.delete(enemy);
         continue;
       } // respawned: it can count again
-      if (!e.elite || deadElites.has(e)) continue;
-      deadElites.add(e);
+      if (!enemy.elite || deadElites.has(enemy)) continue;
+      deadElites.add(enemy);
       eliteCount++;
       if (eliteCount >= ELITES_NEEDED) {
-        const gold = 200 + eliteRewards * 25;
+        const reward = 200 + standingBountiesPaid * 25;
         eliteCount = 0;
-        eliteRewards++;
-        addGold(gold);
+        standingBountiesPaid++;
+        addGold(reward);
         gainXp(250);
-        ui.banner('Standing bounty paid', `+${gold} gold`);
+        ui.banner('Standing bounty paid', `+${reward} gold`);
       } else ui.toast(`Elite slain: ${eliteCount}/${ELITES_NEEDED} for the Guild`);
     }
   }
-  if (!target) return;
-  const h = HUNTS[quest.hunt];
-  if (!announced && target.alive && target.position.distanceTo(game.player.position) < 24) {
-    announced = true;
-    ui.banner(h.name, 'Bounty target');
+  if (!huntTarget) return;
+  const hunt = HUNTS[quest.hunt];
+  if (!isTargetAnnounced && huntTarget.alive && huntTarget.position.distanceTo(game.player.position) < 24) {
+    isTargetAnnounced = true;
+    ui.banner(hunt.name, 'Bounty target');
   }
-  if (!target.alive) {
-    target = null;
+  if (!huntTarget.alive) {
+    huntTarget = null;
     quest.huntActive = false;
     quest.hunt++;
-    addGold(h.gold);
-    gainXp(h.xp);
-    ui.banner('Bounty claimed', `${h.name} · +${h.gold} gold`);
+    addGold(hunt.gold);
+    gainXp(hunt.xp);
+    ui.banner('Bounty claimed', `${hunt.name} · +${hunt.gold} gold`);
     saveGame();
   }
 }

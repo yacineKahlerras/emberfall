@@ -12,69 +12,78 @@ import type { Enemy } from '../actors/enemies';
  */
 export const lock = { target: null as Enemy | null, flick: 0 };
 
-const MAX_PICK = 24,
-  MAX_KEEP = 32;
+const PICK_RANGE = 24,
+  KEEP_RANGE = 32;
 const reticle = document.getElementById('lock-reticle')!;
-const v = new THREE.Vector3();
+const _screenPos = new THREE.Vector3();
 // screen position of the reticle: glides to a new target instead of teleporting
-let sx = 0,
-  sy = 0,
-  shown: Enemy | null = null,
-  glide = 0,
-  lastT = performance.now();
+let reticleX = 0,
+  reticleY = 0,
+  shownTarget: Enemy | null = null,
+  glideAmount = 0,
+  lastFrameTime = performance.now();
 /** Restart a one-shot CSS animation on the reticle. */
-function play(cls: 'acquire' | 'switch') {
+function playReticleAnimation(animation: 'acquire' | 'switch') {
   reticle.classList.remove('acquire', 'switch');
   void reticle.offsetWidth;
-  reticle.classList.add(cls);
+  reticle.classList.add(animation);
 }
 
-function candidates() {
-  const p = game.player.position;
-  return game.enemies.filter((e) => e.alive && e.state !== 'dormant' && e.position.distanceTo(p) < MAX_PICK);
+function lockCandidates() {
+  const playerPos = game.player.position;
+  return game.enemies.filter((e) => e.alive && e.state !== 'dormant' && e.position.distanceTo(playerPos) < PICK_RANGE);
 }
 
 /** Score by how close to the screen center (and how near) an enemy is. */
-function pick(exclude: Enemy | null = null, side = 0) {
-  const p = game.player.position;
+function pickTarget(exclude: Enemy | null = null, side = 0) {
+  const playerPos = game.player.position;
   let best: Enemy | null = null,
-    bestS = Infinity;
-  for (const e of candidates()) {
-    if (e === exclude) continue;
-    const bearing = Math.atan2(e.position.x - p.x, e.position.z - p.z);
-    const d = angleDelta(game.camYaw, bearing);
+    bestScore = Infinity;
+  for (const enemy of lockCandidates()) {
+    if (enemy === exclude) continue;
+    const bearing = Math.atan2(enemy.position.x - playerPos.x, enemy.position.z - playerPos.z);
+    const bearingOffset = angleDelta(game.camYaw, bearing);
     if (side !== 0) {
       // switching: only enemies on the flicked side of the current target
-      const cur = exclude ? angleDelta(game.camYaw, Math.atan2(exclude.position.x - p.x, exclude.position.z - p.z)) : 0;
-      if (Math.sign(-(d - cur)) !== side) continue;
-      const s = Math.abs(d - cur) * 10 + e.position.distanceTo(p) * 0.1;
-      if (s < bestS) {
-        bestS = s;
-        best = e;
+      const currentOffset = exclude
+        ? angleDelta(game.camYaw, Math.atan2(exclude.position.x - playerPos.x, exclude.position.z - playerPos.z))
+        : 0;
+      if (Math.sign(-(bearingOffset - currentOffset)) !== side) continue;
+      const score = Math.abs(bearingOffset - currentOffset) * 10 + enemy.position.distanceTo(playerPos) * 0.1;
+      if (score < bestScore) {
+        bestScore = score;
+        best = enemy;
       }
       continue;
     }
-    if (Math.abs(d) > 1.2) continue;
-    const s = Math.abs(d) * 14 + e.position.distanceTo(p);
-    if (s < bestS) {
-      bestS = s;
-      best = e;
+    if (Math.abs(bearingOffset) > 1.2) continue;
+    const score = Math.abs(bearingOffset) * 14 + enemy.position.distanceTo(playerPos);
+    if (score < bestScore) {
+      bestScore = score;
+      best = enemy;
     }
   }
   return best;
 }
 
 export function updateLock(mouseDX: number) {
-  const p = game.player;
-  const t = lock.target;
-  if (t && (!t.alive || t.position.distanceTo(p.position) > MAX_KEEP || !p.alive || game.mode === 'dead')) release();
+  const player = game.player;
+  const current = lock.target;
+  if (
+    current &&
+    (!current.alive ||
+      current.position.distanceTo(player.position) > KEEP_RANGE ||
+      !player.alive ||
+      game.mode === 'dead')
+  )
+    releaseLock();
   if (game.mode === 'play' && (input.pressed('Mouse1') || input.pressed('KeyT'))) {
-    if (lock.target) release();
+    if (lock.target) releaseLock();
     else {
-      lock.target = pick();
+      lock.target = pickTarget();
       if (lock.target) {
         sfx.pick();
-        play('acquire');
+        playReticleAnimation('acquire');
       }
     }
   }
@@ -82,50 +91,51 @@ export function updateLock(mouseDX: number) {
   if (lock.target && game.mode === 'play') {
     lock.flick = lock.flick * 0.8 + mouseDX;
     if (Math.abs(lock.flick) > 90) {
-      const next = pick(lock.target, lock.flick > 0 ? -1 : 1);
+      const next = pickTarget(lock.target, lock.flick > 0 ? -1 : 1);
       if (next) {
         lock.target = next;
         sfx.pick();
-        play('switch');
+        playReticleAnimation('switch');
       }
       lock.flick = 0;
     }
   }
   // reticle on the target's chest
-  const e = lock.target;
+  const target = lock.target;
   const now = performance.now();
-  reticle.classList.toggle('hidden', !e);
-  if (e) {
-    v.copy(e.position)
-      .setY(e.position.y + e.height * 0.62)
+  reticle.classList.toggle('hidden', !target);
+  if (target) {
+    _screenPos
+      .copy(target.position)
+      .setY(target.position.y + target.height * 0.62)
       .project(camera);
-    const vis = v.z < 1;
-    reticle.style.display = vis ? '' : 'none';
-    const tx = (v.x * 0.5 + 0.5) * innerWidth,
-      ty = (-v.y * 0.5 + 0.5) * innerHeight;
-    if (shown !== e) {
-      glide = shown ? 1 : 0;
-      shown = e;
+    const isVisible = _screenPos.z < 1;
+    reticle.style.display = isVisible ? '' : 'none';
+    const targetX = (_screenPos.x * 0.5 + 0.5) * innerWidth,
+      targetY = (-_screenPos.y * 0.5 + 0.5) * innerHeight;
+    if (shownTarget !== target) {
+      glideAmount = shownTarget ? 1 : 0;
+      shownTarget = target;
     }
-    if (glide > 0) {
+    if (glideAmount > 0) {
       // ease across to the new target over ~0.15 s
-      glide = Math.max(0, glide - Math.min(0.05, (performance.now() - lastT) / 1000) * 7);
-      const f = 1 - glide * glide;
-      sx += (tx - sx) * f;
-      sy += (ty - sy) * f;
+      glideAmount = Math.max(0, glideAmount - Math.min(0.05, (performance.now() - lastFrameTime) / 1000) * 7);
+      const blend = 1 - glideAmount * glideAmount;
+      reticleX += (targetX - reticleX) * blend;
+      reticleY += (targetY - reticleY) * blend;
     } else {
-      sx = tx;
-      sy = ty;
+      reticleX = targetX;
+      reticleY = targetY;
     }
-    reticle.style.transform = `translate(-50%, -50%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-    reticle.classList.toggle('boss', e.isBoss);
+    reticle.style.transform = `translate(-50%, -50%) translate(${reticleX.toFixed(1)}px, ${reticleY.toFixed(1)}px)`;
+    reticle.classList.toggle('boss', target.isBoss);
     // the target is winding up: the reticle tightens and burns red
-    reticle.classList.toggle('danger', e.state === 'windup');
-  } else shown = null;
-  lastT = now;
+    reticle.classList.toggle('danger', target.state === 'windup');
+  } else shownTarget = null;
+  lastFrameTime = now;
 }
 
-function release() {
+function releaseLock() {
   lock.target = null;
   lock.flick = 0;
 }
