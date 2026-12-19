@@ -1,20 +1,10 @@
 // The village well: a stone ring under a little roof, with a winch, a bucket and a water trough.
 import * as THREE from 'three';
+import { localToWorld } from '../../../core/math';
 import { batch, stoneBatch } from '../../../core/batch';
 import { staticCylinder } from '../../../core/physics';
 import { reserve } from '../../nature';
-import {
-  WOOD_COLOR,
-  WOOD_DARK,
-  STONE,
-  IRON_COLOR,
-  ROPE,
-  localToWorld,
-  groundHeight,
-  vec3,
-  cylinderBetween,
-  propBox,
-} from '../props';
+import { WOOD_COLOR, WOOD_DARK, STONE, IRON_COLOR, ROPE, groundHeight, vec3, cylinderBetween, propBox } from '../props';
 import { yardPoint, yawToYard } from './frame';
 
 function well(x: number, z: number, rot: number) {

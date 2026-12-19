@@ -1,9 +1,9 @@
 // Weapon racks holding spears and axes, with a shield leaning against them.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range } from '../../../core/math';
+import { range, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_DARK, WOOD_LIGHT, localToWorld, groundHeight, propBox } from '../props';
+import { WOOD_DARK, WOOD_LIGHT, groundHeight, propBox } from '../props';
 import { WEAPON_RACK_SPOTS } from './layout';
 import { campPoint, yawToFire, GATE_ANGLE } from './camp-frame';
 

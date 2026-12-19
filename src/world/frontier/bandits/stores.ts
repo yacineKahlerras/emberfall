@@ -1,9 +1,9 @@
 // The camp's stores: a lean-to against the palisade, piles of crates, barrels and sacks, and a woodpile.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range, rng } from '../../../core/math';
+import { range, rng, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_DARK, localToWorld, groundHeight, barrel, crate, sack, woodpile, hayBale } from '../props';
+import { WOOD_DARK, groundHeight, barrel, crate, sack, woodpile, hayBale } from '../props';
 import { SUPPLY_SPOTS } from './layout';
 import { campPoint, yawToFire, GATE_ANGLE, PALISADE_RADIUS } from './camp-frame';
 

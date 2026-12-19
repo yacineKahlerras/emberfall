@@ -1,12 +1,13 @@
 /** Landmark: the Emberheart, a vast dead tree with a live ember in its hollow. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch, hdrColor } from '../../core/batch';
 import { cullable } from '../../core/cull';
 import { scene } from '../../core/engine';
 import { staticBox, staticCylinder } from '../../core/physics';
 import { glowSprite } from '../../game/fx';
 import { buildChest, rewards } from '../../game/interact';
-import { localToWorld, lowestGroundUnder } from '../frontier/props';
+import { lowestGroundUnder } from '../frontier/props';
 import { fireSpots } from '../structures';
 import {
   addTransformed,

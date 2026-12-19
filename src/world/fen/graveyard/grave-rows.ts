@@ -1,7 +1,8 @@
 /** Lays out the rows of graves (headstones, mounds, open pits, tombs, tributes), the paupers' crosses and the spots where the dead rise. */
 
 import * as THREE from 'three';
-import { groundY, rand, randRange, toWorld } from '../common';
+import { localToWorld } from '../../../core/math';
+import { groundY, rand, randRange } from '../common';
 import { CENTER_X, CENTER_Z } from './bounds';
 import { placeCandleCluster } from './candles';
 import { placeWiltedBunch } from './flowers';
@@ -42,7 +43,7 @@ function graveSlots() {
 }
 
 function placeTomb(slot: GraveSlot, tomb: StoneKind) {
-  const [tombX, tombZ] = toWorld(slot.x, slot.z, slot.face, 0, tomb === 'pedestal' ? 0.6 : 1.0);
+  const [tombX, tombZ] = localToWorld(slot.x, slot.z, slot.face)(0, tomb === 'pedestal' ? 0.6 : 1.0);
   const scale = tomb === 'pedestal' ? 1.1 : 1;
   const base = placeMarker(tomb, tombX, tombZ, slot.face + randRange(-0.04, 0.04), scale, randomTilt(tomb));
   if (tomb === 'chest') placeCandleCluster(tombX + randRange(-0.2, 0.2), tombZ + randRange(-0.3, 0.3), 3, base + 0.94);
@@ -69,7 +70,7 @@ export function buildGraveRows() {
     }
     const kind = HEAD_KINDS[headstoneCount++ % HEAD_KINDS.length];
     headstone(kind, x, z, rotation);
-    const [moundX, moundZ] = toWorld(x, z, rotation, 0, 1.35);
+    const [moundX, moundZ] = localToWorld(x, z, rotation)(0, 1.35);
     const openExtra = OPEN_GRAVES[key];
     if (openExtra) {
       openGrave(moundX, moundZ, rotation, openExtra);
@@ -93,7 +94,7 @@ export function buildGraveRows() {
 
 // a vigil at the angel's feet
 export function placeAngelVigil() {
-  const [vigilX, vigilZ] = toWorld(CENTER_X, CENTER_Z, -Math.PI / 2, 0, 1.25);
+  const [vigilX, vigilZ] = localToWorld(CENTER_X, CENTER_Z, -Math.PI / 2)(0, 1.25);
   placeCandleCluster(vigilX, vigilZ, 5, undefined, 0.3);
   placeWiltedBunch(vigilX + 0.35, vigilZ + 0.3, -Math.PI / 2 + 0.4);
 }
@@ -102,7 +103,7 @@ export function placeAngelVigil() {
 export function buildPaupersGraves() {
   for (const [x, z, rotation] of PAUPER_CROSSES) {
     woodCross(x, z, rotation);
-    const [moundX, moundZ] = toWorld(x, z, rotation, 0, 1.2);
+    const [moundX, moundZ] = localToWorld(x, z, rotation)(0, 1.2);
     mound(moundX, moundZ, rotation, false);
   }
 }

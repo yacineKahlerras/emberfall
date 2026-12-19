@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch, hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
-import { rng, pick } from '../../core/math';
+import { rng, pick, localToWorld } from '../../core/math';
 import { reserve } from '../nature';
 import { smokeSpots } from './markers';
 import { PLASTER, ROOFS, SHUTTERS, TIMBER, STONE, STONE_DARK, FLOWERS } from './palette';
@@ -16,9 +16,7 @@ type HouseFrame = ReturnType<typeof houseFrame>;
 
 /** Helpers that place batched parts in the house's local frame (lx across the front, lz towards the door). */
 function houseFrame(x: number, z: number, rotY: number) {
-  const cos = Math.cos(rotY),
-    sin = Math.sin(rotY);
-  const toWorld = (lx: number, lz: number): [number, number] => [x + lx * cos + lz * sin, z - lx * sin + lz * cos];
+  const toWorld = localToWorld(x, z, rotY);
   const box = (
     bw: number,
     bh: number,

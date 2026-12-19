@@ -1,12 +1,12 @@
 // The central campfire: a stone ring and burning logs, a roasting spit, seat logs, tankards and a cooking pot.
 import * as THREE from 'three';
 import { batch, hdrColor } from '../../../core/batch';
-import { range, rng, pick } from '../../../core/math';
+import { range, rng, pick, localToWorld } from '../../../core/math';
 import { addSmokeSource } from '../../../game/smoke';
 import { reserve } from '../../nature';
 import { addFlame } from '../../structures';
 import { frontierSpots } from '../spots';
-import { WOOD_DARK, BONE, localToWorld, yawAlong, groundHeight, vec3, cylinderBetween, seatLog } from '../props';
+import { WOOD_DARK, BONE, yawAlong, groundHeight, vec3, cylinderBetween, seatLog } from '../props';
 import { CAMP_X, CAMP_Z, GATE_ANGLE, campPoint } from './camp-frame';
 
 export function buildCampfire() {

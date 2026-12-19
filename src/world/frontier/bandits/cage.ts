@@ -1,18 +1,9 @@
 // The prisoner's cage: a barred wooden box on a floor of hay.
 import { batch } from '../../../core/batch';
-import { pick } from '../../../core/math';
+import { pick, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
 import { frontierSpots } from '../spots';
-import {
-  WOOD_DARK,
-  LOG_COLORS,
-  HAY_COLOR,
-  localToWorld,
-  lowestGroundUnder,
-  vec3,
-  cylinderBetween,
-  propBox,
-} from '../props';
+import { WOOD_DARK, LOG_COLORS, HAY_COLOR, lowestGroundUnder, vec3, cylinderBetween, propBox } from '../props';
 import { campPoint, yawToFire, GATE_ANGLE } from './camp-frame';
 
 function cage(x: number, z: number, rot: number) {

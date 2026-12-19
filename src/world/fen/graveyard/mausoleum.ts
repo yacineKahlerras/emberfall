@@ -1,10 +1,11 @@
 /** The stone mausoleum in Hollow Rest's south-east corner: portico, gable roof, inscription and a black doorway. */
 
 import * as THREE from 'three';
+import { localToWorld } from '../../../core/math';
 import { batch } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
 import { reserve } from '../../nature';
-import { fenStone, groundY, ignoreCam, randRange, randomPick, toWorld, yawQuaternion } from '../common';
+import { fenStone, groundY, ignoreCam, randRange, randomPick, yawQuaternion } from '../common';
 import { mausoleumDoor } from './landmarks';
 import { IRON_RUST } from './palette';
 
@@ -36,7 +37,7 @@ interface MausoleumFrame {
 
 function createFrame(centerX: number, centerZ: number, rotation: number): MausoleumFrame {
   const ground = groundY(centerX, centerZ);
-  const frameToWorld = (localX: number, localZ: number) => toWorld(centerX, centerZ, rotation, localX, localZ);
+  const frameToWorld = localToWorld(centerX, centerZ, rotation);
   const box = (
     w: number,
     h: number,

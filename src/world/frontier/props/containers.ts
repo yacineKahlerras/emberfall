@@ -1,9 +1,9 @@
 // Storage props: barrels, crates and sacks.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range, rng, pick } from '../../../core/math';
+import { range, rng, pick, localToWorld } from '../../../core/math';
 import { IRON_COLOR, ROPE } from './palette';
-import { groundHeight, localToWorld } from './ground-frame';
+import { groundHeight } from './ground-frame';
 import { propBox, propCylinder } from './colliders';
 
 // ---------- Small props ----------

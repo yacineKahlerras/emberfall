@@ -1,11 +1,11 @@
 // The market stall with its stock, a hanging scale, and the merchant's spot behind it.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range } from '../../../core/math';
+import { range, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
 import { buildStall } from '../../structures';
 import { frontierSpots } from '../spots';
-import { ROPE, localToWorld, groundHeight, vec3, cylinderBetween, barrel, crate, sack } from '../props';
+import { ROPE, groundHeight, vec3, cylinderBetween, barrel, crate, sack } from '../props';
 import { yardPoint, yawToYard } from './frame';
 
 export function buildMarket() {

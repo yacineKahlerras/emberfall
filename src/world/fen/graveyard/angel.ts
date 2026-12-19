@@ -1,9 +1,10 @@
 /** The weeping angel on the crossing of Hollow Rest's paths: a hooded stone mourner with folded wings. */
 
 import * as THREE from 'three';
+import { localToWorld } from '../../../core/math';
 import { staticBox } from '../../../core/physics';
 import { reserve } from '../../nature';
-import { beamGeometry, fenStone, groundY, toWorld, yawQuaternion } from '../common';
+import { beamGeometry, fenStone, groundY, yawQuaternion } from '../common';
 
 const STATUE_STONE = 0x9d998f,
   PLINTH_STONE = 0x85827a;
@@ -35,9 +36,10 @@ export function buildAngel(centerX: number, centerZ: number, rotation: number) {
   fenStone.box(1.5, 0.18, 1.5, PLINTH_STONE, centerX, ground + 1.5, centerZ, rotation);
   staticBox(centerX, ground + 1.6, centerZ, 0.7, 1.6, 0.7, yawQuaternion(rotation));
   const top = ground + 1.59;
+  const toWorld = localToWorld(centerX, centerZ, rotation);
   /** A point in the statue's frame: local (x, z), `y` above the top of the plinth. */
   const at = (localX: number, y: number, localZ: number) => {
-    const [x, z] = toWorld(centerX, centerZ, rotation, localX, localZ);
+    const [x, z] = toWorld(localX, localZ);
     return { x, y: top + y, z };
   };
   // robe, torso and bowed, hooded head

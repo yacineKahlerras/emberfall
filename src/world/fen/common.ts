@@ -32,13 +32,6 @@ export const ignoreCam = (collider: { handle: number }) => {
   return collider;
 };
 
-/** Local (lx, lz) in a frame at (cx, cz) turned by rotY, the same way Batcher turns boxes. */
-export function toWorld(cx: number, cz: number, rotY: number, lx: number, lz: number): [number, number] {
-  const cos = Math.cos(rotY),
-    sin = Math.sin(rotY);
-  return [cx + lx * cos + lz * sin, cz - lx * sin + lz * cos];
-}
-
 /** Euler (YXZ, as Batcher.add wants) that turns local +X onto the direction a -> b. */
 export function eulerAlongX(a: THREE.Vector3, b: THREE.Vector3, roll = 0): [number, number, number] {
   const direction = b.clone().sub(a).normalize();

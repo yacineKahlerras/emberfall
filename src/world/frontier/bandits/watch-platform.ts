@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
-import { range, pick } from '../../../core/math';
+import { range, pick, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
 import { frontierSpots } from '../spots';
 import {
@@ -10,7 +10,6 @@ import {
   WOOD_DARK,
   WOOD_LIGHT,
   LOG_COLORS,
-  localToWorld,
   yawAlong,
   groundHeight,
   lowestGroundUnder,

@@ -1,7 +1,8 @@
 /** Wayside vignette: a cart that lost a wheel on the bandit road. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
-import { crate, IRON_COLOR, localToWorld, propBox, WOOD_COLOR, WOOD_DARK, WOOD_LIGHT } from '../frontier/props';
+import { crate, IRON_COLOR, propBox, WOOD_COLOR, WOOD_DARK, WOOD_LIGHT } from '../frontier/props';
 import { placeCache, giveCoins } from './caches';
 import {
   claimSpot,

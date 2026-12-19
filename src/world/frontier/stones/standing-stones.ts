@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { batch, hdrColor } from '../../../core/batch';
 import { staticBox } from '../../../core/physics';
-import { range, rng, pick } from '../../../core/math';
+import { range, rng, pick, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import { groundHeight, lowestGroundUnder, localToWorld, yawToward, propBox } from '../props';
+import { groundHeight, lowestGroundUnder, yawToward, propBox } from '../props';
 import { GREYS, LICHEN, CYAN, VIOLET } from './palette';
 import { monolithGeometry } from './monolith';
 import { runeGlyph } from './runes';

@@ -1,16 +1,15 @@
 // A building's local frame: helpers that place batched boxes, colliders and meshes in the building's own
 // coordinates (lx along its width, lz along its depth, +Z towards the door), rotated into the world.
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 
 export type LocalFrame = ReturnType<typeof localFrame>;
 
 export function localFrame(x: number, z: number, rot: number) {
-  const cos = Math.cos(rot),
-    sin = Math.sin(rot);
   /** Local (lx, lz) to world [x, z]. */
-  const toWorld = (lx: number, lz: number): [number, number] => [x + lx * cos + lz * sin, z - lx * sin + lz * cos];
+  const toWorld = localToWorld(x, z, rot);
   const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
   const box = (
     w: number,

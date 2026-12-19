@@ -1,9 +1,10 @@
 /** Landmark: the Sellsword's Tower, a leaning ruin with a lit camp at its foot. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { buildChest, rewards } from '../../game/interact';
-import { IRON_COLOR, localToWorld, LOG_COLORS, lowestGroundUnder, propBox, WOOD_DARK } from '../frontier/props';
+import { IRON_COLOR, LOG_COLORS, lowestGroundUnder, propBox, WOOD_DARK } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { buildFireRing } from './fires';
 import {

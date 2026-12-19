@@ -1,8 +1,9 @@
 /** Wayside vignette: a fallen tree over an old track, half sawn through. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
 import { staticBox } from '../../core/physics';
-import { localToWorld, propBox, propCylinder, WOOD_DARK, WOOD_LIGHT } from '../frontier/props';
+import { propBox, propCylinder, WOOD_DARK, WOOD_LIGHT } from '../frontier/props';
 import { claimSpot, groundHeight, lump, randomRange, addTaperedCylinder, UP, vec3 } from './kit';
 
 /** South-west of town: a tree that came down over an old track, half sawn through, the saw still in it. */

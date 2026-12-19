@@ -1,18 +1,9 @@
 // An A-frame canvas tent with rolled-back flaps, guy ropes, patches and a bedroll.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range, pick } from '../../../core/math';
+import { range, pick, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import {
-  WOOD_DARK,
-  ROPE,
-  localToWorld,
-  groundHeight,
-  lowestGroundUnder,
-  vec3,
-  cylinderBetween,
-  propBox,
-} from '../props';
+import { WOOD_DARK, ROPE, groundHeight, lowestGroundUnder, vec3, cylinderBetween, propBox } from '../props';
 import { TENT_CANVAS_COLORS, TENTS } from './layout';
 import { campPoint, yawToFire, GATE_ANGLE } from './camp-frame';
 

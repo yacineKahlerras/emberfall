@@ -1,8 +1,9 @@
 /** Landmark: the Lone Oak, a windswept tree on the hill above the keep road, a picnic in its shade. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
 import { staticCylinder } from '../../core/physics';
-import { localToWorld, lowestGroundUnder } from '../frontier/props';
+import { lowestGroundUnder } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { placeCache, giveCoins } from './caches';
 import { claimSpot, groundHeight, addLeafBlob, pickRandom, random, randomRange, addTaperedCylinder, vec3 } from './kit';

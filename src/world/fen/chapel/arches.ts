@@ -1,7 +1,7 @@
 /** Wall frames and pointed (gothic) arch outlines, shared by the walls, windows and doorway. */
 
 import * as THREE from 'three';
-import { toWorld } from '../common';
+import { localToWorld } from '../../../core/math';
 import { FLOOR_Y, WALL_THICKNESS } from './layout';
 
 // ---------- pointed arches ----------
@@ -42,7 +42,7 @@ export interface Frame {
 }
 /** World (x, z) of a point `localX` along the wall (and `localZ` out of it). */
 export const frameToWorld = (frame: Frame, localX: number, localZ = 0) =>
-  toWorld(frame.x, frame.z, frame.rot, localX, localZ);
+  localToWorld(frame.x, frame.z, frame.rot)(localX, localZ);
 /** World (x, y, z) of a point `localX` along the wall, `y` above the floor. */
 export const framePoint = (frame: Frame, localX: number, y: number): [number, number, number] => {
   const [x, z] = frameToWorld(frame, localX);

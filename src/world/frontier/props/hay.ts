@@ -1,9 +1,9 @@
 // Hay bales: square ones tied with rope, and round ones lying on their side.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range, rng, pick } from '../../../core/math';
+import { range, rng, pick, localToWorld } from '../../../core/math';
 import { HAY_COLOR, HAY_DARK, ROPE } from './palette';
-import { groundHeight, localToWorld } from './ground-frame';
+import { groundHeight } from './ground-frame';
 import { propBox } from './colliders';
 
 export function hayBale(x: number, z: number, rot: number, baseY?: number, collide = true) {

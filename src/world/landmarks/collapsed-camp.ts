@@ -1,7 +1,8 @@
 /** Wayside vignette: a traveller's camp on the moor road, overrun. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
-import { localToWorld, WOOD_DARK } from '../frontier/props';
+import { WOOD_DARK } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { placeCache, giveCoins } from './caches';
 import { buildFireRing } from './fires';

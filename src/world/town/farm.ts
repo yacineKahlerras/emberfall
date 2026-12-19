@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { batch } from '../../core/batch';
 import { scene, timeUniform } from '../../core/engine';
 import { staticBox } from '../../core/physics';
-import { range, rng } from '../../core/math';
+import { range, rng, localToWorld } from '../../core/math';
 import { reserve } from '../nature';
 import { heightAt } from '../layout';
 
@@ -53,15 +53,13 @@ export function buildWheatField(cx: number, cz: number, w: number, d: number, ro
     stalksPerRow = Math.floor(w / 0.22);
   const mesh = new THREE.InstancedMesh(stalk, material, rows * stalksPerRow);
   const matrix = new THREE.Matrix4(),
-    cos = Math.cos(rot),
-    sin = Math.sin(rot);
+    toWorld = localToWorld(cx, cz, rot);
   let instance = 0;
   for (let row = 0; row < rows; row++) {
     for (let i = 0; i < stalksPerRow; i++) {
       const lx = -w / 2 + i * 0.22 + range(-0.08, 0.08),
         lz = -d / 2 + row * 0.8 + range(-0.12, 0.12);
-      const x = cx + lx * cos + lz * sin,
-        z = cz - lx * sin + lz * cos;
+      const [x, z] = toWorld(lx, lz);
       const scale = range(0.8, 1.15);
       matrix.compose(
         new THREE.Vector3(x, heightAt(x, z) - 0.05, z),

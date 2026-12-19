@@ -1,5 +1,6 @@
 // The chief's round pavilion at the back of the camp: red panels, a conical roof, torches, a throne and the loot chest.
 import * as THREE from 'three';
+import { localToWorld } from '../../../core/math';
 import { batch, hdrColor } from '../../../core/batch';
 import { reserve } from '../../nature';
 import { addFlame } from '../../structures';
@@ -8,7 +9,6 @@ import {
   WOOD_COLOR,
   WOOD_DARK,
   IRON_COLOR,
-  localToWorld,
   groundHeight,
   lowestGroundUnder,
   vec3,

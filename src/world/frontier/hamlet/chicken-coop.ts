@@ -1,9 +1,9 @@
 // A chicken coop on legs with a ramp, and a few chickens pecking in front of it.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range, rng, pick } from '../../../core/math';
+import { range, rng, pick, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_DARK, WOOD_LIGHT, localToWorld, groundHeight, propBox } from '../props';
+import { WOOD_DARK, WOOD_LIGHT, groundHeight, propBox } from '../props';
 import { yardPoint, yawToYard } from './frame';
 
 function chickenCoop(x: number, z: number, rot: number) {

@@ -1,7 +1,8 @@
 // A bone-white skull (optionally horned), used on poles, the gate and the chief's throne.
 import * as THREE from 'three';
+import { localToWorld } from '../../../core/math';
 import { batch } from '../../../core/batch';
-import { BONE, localToWorld } from '../props';
+import { BONE } from '../props';
 
 export function skull(x: number, y: number, z: number, rot: number, scale = 1, horns = false) {
   const toWorld = localToWorld(x, z, rot);

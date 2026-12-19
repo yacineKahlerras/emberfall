@@ -22,6 +22,16 @@ export const smoothstep = (a: number, b: number, x: number) => {
 /** Frame-rate independent smoothing factor. */
 export const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
+/**
+ * A local frame at (x, z) turned by `yaw` about +Y, like three's rotation.y: local +Z is the facing direction.
+ * Returns a function from local (lx, lz) to world [x, z].
+ */
+export function localToWorld(x: number, z: number, yaw: number) {
+  const cosYaw = Math.cos(yaw),
+    sinYaw = Math.sin(yaw);
+  return (lx: number, lz: number): [number, number] => [x + lx * cosYaw + lz * sinYaw, z - lx * sinYaw + lz * cosYaw];
+}
+
 /** Shortest signed angle from a to b. */
 export function angleDelta(a: number, b: number) {
   let delta = (b - a) % (Math.PI * 2);

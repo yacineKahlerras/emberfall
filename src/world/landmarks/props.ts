@@ -1,7 +1,8 @@
 /** Small props for the landmarks and vignettes: sacks, barrels, apples, flowers, swords, shields, helmets, bedrolls. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
-import { IRON_COLOR, localToWorld, propBox } from '../frontier/props';
+import { IRON_COLOR, propBox } from '../frontier/props';
 import { addTransformed, groundHeight, pickRandom, random, randomRange, vec3 } from './kit';
 
 // ---------------------------------------------------------------------------------------------

@@ -1,9 +1,9 @@
 // The two-wheeled farm cart, empty or loaded with hay, produce or barrels.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { range, pick } from '../../../core/math';
+import { range, pick, localToWorld } from '../../../core/math';
 import { WOOD_COLOR, WOOD_DARK, WOOD_LIGHT, IRON_COLOR, HAY_COLOR, HAY_DARK } from './palette';
-import { groundHeight, localToWorld } from './ground-frame';
+import { groundHeight } from './ground-frame';
 import { propBox } from './colliders';
 import { barrel, crate } from './containers';
 

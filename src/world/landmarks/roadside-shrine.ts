@@ -1,7 +1,8 @@
 /** Wayside vignette: a little candlelit shrine on the east road. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
-import { localToWorld, lowestGroundUnder, propBox } from '../frontier/props';
+import { lowestGroundUnder, propBox } from '../frontier/props';
 import { GRASS_CLEAR } from '../layout';
 import { addCandleFlames } from './fires';
 import { claimSpot, pointOffRoad, vec3 } from './kit';

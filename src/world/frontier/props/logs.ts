@@ -1,9 +1,9 @@
 // Cut logs: a stacked woodpile and a single log to sit on.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { rng, pick } from '../../../core/math';
+import { rng, pick, localToWorld } from '../../../core/math';
 import { LOG_COLORS } from './palette';
-import { groundHeight, localToWorld } from './ground-frame';
+import { groundHeight } from './ground-frame';
 import { propBox } from './colliders';
 
 export function woodpile(x: number, z: number, rot: number, baseCount = 4) {

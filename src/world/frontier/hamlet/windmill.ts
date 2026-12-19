@@ -1,6 +1,7 @@
 // The big tower windmill on the rise north-west of the yard: assembles its tower, cap, details and sails.
+import { localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import { yawToward, localToWorld, lowestGroundUnder } from '../props';
+import { yawToward, lowestGroundUnder } from '../props';
 import { yardPoint, YARD_X, YARD_Z } from './frame';
 import type { MillFrame } from './windmill-frame';
 import { buildMillTower, buildMillGallery, buildMillCap } from './windmill-tower';

@@ -1,9 +1,9 @@
 // The roofed notice board with papers pinned to it.
 import * as THREE from 'three';
 import { batch } from '../../../core/batch';
-import { pick } from '../../../core/math';
+import { pick, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import { WOOD_COLOR, WOOD_DARK, localToWorld, yawToward, groundHeight, propBox } from '../props';
+import { WOOD_COLOR, WOOD_DARK, yawToward, groundHeight, propBox } from '../props';
 import { yardPoint } from './frame';
 
 function noticeBoard(x: number, z: number, rot: number) {

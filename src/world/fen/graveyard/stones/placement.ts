@@ -1,9 +1,10 @@
 /** Placing grave markers: per-kind instance lists, colliders, cleared turf, crow perches and random tilts. */
 
 import * as THREE from 'three';
+import { localToWorld } from '../../../../core/math';
 import { staticBox } from '../../../../core/physics';
 import { GRASS_CLEAR } from '../../../layout';
-import { groundY, ignoreCam, rand, randRange, toWorld } from '../../common';
+import { groundY, ignoreCam, rand, randRange } from '../../common';
 import { MARKER_SIZES, type StoneKind } from './kinds';
 
 export const instancesByKind = new Map<StoneKind, { matrices: THREE.Matrix4[]; colors: THREE.Color[] }>();
@@ -33,7 +34,7 @@ export function placeMarker(
     [-halfX, halfZ],
     [halfX, halfZ],
   ]) {
-    const [cornerX, cornerZ] = toWorld(x, z, rotY, localX * scale, localZ * scale);
+    const [cornerX, cornerZ] = localToWorld(x, z, rotY)(localX * scale, localZ * scale);
     lowestY = Math.min(lowestY, groundY(cornerX, cornerZ) - 0.04 - sink);
   }
   const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt[0], rotY, tilt[1], 'YXZ'));

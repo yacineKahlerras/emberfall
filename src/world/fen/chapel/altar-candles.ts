@@ -1,10 +1,11 @@
 /** Candles and skulls on the altar and the dais steps, and the burnt-out iron candelabra flanking it. */
 
 import * as THREE from 'three';
+import { localToWorld } from '../../../core/math';
 import { batch } from '../../../core/batch';
 import { staticCylinder } from '../../../core/physics';
 import { addFlame } from '../../structures';
-import { ignoreCam, rand, randRange, randomPick, toWorld } from '../common';
+import { ignoreCam, rand, randRange, randomPick } from '../common';
 import { ALTAR_X, CENTER_Z, DAIS_TOP, EAST_WALL_X, FLOOR_Y } from './layout';
 import { IRON } from './palette';
 
@@ -30,15 +31,16 @@ function candle(x: number, y: number, z: number, height: number, radius: number,
 }
 
 function skull(x: number, y: number, z: number, yaw: number) {
+  const toWorld = localToWorld(x, z, yaw);
   batch.add(new THREE.SphereGeometry(0.1, 8, 6), BONE, { x, y: y + 0.09, z }, [0, yaw, 0], {
     x: 0.9,
     y: 0.95,
     z: 1.15,
   });
-  const [jawX, jawZ] = toWorld(x, z, yaw, 0, 0.07);
+  const [jawX, jawZ] = toWorld(0, 0.07);
   batch.box(0.12, 0.06, 0.09, BONE, jawX, y + 0.03, jawZ, yaw);
   for (const side of [-1, 1]) {
-    const [eyeX, eyeZ] = toWorld(x, z, yaw, side * 0.035, 0.105);
+    const [eyeX, eyeZ] = toWorld(side * 0.035, 0.105);
     batch.add(new THREE.SphereGeometry(0.024, 5, 4), 0x16120e, { x: eyeX, y: y + 0.1, z: eyeZ });
   }
 }

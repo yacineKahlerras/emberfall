@@ -1,8 +1,9 @@
 // A pole topped with a horned skull, bones and a red rag hanging from a crossbar.
 import * as THREE from 'three';
+import { localToWorld } from '../../../core/math';
 import { batch } from '../../../core/batch';
 import { reserve } from '../../nature';
-import { WOOD_DARK, ROPE, BONE, localToWorld, groundHeight, vec3, cylinderBetween, propBox } from '../props';
+import { WOOD_DARK, ROPE, BONE, groundHeight, vec3, cylinderBetween, propBox } from '../props';
 import { skull } from './skull';
 import { campPoint, GATE_ANGLE, PALISADE_RADIUS } from './camp-frame';
 

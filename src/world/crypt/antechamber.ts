@@ -1,5 +1,6 @@
 /** The antechamber: knight statues, braziers, the lever and the portcullis it raises, a carved warning. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { staticBox, staticCylinder, world } from '../../core/physics';
 import { sfx } from '../../core/audio';
 import { interactables, readText, type Interactable } from '../../game/interact';
@@ -21,13 +22,11 @@ let leverProgress = -1;
 let leverInteractable: Interactable;
 
 function buildKnightStatue(x: number, z: number, yaw: number) {
-  const cosYaw = Math.cos(yaw),
-    sinYaw = Math.sin(yaw);
-  const toWorld = (lx: number, y: number, lz: number) => ({
-    x: x + lx * cosYaw + lz * sinYaw,
-    y,
-    z: z - lx * sinYaw + lz * cosYaw,
-  });
+  const frame = localToWorld(x, z, yaw);
+  const toWorld = (lx: number, y: number, lz: number) => {
+    const [worldX, worldZ] = frame(lx, lz);
+    return { x: worldX, y, z: worldZ };
+  };
   const STATUE_STONE = 0x8e887c,
     STATUE_STONE_DARK = 0x7e786e;
   addSolidBlock(1.3, 0.9, 1.3, x, 0.45, z, TRIM, yaw);

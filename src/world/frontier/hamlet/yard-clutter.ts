@@ -1,9 +1,9 @@
 // Dressing around the yard: lamps, benches, carts, hay bales, barrels, crates and woodpiles.
-import { rng } from '../../../core/math';
+import { rng, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
 import { buildLampPost } from '../../structures';
 import { buildBench } from '../../town';
-import { groundHeight, localToWorld, hayBale, roundBale, cart, barrel, crate, woodpile } from '../props';
+import { groundHeight, hayBale, roundBale, cart, barrel, crate, woodpile } from '../props';
 import { LAMPS, YARD_HAY_BALES, STACKED_BALES, ROUND_BALES, BARREL_SPOTS } from './layout';
 import { yardPoint, yawToYard } from './frame';
 

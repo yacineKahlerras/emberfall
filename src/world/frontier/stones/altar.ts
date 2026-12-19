@@ -1,9 +1,9 @@
 // The altar at the centre of the ring: a slab on two supports over a flagstone dais, rune carvings and offerings.
 import * as THREE from 'three';
 import { batch, hdrColor } from '../../../core/batch';
-import { range, rng, pick } from '../../../core/math';
+import { range, rng, pick, localToWorld } from '../../../core/math';
 import { reserve } from '../../nature';
-import { groundHeight, lowestGroundUnder, localToWorld, propBox } from '../props';
+import { groundHeight, lowestGroundUnder, propBox } from '../props';
 import { GREYS, CYAN, VIOLET } from './palette';
 import { CIRCLE_X, CIRCLE_Z } from './site';
 

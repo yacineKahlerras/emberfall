@@ -1,7 +1,8 @@
 /** Wayside vignette: a field gone to seed by Millbrook, the scarecrow still on watch. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch } from '../../core/batch';
-import { HAY_COLOR, HAY_DARK, WOOD_DARK, WOOD_LIGHT, localToWorld, propCylinder } from '../frontier/props';
+import { HAY_COLOR, HAY_DARK, WOOD_DARK, WOOD_LIGHT, propCylinder } from '../frontier/props';
 import { claimSpot, groundHeight, pickRandom, random, randomRange, addTaperedCylinder, vec3 } from './kit';
 
 /** By Millbrook: a field gone to seed and the scarecrow still on watch. */

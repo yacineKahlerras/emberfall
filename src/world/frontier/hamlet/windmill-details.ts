@@ -1,7 +1,7 @@
 // The windmill's small details: the door with its lantern, shuttered lit windows, and flour sacks.
 import { batch, hdrColor, stoneBatch } from '../../../core/batch';
-import { rng } from '../../../core/math';
-import { WOOD_DARK, STONE, localToWorld, sack } from '../props';
+import { rng, localToWorld } from '../../../core/math';
+import { WOOD_DARK, STONE, sack } from '../props';
 import type { MillFrame } from './windmill-frame';
 
 export function buildMillDoor(mill: MillFrame) {

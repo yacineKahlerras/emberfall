@@ -1,9 +1,10 @@
 /** Landmark: Kingsfall, a giant's sword driven into a cracked hillock, an old battlefield around it. */
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { batch, hdrColor } from '../../core/batch';
 import { staticBox } from '../../core/physics';
 import { buildChest, rewards } from '../../game/interact';
-import { WOOD_DARK, localToWorld, propCylinder } from '../frontier/props';
+import { WOOD_DARK, propCylinder } from '../frontier/props';
 import {
   UP,
   addTransformed,

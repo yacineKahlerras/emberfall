@@ -1,6 +1,7 @@
 // Fixed places in town the routines walk between: house doors, the tavern, indoor floors, the fountain
 // detour and the night watch's route.
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { CITY, heightAt } from '../../world/layout';
 import { interiors } from '../../world/interiors';
 
@@ -66,12 +67,10 @@ export function nearestDoor(x: number, z: number, skip = -1) {
 export function tavernAnchors() {
   const tavern = interiors.find((i) => i.name === 'The Ember & Anvil');
   if (!tavern) return null;
-  const cosRot = Math.cos(tavern.rot),
-    sinRot = Math.sin(tavern.rot);
+  const tavernFrame = localToWorld(tavern.x, tavern.z, tavern.rot);
   /** Tavern-local (lx, lz) to a world point just above its floor. */
   const toWorld = (lx: number, lz: number) => {
-    const x = tavern.x + lx * cosRot + lz * sinRot,
-      z = tavern.z - lx * sinRot + lz * cosRot;
+    const [x, z] = tavernFrame(lx, lz);
     return new THREE.Vector3(x, heightAt(x, z) + 0.12, z);
   };
   const out = toWorld(0, tavern.hd + 1.7);

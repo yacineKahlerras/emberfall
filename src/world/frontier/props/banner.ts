@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene, timeUniform } from '../../../core/engine';
 import { cullable } from '../../../core/cull';
-import { rng } from '../../../core/math';
+import { rng, localToWorld } from '../../../core/math';
 import { WOOD_DARK, BONE } from './palette';
-import { groundHeight, localToWorld } from './ground-frame';
+import { groundHeight } from './ground-frame';
 import { propCylinder } from './colliders';
 import { cylinderBetween, vec3 } from './cylinder-between';
 

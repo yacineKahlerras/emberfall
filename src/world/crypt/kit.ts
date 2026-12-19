@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Batcher, colorize, hdrColor } from '../../core/batch';
-import { mulberry32 } from '../../core/math';
+import { mulberry32, localToWorld } from '../../core/math';
 
 /** Shared pieces for the Barrow of Hollow Rest: its own seeded random stream, materials and props. */
 
@@ -325,13 +325,11 @@ export function coffin(
     new THREE.Vector2(-0.33, 0.45),
   ]);
   const body = new THREE.ExtrudeGeometry(shape, { depth: 0.42, bevelEnabled: false }).rotateX(-Math.PI / 2);
-  const cosYaw = Math.cos(yaw),
-    sinYaw = Math.sin(yaw);
-  const toWorld = (lx: number, ly: number, lz: number) => ({
-    x: x + lx * cosYaw + lz * sinYaw,
-    y: y + ly,
-    z: z - lx * sinYaw + lz * cosYaw,
-  });
+  const frame = localToWorld(x, z, yaw);
+  const toWorld = (lx: number, ly: number, lz: number) => {
+    const [worldX, worldZ] = frame(lx, lz);
+    return { x: worldX, y: y + ly, z: worldZ };
+  };
   batch.add(body, pickRandom([WOOD, 0x553c28, 0x3f2d1f]), toWorld(0, 0, 0), [tilt, yaw, 0]);
   batch.add(
     new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: false }).rotateX(-Math.PI / 2).scale(0.88, 1, 0.88),

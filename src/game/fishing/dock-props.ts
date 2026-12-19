@@ -1,16 +1,12 @@
 // The little props every fishing spot gets: a bucket, a coil of rope, a creel, and a signpost with a carved fish.
 import * as THREE from 'three';
+import { localToWorld } from '../../core/math';
 import { dockBatcher, IRON_COLOR, POST_COLOR, POST_COLOR_FEN, ROPE_COLOR } from './dock-kit';
 
 /** A bucket, a coil of rope and a little sign with a carved fish: the props every spot gets. */
 export function buildSpotProps(x: number, y: number, z: number, yaw: number, isFen: boolean) {
-  const cosYaw = Math.cos(yaw),
-    sinYaw = Math.sin(yaw);
   // local (lx along the jetty's right, lz along it) -> world
-  const toWorld = (lx: number, lz: number): [number, number] => [
-    x + lx * cosYaw + lz * sinYaw,
-    z - lx * sinYaw + lz * cosYaw,
-  ];
+  const toWorld = localToWorld(x, z, yaw);
   // bucket: a tapered stave tub with two iron hoops and a rope handle
   const [bucketX, bucketZ] = toWorld(0.55, -0.4);
   dockBatcher.cyl(0.19, 0.15, 0.32, 10, isFen ? 0x5a4a36 : 0x7a5a38, bucketX, y + 0.16, bucketZ);
