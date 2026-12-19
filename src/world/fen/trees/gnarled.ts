@@ -1,7 +1,8 @@
 /** Shape of a gnarled dead oak: twisting trunk, clawing roots, crooked forking limbs, fungus, moss. */
 
 import * as THREE from 'three';
-import { jitterColors, limbGeometry, mergeParts, paint, shadeByHeight, strandGeometry } from '../geo';
+import { shadeByHeight } from '../../../core/batch';
+import { jitterColors, limbGeometry, mergeParts, paint, strandGeometry } from '../geo';
 import { BARK, BARK_DARK, MOSS_DARK, MOSS_LIGHT } from './palette';
 import { seededRandom, type SeededRandom } from './seeded';
 

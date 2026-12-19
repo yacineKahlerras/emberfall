@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { colorize, shadeByHeight, displaceLumpy, leafBlob } from './shaping';
+import { colorize, shadeByHeight } from '../../core/batch';
+import { displaceLumpy, leafBlob } from './shaping';
 
 /** The low-poly models that grow near the ground: bushes, ferns, mossy rocks, fallen logs and stumps. */
 
@@ -47,8 +48,7 @@ export function fernGeometry() {
 export function rockGeometry(seed: number) {
   const lumpyRock = new THREE.DodecahedronGeometry(1, 1);
   displaceLumpy(lumpyRock, 0.18, seed);
-  colorize(lumpyRock, 0x9a958d);
-  const rock = lumpyRock.index ? lumpyRock.toNonIndexed() : lumpyRock;
+  const rock = colorize(lumpyRock, 0x9a958d);
   // moss on the upward-facing faces
   rock.computeVertexNormals();
   const normals = rock.attributes.normal,

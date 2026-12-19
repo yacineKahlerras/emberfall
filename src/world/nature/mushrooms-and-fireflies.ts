@@ -5,7 +5,7 @@ import { daylight } from '../atmosphere';
 import { FOREST_E, FOREST_W, heightAt } from '../layout';
 import { isFree } from './spots';
 import { isOpenGround } from './open-ground';
-import { colorize } from './shaping';
+import { colorize } from '../../core/batch';
 import { addInstancedChunks } from './instancing';
 
 /** Glowing mushrooms and fireflies make the forests feel magical; the fireflies drift and come out at dusk. */

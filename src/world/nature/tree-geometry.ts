@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { colorize, shadeByHeight, leafBlob, jitterBrightness, branchGeometry } from './shaping';
+import { colorize, shadeByHeight } from '../../core/batch';
+import { leafBlob, jitterBrightness, branchGeometry } from './shaping';
 
 /** The low-poly tree models (one merged, vertex-coloured geometry each): pine, oak, birch, fruit, dead, ancient oak. */
 

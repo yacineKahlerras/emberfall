@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { range, rng } from '../../core/math';
 import { CITY, distanceToCity, heightAt, roadDistance } from '../layout';
 import { isOpenGround } from './open-ground';
-import { colorize } from './shaping';
+import { colorize } from '../../core/batch';
 import { addInstancedChunks, shrinkWithDistance } from './instancing';
 import { swayMaterial } from './materials';
 

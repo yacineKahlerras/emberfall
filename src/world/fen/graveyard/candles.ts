@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import { colorize } from '../../../core/batch';
 import { groundY, nearGroup, rand, randRange, randomPick } from '../common';
 
 const candles: { x: number; y: number; z: number; height: number; radius: number; phase: number }[] = [];
@@ -44,9 +45,9 @@ export function buildCandles() {
   const waxMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: true });
   // wax: body, a melted rim and a pool of drips at the foot, coloured per instance
   const body = new THREE.CylinderGeometry(1, 1.06, 1, 7).translate(0, 0.5, 0);
-  const wax = new THREE.InstancedMesh(tint(body, 0xffffff), waxMaterial, count);
+  const wax = new THREE.InstancedMesh(colorize(body, 0xffffff), waxMaterial, count);
   const pool = new THREE.InstancedMesh(
-    tint(new THREE.CylinderGeometry(1.7, 2.1, 0.02, 7).translate(0, 0.01, 0), 0xe0d6bc),
+    colorize(new THREE.CylinderGeometry(1.7, 2.1, 0.02, 7).translate(0, 0.01, 0), 0xe0d6bc),
     waxMaterial,
     count,
   );
@@ -69,7 +70,7 @@ export function buildCandles() {
       ),
     );
   });
-  const flameGeometry = tint(
+  const flameGeometry = colorize(
     new THREE.ConeGeometry(0.5, 2.4, 5).translate(0, 1.2, 0),
     new THREE.Color(1.0, 0.42, 0.1).multiplyScalar(3.2),
   );
@@ -109,16 +110,4 @@ export function updateCandleFlames(time: number) {
     );
   });
   flames.instanceMatrix.needsUpdate = true;
-}
-
-/** Strips uv and gives every vertex the same colour. */
-function tint(source: THREE.BufferGeometry, hex: THREE.ColorRepresentation) {
-  const geometry = source.index ? source.toNonIndexed() : source;
-  geometry.deleteAttribute('uv');
-  const color = new THREE.Color(hex),
-    vertexCount = geometry.attributes.position.count,
-    colors = new Float32Array(vertexCount * 3);
-  for (let i = 0; i < vertexCount; i++) colors.set([color.r, color.g, color.b], i * 3);
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return geometry;
 }

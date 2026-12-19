@@ -1,7 +1,8 @@
 /** Shape of a broken stump: a splintered, slanted top with a few spikes and a snapped-off branch. */
 
 import * as THREE from 'three';
-import { jitterColors, mergeParts, paint, shadeByHeight } from '../geo';
+import { shadeByHeight } from '../../../core/batch';
+import { jitterColors, mergeParts, paint } from '../geo';
 import { BARK, BARK_DARK } from './palette';
 import { seededRandom } from './seeded';
 

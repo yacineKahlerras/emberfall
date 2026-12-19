@@ -1,4 +1,5 @@
-// Static geometry batching: the Batcher class, the shared default and stone batches, and colour helpers.
+// Static geometry batching: the Batcher class, the shared default and stone batches, and colour helpers
+// (hdrColor, plus colorize and shadeByHeight for vertex paint).
 // World builders add thousands of pieces to these, then call build() once to merge them into few draw calls.
 import * as THREE from 'three';
 import { Batcher } from './batcher';
@@ -6,6 +7,7 @@ import { stoneMaterial } from './stoneMaterial';
 
 export { Batcher } from './batcher';
 export { stoneMaterial } from './stoneMaterial';
+export { colorize, shadeByHeight } from './vertexColors';
 
 export const batch = new Batcher();
 

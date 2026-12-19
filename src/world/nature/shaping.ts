@@ -1,35 +1,7 @@
 import * as THREE from 'three';
+import { colorize, shadeByHeight } from '../../core/batch';
 
-/** Low-poly geometry helpers for plants and rocks: vertex colours, shading, lumps and branches. */
-
-/** Paint every vertex one colour (drops UVs; returns a non-indexed copy if needed). */
-export const colorize = (geometry: THREE.BufferGeometry, hex: number) => {
-  const color = new THREE.Color(hex);
-  const vertexCount = geometry.attributes.position.count;
-  const colors = new Float32Array(vertexCount * 3);
-  for (let i = 0; i < vertexCount; i++) colors.set([color.r, color.g, color.b], i * 3);
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geometry.deleteAttribute('uv');
-  return geometry.index ? geometry.toNonIndexed() : geometry;
-};
-
-/** Vertical colour gradient (dark underside, sunlit top) on top of existing colours. */
-export function shadeByHeight(
-  geometry: THREE.BufferGeometry,
-  bottomY: number,
-  topY: number,
-  bottomBrightness: number,
-  topBrightness: number,
-) {
-  const positions = geometry.attributes.position,
-    colors = geometry.attributes.color as THREE.BufferAttribute;
-  for (let i = 0; i < positions.count; i++) {
-    const heightFraction = Math.min(1, Math.max(0, (positions.getY(i) - bottomY) / (topY - bottomY)));
-    const brightness = bottomBrightness + (topBrightness - bottomBrightness) * heightFraction;
-    colors.setXYZ(i, colors.getX(i) * brightness, colors.getY(i) * brightness, colors.getZ(i) * brightness);
-  }
-  return geometry;
-}
+/** Low-poly geometry helpers for plants and rocks: vertex shading, lumps and branches. */
 
 /** Lumpy displacement keyed on position, so shared corners move together (no cracks). */
 export function displaceLumpy(geometry: THREE.BufferGeometry, amount: number, seed: number) {

@@ -4,7 +4,7 @@ import { fbm, range, rng } from '../../core/math';
 import { CASTLE, FOREST_E, FOREST_W, FOREST_S, PINES_W, POIS, distanceToCastle, heightAt } from '../layout';
 import { reserve, isFree, canopySpots, treeSpots } from './spots';
 import { isOpenGround } from './open-ground';
-import { colorize } from './shaping';
+import { colorize } from '../../core/batch';
 import { addInstancedChunks } from './instancing';
 import type { NatureMaterials } from './materials';
 import {

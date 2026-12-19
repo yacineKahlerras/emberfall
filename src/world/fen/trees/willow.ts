@@ -1,7 +1,8 @@
 /** Shape of a weeping willow: a squat trunk, arching limbs and curtains of fronds hanging from them. */
 
 import * as THREE from 'three';
-import { jitterColors, limbGeometry, mergeParts, paint, shadeByHeight, strandGeometry } from '../geo';
+import { shadeByHeight } from '../../../core/batch';
+import { jitterColors, limbGeometry, mergeParts, paint, strandGeometry } from '../geo';
 import { BARK, BARK_DARK, MOSS_DARK, MOSS_LIGHT, WILLOW_FRONDS, WILLOW_FROND_TIP } from './palette';
 import { seededRandom, type SeededRandom } from './seeded';
 

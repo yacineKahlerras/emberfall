@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Batcher, hdrColor } from '../../core/batch';
+import { Batcher, colorize, hdrColor } from '../../core/batch';
 import { mulberry32 } from '../../core/math';
 
 /** Shared pieces for the Barrow of Hollow Rest: its own seeded random stream, materials and props. */
@@ -92,14 +92,8 @@ export function painted(
   color: THREE.ColorRepresentation,
   matrix?: THREE.Matrix4,
 ) {
-  const geometry = sourceGeometry.index ? sourceGeometry.toNonIndexed() : sourceGeometry.clone();
-  geometry.deleteAttribute('uv');
+  const geometry = colorize(sourceGeometry.index ? sourceGeometry : sourceGeometry.clone(), color);
   if (matrix) geometry.applyMatrix4(matrix);
-  const rgb = new THREE.Color(color);
-  const vertexCount = geometry.attributes.position.count;
-  const colors = new Float32Array(vertexCount * 3);
-  for (let i = 0; i < vertexCount; i++) colors.set([rgb.r, rgb.g, rgb.b], i * 3);
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geometry;
 }
 const composeMatrix = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>

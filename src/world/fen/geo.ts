@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { colorize } from '../../core/batch';
 
 /**
  * Geometry helpers for vertex-coloured, swaying fen vegetation.
@@ -9,34 +10,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  */
 
 export function paint(source: THREE.BufferGeometry, hex: THREE.ColorRepresentation, sway = 0) {
-  const geometry = source.index ? source.toNonIndexed() : source;
-  geometry.deleteAttribute('uv');
+  const geometry = colorize(source, hex);
   if (!geometry.attributes.normal) geometry.computeVertexNormals();
-  const color = new THREE.Color(hex);
-  const vertexCount = geometry.attributes.position.count;
-  const colors = new Float32Array(vertexCount * 3),
-    sways = new Float32Array(vertexCount).fill(sway);
-  for (let i = 0; i < vertexCount; i++) colors.set([color.r, color.g, color.b], i * 3);
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geometry.setAttribute('aSway', new THREE.BufferAttribute(sways, 1));
-  return geometry;
-}
-
-/** Vertical gradient: darker low down, lighter on top. */
-export function shadeByHeight(
-  geometry: THREE.BufferGeometry,
-  bottomY: number,
-  topY: number,
-  bottomShade: number,
-  topShade: number,
-) {
-  const positions = geometry.attributes.position,
-    colors = geometry.attributes.color as THREE.BufferAttribute;
-  for (let i = 0; i < positions.count; i++) {
-    const heightFraction = Math.min(1, Math.max(0, (positions.getY(i) - bottomY) / (topY - bottomY)));
-    const shade = bottomShade + (topShade - bottomShade) * heightFraction;
-    colors.setXYZ(i, colors.getX(i) * shade, colors.getY(i) * shade, colors.getZ(i) * shade);
-  }
+  geometry.setAttribute(
+    'aSway',
+    new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(sway), 1),
+  );
   return geometry;
 }
 
