@@ -51,30 +51,40 @@ import { progress, xpToNext, MAX_LEVEL, HP_PER_LEVEL } from './game/progress';
 import { updateMenus, setTravelHandler, lairs } from './game/menus';
 import { hasSave, loadGame, saveGame, clearSave, updateSave } from './game/save';
 import { shrines } from './game/interact';
+import { bootStep, bootDone } from './core/boot';
 
 // ---------- Build the world ----------
+await bootStep('Shaping the valley');
 buildTerrain();
+await bootStep('Raising Emberfall');
 buildTown();
 for (const s of smokeSpots) addSmokeSource(s, s.y < 6);
+await bootStep('Building Ravenhold Keep');
 buildCamp();
 buildCastle();
+await bootStep('Mapping the frontier');
 buildFrontier();
 buildFen();
 buildWayside();
 buildFishing();
+await bootStep('Hiding old secrets');
 buildSecrets(); // before nature: trees keep clear of the spirits' stones
 buildLandmarks(); // after secrets (keeps emberling spots stable), before nature (trees keep clear)
+await bootStep('Planting the forests');
 buildNature();
+await bootStep('Growing the meadows');
 buildGrass();
 buildLife(); // wind, cloud shadows, leaves, pollen, dragonflies, songbirds, lake life (needs the grass ground map)
 batch.build();
 
+await bootStep('Waking the townsfolk');
 game.player = new Player();
 buildPeople();
 spawnCritters();
 spawnDog(4, 60);
 buildHorse();
 
+await bootStep('Rousing the dead');
 // Slimes in the woods
 const scatter = (cx: number, cz: number, r: number, n: number, fn: (x: number, z: number) => void) => {
   let placed = 0;
@@ -199,6 +209,7 @@ for (const [x, z, k] of [[-10, 30, 'crate'], [10, 30, 'barrel'], [-28, 25, 'barr
 }
 buildBreakables();
 
+await bootStep('Lighting the campfires');
 buildRest(); // campfire rest spots: after enemies, shrines and chests exist
 snapCamera();
 followSun(game.player.position);
@@ -414,6 +425,10 @@ function tick() {
   input.endFrame();
   composer.render();
 }
+// Compile every shader now, behind the loading screen, so the first real frame does not hitch.
+await bootStep('Kindling the lights');
+try { await renderer.compileAsync(scene, camera); composer.render(); } catch (err) { console.warn('[boot] shader warm-up skipped', err); }
+bootDone();
 requestAnimationFrame(frame);
 
 // Debug hook for automated testing.

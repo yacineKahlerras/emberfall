@@ -123,6 +123,15 @@ The goal was a living, Zelda-like world: small details players notice, not just 
 - **Campfires and rest.** Campfires crackle as you approach, and waking from a rest plays a lullaby.
 - **Weather.** Thunder is synced to each lightning strike by distance, and the wind rises on windy days and in storms.
 
+### Loading screen
+- **No more frozen "Loading…".** A themed loading screen appears instantly: a dusk sky over dark hills, rising embers, and a slowly turning rune circle around the ember-sword.
+- **Real progress.** The bar counts the real bytes of the game files as they arrive ("2.2 / 5.6 MB"). The build records each file's true size, because GitHub Pages compresses files and the browser can't tell how big they really are. The game then starts from the browser cache, so nothing downloads twice.
+- **You can watch the world being built.** After the download, the bar steps through named stages: *Raising Emberfall*, *Planting the forests*, *Rousing the dead* and so on. Each stage's share of the bar comes from measured timings.
+- **The bar never stalls.** Building the world blocks the browser for seconds at a time, so the bar, embers and rune circle use compositor-only animations that keep moving anyway. The longest pause is now under 0.3 s, down from 3 s stuck at 98%.
+- **No hitch on the first frame.** Every shader is compiled behind the loading screen, so the first frame is smooth.
+- **Tips and lore** rotate under the bar.
+- **Errors are shown.** If something fails, the screen says so and offers a Reload button instead of spinning forever.
+
 ### Fixes from a full QA playthrough
 - **Game no longer freezes on an error.** One bad frame used to stop the game for good.
 - **No invulnerable stalling.** The fight now holds still while you talk or read; before, you couldn't be hurt mid-conversation but enemies kept acting.
