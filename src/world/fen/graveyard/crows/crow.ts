@@ -8,7 +8,7 @@ export const SCARE_DISTANCE = 6.5;
 /** Circling crows come back once the player is this far from their perch. */
 export const CALM_DISTANCE = 11;
 
-export type CrowState = 'perch' | 'flee' | 'wheel' | 'return';
+type CrowState = 'perch' | 'flee' | 'wheel' | 'return';
 export interface Crow {
   perch: THREE.Vector3;
   position: THREE.Vector3;

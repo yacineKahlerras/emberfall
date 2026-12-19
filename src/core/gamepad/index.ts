@@ -2,7 +2,7 @@
 // last-used-device tracking and d-pad focus navigation for HTML menus.
 // input.ts turns this into the virtual key codes gameplay reads.
 export { PAD_BUTTON, BTN_GLYPH, padSettings } from './buttons';
-export { lastDevice, setDevice, onDeviceChange } from './device';
+export { lastDevice, setDevice, /** @public */ onDeviceChange } from './device';
 export { type PadState, readPad, getPadState } from './reading';
 export { rumble } from './rumble';
 export { openPanel } from './menuFocus';

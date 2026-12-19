@@ -7,4 +7,4 @@
  * Wiring (main.ts): `buildRest()` once, after the world and the enemies are built.
  */
 export { buildRest } from './build';
-export { fires as restFires } from './state'; // debug / tests
+export { /** @public */ fires as restFires } from './state'; // debug / tests

@@ -6,6 +6,7 @@ export const interactHandlers = {
   onShrine: null as ((pos: THREE.Vector3) => void) | null,
 };
 
+/** @public Kept on purpose (an unconnected feature the owner wants): knip skips @public exports. */
 export function setShrineHandler(fn: (pos: THREE.Vector3) => void) {
   interactHandlers.onShrine = fn;
 }
