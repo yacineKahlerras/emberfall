@@ -1,5 +1,14 @@
 # Emberfall changelog
 
+## One check command (December 2026)
+
+`npm run check` now enforces the CLAUDE.md rules by machine, locally and in CI (`.github/workflows/check.yml`). It runs, in order and stopping at the first failure: format, types, lint and layers, unused code, duplicates, unit tests, build. Every failure ends with an instruction saying how to fix it.
+
+- **Lint (oxlint).** typescript-eslint does not support TypeScript 7, so the linter is oxlint, plus two house rules in `scripts/lint-rules/`: the naming conventions (camelCase, PascalCase, UPPER_SNAKE) and "a lint-disable comment needs a reason". It also bans `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` without a reason, and explicit `any`. Files over 300 lines and functions over 80 lines warn.
+- **Ratchets.** Old problems are listed in baselines that may only shrink: 1,576 names shorter than 3 letters, 1 code file over 500 lines and 9 functions over 150 lines (`scripts/lint-baseline.json`), 241 layer violations and 469 import-cycle edges (`.dependency-cruiser-known-violations.json`), and 30 copy-paste clones (`.jscpd-baseline.json`). Anything new fails.
+- **Layers and cycles (dependency-cruiser).** `core/` imports nothing above it, `world/` and `actors/` import only `core/`, `game/` does not import `app/`, nothing imports `main.ts`, and no new import cycles.
+- **Unused code (knip)** and **duplicates (jscpd)** run on every check. The unconnected features kept on purpose carry a `@public` tag.
+
 ## Code restructure (December 2026)
 
 This pass makes the codebase easier for a newcomer to read and change. The game plays, looks and sounds the same. Each part was checked against the code before the change: world fingerprints, the order of seeded random calls, sound graphs, body and gear geometry hashes, side-by-side screenshots and scripted play-tests.
